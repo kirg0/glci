@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 func TestLintIncludeSeesTheSourceOfTheRun(t *testing.T) {

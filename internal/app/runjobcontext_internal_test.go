@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 type pingCountingRuntime struct {

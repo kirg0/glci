@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/model"
 )
 
 type cacheProbe struct {

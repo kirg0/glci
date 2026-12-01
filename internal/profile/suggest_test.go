@@ -11,9 +11,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/profile"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/profile"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const searchCasesFile = "../../testdata/suggest/search.yaml"

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const arrow = "←"

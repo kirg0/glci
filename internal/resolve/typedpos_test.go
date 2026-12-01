@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 const typedPosInclude = "tpl.yml"

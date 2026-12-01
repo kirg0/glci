@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 var targetVersions = []gitlabver.Version{

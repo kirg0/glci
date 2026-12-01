@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const askedSource = "the Input form"

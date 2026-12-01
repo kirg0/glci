@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func outcome(id check.ID, g check.Group, specSev, effSev check.Severity, r check.Result) check.Outcome {

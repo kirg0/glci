@@ -1,12 +1,12 @@
 package resolve
 
 import (
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type State struct {

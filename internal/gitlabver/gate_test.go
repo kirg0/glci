@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 // run: arrived in 17.4; the 17.5 of SPEC §9.9 is an illustration, and the fixtures here carry the fact

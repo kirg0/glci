@@ -5,12 +5,12 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/profile"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/profile"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func runsPast(stopAfter, phase resolve.PhaseID) bool {

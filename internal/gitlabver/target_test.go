@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 func TestResolveWalksTheChainInTheOrderSPECStates(t *testing.T) {

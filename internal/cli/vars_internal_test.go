@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func cliVar(name, value string) vars.Var {

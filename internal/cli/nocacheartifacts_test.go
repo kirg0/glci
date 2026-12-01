@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 func TestNoCacheAndNoArtifactsAreRefusedByCommandsThatRunNoJob(t *testing.T) {

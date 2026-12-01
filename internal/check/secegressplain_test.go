@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
 )
 
 func TestSecEgressRefusesPlainHTTPToAHostThatIsNotLoopback(t *testing.T) {

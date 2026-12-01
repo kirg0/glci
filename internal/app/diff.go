@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
 )
 
 type DiffColumn struct {

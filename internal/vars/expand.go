@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 const codeUndefined = "var.undefined"

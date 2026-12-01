@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitctx"
 )
 
 func files(t *testing.T, d gitctx.Differ, rev string, topLevel bool) []string {

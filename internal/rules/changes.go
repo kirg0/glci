@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/model"
 )
 
 const MaxPatternComparisons = 50_000

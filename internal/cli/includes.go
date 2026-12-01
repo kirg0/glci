@@ -11,10 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
 )
 
 type includesCommand func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error)

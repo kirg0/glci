@@ -3,7 +3,7 @@ package yamlutil
 import (
 	"github.com/goccy/go-yaml/ast"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 const (

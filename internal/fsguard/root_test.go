@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestProjectRootIsAbsoluteAndUsable(t *testing.T) {

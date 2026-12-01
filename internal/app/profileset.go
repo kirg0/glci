@@ -4,10 +4,10 @@ import (
 	"context"
 	"slices"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type ProfileResult struct {

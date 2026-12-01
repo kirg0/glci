@@ -5,7 +5,7 @@ package check_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 func TestSvcReadyIsAWarnProfileCheckBehindTheRuntime(t *testing.T) {

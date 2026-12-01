@@ -18,8 +18,8 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
-	glexec "github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/testfs"
+	glexec "github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const durationCasesFile = "../../testdata/typed/duration.yaml"

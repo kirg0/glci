@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func serialRoot(t *testing.T) string {

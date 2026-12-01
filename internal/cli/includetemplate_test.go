@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestLintRefusesATemplateNameBeforeAnyRequestIsMade(t *testing.T) {

@@ -15,10 +15,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/transfer"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const (

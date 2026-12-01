@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 type phaseRow struct {

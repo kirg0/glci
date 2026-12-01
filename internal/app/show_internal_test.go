@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const showErrMarker = "ref-3d9a51c7"

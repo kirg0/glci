@@ -20,8 +20,8 @@ import (
 	"github.com/moby/moby/client"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/exec/docker/pathmap"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/exec/docker/pathmap"
 )
 
 const (

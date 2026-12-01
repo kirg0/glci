@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/testnet"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/testnet"
 )
 
 func TestNewRuntimePingsEndpoint(t *testing.T) {

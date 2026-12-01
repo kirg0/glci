@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func runVars(cmd *cobra.Command, _ []string) (err error) {

@@ -6,10 +6,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func runTemplate(t *testing.T, root, path string, max int, sources []resolve.ValueSource) (*includeResult, errs.List) {

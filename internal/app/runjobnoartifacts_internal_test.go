@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 func storeSnapshot(t *testing.T, repo string) map[string]string {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/testnet"
+	"github.com/kirg0/glci/internal/testnet"
 )
 
 type pingRecorder struct {

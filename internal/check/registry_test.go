@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 func row(t *testing.T, id check.ID) check.Spec {

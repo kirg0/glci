@@ -11,7 +11,7 @@ import (
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/parser"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 const fuzzSeedLimit = 64 << 10

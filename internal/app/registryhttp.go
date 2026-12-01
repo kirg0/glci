@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/exec/docker/registryauth"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/exec/docker/registryauth"
 )
 
 const (

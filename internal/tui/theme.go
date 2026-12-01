@@ -4,7 +4,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/report"
 )
 
 type theme struct {

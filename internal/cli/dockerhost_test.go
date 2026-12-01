@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 const dockerHostRefusal = "glci: flag --docker-host is not implemented in this release\n"

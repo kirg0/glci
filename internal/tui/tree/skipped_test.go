@@ -3,7 +3,7 @@ package tree_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/tui/tree"
+	"github.com/kirg0/glci/internal/tui/tree"
 )
 
 func TestRenderSkipped(t *testing.T) {

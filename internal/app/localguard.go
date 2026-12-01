@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 type hostLookup func(ctx context.Context, host string) ([]netip.Addr, error)

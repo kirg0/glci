@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/secrets"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestOpenSecretsForOpensTheSnapshotWhenAWriterFinishesDuringThePasswordPrompt(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const shownCasesFile = "../../testdata/show/plain.yaml"

@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 const guard = 10 * time.Second

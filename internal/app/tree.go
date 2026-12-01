@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func TreeSelection(c config.Checks, f CheckFlags) (check.Selection, error) {

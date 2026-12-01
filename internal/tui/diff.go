@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
 )
 
 // The pipelines of A and B name what left a profile without one: workflow or pipe.empty

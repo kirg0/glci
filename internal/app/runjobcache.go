@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/transfer"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const (

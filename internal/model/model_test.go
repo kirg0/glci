@@ -3,7 +3,7 @@ package model_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/model"
 )
 
 func TestPosition(t *testing.T) {

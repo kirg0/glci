@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 func ValidName(name string) bool {

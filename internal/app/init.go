@@ -12,13 +12,13 @@ import (
 	"path"
 	"strings"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 const (

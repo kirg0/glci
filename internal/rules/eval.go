@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type Env interface {

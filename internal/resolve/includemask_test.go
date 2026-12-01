@@ -3,7 +3,7 @@ package resolve_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 // Pins glci's own promise, not the server's bytes: the mask form is tails 15

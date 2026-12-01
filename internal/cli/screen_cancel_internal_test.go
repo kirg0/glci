@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 func cancelFixture(t *testing.T, runner tuiRunner) (*cobra.Command, *screenRun, context.Context) {

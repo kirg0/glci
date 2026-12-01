@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/model"
 )
 
 const healthCheckPortVariable = "HEALTHCHECK_TCP_PORT"

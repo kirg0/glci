@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/exec/docker"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/exec/docker"
+	"github.com/kirg0/glci/internal/model"
 )
 
 func newJobRunner(rc jobRunContext) JobRunner {

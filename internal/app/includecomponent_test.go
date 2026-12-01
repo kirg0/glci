@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
 )
 
 const componentSHA = "0123456789abcdef0123456789abcdef01234567"

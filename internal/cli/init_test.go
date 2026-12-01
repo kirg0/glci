@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 const initNoPassword = "glci: no master password: set GLCI_MASTER_PASSWORD or run glci in a terminal\n"

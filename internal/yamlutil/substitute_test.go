@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func mapAll(t *testing.T, src string, fn func(text string, key bool) (any, bool)) string {

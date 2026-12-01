@@ -8,14 +8,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/profile"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/profile"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 type MatrixColumn struct {

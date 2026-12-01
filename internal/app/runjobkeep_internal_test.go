@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func TestRunJobKeepContainers(t *testing.T) {

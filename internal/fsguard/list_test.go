@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/fsguard"
 )
 
 func TestFilesInRepoListsFilesOfOneDirectory(t *testing.T) {

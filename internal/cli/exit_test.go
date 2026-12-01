@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 type priorityRow struct {

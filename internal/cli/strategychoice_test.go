@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 type strategyWorld struct {

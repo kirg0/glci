@@ -3,7 +3,7 @@ package events_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func TestChecksPlannedLine(t *testing.T) {

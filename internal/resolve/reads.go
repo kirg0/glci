@@ -4,8 +4,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/kiril/glci/internal/vars"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 // IncludeReads is what phase 3 took from the profile while building the include tree, SPEC §5.9.2

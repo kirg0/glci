@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func widen(t *testing.T, path string) {

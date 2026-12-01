@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const bombTimeout = 10 * time.Second

@@ -1,6 +1,6 @@
 package check
 
-import "github.com/kiril/glci/internal/gitlabver"
+import "github.com/kirg0/glci/internal/gitlabver"
 
 type Spec struct {
 	ID          ID

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 type canceledError struct {

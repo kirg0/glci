@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/tui"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/tui"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func TestSessionVars(t *testing.T) {

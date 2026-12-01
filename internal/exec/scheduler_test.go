@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
 )
 
 const schedGuard = 10 * time.Second

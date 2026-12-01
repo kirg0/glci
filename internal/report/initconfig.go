@@ -1,8 +1,8 @@
 package report
 
 import (
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type ConfigLimit struct {

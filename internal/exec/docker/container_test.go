@@ -17,9 +17,9 @@ import (
 
 	"github.com/moby/moby/client"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/exec/exectest"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/exec/exectest"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const (

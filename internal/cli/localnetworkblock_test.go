@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 var blockedText = regexp.MustCompile(`remote file "[^"]+" could not be fetched because URL is blocked: Requests to [a-z ]+ are not allowed`)

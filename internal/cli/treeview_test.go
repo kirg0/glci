@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/tui/tree"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui/tree"
 )
 
 const treeNeedsConfig = "stages: [build, test, deploy]\n" +

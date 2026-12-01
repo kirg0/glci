@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type VarsInput struct {

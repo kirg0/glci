@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func TestValuesTakesTheFirstOfTheFiveSources(t *testing.T) {

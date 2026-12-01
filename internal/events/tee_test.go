@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func TestTeeSendsEveryEventToEverySink(t *testing.T) {

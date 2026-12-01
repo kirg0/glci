@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 const (

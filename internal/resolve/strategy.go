@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/rules"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/rules"
 )
 
 type Strategy string

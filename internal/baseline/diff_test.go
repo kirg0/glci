@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/baseline"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/baseline"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const diffCasesFile = "../../testdata/baseline/diff.yaml"

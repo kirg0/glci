@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 const cancelLine = "glci: canceling the run\n"

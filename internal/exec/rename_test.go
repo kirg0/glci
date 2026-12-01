@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func heldDir(t *testing.T) (*os.Root, *os.File) {

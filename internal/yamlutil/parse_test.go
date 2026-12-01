@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func parseOK(t *testing.T, file, src string) *yamlutil.ParseResult {

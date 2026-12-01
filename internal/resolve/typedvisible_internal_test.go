@@ -3,7 +3,7 @@ package resolve
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func rootEntryOf(t *testing.T, src string) yamlutil.Entry {

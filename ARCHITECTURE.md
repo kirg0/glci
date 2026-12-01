@@ -124,7 +124,7 @@ JSON» — считается архитектурным дефектом и п�
 |---|---|
 | YAML-библиотеку импортирует **только** `internal/yamlutil` | `depguard` `yaml-only-in-yamlutil` |
 | `bmatcuk/doublestar/v4` импортирует **только** `internal/fsguard`, и только ради `ArtifactGlob`/`ArtifactMatch` | `depguard` `doublestar-only-in-fsguard` |
-| нижний базовый этаж (`errs`, `gitlabver`, `fsguard`, `model`) не импортирует `internal/*` | `depguard` `base-layer-sees-stdlib-only`: запрет `github.com/kiril/glci/internal` внутри этих пакетов |
+| нижний базовый этаж (`errs`, `gitlabver`, `fsguard`, `model`) не импортирует `internal/*` | `depguard` `base-layer-sees-stdlib-only`: запрет `github.com/kirg0/glci/internal` внутри этих пакетов |
 | `yamlutil` из `internal/*` видит только `errs` и `model` | `depguard` `yamlutil-allowed-internal`: allow-список из двух пакетов, запрет на остальной `internal` |
 | `fixtures` из `internal/*` видит только `config`, `errs` и `fsguard` | `depguard` `fixtures-allowed-internal`: allow-список из трёх пакетов, запрет на остальной `internal` |
 | `transfer` (упаковка артефактов и кэша) из `internal/*` видит только `errs`, `fsguard` и `model` | `depguard` `transfer-allowed-internal`: allow-список из трёх пакетов, запрет на остальной `internal` |
@@ -136,7 +136,7 @@ JSON» — считается архитектурным дефектом и п�
 | TUI-стек (`charm.land/*`, §12.1) импортирует **только** `internal/tui` | `depguard` `charm-only-in-tui`: запрет `charm.land` и `github.com/charmbracelet/colorprofile` вне `internal/tui/**` |
 | Docker SDK (`github.com/moby/moby`) импортирует **только** `internal/exec/docker` (§10) | `depguard` `docker-sdk-only-in-exec-docker`: запрет `github.com/moby/moby`, `github.com/docker/docker` и `github.com/containerd/errdefs` (таксономия ошибок SDK) вне `internal/exec/docker/**`; build-тег `docker` на файлах адаптера правило не проверяет — это ревью (без тега — подпакеты `pathmap`, `registryauth` и `aliases.go`) |
 | `internal/events` — порт: несёт поток и ничего в нём не производит | `depguard` `events-is-a-port`: запрет `internal/*` внутри `internal/events` |
-| `internal/secrets` — stdlib, `golang.org/x/*` и `internal/yamlutil` (формат `secrets.enc`); прочее из `internal/*` — нет | `depguard` `secrets-sees-yamlutil-only`: allow-список из одного пакета, запрет на остальной `github.com/kiril/glci/internal` внутри `internal/secrets` |
+| `internal/secrets` — stdlib, `golang.org/x/*` и `internal/yamlutil` (формат `secrets.enc`); прочее из `internal/*` — нет | `depguard` `secrets-sees-yamlutil-only`: allow-список из одного пакета, запрет на остальной `github.com/kirg0/glci/internal` внутри `internal/secrets` |
 | `internal/cli` не ходит в резолв, исполнение и проверки напрямую — только через `internal/app` | `depguard` `cli-goes-through-app`: запрет `resolve`, `exec`, `check`, `parser`, `schema`, `yamlutil` внутри `internal/cli`; чистый `internal/graph` (импортирует только `model`) `cli` вправе импортировать для рендера графа — `graph.WriteDOT`/`WriteMermaid`, правило не меняется |
 | от `check/*` не зависит никто | ревью |
 | `cmd/glci` не содержит ничего, кроме вызова `cli.Execute` | тест по списку импортов пакета `main` в `internal/cli` |

@@ -11,11 +11,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const expandCasesFile = "../../testdata/vars/expand.yaml"

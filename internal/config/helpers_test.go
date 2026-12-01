@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func fixture(t *testing.T, name string) []byte {

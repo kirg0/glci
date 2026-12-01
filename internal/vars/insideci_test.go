@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 // Ratchets: a row moving between groups is a decision, changed in the same diff as the table

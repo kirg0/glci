@@ -13,8 +13,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"golang.org/x/term"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 const (

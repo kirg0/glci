@@ -3,7 +3,7 @@ package gitctx_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitctx"
 )
 
 func TestZeroValuesClaimNothing(t *testing.T) {

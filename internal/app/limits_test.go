@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 var twoIncludes = map[string]string{

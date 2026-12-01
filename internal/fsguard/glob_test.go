@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 // Out of alphabetical order: the sort is GlobInRepo's claim, not the fixture's

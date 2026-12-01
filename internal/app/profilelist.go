@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
 )
 
 type ProfilesResult struct {

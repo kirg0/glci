@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 type ListResult struct {

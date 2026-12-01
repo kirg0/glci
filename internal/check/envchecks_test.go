@@ -14,11 +14,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const envCasesFile = "../../testdata/checks/env.yaml"

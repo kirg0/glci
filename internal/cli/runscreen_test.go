@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 const delayedConfig = "stages: [build]\nzzz-delayed:\n  stage: build\n  script: [x]\n  when: delayed\n  start_in: 1 hour\n"

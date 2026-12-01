@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func interpolateVars(t *testing.T, src string, values map[string]any, coll *vars.Collection) (string, []string, []string) {

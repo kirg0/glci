@@ -13,7 +13,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 func TestErrorError(t *testing.T) {

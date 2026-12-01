@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestRefreshIncludesIsHonouredByTheResolvingCommands(t *testing.T) {

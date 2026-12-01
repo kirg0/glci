@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 const noSpecHint = "GitLab refuses the pipeline: Given inputs not defined in the `spec` section of the included configuration file"

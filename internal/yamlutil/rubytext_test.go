@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func TestRubyFloat(t *testing.T) {

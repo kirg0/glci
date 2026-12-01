@@ -11,13 +11,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/vars"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const (

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const okConfig = "stages:\n  - build\n  - test\nbuild:\n  stage: build\n  script:\n    - make\ntest:\n  stage: test\n  script:\n    - make test\n"

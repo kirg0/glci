@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 type snapEntry struct {

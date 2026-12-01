@@ -13,15 +13,15 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/schema"
-	"github.com/kiril/glci/internal/vars"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/schema"
+	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type Form string

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
 )
 
 func TestParsePull(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 const maskNameJob = "j:\n  script: [make]\n  variables:\n    OTHER: \"tok123-x\"\n  rules:\n    - if: $OTHER == \"y\"\n"

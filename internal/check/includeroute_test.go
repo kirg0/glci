@@ -3,8 +3,8 @@ package check_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 func TestIncludeRouteChecksStatuses(t *testing.T) {

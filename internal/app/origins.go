@@ -3,9 +3,9 @@ package app
 import (
 	"strconv"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 // The trace paths come from the tree before phase 8, the config text is the typed job: a path the typing reshaped finds no line and gets 0

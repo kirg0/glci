@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 var ErrNotCached = errors.New("the include cache holds no copy, and --offline forbids fetching")

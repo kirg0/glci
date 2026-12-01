@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func TestExplainRendersTheTrace(t *testing.T) {

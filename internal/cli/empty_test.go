@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const textNoVisibleJob = "jobs config should contain at least one visible job"

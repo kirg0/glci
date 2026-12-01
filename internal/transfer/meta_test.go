@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 func TestArtifactMetaRoundTrip(t *testing.T) {

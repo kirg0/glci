@@ -9,10 +9,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/profile"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/profile"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const (

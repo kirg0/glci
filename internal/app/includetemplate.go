@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 const templateSource = "https://gitlab.com/gitlab-org/gitlab/-/raw/"

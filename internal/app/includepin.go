@@ -5,11 +5,11 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func Pin(ctx context.Context, command string, opts LintOptions, rawURL, name string, em *events.Emitter) (IncludesResult, error) {

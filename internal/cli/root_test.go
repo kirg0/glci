@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 type cliRun struct {

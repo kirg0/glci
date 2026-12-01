@@ -11,8 +11,8 @@ import (
 	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/exec/docker/registryauth"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/exec/docker/registryauth"
 )
 
 type Client struct {

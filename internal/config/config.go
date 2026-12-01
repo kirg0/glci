@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 // No secret values, password_command or host allowlist here: the file is committed, SPEC §24.1

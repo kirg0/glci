@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const specConfig = "spec:\n  inputs:\n    level:\n      type: string\n      options:\n        - low\n        - high\n" +

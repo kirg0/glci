@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func skipWithoutGit(t *testing.T) {

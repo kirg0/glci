@@ -1,4 +1,4 @@
-module github.com/kiril/glci
+module github.com/kirg0/glci
 
 go 1.26.3
 

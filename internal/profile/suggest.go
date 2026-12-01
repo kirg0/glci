@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/rules"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/rules"
 )
 
 const SuggestBudget = 1024

@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 func secretStore(cmd *cobra.Command) (app.SecretStore, error) {

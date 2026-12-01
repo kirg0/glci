@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 const junitSuffix = ".junit.json"

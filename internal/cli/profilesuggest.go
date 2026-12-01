@@ -6,9 +6,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
 )
 
 // The document takes stdout, so the events go to stderr whole, ADR-0124

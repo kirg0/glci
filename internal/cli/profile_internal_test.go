@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func parsedCommand(t *testing.T, args []string) *cobra.Command {

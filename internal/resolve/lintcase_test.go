@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 type lintOracle struct {

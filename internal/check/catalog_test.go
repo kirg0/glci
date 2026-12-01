@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 var runtimeChecks = []check.ID{check.EnvRuntimeMachine, check.EnvRuntime, check.EnvRuntimeVersion, check.EnvPrivileged, check.ImgPresent, check.ImgPlatform, check.SvcImages, check.SvcReady}

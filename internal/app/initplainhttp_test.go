@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
 )
 
 type recordingAPI struct {

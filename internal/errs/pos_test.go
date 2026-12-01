@@ -3,7 +3,7 @@ package errs_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 func TestPosString(t *testing.T) {

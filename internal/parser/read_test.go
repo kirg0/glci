@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestReadFileLimit(t *testing.T) {

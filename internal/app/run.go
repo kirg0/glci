@@ -11,15 +11,15 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 // JobRunner returns an error wrapping exec.ErrJobFailed when the job itself failed

@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 type matrixRun struct {

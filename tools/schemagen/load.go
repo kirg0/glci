@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type document struct {

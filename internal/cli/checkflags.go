@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 type commandFlags struct {

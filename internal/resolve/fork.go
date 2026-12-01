@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/model"
 )
 
 // Fork gives one profile its own copy of the result of phases 1-8: phase 9 writes into Typed (ADR-0175).

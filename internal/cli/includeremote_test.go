@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const remoteJobFile = "zzz_remote_job:\n  stage: test\n  script:\n    - echo zzz\n"

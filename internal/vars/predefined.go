@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 type Source uint8

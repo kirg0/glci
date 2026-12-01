@@ -15,11 +15,11 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 type tuiFunc = func(ctx context.Context, in io.Reader, out io.Writer, opts tui.Options) error

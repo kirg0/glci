@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func (r *repo) commitAll(message string) {

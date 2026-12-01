@@ -3,7 +3,7 @@ package resolve
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 func RunIncludePhase(ph Phase, st *State) ([]*File, errs.List) {

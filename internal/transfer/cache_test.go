@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 func TestHashedCacheKey(t *testing.T) {

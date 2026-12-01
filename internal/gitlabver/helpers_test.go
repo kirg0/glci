@@ -3,7 +3,7 @@ package gitlabver_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 func mustParse(t *testing.T, s string) gitlabver.Version {

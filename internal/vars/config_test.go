@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 var configLevels = map[vars.Level]bool{

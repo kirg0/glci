@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/model"
 )
 
 type Collected struct {

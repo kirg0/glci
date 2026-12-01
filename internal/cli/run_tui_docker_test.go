@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func TestE2ERunUnderTheScreenWritesNoJobConsoleToStderrButTheLogReachesTheStream(t *testing.T) {

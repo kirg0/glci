@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/exec"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/exec"
 )
 
 const e2eRestore = `stages: [one, two]

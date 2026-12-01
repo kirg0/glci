@@ -7,12 +7,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/gitlabver"
 )
 
 const runJobConfig = "build:\n  run:\n    - name: hello\n      script: echo hello\n"

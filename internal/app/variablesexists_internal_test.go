@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestRunVariablesGivesIncludeRulesNoTreeWithoutGit(t *testing.T) {

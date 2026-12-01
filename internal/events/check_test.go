@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func ndjsonLine(t *testing.T, typ events.Type, data any) string {

@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const listCasesFile = "../../testdata/list/cases.yaml"

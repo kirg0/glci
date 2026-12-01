@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const e2eImage = "alpine:3"

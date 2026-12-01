@@ -14,7 +14,7 @@ import (
 	"github.com/moby/moby/client/pkg/versions"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
-	"github.com/kiril/glci/internal/exec/docker/registryauth"
+	"github.com/kirg0/glci/internal/exec/docker/registryauth"
 )
 
 const (

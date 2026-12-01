@@ -3,7 +3,7 @@ package report_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/report"
 )
 
 func TestEscapeControl(t *testing.T) {

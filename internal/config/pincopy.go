@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/fsguard"
 )
 
 const ManualDirName = "manual"

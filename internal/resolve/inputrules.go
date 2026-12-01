@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/rules"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/rules"
 )
 
 func inputContext(spec *model.Spec, sources []ValueSource, settled map[string]any, done []string) map[string]any {

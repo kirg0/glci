@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/report"
 )
 
 type look struct {

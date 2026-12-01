@@ -8,11 +8,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type Env struct {

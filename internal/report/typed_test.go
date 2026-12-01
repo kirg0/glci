@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/report"
 )
 
 func TestTypedPrintsWhatTheModelCarries(t *testing.T) {

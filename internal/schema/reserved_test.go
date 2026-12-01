@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/schema"
+	"github.com/kirg0/glci/internal/schema"
 )
 
 // From the text of SPEC §9.8, not from the dictionary: an independent second copy

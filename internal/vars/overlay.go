@@ -3,7 +3,7 @@ package vars
 import (
 	"maps"
 
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/model"
 )
 
 type Declared struct {

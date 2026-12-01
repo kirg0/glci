@@ -16,12 +16,12 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const runCasesFile = "../../testdata/run/cases.yaml"

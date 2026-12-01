@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 var specFile = filepath.Join("..", "..", "SPEC.md")

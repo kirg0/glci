@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/kiril/glci/internal/baseline"
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/secrets"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/baseline"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type CheckResult struct {

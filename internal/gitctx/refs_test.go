@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitctx"
 )
 
 const (

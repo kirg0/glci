@@ -3,8 +3,8 @@ package app
 import (
 	"fmt"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/rules"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/rules"
 )
 
 func (r *runVariables) baseRefErrors(inputs []ProfileInput) errs.List {

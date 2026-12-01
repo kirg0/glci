@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func lintRoot(t *testing.T, root string, environ []string, refresh bool) app.LintResult {

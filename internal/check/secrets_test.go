@@ -12,8 +12,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 var testKDF = secrets.KDFParams{Time: 1, MemoryKiB: 64, Threads: 1}

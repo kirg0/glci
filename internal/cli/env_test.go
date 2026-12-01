@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 // NO_COLOR, TERM and COLORTERM are read from the process environment, so ones inherited from the shell would turn every tree golden to ASCII or paint it;

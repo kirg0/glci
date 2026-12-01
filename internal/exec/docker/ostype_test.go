@@ -5,7 +5,7 @@ package docker
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/exec"
+	"github.com/kirg0/glci/internal/exec"
 )
 
 func TestShellForOSType(t *testing.T) {

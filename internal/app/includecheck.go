@@ -4,11 +4,11 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func includeOptions(opts LintOptions, loaded config.Result, ports includePorts) []resolve.IncludeOption {

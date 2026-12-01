@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func TestValuesMatchesTheRegexOfAStringInputAgainstRubyToS(t *testing.T) {

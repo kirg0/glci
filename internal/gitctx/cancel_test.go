@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const sleeperMode = "GLCI_TEST_GITCTX_SLEEPER"

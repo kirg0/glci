@@ -12,10 +12,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const policyCasesFile = "../../testdata/typed/policy.yaml"

@@ -7,7 +7,7 @@ import (
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/token"
 
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/model"
 )
 
 type OriginSink interface {

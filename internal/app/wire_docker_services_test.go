@@ -2,6 +2,6 @@
 
 package app
 
-import "github.com/kiril/glci/internal/exec/docker"
+import "github.com/kirg0/glci/internal/exec/docker"
 
 var _ serviceSession = (*docker.Session)(nil)

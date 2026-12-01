@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func diffOptions(t *testing.T, files map[string]string) app.LintOptions {

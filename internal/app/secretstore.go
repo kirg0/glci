@@ -12,12 +12,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/secrets"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const (

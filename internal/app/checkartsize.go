@@ -8,10 +8,10 @@ import (
 	"os"
 	"slices"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 func artifactsSizeWith(git gitctx.Runner) func(ctx context.Context, root string, a *model.Artifacts) (int64, error) {

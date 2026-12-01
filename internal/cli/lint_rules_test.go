@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const badIfConfig = "build:\n  script: [make]\n  rules:\n    - if: '$N == 5'\n"

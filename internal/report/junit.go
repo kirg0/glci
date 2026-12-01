@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 type JUnit struct {

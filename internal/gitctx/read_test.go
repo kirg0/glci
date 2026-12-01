@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitctx"
 )
 
 func TestNoGitStartsNoGitProcess(t *testing.T) {

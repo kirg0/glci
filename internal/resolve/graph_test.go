@@ -10,14 +10,14 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const graphCasesFile = "../../testdata/graph/phase.yaml"

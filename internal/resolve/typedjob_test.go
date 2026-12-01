@@ -10,8 +10,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func jobField(job *model.Job, path string) (any, error) {

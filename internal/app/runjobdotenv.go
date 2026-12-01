@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/transfer"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const dotenvSuffix = ".dotenv.json"

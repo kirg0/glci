@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 const fillDepth = 12

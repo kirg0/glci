@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
 )
 
 const templateMixed = "stages: [build]\nreal:\n  stage: build\n  script: [make]\n.b:\n  script: [b]\n.a:\n  script: [a]\n"

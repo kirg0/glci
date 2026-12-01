@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type lookedUp struct {

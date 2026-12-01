@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 const builtinHelpCommand = "help"

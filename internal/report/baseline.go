@@ -3,7 +3,7 @@ package report
 import (
 	"strconv"
 
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func (p *Plain) baselineDiff(d events.BaselineDiff) {

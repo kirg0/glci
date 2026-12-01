@@ -3,8 +3,8 @@ package resolve
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 type anchorsPhase struct{}

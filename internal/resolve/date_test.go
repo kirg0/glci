@@ -9,9 +9,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 const dateCasesDir = "../../testdata/typed/date"

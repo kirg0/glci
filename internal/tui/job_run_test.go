@@ -8,8 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
 )
 
 func jobCurrent(t *testing.T, s screen) (int, jobTab) {

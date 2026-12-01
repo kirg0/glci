@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const lfsAttributes = "*.bin filter=lfs diff=lfs merge=lfs -text\n"

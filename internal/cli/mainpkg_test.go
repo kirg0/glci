@@ -48,7 +48,7 @@ func TestMainPackageHoldsNoLogic(t *testing.T) {
 	}
 	slices.Sort(imports)
 
-	want := []string{"github.com/kiril/glci/internal/cli", "os"}
+	want := []string{"github.com/kirg0/glci/internal/cli", "os"}
 	if !slices.Equal(imports, want) {
 		t.Errorf("cmd/glci imports %v, want exactly %v", imports, want)
 	}

@@ -8,8 +8,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/kiril/glci/internal/secrets"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func RunMasterPassword(ctx context.Context, flagCommand, localCommand string, environ []string, nonInteractive bool, term secrets.Terminal) ([]byte, error) {

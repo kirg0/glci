@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/model"
 )
 
 const mibBytes = 1 << 20

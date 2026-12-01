@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func TestJobTableResolvesAReferenceToAnyLevel(t *testing.T) {

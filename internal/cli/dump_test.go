@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const dumpConfig = ".base:\n  script:\n    - echo base\nstages:\n  - build\nbuild:\n  extends: .base\n  stage: build\n"

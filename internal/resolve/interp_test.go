@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func interpolate(t *testing.T, src string, values map[string]any, version string) (yamlutil.Node, errs.List) {

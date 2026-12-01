@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/graph"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/graph"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 // parallel: without matrix: gets the same text; the server's wording is not measured: tail 85

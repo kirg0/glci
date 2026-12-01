@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) (string, error) {

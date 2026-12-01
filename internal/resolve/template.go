@@ -3,7 +3,7 @@ package resolve
 import (
 	"strconv"
 
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/model"
 )
 
 // The angle brackets keep it apart from any include:local target: those need a .yml or .yaml extension

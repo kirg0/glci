@@ -13,9 +13,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 // env.disk measures the volume the test's temp dir is on: under 5 GiB free it fails at Warn and moves every --fail-on warn code

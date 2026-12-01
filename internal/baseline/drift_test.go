@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/baseline"
+	"github.com/kirg0/glci/internal/baseline"
 )
 
 func TestPairDriftsIsTheCode6OfOnePair(t *testing.T) {

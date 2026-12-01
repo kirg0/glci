@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const junitReportingConfig = "stages: [one]\nunit:\n  stage: one\n  script: [make test]\n  artifacts:\n    when: always\n    reports:\n      junit: r.xml\n"

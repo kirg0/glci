@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/config"
+	"github.com/kirg0/glci/internal/config"
 )
 
 const strategySHA = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

@@ -11,9 +11,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/tui/tree"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/tui/tree"
 )
 
 var keyV = tea.KeyPressMsg{Code: 'v', Text: "v"}

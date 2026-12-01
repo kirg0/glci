@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 const (

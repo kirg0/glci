@@ -3,7 +3,7 @@ package resolve
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/schema"
+	"github.com/kirg0/glci/internal/schema"
 )
 
 func TestRuleParentsStandInTheDictionary(t *testing.T) {

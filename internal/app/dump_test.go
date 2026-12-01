@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const seamConfig = "include:\n" +

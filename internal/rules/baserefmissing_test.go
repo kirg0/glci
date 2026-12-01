@@ -3,8 +3,8 @@ package rules_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/rules"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/rules"
 )
 
 type countingRepo struct {

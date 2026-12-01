@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/exec"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestJobContainerCheckProjectDir(t *testing.T) {

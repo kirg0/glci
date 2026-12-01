@@ -4,14 +4,14 @@ import (
 	"context"
 	"slices"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/fixtures"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/parser"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/fixtures"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/parser"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 type CheckSection struct {

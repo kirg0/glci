@@ -3,7 +3,7 @@
 
 package schema
 
-import "github.com/kiril/glci/internal/gitlabver"
+import "github.com/kirg0/glci/internal/gitlabver"
 
 func keyData() data {
 	nodes := []*Key{

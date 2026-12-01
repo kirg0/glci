@@ -59,7 +59,7 @@ linters:
             - "**/internal/model/**"
             - "!$test"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: base packages depend on the standard library only (ARCHITECTURE §3)
 
         # yamlutil is the upper base floor (ARCHITECTURE §3): the YAML facade
@@ -71,10 +71,10 @@ linters:
             - "**/internal/yamlutil/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/errs"
-            - "github.com/kiril/glci/internal/model"
+            - "github.com/kirg0/glci/internal/errs"
+            - "github.com/kirg0/glci/internal/model"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: yamlutil may only import errs and model from internal (ARCHITECTURE §3)
 
         # provenance is the other upper-base package: it stores tables of
@@ -88,9 +88,9 @@ linters:
             - "**/internal/provenance/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/model"
+            - "github.com/kirg0/glci/internal/model"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: provenance may only import model from internal (ARCHITECTURE §3)
 
         fixtures-allowed-internal:
@@ -99,11 +99,11 @@ linters:
             - "**/internal/fixtures/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/config"
-            - "github.com/kiril/glci/internal/errs"
-            - "github.com/kiril/glci/internal/fsguard"
+            - "github.com/kirg0/glci/internal/config"
+            - "github.com/kirg0/glci/internal/errs"
+            - "github.com/kirg0/glci/internal/fsguard"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: fixtures may only import config, errs and fsguard from internal (ARCHITECTURE §3)
 
         transfer-allowed-internal:
@@ -112,12 +112,12 @@ linters:
             - "**/internal/transfer/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/transfer"
-            - "github.com/kiril/glci/internal/errs"
-            - "github.com/kiril/glci/internal/fsguard"
-            - "github.com/kiril/glci/internal/model"
+            - "github.com/kirg0/glci/internal/transfer"
+            - "github.com/kirg0/glci/internal/errs"
+            - "github.com/kirg0/glci/internal/fsguard"
+            - "github.com/kirg0/glci/internal/model"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: transfer may only import errs, fsguard and model from internal (ARCHITECTURE §3, ADR-0326)
 
         baseline-allowed-internal:
@@ -126,9 +126,9 @@ linters:
             - "**/internal/baseline/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/model"
+            - "github.com/kirg0/glci/internal/model"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: baseline may only import model from internal (ARCHITECTURE §3)
 
         secrets-sees-yamlutil-only:
@@ -137,9 +137,9 @@ linters:
             - "**/internal/secrets/**"
             - "!$test"
           allow:
-            - "github.com/kiril/glci/internal/yamlutil"
+            - "github.com/kirg0/glci/internal/yamlutil"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: secrets may only import yamlutil from internal (ARCHITECTURE §3)
 
         # Comparing versions happens in internal/gitlabver and nowhere else
@@ -201,17 +201,17 @@ linters:
             - "**/internal/cli/**"
             - "!$test"
           deny:
-            - pkg: github.com/kiril/glci/internal/resolve
+            - pkg: github.com/kirg0/glci/internal/resolve
               desc: cli reaches the resolver through internal/app (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/exec
+            - pkg: github.com/kirg0/glci/internal/exec
               desc: cli reaches execution through internal/app (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/check
+            - pkg: github.com/kirg0/glci/internal/check
               desc: cli reaches the checks through internal/app (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/parser
+            - pkg: github.com/kirg0/glci/internal/parser
               desc: cli does not parse configuration (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/schema
+            - pkg: github.com/kirg0/glci/internal/schema
               desc: cli does not validate configuration (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/yamlutil
+            - pkg: github.com/kirg0/glci/internal/yamlutil
               desc: the YAML library is reached only by internal/yamlutil's own callers (ARCHITECTURE §3)
 
         # internal/events is the output port: types, a Sink and the NDJSON
@@ -225,7 +225,7 @@ linters:
             - "**/internal/events/**"
             - "!$test"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: events carries the stream and produces nothing in it (ARCHITECTURE §3, ADR-0056)
 
         # The resolver knows nothing about containers and reaches the network
@@ -235,7 +235,7 @@ linters:
           files:
             - "**/internal/resolve/**"
           deny:
-            - pkg: github.com/kiril/glci/internal/exec
+            - pkg: github.com/kirg0/glci/internal/exec
               desc: resolve/* must not know about execution (ARCHITECTURE §3)
             - pkg: net/http
               desc: resolve/* takes an HTTP port as an interface, it does not dial (ADR-0048)
@@ -248,9 +248,9 @@ linters:
           files:
             - "**/internal/exec/**"
           deny:
-            - pkg: github.com/kiril/glci/internal/yamlutil
+            - pkg: github.com/kirg0/glci/internal/yamlutil
               desc: exec/* receives a model, not a document (ARCHITECTURE §3)
-            - pkg: github.com/kiril/glci/internal/schema
+            - pkg: github.com/kirg0/glci/internal/schema
               desc: exec/* receives a model, not a document (ARCHITECTURE §3)
 
         # The TUI receives models and an event channel and nothing else. An
@@ -264,15 +264,15 @@ linters:
           files:
             - "**/internal/tui/**"
           allow:
-            - "github.com/kiril/glci/internal/tui"
-            - "github.com/kiril/glci/internal/model"
-            - "github.com/kiril/glci/internal/report"
-            - "github.com/kiril/glci/internal/check"
-            - "github.com/kiril/glci/internal/profile"
-            - "github.com/kiril/glci/internal/events"
-            - "github.com/kiril/glci/internal/testfs"
+            - "github.com/kirg0/glci/internal/tui"
+            - "github.com/kirg0/glci/internal/model"
+            - "github.com/kirg0/glci/internal/report"
+            - "github.com/kirg0/glci/internal/check"
+            - "github.com/kirg0/glci/internal/profile"
+            - "github.com/kirg0/glci/internal/events"
+            - "github.com/kirg0/glci/internal/testfs"
           deny:
-            - pkg: github.com/kiril/glci/internal
+            - pkg: github.com/kirg0/glci/internal
               desc: tui/* may only import model, report, check, profile and events from internal (ARCHITECTURE §3)
             - pkg: net/http
               desc: tui/* has no outside world (ARCHITECTURE §3)
@@ -323,9 +323,9 @@ linters:
               desc: go-cmp is a test dependency (ARCHITECTURE §12.1)
             - pkg: github.com/rogpeppe/go-internal
               desc: go-internal is a test dependency (ARCHITECTURE §12.1)
-            - pkg: github.com/kiril/glci/internal/testfs
+            - pkg: github.com/kirg0/glci/internal/testfs
               desc: testfs is a test helper (ADR-0368)
-            - pkg: github.com/kiril/glci/internal/testnet
+            - pkg: github.com/kirg0/glci/internal/testnet
               desc: testnet is a test helper (ADR-0369)
 
     # depguard bans packages, not symbols, so the single-door rule for paths
@@ -430,4 +430,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/kiril/glci
+        - github.com/kirg0/glci

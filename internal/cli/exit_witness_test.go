@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/cli"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/cli"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 // Codes no command line can reach yet; an entry goes away in the diff that adds its witness

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/config"
+	"github.com/kirg0/glci/internal/config"
 )
 
 func TestAllowLocalNetworkOfLocalYmlFollowsTheTrackState(t *testing.T) {

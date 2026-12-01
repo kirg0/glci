@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 func TestNotImplementedResult(t *testing.T) {

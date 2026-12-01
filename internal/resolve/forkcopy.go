@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/model"
 )
 
 // The typed half of Fork: reflection costs most of a fork under -race, where every reflect step is pointer-checked.

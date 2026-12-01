@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/exec"
+	"github.com/kirg0/glci/internal/exec"
 )
 
 type Opener func(t *testing.T, workspace string) exec.Session

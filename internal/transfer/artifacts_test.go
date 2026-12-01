@@ -15,10 +15,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/transfer"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 var update = flag.Bool("update", false, "rewrite the goldens of testdata/artifacts from this run")

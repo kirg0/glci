@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/testnet"
+	"github.com/kirg0/glci/internal/testnet"
 )
 
 func TestRefusedAddrRefuses(t *testing.T) {

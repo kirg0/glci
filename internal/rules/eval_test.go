@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const evalCasesFile = "../../testdata/rules/eval.yaml"

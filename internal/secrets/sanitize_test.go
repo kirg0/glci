@@ -12,7 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 type sink struct {

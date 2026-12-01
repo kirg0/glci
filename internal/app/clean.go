@@ -6,9 +6,9 @@ import (
 	"path"
 	"path/filepath"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/fsguard"
 )
 
 type CleanOptions struct {

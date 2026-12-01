@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type listedRow struct {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/transfer"
 )
 
 func TestCacheLockFileName(t *testing.T) {

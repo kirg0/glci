@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 var fastKDF = secrets.KDFParams{Time: 1, MemoryKiB: 64, Threads: 1}

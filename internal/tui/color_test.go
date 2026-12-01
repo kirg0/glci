@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 var sgrSequence = regexp.MustCompile("\x1b\\[[0-9;]*m")

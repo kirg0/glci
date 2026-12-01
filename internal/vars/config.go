@@ -1,6 +1,6 @@
 package vars
 
-import "github.com/kiril/glci/internal/errs"
+import "github.com/kirg0/glci/internal/errs"
 
 func ConfigPredefined(f Facts) (Result, errs.List) {
 	f.Job = nil

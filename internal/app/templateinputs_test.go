@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const configYml = ".glci/config.yml"

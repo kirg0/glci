@@ -17,7 +17,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/graph"
+	"github.com/kirg0/glci/internal/graph"
 )
 
 var update = flag.Bool("update", false, "rewrite the goldens of testdata/graph/render from this run")

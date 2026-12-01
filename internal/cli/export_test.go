@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 func WithTUIRunner(ctx context.Context, run func(ctx context.Context, in io.Reader, out io.Writer, opts tui.Options) error) context.Context {

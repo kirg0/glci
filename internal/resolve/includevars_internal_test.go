@@ -3,7 +3,7 @@ package resolve
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func TestNestedIncludesInheritTheCollectionByForm(t *testing.T) {

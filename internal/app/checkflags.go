@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
 )
 
 type CheckFlags struct {

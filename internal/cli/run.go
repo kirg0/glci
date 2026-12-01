@@ -5,9 +5,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 func runRun(cmd *cobra.Command, args []string) (err error) {

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const (

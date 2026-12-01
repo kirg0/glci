@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const remoteURL = "https://zzz.example/ci/a.yml"

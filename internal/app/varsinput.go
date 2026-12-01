@@ -6,12 +6,12 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func VarsInputFor(ctx context.Context, root string, opts LintOptions, loaded config.Result, flags CheckFlags) (*check.VarsInput, errs.List) {

@@ -3,7 +3,7 @@ package cli
 import (
 	"runtime"
 
-	"github.com/kiril/glci/internal/app"
+	"github.com/kirg0/glci/internal/app"
 )
 
 type FlagType string

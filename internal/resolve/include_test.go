@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/rules"
-	"github.com/kiril/glci/internal/testfs"
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/rules"
+	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func TestIncludeLocalResolvesFromTheRepositoryRoot(t *testing.T) {

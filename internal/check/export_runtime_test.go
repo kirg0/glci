@@ -3,7 +3,7 @@ package check
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func RuntimeCandidates(environ vars.Environ, goos string) []string {

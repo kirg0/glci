@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 // t.TempDir cleanup does not retry ERROR_DIR_NOT_EMPTY, which follows Sync+Rename on Windows (ADR-0269)

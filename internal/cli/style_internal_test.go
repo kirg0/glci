@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/kiril/glci/internal/report"
+	"github.com/kirg0/glci/internal/report"
 )
 
 func TestPlainStyle(t *testing.T) {

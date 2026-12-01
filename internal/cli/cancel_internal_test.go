@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
-	"github.com/kiril/glci/internal/tui"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 func TestCancellationCodeAgainstTheOtherOutcomes(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/fsguard"
 )
 
 func Pack(w io.Writer, root string, names []string) error {

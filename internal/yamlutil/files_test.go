@@ -3,7 +3,7 @@ package yamlutil_test
 import (
 	"testing"
 
-	"github.com/kiril/glci/internal/yamlutil"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func TestFilesNameTheFileANodeWasParsedFrom(t *testing.T) {

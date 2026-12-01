@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kiril/glci/internal/check"
+	"github.com/kirg0/glci/internal/check"
 )
 
 func TestCheckStopsIncRemoteOnlyWhenTheRemoteNeedsAClosedStore(t *testing.T) {

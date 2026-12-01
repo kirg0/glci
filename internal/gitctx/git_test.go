@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 // Author and committer differ in name, address and date: equal ones hide a swap, ADR-0152

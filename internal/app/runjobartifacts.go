@@ -14,13 +14,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/fsguard"
-	"github.com/kiril/glci/internal/gitctx"
-	"github.com/kiril/glci/internal/model"
-	"github.com/kiril/glci/internal/resolve"
-	"github.com/kiril/glci/internal/transfer"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/transfer"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 // Runner takes artifact paths relative to the project directory: an absolute path under CI_PROJECT_DIR names a project file

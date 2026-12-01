@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 const ssChangedText = "secrets.enc was changed by another process since it was read; nothing is written, run the command again"

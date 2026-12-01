@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/fsguard"
 )
 
 type Snapshot struct {

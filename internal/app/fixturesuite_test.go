@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/events"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
 )
 
 func TestCanonicalProfileName(t *testing.T) {

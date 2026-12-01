@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func (p *Plain) jobShown(j events.JobShown) {

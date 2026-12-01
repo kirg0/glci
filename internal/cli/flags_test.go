@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/cli"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/cli"
 )
 
 func pflagTypeNames() map[cli.FlagType]string {

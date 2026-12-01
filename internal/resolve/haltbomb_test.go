@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/gitlabver"
-	"github.com/kiril/glci/internal/provenance"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/provenance"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func laughsSource(levels, fan int) string {

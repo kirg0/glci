@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/baseline"
-	"github.com/kiril/glci/internal/model"
+	"github.com/kirg0/glci/internal/baseline"
+	"github.com/kirg0/glci/internal/model"
 )
 
 func ptr[T any](v T) *T { return &v }

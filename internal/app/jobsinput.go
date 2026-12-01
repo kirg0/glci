@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 
-	"github.com/kiril/glci/internal/check"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/resolve"
 )
 
 func JobsInputFor(ctx context.Context, command string, opts LintOptions, em *events.Emitter) (*check.JobsInput, LintResult, error) {

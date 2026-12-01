@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 func TestParseGitStrategy(t *testing.T) {

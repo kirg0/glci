@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiril/glci/internal/config"
-	"github.com/kiril/glci/internal/errs"
+	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/errs"
 )
 
 type Profile struct {

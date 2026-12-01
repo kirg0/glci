@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/app"
-	"github.com/kiril/glci/internal/events"
-	"github.com/kiril/glci/internal/report"
-	"github.com/kiril/glci/internal/vars"
+	"github.com/kirg0/glci/internal/app"
+	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const showMaskMarker = "tok-91c4e2a0"

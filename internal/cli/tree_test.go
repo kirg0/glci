@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const treeConfig = "stages: [build, test]\ncompile:\n  stage: build\n  script: [make]\nunit:\n  stage: test\n  script: [make test]\n"

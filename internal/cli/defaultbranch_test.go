@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiril/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 // Not parallel: GITLAB_CI is cleared, or a CI_DEFAULT_BRANCH of the host would name the branch first

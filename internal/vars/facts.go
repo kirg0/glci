@@ -3,7 +3,7 @@ package vars
 import (
 	"time"
 
-	"github.com/kiril/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitctx"
 )
 
 type Asker interface {
