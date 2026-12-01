@@ -1,7 +1,7 @@
 # glci
 
 A validator for GitLab CI/CD configuration. `glci` resolves `.gitlab-ci.yml` the way GitLab
-does — `include`, `spec:inputs`, `$[[ inputs.* ]]`, `extends`, `!reference`, `rules` — and runs
+does (`include`, `spec:inputs`, `$[[ inputs.* ]]`, `extends`, `!reference`, `rules`) and runs
 a checklist over the result, offline and without pushing anything. The merged configuration is
 compared against GitLab's own `ci/lint` output in the project's CI.
 
@@ -63,8 +63,8 @@ When several apply, the first in `5 → 3 → 2 → 1 → 4 → 6 → 0` wins. C
 
 A template or a component is a fragment: hidden jobs are its product, stages and `needs`
 targets live at the consumer. A plain `glci check` on it fails by construction.
-`--as-template` checks the file the way a consumer would see it — as an
-`include: [{ local: <file> }]` — so `spec:inputs`, `$[[ inputs.* ]]` and relative paths behave
+`--as-template` checks the file the way a consumer would see it, as an
+`include: [{ local: <file> }]`, so `spec:inputs`, `$[[ inputs.* ]]` and relative paths behave
 exactly as they do after inclusion. Hidden jobs are kept in the output, and the checks that
 only make sense for a whole pipeline (`pipe.empty`, `cfg.jobs`, `job.needs.excluded`, and
 `cfg.stages`, `cfg.needs`, `cfg.dependencies` unless the resolver reported something for them)
@@ -117,15 +117,15 @@ glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml'
 
 Quote the globs: `glci` expands them itself, `**` included. The report has one section per
 template and per fixture, and the exit code is the worst of them. A fixture can also pin the
-pipeline it is resolved for — `source`, `ref`, `tag`, `protected`, `base_ref`, `changes`,
-`variables` — under `template.fixtures` in `.glci/config.yml`; those fields win over the
-matching flags.
+pipeline it is resolved for under `template.fixtures` in `.glci/config.yml`: `source`, `ref`,
+`tag`, `protected`, `base_ref`, `changes` and `variables`. Those fields win over the matching
+flags.
 
 ### Composition baseline
 
 Validity does not catch a renamed job or a lost `needs` edge: both are valid. The baseline
-records which jobs every fixture gets, with their stages, `needs`, `when` and `allow_failure`, and a later run
-compares against it.
+records which jobs every fixture gets, with their stages, `needs`, `when` and `allow_failure`,
+and a later run compares against it.
 
 ```sh
 glci baseline write --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml' --to ci-baseline.json
@@ -133,8 +133,8 @@ glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml' --chec
 ```
 
 Write the baseline with the same `--as-template`, `-f` and `--fixtures` that the check uses:
-the baseline is keyed by section, and a section the baseline does not hold is a difference —
-code 6. Commit `ci-baseline.json` and rewrite it deliberately whenever a change of composition
+the baseline is keyed by section, and a section the baseline does not hold is a difference
+(code 6). Commit `ci-baseline.json` and rewrite it deliberately whenever a change of composition
 is intended.
 
 ### Repository hygiene
@@ -152,8 +152,9 @@ warns without one.
 
 ## Using in CI
 
-One job, one `glci check` call: `--fixtures` aggregates the report itself, so there is no
-second step to be cut off by `set -e` and no second event stream appended to `report.json`.
+A single job with a single `glci check` call is enough: `--fixtures` aggregates the report
+itself, so there is no second step to be cut off by `set -e` and no second event stream
+appended to `report.json`.
 
 ```yaml
 validate-template:
@@ -189,8 +190,8 @@ What each piece is for:
 - `GLCI_CACHE_DIR` moves glci's cache out of `.glci/` so that GitLab's `cache:` carries it
   between runs; the workspace of a job is fresh every time, so without it the cache is always
   cold. The directory sits inside `CI_PROJECT_DIR`, so jobs that use `artifacts:untracked` or
-  `git clean` see it too; point it outside the working tree if that gets in the way — then the
-  runner, not `cache:`, has to keep it.
+  `git clean` see it too. If that gets in the way, point it outside the working tree; the
+  runner then has to keep it, not `cache:`.
 - `GIT_DEPTH: 0` matters only when the configuration uses `rules:changes` or `only:changes`.
   At a depth above zero the runner fetches only the branch of the pipeline, so the default
   branch is missing from the clone, the merge base is not found and `env.git.shallow` warns.
@@ -214,4 +215,4 @@ The workaround is to trust the checkout in the job, not in the image:
 
 ## Documentation
 
-The layout of the code is described in [ARCHITECTURE.md](ARCHITECTURE.md) (in Russian).
+The layout of the code is described in [ARCHITECTURE.md](ARCHITECTURE.md).
