@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    steps:
+      type: array
+      default: [make build, make test]
+    tag:
+      default: v1
+---
+job:
+  script: $[[ inputs.steps ]]
+  tags: $[[ inputs.steps ]]
+  image: alpine:$[[ inputs.tag ]]

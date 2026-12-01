@@ -1,0 +1,25 @@
+---
+".base":
+  image: image-from-base
+  before_script:
+  - echo base-before
+  script:
+  - echo base-script
+".snippets":
+  script:
+  - echo snippet-1
+  - echo snippet-2
+  after_script:
+  - echo snippet-after
+build:
+  image: image-from-base
+  before_script:
+  - echo base-before
+  script:
+  - - echo snippet-1
+    - echo snippet-2
+  - echo build-own
+  extends: ".base"
+  stage: build
+  after_script:
+  - echo snippet-after

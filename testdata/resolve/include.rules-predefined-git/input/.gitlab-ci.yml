@@ -1,0 +1,26 @@
+include:
+  - local: cases/include.rules-predefined-git/f1.yml
+    rules:
+      - if: '$CI_PROJECT_NAME == "glci-oracle"'
+  - local: cases/include.rules-predefined-git/f2.yml
+    rules:
+      - if: '$CI_COMMIT_REF_NAME == "oracle"'
+  - local: cases/include.rules-predefined-git/f3.yml
+    rules:
+      - if: '$CI_COMMIT_BRANCH == "oracle"'
+  - local: cases/include.rules-predefined-git/f4.yml
+    rules:
+      - if: '$CI_COMMIT_SHA'
+  - local: cases/include.rules-predefined-git/f5.yml
+    rules:
+      - if: '$CI_PROJECT_PATH'
+  - local: cases/include.rules-predefined-git/f6.yml
+    rules:
+      - if: '$CI_SERVER_HOST == "localhost"'
+  - local: cases/include.rules-predefined-git/f7.yml
+    rules:
+      - if: '$CI_COMMIT_REF_NAME'
+
+job:
+  script:
+    - echo job

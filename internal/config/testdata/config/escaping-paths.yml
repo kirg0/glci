@@ -1,0 +1,40 @@
+# The paths SPEC §24.6 says come out of config.yml, each of them leaving the
+# repository by a different route: "../", a drive letter, a UNC share and the
+# glob "**/../../*". Two paths that stay inside are here as well, so the fixture
+# also says what must not be reported.
+#
+# The first rule is a sibling checkout next to the repository. It is the shape
+# local_file invites and the one SPEC §9.3.4 refuses in so many words, so the
+# fixture keeps it: the refusal is a decision, and a decision needs a case.
+version: 1
+
+includes:
+  - match: "https://raw.corp.local/shared/ci.yml"
+    strategy: local_file
+    path: "../shared-ci/ci.yml"
+  - match: "https://corp.local/pinned.yml"
+    strategy: pinned
+    file: 'C:\Windows\System32\drivers\etc\hosts'
+    sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  - match: "https://corp.local/unc.yml"
+    strategy: local_file
+    path: '\\build-server\share\ci.yml'
+  - match: "https://corp.local/ca.yml"
+    strategy: http
+    tls:
+      # Outside the repository and accepted there: a certificate authority is a
+      # setting of the machine, not content of the pipeline, and ADR-0071 keeps
+      # only the second kind inside the sandbox. Written the way an
+      # administrator writes it, so the case fails if ca_file is ever added to
+      # the sandboxed list by analogy.
+      ca_file: "/etc/ssl/certs/corp-ca.pem"
+  - match: "https://corp.local/inside.yml"
+    strategy: local_file
+    path: "vendor/shared/ci.yml"
+
+template:
+  fixtures:
+    - path: "fixtures/*.yml"
+    - path: "../../etc/passwd"
+    - path: "**/../../*"
+  baseline: "../baselines/ci-baseline.json"

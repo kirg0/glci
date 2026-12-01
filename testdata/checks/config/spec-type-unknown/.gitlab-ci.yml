@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    stage:
+      type: strng
+      default: build
+---
+job:
+  script: [make]

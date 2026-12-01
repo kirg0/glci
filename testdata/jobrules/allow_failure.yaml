@@ -1,0 +1,91 @@
+# Table of the allow_failure phase 11 settles (SPEC §13.2), fact F2 of
+# cases.yaml beside this file: the job's own allow_failure: when it states
+# one; otherwise true exactly when the job's own when: is manual - not the
+# when: a rule supplied (entry/job.rb ignored?/manual_action?, GitLab
+# v18.11.0-ee, read by the fact-checker for the checkbox).
+#
+# Read by TestJobRulesAllowFailure in internal/resolve/jobrules_test.go. The
+# shape of a row is the one cases.yaml describes; every row states
+# want.jobs[].allow_failure.
+
+- name: a manual job without rules may fail
+  src: |
+    build:
+      script: [make]
+      when: manual
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: manual, policy: {default_only: true, included: true}, allow_failure: {allowed: true}}
+  source: F2 (a)
+
+- name: manual from the rule alone may not fail
+  src: |
+    build:
+      script: [make]
+      rules:
+        - when: manual
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {allowed: false}}
+  source: "F2 (b) - the job's own when:, not the rule's"
+
+- name: a manual job under a rule without when may fail
+  src: |
+    build:
+      script: [make]
+      when: manual
+      rules:
+        - if: $A
+  vars: [{name: A, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {allowed: true}}
+  source: F2 (c)
+
+- name: the job's own allow_failure true stands under a manual rule
+  src: |
+    build:
+      script: [make]
+      allow_failure: true
+      rules:
+        - when: manual
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {allowed: true}}
+  source: F2 (d)
+
+- name: a manual job keeps may fail under a rule with when on_success
+  src: |
+    build:
+      script: [make]
+      when: manual
+      rules:
+        - when: on_success
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, allow_failure: {allowed: true}}
+  source: "F2 (e) - the job's own when: is manual, the effective one is not"
+
+- name: the job's own allow_failure false stands on a manual job
+  src: |
+    build:
+      script: [make]
+      when: manual
+      allow_failure: false
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: manual, policy: {default_only: true, included: true}, allow_failure: {allowed: false}}
+  source: F2 (f)
+
+- name: the exit_codes form passes as the job states it
+  src: |
+    build:
+      script: [make]
+      allow_failure:
+        exit_codes: [137, 255]
+      rules:
+        - when: manual
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {exit_codes: [137, 255]}}
+  source: F2 (g)

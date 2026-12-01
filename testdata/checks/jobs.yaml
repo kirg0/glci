@@ -1,0 +1,703 @@
+# Table of the profile checks of group E: job.tags, job.manual, job.excluded,
+# job.trigger, res.concurrency, job.needs.excluded and pipe.empty (SPEC §5.7). Read by TestJobCheckTable in
+# internal/check/jobs_test.go. The jobs are check.JobsInput as phase 11 leaves
+# it; the end-to-end rows from YAML live in internal/app/jobchecks_test.go.
+#
+# Fields of a row:
+#   name      subtest name.
+#   check     the ID of the check to run.
+#   input     absent: EnvOptions.Jobs is nil; not_created: workflow:rules
+#             create no pipeline; empty: a created pipeline.
+#   jobs      the resolved jobs in order:
+#     name            instance name.
+#     stage           ResolvedJob.Stage.
+#     included        ResolvedJob.Included.
+#     when            ResolvedJob.EffectiveWhen.
+#     own_when        Job.When as written.
+#     tags, resource_group, err
+#     trigger         project, branch; {} is a child pipeline.
+#     rules           RuleDecision: matched, index (-1 when absent), evaluations
+#                     with index, condition, satisfied, clauses (kind,
+#                     satisfied, pattern, path, reason), variables (name, input,
+#                     defined, value, masked).
+#     policy          PolicyDecision: included, default_only, only, except with
+#                     kind, satisfied, match, path, reason, variables.
+#   needs     the messages of the job.needs.excluded verdicts of phase 12.
+#   absent    values present in jobs that must appear nowhere in the result.
+#   status    pass, fail or skip. reason: not_applicable for a skip, none else.
+#   detail    the exact Detail.
+#   long      the exact Long.
+#   why       what the row is for. Printed on failure.
+
+# --- not applicable ---
+
+- name: tags without resolved jobs
+  check: job.tags
+  why: decision of the item, Jobs nil means phase 11 did not run, Skip/not_applicable
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: tags when workflow creates no pipeline
+  check: job.tags
+  why: decision of the item, Created false is Skip/not_applicable naming workflow:rules; the control is "tags of included jobs only"
+  input: not_created
+  jobs:
+    - {name: build, included: true, when: on_success, tags: [docker, linux]}
+    - {name: test, included: true, when: on_success}
+  status: skip
+  reason: not_applicable
+  detail: "workflow:rules create no pipeline in this profile, so it has no jobs"
+  long: ""
+
+- name: manual when workflow creates no pipeline
+  check: job.manual
+  why: decision of the item, every profile check of group E skips on Created false
+  input: not_created
+  jobs:
+    - {name: deploy, included: true, when: manual}
+  status: skip
+  reason: not_applicable
+  detail: "workflow:rules create no pipeline in this profile, so it has no jobs"
+  long: ""
+
+- name: excluded without resolved jobs
+  check: job.excluded
+  why: decision of the item, Jobs nil means phase 11 did not run
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: excluded when workflow creates no pipeline
+  check: job.excluded
+  why: decision of the item, with no pipeline no job is excluded by its own rules
+  input: not_created
+  jobs:
+    - name: deploy
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $DEPLOY
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: DEPLOY, defined: false}]
+  status: skip
+  reason: not_applicable
+  detail: "workflow:rules create no pipeline in this profile, so it has no jobs"
+  long: ""
+
+- name: trigger without resolved jobs
+  check: job.trigger
+  why: decision of the item, Jobs nil means phase 11 did not run
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: trigger when workflow creates no pipeline
+  check: job.trigger
+  why: decision of the item, every profile check of group E skips on Created false
+  input: not_created
+  jobs:
+    - {name: child, included: true, when: on_success, trigger: {}}
+  status: skip
+  reason: not_applicable
+  detail: "workflow:rules create no pipeline in this profile, so it has no jobs"
+  long: ""
+
+- name: resource groups without resolved jobs
+  check: res.concurrency
+  why: decision of the item, Jobs nil means phase 11 did not run
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: resource groups when workflow creates no pipeline
+  check: res.concurrency
+  why: decision of the item, every profile check of group E skips on Created false
+  input: not_created
+  jobs:
+    - {name: deploy, included: true, when: on_success, resource_group: production}
+  status: skip
+  reason: not_applicable
+  detail: "workflow:rules create no pipeline in this profile, so it has no jobs"
+  long: ""
+
+- name: manual without resolved jobs
+  check: job.manual
+  why: decision of the item, Jobs nil means phase 11 did not run
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+# --- job.tags ---
+
+- name: tags of included jobs only
+  check: job.tags
+  why: SPEC §5.7 job.tags lists the jobs with tags; an excluded job is not run, so its tags are not listed; instance names are kept
+  jobs:
+    - {name: build, included: true, when: on_success, tags: [docker, linux]}
+    - {name: test, included: true, when: on_success}
+    - {name: deploy, included: false, when: never, tags: [production], rules: {matched: false, evaluations: []}}
+    - {name: "lint: [go]", included: true, when: on_success, tags: [small]}
+  status: fail
+  reason: none
+  detail: "2 jobs with tags, which are ignored locally: build, lint: [go]"
+  long: |-
+    Tags pick a runner in GitLab; glci runs every job on the local container runtime. Job and tags:
+    build: docker, linux
+    lint: [go]: small
+
+- name: tags on one job
+  check: job.tags
+  why: the count is singular for one job
+  jobs:
+    - {name: build, included: true, when: on_success, tags: [docker]}
+  status: fail
+  reason: none
+  detail: "1 job with tags, which are ignored locally: build"
+  long: |-
+    Tags pick a runner in GitLab; glci runs every job on the local container runtime. Job and tags:
+    build: docker
+
+- name: tags on six jobs shorten the detail only
+  check: job.tags
+  why: decision of the item, Detail is count and a short list, Long is the full list
+  jobs:
+    - {name: a, included: true, when: on_success, tags: [t]}
+    - {name: b, included: true, when: on_success, tags: [t]}
+    - {name: c, included: true, when: on_success, tags: [t]}
+    - {name: d, included: true, when: on_success, tags: [t]}
+    - {name: e, included: true, when: on_success, tags: [t]}
+    - {name: f, included: true, when: on_success, tags: [t]}
+  status: fail
+  reason: none
+  detail: "6 jobs with tags, which are ignored locally: a, b, c, d, e and 1 more"
+  long: |-
+    Tags pick a runner in GitLab; glci runs every job on the local container runtime. Job and tags:
+    a: t
+    b: t
+    c: t
+    d: t
+    e: t
+    f: t
+
+- name: no tags
+  check: job.tags
+  why: decision of the item, no subject is Pass; tags of an excluded job are no subject
+  jobs:
+    - {name: build, included: true, when: on_success}
+    - {name: deploy, included: false, when: never, tags: [production], rules: {matched: false, evaluations: []}}
+  status: pass
+  reason: none
+  detail: no job of the profile carries tags
+  long: ""
+
+# --- job.manual ---
+
+- name: manual by the effective when
+  check: job.manual
+  why: decision of the item, job.manual reads EffectiveWhen; an own when manual turned on_success by a rule is not manual, manual from rules:when is
+  jobs:
+    - {name: deploy, included: true, when: manual, own_when: manual}
+    - {name: review, included: true, when: manual, rules: {matched: true, index: 0, evaluations: []}}
+    - {name: notes, included: true, when: on_success, own_when: manual, rules: {matched: true, index: 0, evaluations: []}}
+    - {name: stop, included: false, when: never, own_when: manual, rules: {matched: false, evaluations: []}}
+    - {name: build, included: true, when: on_success}
+  status: fail
+  reason: none
+  detail: "2 manual jobs, run only with --manual: deploy, review"
+  long: |-
+    These jobs wait for a click in GitLab; locally they run only when --manual names them. Manual jobs:
+    deploy
+    review
+
+- name: no manual job
+  check: job.manual
+  why: decision of the item, no subject is Pass
+  jobs:
+    - {name: notes, included: true, when: on_success, own_when: manual, rules: {matched: true, index: 0, evaluations: []}}
+  status: pass
+  reason: none
+  detail: no job of the profile is manual
+  long: ""
+
+# --- job.trigger ---
+
+- name: trigger jobs of every downstream form
+  check: job.trigger
+  why: SPEC §5.7 job.trigger, a child pipeline, a multi-project one and one on a branch; an excluded trigger job is not listed
+  jobs:
+    - {name: child, included: true, when: on_success, trigger: {}}
+    - {name: build, included: true, when: on_success}
+    - {name: multi, included: true, when: on_success, trigger: {project: group/downstream}}
+    - {name: pinned, included: true, when: on_success, trigger: {project: group/downstream, branch: stable}}
+    - {name: skipped, included: false, when: never, trigger: {}, rules: {matched: false, evaluations: []}}
+  status: fail
+  reason: none
+  detail: "3 trigger jobs resolved but never executed: child, multi, pinned"
+  long: |-
+    glci resolves the downstream configuration of trigger: jobs and does not run it. Job and downstream pipeline:
+    child: child pipeline
+    multi: multi-project pipeline of group/downstream
+    pinned: multi-project pipeline of group/downstream on stable
+
+- name: no trigger job
+  check: job.trigger
+  why: decision of the item, no subject is Pass
+  jobs:
+    - {name: build, included: true, when: on_success}
+    - {name: skipped, included: false, when: never, trigger: {}, rules: {matched: false, evaluations: []}}
+  status: pass
+  reason: none
+  detail: no job of the profile triggers a pipeline
+  long: ""
+
+# --- res.concurrency ---
+
+- name: resource groups in order of first member
+  check: res.concurrency
+  why: decision of the item, every group is listed, a one-member group too; excluded jobs are no members
+  jobs:
+    - {name: "deploy: [eu]", included: true, when: on_success, resource_group: production}
+    - {name: build, included: true, when: on_success}
+    - {name: review, included: true, when: on_success, resource_group: staging}
+    - {name: "deploy: [us]", included: true, when: on_success, resource_group: production}
+    - {name: rollback, included: false, when: never, resource_group: production, rules: {matched: false, evaluations: []}}
+  status: fail
+  reason: none
+  detail: "2 resource groups serializing jobs: production, staging"
+  long: |-
+    A resource_group lets one job at a time hold it, in this pipeline and across pipelines. Group and jobs:
+    production: deploy: [eu], deploy: [us]
+    staging: review
+
+- name: one resource group of one job
+  check: res.concurrency
+  why: decision of the item, a group of one member is listed too
+  jobs:
+    - {name: deploy, included: true, when: on_success, resource_group: production}
+  status: fail
+  reason: none
+  detail: "1 resource group serializing jobs: production"
+  long: |-
+    A resource_group lets one job at a time hold it, in this pipeline and across pipelines. Group and jobs:
+    production: deploy
+
+- name: no resource group
+  check: res.concurrency
+  why: decision of the item, no subject is Pass
+  jobs:
+    - {name: build, included: true, when: on_success}
+    - {name: rollback, included: false, when: never, resource_group: production, rules: {matched: false, evaluations: []}}
+  status: pass
+  reason: none
+  detail: no job of the profile sits in a resource_group
+  long: ""
+
+# --- job.excluded ---
+
+- name: nothing excluded
+  check: job.excluded
+  why: decision of the item, no subject is Pass
+  jobs:
+    - {name: build, included: true, when: on_success}
+    - {name: deploy, included: true, when: manual}
+  status: pass
+  reason: none
+  detail: no job of the profile is excluded
+  long: ""
+
+- name: no rule matched, with the values of the condition
+  check: job.excluded
+  why: decision of the item, rule N is 1-based, if prints the condition and its verdict, the variables with their values, then no rule matched
+  jobs:
+    - {name: build, included: true, when: on_success}
+    - name: deploy
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $CI_COMMIT_BRANCH == "main"
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: CI_COMMIT_BRANCH, defined: true, value: feature}]
+          - index: 1
+            condition: $CI_COMMIT_TAG
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: CI_COMMIT_TAG, defined: false}]
+  status: fail
+  reason: none
+  detail: "1 job excluded: deploy"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    deploy:
+      rule 1: if: $CI_COMMIT_BRANCH == "main" (false); $CI_COMMIT_BRANCH="feature"
+      rule 2: if: $CI_COMMIT_TAG (false); $CI_COMMIT_TAG undefined
+      no rule matched
+
+- name: masked, undefined and input variables of a condition
+  check: job.excluded
+  why: decision of the item, a masked value is [MASKED] and never its text, an undefined one says so, an input is named inputs.NAME; values are quoted
+  absent: [tok-7f3a9c41]
+  jobs:
+    - name: publish
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $DEPLOY_TOKEN && $REGION == $[[ inputs.region ]] && $NOTE == "a \"b\""
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables:
+              - {name: DEPLOY_TOKEN, defined: true, value: tok-7f3a9c41, masked: true}
+              - {name: REGION, defined: false}
+              - {name: region, input: true, defined: true, value: eu}
+              - {name: NOTE, defined: true, value: 'a "b"'}
+  status: fail
+  reason: none
+  detail: "1 job excluded: publish"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    publish:
+      rule 1: if: $DEPLOY_TOKEN && $REGION == $[[ inputs.region ]] && $NOTE == "a \"b\"" (false); $DEPLOY_TOKEN=[MASKED], $REGION undefined, inputs.region="eu", $NOTE="a \"b\""
+      no rule matched
+
+- name: changes and exists clauses
+  check: job.excluded
+  why: decision of the item, changes and exists clauses print their verdict, pattern, path and reason
+  jobs:
+    - name: docs
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $CI_PIPELINE_SOURCE == "push"
+            satisfied: false
+            clauses:
+              - {kind: if, satisfied: true}
+              - {kind: changes, satisfied: false, pattern: "docs/**/*", reason: no changed path matches}
+            variables: [{name: CI_PIPELINE_SOURCE, defined: true, value: push}]
+          - index: 1
+            satisfied: false
+            clauses:
+              - {kind: exists, satisfied: false, pattern: mkdocs.yml, reason: no file of the commit matches}
+          - index: 2
+            satisfied: false
+            clauses:
+              - {kind: exists, satisfied: true, pattern: "*.md", path: README.md}
+              - {kind: changes, satisfied: false, pattern: "*.md"}
+  status: fail
+  reason: none
+  detail: "1 job excluded: docs"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    docs:
+      rule 1: if: $CI_PIPELINE_SOURCE == "push" (true); changes (false), pattern docs/**/*: no changed path matches; $CI_PIPELINE_SOURCE="push"
+      rule 2: exists (false), pattern mkdocs.yml: no file of the commit matches
+      rule 3: exists (true), pattern *.md, path README.md; changes (false), pattern *.md
+      no rule matched
+
+- name: the rule that fired has when never
+  check: job.excluded
+  why: SPEC §5.7 job.excluded names the rule that fired; a matched rule with when never is marked, and no rule matched is not said
+  jobs:
+    - name: deploy
+      included: false
+      when: never
+      rules:
+        matched: true
+        index: 1
+        evaluations:
+          - index: 0
+            condition: $RELEASE
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: RELEASE, defined: false}]
+          - index: 1
+            condition: $CI_COMMIT_BRANCH != "main"
+            satisfied: true
+            clauses: [{kind: if, satisfied: true}]
+            variables: [{name: CI_COMMIT_BRANCH, defined: true, value: feature}]
+    - name: lint
+      included: false
+      when: never
+      rules:
+        matched: true
+        index: 0
+        evaluations:
+          - index: 0
+            satisfied: true
+  status: fail
+  reason: none
+  detail: "2 jobs excluded: deploy, lint"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    deploy:
+      rule 1: if: $RELEASE (false); $RELEASE undefined
+      rule 2: if: $CI_COMMIT_BRANCH != "main" (true); $CI_COMMIT_BRANCH="feature"; matched with when: never
+    lint:
+      rule 1: no clause, matches always; matched with when: never
+
+- name: an error of the rules replaces no rule matched
+  check: job.excluded
+  why: decision of the item, Err is printed as error, and a job that failed to decide is not said to have matched no rule
+  jobs:
+    - name: deploy
+      included: false
+      when: never
+      err: "rules: rule 0 has exists but the context has no Exists"
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $CI_COMMIT_BRANCH
+            satisfied: true
+            clauses: [{kind: if, satisfied: true}]
+            variables: [{name: CI_COMMIT_BRANCH, defined: true, value: main}]
+  status: fail
+  reason: none
+  detail: "1 job excluded: deploy"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    deploy:
+      rule 1: if: $CI_COMMIT_BRANCH (true); $CI_COMMIT_BRANCH="main"
+      error: rules: rule 0 has exists but the context has no Exists
+
+- name: only and except verdicts
+  check: job.excluded
+  why: decision of the item, only and except print every verdict with its match, path, reason and variables; the default only is said
+  jobs:
+    - name: nightly
+      included: false
+      when: on_success
+      policy:
+        included: false
+        only:
+          - {kind: refs, satisfied: false, reason: "passed over: \"main@other/project\" names project \"other/project\""}
+    - name: docs
+      included: false
+      when: on_success
+      policy:
+        included: false
+        default_only: true
+        only:
+          - {kind: refs, satisfied: true, match: branches}
+        except:
+          - kind: variables
+            satisfied: true
+            match: $SKIP_DOCS == "1"
+            variables: [{name: SKIP_DOCS, defined: true, value: "1"}]
+    - name: api
+      included: false
+      when: on_success
+      policy:
+        included: false
+        only:
+          - {kind: changes, satisfied: false, match: "api/**/*"}
+          - {kind: kubernetes, satisfied: false}
+    - name: web
+      included: false
+      when: on_success
+      policy:
+        included: false
+        except:
+          - {kind: changes, satisfied: true, match: "web/**/*", path: web/index.html}
+  status: fail
+  reason: none
+  detail: "4 jobs excluded: nightly, docs, api, web"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    nightly:
+      only:refs (false): passed over: "main@other/project" names project "other/project"
+    docs:
+      only is not written, so it is the default: branches and tags
+      only:refs (true), matched branches
+      except:variables (true), matched $SKIP_DOCS == "1"; $SKIP_DOCS="1"
+    api:
+      only:changes (false), matched api/**/*
+      only:kubernetes (false)
+    web:
+      except:changes (true), matched web/**/*, path web/index.html
+
+- name: an error of only and except
+  check: job.excluded
+  why: decision of the item, Err is printed after the verdicts of the policy
+  jobs:
+    - name: docs
+      included: false
+      when: never
+      err: "only:variables: unknown token"
+      policy:
+        included: false
+        only:
+          - {kind: variables, satisfied: false, reason: "\"$A ==\": unknown token", variables: [{name: A, defined: false}]}
+  status: fail
+  reason: none
+  detail: "1 job excluded: docs"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    docs:
+      only:variables (false): "$A ==": unknown token; $A undefined
+      error: only:variables: unknown token
+
+- name: excluded instances of a matrix
+  check: job.excluded
+  why: decision of the item, names are of the instance; jobs keep the order of the input
+  jobs:
+    - name: "deploy: [us]"
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $REGION == "eu"
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: REGION, defined: true, value: us}]
+    - {name: "deploy: [eu]", included: true, when: on_success}
+    - name: "deploy: [ap]"
+      included: false
+      when: never
+      rules:
+        matched: false
+        evaluations:
+          - index: 0
+            condition: $REGION == "eu"
+            satisfied: false
+            clauses: [{kind: if, satisfied: false}]
+            variables: [{name: REGION, defined: true, value: ap}]
+  status: fail
+  reason: none
+  detail: "2 jobs excluded: deploy: [us], deploy: [ap]"
+  long: |-
+    Each job with the reason it is left out of this profile:
+    deploy: [us]:
+      rule 1: if: $REGION == "eu" (false); $REGION="us"
+      no rule matched
+    deploy: [ap]:
+      rule 1: if: $REGION == "eu" (false); $REGION="ap"
+      no rule matched
+
+# --- job.needs.excluded ---
+
+- name: needs excluded without resolved jobs
+  check: job.needs.excluded
+  why: Jobs nil means phases 11 and 12 did not run, Skip/not_applicable like the other profile checks
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: needs excluded when workflow creates no pipeline
+  check: job.needs.excluded
+  why: with no pipeline there is no need to break; the verdict belongs to pipe.empty
+  input: not_created
+  status: skip
+  reason: not_applicable
+  detail: workflow:rules create no pipeline in this profile, so it has no jobs
+  long: ""
+
+- name: needs excluded with no verdict of phase 12
+  check: job.needs.excluded
+  why: phase 12 found no need on an excluded job, the check passes even when a job is excluded
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+    - {name: test, stage: test, included: true, when: on_success}
+  status: pass
+  reason: none
+  detail: no job needs a job excluded by rules in this profile
+  long: ""
+
+- name: needs excluded with two verdicts of phase 12
+  check: job.needs.excluded
+  why: the check carries the verdicts of phase 12 as they are, the first in Detail, all in Long
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+    - {name: test, stage: test, included: true, when: on_success}
+    - {name: lint, stage: test, included: true, when: on_success}
+  needs:
+    - "'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    - "'lint' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+  status: fail
+  reason: none
+  detail: "'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional. and 1 more"
+  long: |-
+    'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+    'lint' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional.
+
+# --- pipe.empty ---
+
+- name: pipe empty without resolved jobs
+  check: pipe.empty
+  why: Jobs nil means phase 11 did not run, Skip/not_applicable
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: pipe empty when workflow creates no pipeline
+  check: pipe.empty
+  why: the one profile check for which Created false is the subject, not a reason to skip; Long is the text of the oracle case neg.pipe-empty without the server's period
+  input: not_created
+  status: fail
+  reason: none
+  detail: workflow:rules create no pipeline in this profile
+  long: The pipeline did not run. Review the workflow:rules configuration for the pipeline
+
+- name: pipe empty with one job left
+  check: pipe.empty
+  why: one included job in an ordinary stage is enough, excluded jobs beside it do not matter
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+    - {name: setup, stage: .pre, included: true, when: on_success}
+    - {name: test, stage: test, included: true, when: on_success}
+  status: pass
+  reason: none
+  detail: the pipeline is created with 2 jobs
+  long: ""
+
+- name: pipe empty with every job excluded
+  check: pipe.empty
+  why: workflow lets the pipeline through, rules cut every job
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+    - {name: test, stage: test, included: false, when: never}
+  status: fail
+  reason: none
+  detail: every job is excluded by rules in this profile
+  long: The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs
+
+- name: pipe empty with only pre and post jobs left
+  check: pipe.empty
+  why: jobs of .pre and .post alone make no pipeline
+  jobs:
+    - {name: setup, stage: .pre, included: true, when: on_success}
+    - {name: test, stage: test, included: false, when: never}
+    - {name: report, stage: .post, included: true, when: always}
+  status: fail
+  reason: none
+  detail: only .pre and .post jobs survive the rules in this profile
+  long: The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs

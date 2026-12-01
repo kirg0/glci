@@ -1,0 +1,3 @@
+leaf-root-var-job:
+  script:
+    - echo leaf-root-var-job

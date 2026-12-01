@@ -1,0 +1,4 @@
+a:
+  script: [echo]
+  when: manual
+  start_in: 1 day

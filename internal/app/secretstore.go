@@ -1,0 +1,575 @@
+package app
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"text/tabwriter"
+	"time"
+	"unicode/utf8"
+
+	"github.com/kiril/glci/internal/config"
+	"github.com/kiril/glci/internal/fsguard"
+	"github.com/kiril/glci/internal/parser"
+	"github.com/kiril/glci/internal/report"
+	"github.com/kiril/glci/internal/secrets"
+	"github.com/kiril/glci/internal/vars"
+)
+
+const (
+	ExportDotenv = "dotenv"
+	ExportJSON   = "json"
+)
+
+var (
+	errNoStore           = errors.New("no secrets.enc: run glci secrets set first")
+	errPasswordsDiffer   = errors.New("the passwords do not match")
+	errEmptyNewPassword  = errors.New("the new master password is empty")
+	errExportCancelled   = errors.New("export cancelled: the answer was not yes")
+	errExportNonInteract = errors.New("glci secrets export asks for confirmation and is refused under --non-interactive")
+	errExportNotTerminal = errors.New("glci secrets export prints to a terminal only: stdout is not a terminal")
+	errStoreChanged      = errors.New("secrets.enc was changed by another process since it was read; nothing is written, run the command again")
+)
+
+type SecretStore struct {
+	Root           string
+	Environ        []string
+	NonInteractive bool
+	Term           secrets.Terminal
+	StdoutTerminal func() bool
+	In             io.Reader
+	Out            io.Writer
+	Prompt         io.Writer
+	Now            func() time.Time
+	Ctx            context.Context
+}
+
+func (s SecretStore) ctx() context.Context {
+	if s.Ctx == nil {
+		return context.Background()
+	}
+
+	return s.Ctx
+}
+
+func StdoutIsTerminal() bool {
+	return secrets.StdoutIsTerminal()
+}
+
+// Code 5 of SPEC §4.3: no password where the store needs one, a wrong one, or a damaged file
+func IsSecretStoreError(err error) bool {
+	for _, target := range []error{
+		secrets.ErrNoPassword, secrets.ErrWrongPassword, secrets.ErrFormat, secrets.ErrIntegrity, secrets.ErrRollback,
+		config.ErrSecretsSerial,
+	} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (s SecretStore) List() error {
+	root, err := fsguard.ProjectRoot(s.Root)
+	if err != nil {
+		return err
+	}
+	f, present, _, err := readSnapshot(s.ctx(), root)
+	if errors.Is(err, config.ErrSecretsSerial) {
+		err = nil
+	}
+	if err != nil || !present {
+		return err
+	}
+
+	w := tabwriter.NewWriter(s.Out, 0, 0, 2, ' ', 0)
+	for _, m := range f.Metadata() {
+		typ := m.Type
+		if typ == "" {
+			typ = "env"
+		}
+		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\n", report.EscapeControl(m.Name), report.EscapeControl(typ), m.Updated.UTC().Format(time.RFC3339)); err != nil {
+			return err
+		}
+	}
+
+	return w.Flush()
+}
+
+func (s SecretStore) Set(name, fromFile string) (err error) {
+	if !vars.ValidName(name) {
+		return fmt.Errorf("invalid secret name %q: a name matches [A-Za-z_][A-Za-z0-9_]*", name)
+	}
+	var value []byte
+	defer func() { clear(value) }()
+	typ := ""
+	switch {
+	case fromFile != "":
+		if value, err = parser.ReadFileLimit(fromFile, secrets.MaxFileSize); err != nil {
+			return fmt.Errorf("cannot read --from-file %s: %s", fromFile, readReason(err))
+		}
+		typ = secrets.TypeFile
+	case !s.interactive():
+		return errors.New("the secret value is typed in a terminal: pass --from-file or run glci in a terminal")
+	}
+
+	root, err := fsguard.ProjectRoot(s.Root)
+	if err != nil {
+		return err
+	}
+	f, present, known, err := readSnapshot(s.ctx(), root)
+	if err != nil {
+		return err
+	}
+	var v *secrets.Vault
+	if present {
+		v, err = s.unlock(f, known)
+	} else {
+		v, err = s.create()
+	}
+	if err != nil {
+		return err
+	}
+	defer v.Wipe()
+
+	if fromFile == "" {
+		if value, err = s.Term.ReadPassword(fmt.Sprintf("value of %s: ", name)); err != nil {
+			return fmt.Errorf("cannot read the secret value: %w", err)
+		}
+	}
+
+	return saveSecrets(s.ctx(), root, v, !present, []namedSecret{{name: name, secret: secrets.Secret{Value: value, Type: typ, Updated: s.Now().UTC()}}})
+}
+
+type namedSecret struct {
+	name   string
+	secret secrets.Secret
+}
+
+func saveSecrets(ctx context.Context, root string, v *secrets.Vault, fresh bool, entries []namedSecret) error {
+	for _, e := range entries {
+		if err := v.Set(e.name, e.secret); err != nil {
+			return err
+		}
+	}
+
+	return writeStore(ctx, root, v, fresh)
+}
+
+func (s SecretStore) Unset(name string) error {
+	root, v, err := s.open()
+	if err != nil {
+		return err
+	}
+	defer v.Wipe()
+	if !v.Unset(name) {
+		return fmt.Errorf("no secret %q in secrets.enc", name)
+	}
+
+	return writeStore(s.ctx(), root, v, false)
+}
+
+// A nil kdfMemoryMiB keeps the KDF of the store: lowering it is explicit only, SPEC §6.3
+func (s SecretStore) Passwd(kdfMemoryMiB *int) error {
+	var memory uint32
+	if kdfMemoryMiB != nil {
+		kib, ok := secrets.KDFMemoryKiB(*kdfMemoryMiB)
+		if !ok {
+			return fmt.Errorf("invalid value %d for --kdf-memory: want 16, 32 or 64", *kdfMemoryMiB)
+		}
+		memory = kib
+	}
+	if !s.interactive() {
+		return errors.New("glci secrets passwd needs a terminal: the new master password is typed twice")
+	}
+
+	root, v, err := s.open()
+	if err != nil {
+		return err
+	}
+	defer v.Wipe()
+	pw, err := s.typeNewPassword()
+	if err != nil {
+		return err
+	}
+	defer clear(pw)
+	p := v.KDF()
+	if memory != 0 {
+		p.MemoryKiB = memory
+	}
+	if err := v.Rewrap(pw, p); err != nil {
+		return err
+	}
+
+	return writeStore(s.ctx(), root, v, false)
+}
+
+func (s SecretStore) Rotate() error {
+	root, err := fsguard.ProjectRoot(s.Root)
+	if err != nil {
+		return err
+	}
+	f, present, known, err := readSnapshot(s.ctx(), root)
+	if err != nil {
+		return err
+	}
+	if !present {
+		return errNoStore
+	}
+	pw, err := secrets.StorePassword(vars.LookupIn(s.Environ), s.Term, !s.NonInteractive)
+	if err != nil {
+		return err
+	}
+	defer clear(pw)
+	v, err := openVault(f, pw, known)
+	if err != nil {
+		return err
+	}
+	defer v.Wipe()
+	if err := v.Rotate(pw); err != nil {
+		return err
+	}
+
+	return writeStore(s.ctx(), root, v, false)
+}
+
+func (s SecretStore) Export(format string) error {
+	if format != ExportDotenv && format != ExportJSON {
+		return fmt.Errorf("invalid value %q for --format: want dotenv or json", format)
+	}
+	if s.NonInteractive {
+		return errExportNonInteract
+	}
+	if s.StdoutTerminal == nil || !s.StdoutTerminal() {
+		return errExportNotTerminal
+	}
+
+	_, v, err := s.open()
+	if err != nil {
+		return err
+	}
+	defer v.Wipe()
+	if err := s.confirmExport(); err != nil {
+		return err
+	}
+
+	names := v.Names()
+	values := make([][]byte, 0, len(names))
+	defer func() {
+		for _, value := range values {
+			clear(value)
+		}
+	}()
+	for _, name := range names {
+		secret, _, err := v.Get(name)
+		if err != nil {
+			return err
+		}
+		values = append(values, secret.Value)
+		if !utf8.Valid(secret.Value) {
+			return fmt.Errorf("secret %q is not UTF-8 text and cannot be exported as %s", name, format)
+		}
+	}
+
+	var out bytes.Buffer
+	defer func() {
+		b := out.Bytes()
+		clear(b[:cap(b)])
+	}()
+	if format == ExportDotenv {
+		writeDotenv(&out, names, values)
+	} else {
+		writeJSON(&out, names, values)
+	}
+	_, err = s.Out.Write(out.Bytes())
+
+	return err
+}
+
+func (s SecretStore) interactive() bool {
+	return !s.NonInteractive && s.Term != nil && s.Term.IsTerminal()
+}
+
+func (s SecretStore) open() (string, *secrets.Vault, error) {
+	root, err := fsguard.ProjectRoot(s.Root)
+	if err != nil {
+		return "", nil, err
+	}
+	f, present, known, err := readSnapshot(s.ctx(), root)
+	if err != nil {
+		return "", nil, err
+	}
+	if !present {
+		return "", nil, errNoStore
+	}
+	v, err := s.unlock(f, known)
+
+	return root, v, err
+}
+
+func (s SecretStore) unlock(f *secrets.File, known uint64) (*secrets.Vault, error) {
+	pw, err := secrets.StorePassword(vars.LookupIn(s.Environ), s.Term, !s.NonInteractive)
+	if err != nil {
+		return nil, err
+	}
+	defer clear(pw)
+
+	return openVault(f, pw, known)
+}
+
+func openVault(f *secrets.File, pw []byte, known uint64) (*secrets.Vault, error) {
+	v, err := f.Unlock(pw)
+	if err != nil {
+		return nil, err
+	}
+	if err := v.CheckNotOlder(known); err != nil {
+		v.Wipe()
+		return nil, err
+	}
+
+	return v, nil
+}
+
+func (s SecretStore) create() (*secrets.Vault, error) {
+	pw, err := s.newStorePassword()
+	if err != nil {
+		return nil, err
+	}
+	defer clear(pw)
+
+	return secrets.Create(pw, secrets.InitKDF())
+}
+
+func (s SecretStore) newStorePassword() ([]byte, error) {
+	if v, ok := vars.LookupIn(s.Environ)(secrets.EnvMasterPassword); ok && v != "" {
+		return []byte(v), nil
+	}
+	if !s.interactive() {
+		return nil, secrets.ErrNoPassword
+	}
+
+	return s.typeNewPassword()
+}
+
+func (s SecretStore) typeNewPassword() ([]byte, error) {
+	first, err := s.Term.ReadPassword("new master password: ")
+	if err != nil {
+		clear(first)
+		return nil, fmt.Errorf("cannot read the master password: %w", err)
+	}
+	second, err := s.Term.ReadPassword("repeat the new master password: ")
+	defer clear(second)
+	if err != nil {
+		clear(first)
+		return nil, fmt.Errorf("cannot read the master password: %w", err)
+	}
+	switch {
+	case !bytes.Equal(first, second):
+		clear(first)
+		return nil, errPasswordsDiffer
+	case len(first) == 0:
+		return nil, errEmptyNewPassword
+	}
+
+	return first, nil
+}
+
+func (s SecretStore) confirmExport() error {
+	if !s.interactive() {
+		return errors.New("glci secrets export needs a terminal to confirm")
+	}
+	if _, err := fmt.Fprint(s.Prompt, "print every secret in plain text? type yes to continue: "); err != nil {
+		return err
+	}
+	answer, err := bufio.NewReader(s.In).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return fmt.Errorf("cannot read the answer: %w", err)
+	}
+	if strings.TrimSuffix(strings.TrimSuffix(answer, "\n"), "\r") != "yes" {
+		return errExportCancelled
+	}
+
+	return nil
+}
+
+type secretsLockError struct{ err error }
+
+func (e secretsLockError) Error() string { return e.err.Error() }
+
+func (e secretsLockError) Unwrap() error { return e.err }
+
+func readSnapshot(ctx context.Context, root string) (f *secrets.File, present bool, known uint64, err error) {
+	present, err = config.SecretsStorePresent(root)
+	if err != nil || !present {
+		return nil, false, 0, err
+	}
+	unlock, err := config.ReadLockSecretsStore(ctx, root)
+	if err != nil {
+		return nil, true, 0, secretsLockError{err}
+	}
+	defer unlock()
+	f, present, err = readStore(root)
+	if err != nil || !present {
+		return f, present, 0, err
+	}
+	known, err = config.ReadSecretsSerial(root)
+
+	return f, true, known, err
+}
+
+func readStore(root string) (*secrets.File, bool, error) {
+	present, err := config.SecretsStorePresent(root)
+	if err != nil || !present {
+		return nil, false, err
+	}
+	data, err := parser.ReadFile(config.SecretsStorePath(root))
+	if err != nil {
+		return nil, true, errors.New("cannot read secrets.enc: " + readReason(err))
+	}
+	f, err := secrets.Parse(data)
+
+	return f, true, err
+}
+
+// A fresh store starts its serial over: the mark of a store that was deleted would read every new one as a rollback
+func writeStore(ctx context.Context, root string, v *secrets.Vault, fresh bool) error {
+	opened := v.Serial()
+	unlock, err := config.LockSecretsStore(ctx, root)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	f, present, err := readStore(root)
+	if err != nil {
+		return err
+	}
+	if present == fresh || (present && f.Serial() != opened) {
+		return errStoreChanged
+	}
+	data, err := v.Encode()
+	if err != nil {
+		return err
+	}
+	if err := config.WriteSecretsStore(root, data); err != nil {
+		return err
+	}
+	if !fresh {
+		known, err := config.ReadSecretsSerial(root)
+		if err != nil {
+			return serialMarkError{err}
+		}
+		if v.Serial() <= known {
+			return nil
+		}
+	}
+	if err := config.WriteSecretsSerial(root, v.Serial()); err != nil {
+		return serialMarkError{err}
+	}
+
+	return nil
+}
+
+// secrets.enc is already written when the serial mark fails
+type serialMarkError struct{ err error }
+
+func (e serialMarkError) Error() string { return e.err.Error() }
+
+func (e serialMarkError) Unwrap() error { return e.err }
+
+func readReason(err error) string {
+	if read, ok := errors.AsType[*parser.ReadError](err); ok {
+		return read.Reason
+	}
+
+	return err.Error()
+}
+
+func writeDotenv(out *bytes.Buffer, names []string, values [][]byte) {
+	for i, name := range names {
+		out.WriteString(name)
+		out.WriteString(`="`)
+		for _, c := range values[i] {
+			switch c {
+			case '\\', '"', '$':
+				out.WriteByte('\\')
+				out.WriteByte(c)
+			case '\n':
+				out.WriteString(`\n`)
+			case '\r':
+				out.WriteString(`\r`)
+			default:
+				out.WriteByte(c)
+			}
+		}
+		out.WriteString("\"\n")
+	}
+}
+
+func writeJSON(out *bytes.Buffer, names []string, values [][]byte) {
+	if len(names) == 0 {
+		out.WriteString("{}\n")
+		return
+	}
+	out.WriteString("{\n")
+	for i, name := range names {
+		out.WriteString("  ")
+		writeJSONString(out, []byte(name))
+		out.WriteString(": ")
+		writeJSONString(out, values[i])
+		if i < len(names)-1 {
+			out.WriteByte(',')
+		}
+		out.WriteByte('\n')
+	}
+	out.WriteString("}\n")
+}
+
+// The escaping of encoding/json with SetEscapeHTML(false), written into out so the value leaves no copy behind
+func writeJSONString(out *bytes.Buffer, s []byte) {
+	const hex = "0123456789abcdef"
+	out.WriteByte('"')
+	for i := 0; i < len(s); {
+		c := s[i]
+		if c >= utf8.RuneSelf {
+			r, size := utf8.DecodeRune(s[i:])
+			if r == '\u2028' || r == '\u2029' {
+				out.WriteString(`\u202`)
+				out.WriteByte(hex[r&0xf])
+			} else {
+				out.Write(s[i : i+size])
+			}
+			i += size
+			continue
+		}
+		switch c {
+		case '"', '\\':
+			out.WriteByte('\\')
+			out.WriteByte(c)
+		case '\n':
+			out.WriteString(`\n`)
+		case '\r':
+			out.WriteString(`\r`)
+		case '\t':
+			out.WriteString(`\t`)
+		case '\b':
+			out.WriteString(`\b`)
+		case '\f':
+			out.WriteString(`\f`)
+		default:
+			if c < 0x20 {
+				out.WriteString(`\u00`)
+				out.WriteByte(hex[c>>4])
+				out.WriteByte(hex[c&0xf])
+			} else {
+				out.WriteByte(c)
+			}
+		}
+		i++
+	}
+	out.WriteByte('"')
+}

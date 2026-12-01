@@ -1,0 +1,4 @@
+variables:
+  1_000.5: x
+test:
+  script: [echo]

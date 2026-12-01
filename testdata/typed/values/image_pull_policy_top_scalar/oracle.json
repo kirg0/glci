@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "image_pull_policy_top_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "image:\n  name: golang\n  pull_policy: bogus\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "image:pull_policy config is not included in the list",
+      "image:pull_policy config is not included in the list",
+      "image:pull_policy config is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nimage:\n  name: golang\n  pull_policy: bogus\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

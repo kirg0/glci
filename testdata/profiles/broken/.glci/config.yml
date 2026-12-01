@@ -1,0 +1,13 @@
+profiles:
+  healthy:
+    source: push
+    ref: main
+
+  loop-a:
+    extends: loop-b
+
+  loop-b:
+    extends: loop-a
+
+  orphan:
+    extends: zzz-missing

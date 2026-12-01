@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "10_default_script_with_hidden",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  script: [x]\n.h:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  script:\n  - x\n\".h\":\n  script:\n  - x\n",
+    "includes": []
+  }
+}

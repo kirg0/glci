@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    n:
+      type: number
+---
+job:
+  script:
+    - echo $[[ inputs.n ]]

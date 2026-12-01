@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "14_root_object_form_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  true:\n    value: x\n    description: d\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:true key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  'true':\n    value: x\n    description: d\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

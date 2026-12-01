@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "18_services_variables",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  services:\n    - name: postgres\n      variables:\n        no: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:services:service:variables:simple variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  services:\n  - name: postgres\n    variables:\n      'false': x\n",
+    "includes": []
+  }
+}

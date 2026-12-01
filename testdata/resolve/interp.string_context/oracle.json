@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "interp.string_context",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-03T17:21:23Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - run [\"a\", \"b\"] now\n  - flag is true\n  - count is 5\n  - empty is []\n  parallel: 5\n  allow_failure: true\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - run [\"a\", \"b\"] now\n  - flag is true\n  - count is 5\n  - empty is []\n  parallel: 5\n  allow_failure: true\n",
+    "includes": []
+  }
+}

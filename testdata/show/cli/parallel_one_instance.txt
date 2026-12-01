@@ -1,0 +1,18 @@
+== stdout
+job: unit 1/2
+stage: test
+status: created
+when: on_success
+allow_failure: false
+needs: -
+
+config:
+  stage: test
+  script:
+  - make test
+  parallel: 2
+
+rules:
+  no rules, only or except: default policy
+glci: success, jobs 2, stages 5
+== stderr

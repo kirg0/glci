@@ -1,0 +1,17 @@
+---
+".vars":
+  variables:
+    A: one
+    B: two
+  tags:
+  - docker
+  - linux
+job:
+  variables:
+    A: one
+    B: two
+  tags:
+  - docker
+  - linux
+  script:
+  - echo run

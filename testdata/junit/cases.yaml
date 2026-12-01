@@ -1,0 +1,295 @@
+# Table of the testcase element report.JUnit writes for one check_result
+# event (ADR-0237 D3-D5).
+#
+# Read by TestJUnitWritesATestcasePerCheck in internal/report/junit_test.go.
+# A row is one check_result payload and whether the threshold predicate holds
+# for it; the run emits the row alone, writes the report with a mask that
+# turns zzzsecretvalue into [MASKED], parses the XML back and compares the
+# testcase with want. TestJUnitDocumentMatchesTheGolden emits every row, in
+# order, into one report: its bytes are testdata/junit/report.xml, written by
+# `go test ./internal/report -run TestJUnitDocumentMatchesTheGolden -update`.
+# JUnit is glci's own output form, not a golden of GitLab; the rows are
+# synthetic events, so check IDs are unique across the table.
+#
+# Fields of a row:
+#   name     subtest name, English.
+#   why      what the row is for. Printed on failure.
+#   failing  what the threshold predicate answers for the check.
+#   check    the check_result payload: id, group, severity, status, reason,
+#            detail, duration_ms, fixes (label, hint).
+#   want     time; failure and skipped (message, text), absent when the
+#            element is; system_out, absent when the element is.
+
+- name: a failing check carries its detail and every fix
+  why: ADR-0237 D4, the failure text is the detail then one line per fix, Label then Hint; a fix with neither gives no line
+  failing: true
+  check:
+    id: pipe.empty
+    group: E
+    severity: block
+    status: fail
+    detail: "the pipeline is not created\nno job is left"
+    duration_ms: 1234
+    fixes:
+      - label: Add a job
+        hint: a job without rules runs on every pipeline
+      - hint: only a hint
+      - label: only a label
+      - {}
+  want:
+    time: "1.234"
+    failure:
+      message: "fail: the pipeline is not created"
+      text: "the pipeline is not created\nno job is left\nAdd a job: a job without rules runs on every pipeline\nonly a hint\nonly a label"
+
+- name: the reason outranks the detail in the failure message
+  why: ADR-0237 D4, the message is status then reason, the first line of the detail only without one
+  failing: true
+  check:
+    id: cfg.needs
+    group: B
+    severity: block
+    status: fail
+    reason: depends_failed
+    detail: the detail stays in the text
+    duration_ms: 5
+  want:
+    time: "0.005"
+    failure:
+      message: "fail: depends_failed"
+      text: the detail stays in the text
+
+- name: a failure with no reason and no detail is named by its status
+  why: ADR-0237 D4, the message falls back to the status alone
+  failing: true
+  check:
+    id: cfg.dupes
+    group: B
+    severity: block
+    status: fail
+  want:
+    time: "0.000"
+    failure:
+      message: fail
+      text: ""
+
+- name: a failure with fixes and no detail
+  why: ADR-0237 D4, the text starts with the first fix when there is no detail to put above it
+  failing: true
+  check:
+    id: cfg.schema
+    group: B
+    severity: block
+    status: fail
+    fixes:
+      - label: Remove the key
+        hint: zzz_unknown
+  want:
+    time: "0.000"
+    failure:
+      message: fail
+      text: "Remove the key: zzz_unknown"
+
+- name: a warn status that crosses the threshold
+  why: ADR-0237 D4, under --fail-on warn a Warn of a block or warn check is a failure, and its message names warn
+  failing: true
+  check:
+    id: cfg.limits
+    group: B
+    severity: warn
+    status: warn
+    detail: "a rules:if holds too many tokens\nsecond line"
+    duration_ms: 61000
+  want:
+    time: "61.000"
+    failure:
+      message: "warn: a rules:if holds too many tokens"
+      text: "a rules:if holds too many tokens\nsecond line"
+
+- name: a failure below the threshold is no failure
+  why: ADR-0237 D4, Info+fail and Fail under a threshold it does not cross leave the status out; the detail goes to system-out under the status
+  failing: false
+  check:
+    id: cfg.version
+    group: B
+    severity: info
+    status: fail
+    detail: no target GitLab version was given
+  want:
+    time: "0.000"
+    system_out: "fail: no target GitLab version was given"
+
+- name: a warn status below the threshold
+  why: ADR-0237 D4, a Warn under --fail-on block prints in system-out with its status
+  failing: false
+  check:
+    id: cfg.bom
+    group: B
+    severity: warn
+    status: warn
+    detail: one file starts with a UTF-8 byte order mark
+    duration_ms: -7
+  want:
+    time: "0.000"
+    system_out: "warn: one file starts with a UTF-8 byte order mark"
+
+- name: a pass without detail is a bare testcase
+  why: ADR-0237 D4, nothing to say gives no system-out
+  failing: false
+  check:
+    id: cfg.file
+    group: B
+    severity: block
+    status: pass
+  want:
+    time: "0.000"
+
+- name: a pass with detail goes to system-out with no prefix
+  why: ADR-0237 D4, only a status other than pass prefixes the detail
+  failing: false
+  check:
+    id: cfg.yaml
+    group: B
+    severity: block
+    status: pass
+    detail: the YAML syntax is valid
+    duration_ms: 2
+  want:
+    time: "0.002"
+    system_out: the YAML syntax is valid
+
+- name: a skip carries its reason and its detail
+  why: ADR-0237 D4, the skipped message is the reason, the text the detail
+  failing: false
+  check:
+    id: cfg.inherit
+    group: B
+    severity: block
+    status: skip
+    reason: not_implemented
+    detail: not implemented in this release
+  want:
+    time: "0.000"
+    skipped:
+      message: not_implemented
+      text: not implemented in this release
+
+- name: a skip with no detail
+  why: ADR-0237 D4, an empty detail leaves the skipped element empty
+  failing: false
+  check:
+    id: comp.layout
+    group: B
+    severity: block
+    status: skip
+    reason: not_applicable
+  want:
+    time: "0.000"
+    skipped:
+      message: not_applicable
+      text: ""
+
+- name: needs_input is skipped under its status
+  why: ADR-0237 D4, NeedsInput has no reason, the skipped message is needs_input
+  failing: false
+  check:
+    id: zzz.needs.input
+    group: D
+    severity: block
+    status: needs_input
+    detail: gitlab.example.com wants a token
+  want:
+    time: "0.000"
+    skipped:
+      message: needs_input
+      text: gitlab.example.com wants a token
+
+- name: XML special characters survive the round trip
+  why: ADR-0237 D3, the document stays well-formed whatever the detail holds
+  failing: true
+  check:
+    id: cfg.rules
+    group: B
+    severity: block
+    status: fail
+    detail: "if: $A == \"x\" && $B != 'y' <b> ]]> --> <!-- &amp;\nline two\twith a tab"
+  want:
+    time: "0.000"
+    failure:
+      message: "fail: if: $A == \"x\" && $B != 'y' <b> ]]> --> <!-- &amp;"
+      text: "if: $A == \"x\" && $B != 'y' <b> ]]> --> <!-- &amp;\nline two\twith a tab"
+
+- name: the mask covers the failure and not the check
+  why: ADR-0237 D5, message and text go through the mask; classname and name are the group and the check ID as they are
+  failing: true
+  check:
+    id: zzz.zzzsecretvalue
+    group: zzzsecretvalue
+    severity: block
+    status: fail
+    detail: "token zzzsecretvalue\nagain zzzsecretvalue"
+    fixes:
+      - label: Rotate zzzsecretvalue
+        hint: zzzsecretvalue
+  want:
+    time: "0.000"
+    failure:
+      message: "fail: token [MASKED]"
+      text: "token [MASKED]\nagain [MASKED]\nRotate [MASKED]: [MASKED]"
+
+- name: the mask covers a skip
+  why: ADR-0237 D5, the reason and the detail of a skip go through the mask
+  failing: false
+  check:
+    id: zzz.masked.skip
+    group: D
+    severity: warn
+    status: skip
+    reason: zzzsecretvalue
+    detail: from zzzsecretvalue
+  want:
+    time: "0.000"
+    skipped:
+      message: "[MASKED]"
+      text: "from [MASKED]"
+
+- name: the mask covers needs_input
+  why: ADR-0237 D5, the detail of NeedsInput goes through the mask
+  failing: false
+  check:
+    id: zzz.masked.input
+    group: D
+    severity: block
+    status: needs_input
+    detail: zzzsecretvalue wants a token
+  want:
+    time: "0.000"
+    skipped:
+      message: needs_input
+      text: "[MASKED] wants a token"
+
+- name: the mask covers system-out of a pass
+  why: ADR-0237 D5, system-out goes through the mask
+  failing: false
+  check:
+    id: zzz.masked.pass
+    group: E
+    severity: info
+    status: pass
+    detail: 1 job is named zzzsecretvalue
+  want:
+    time: "0.000"
+    system_out: "1 job is named [MASKED]"
+
+- name: the mask covers system-out with its status
+  why: ADR-0237 D5, the prefixed system-out goes through the mask as well
+  failing: false
+  check:
+    id: zzz.masked.info
+    group: E
+    severity: info
+    status: fail
+    detail: "1 job excluded: zzzsecretvalue"
+  want:
+    time: "0.000"
+    system_out: "fail: 1 job excluded: [MASKED]"

@@ -1,0 +1,38 @@
+# Case needs.same-stage.
+#
+# Confirms exactly one thing, and it is the only part of the stage-order rule that has a
+# version boundary to confirm: a `needs` edge onto a job of the **same** stage is accepted.
+# The comparison GitLab makes became non-strict in 14.2, so this is a row of the feature
+# table (gitlabver.FeatNeedsSameStage), while the refusal of an edge pointing forward
+# (neg.needs-forward) has no boundary at all and is a constant severity. A golden here is
+# what keeps that asymmetry measured instead of remembered (SPEC 13.1, ADR-0043).
+#
+# `b` is declared before `a` on purpose. The same fixture then also holds the second
+# sentence of that SPEC paragraph - that the order of jobs in the file plays no part - and
+# it costs nothing: a file ordered the other way would leave that claim resting on nobody.
+#
+# The case is positive, so what has to be ruled out is not a neighbouring verdict but any
+# verdict at all: a refusal for an unrelated reason would be recorded as this case's answer
+# and read as "the same stage is not allowed".
+#
+#   - one stage in `stages:`, declared explicitly, so both jobs are in it by their own
+#     `stage:` and no stage can be implied out of order;
+#   - the edge is one-way - `a` needs nothing - so there is no cycle;
+#   - no `rules` anywhere, so both jobs are created in every pipeline and neither
+#     `job.needs.excluded` nor `pipe.empty` has anything to say;
+#   - no `include`, so both lint requests see one and the same tree and the static response
+#     cannot differ from the simulated one for the reason of ADR-0075.
+stages:
+  - build
+
+b:
+  stage: build
+  needs:
+    - a
+  script:
+    - echo b
+
+a:
+  stage: build
+  script:
+    - echo a

@@ -1,0 +1,20 @@
+---
+".base":
+  script:
+  - echo base-1
+  - echo base-2
+  rules:
+  - if: $CI_COMMIT_BRANCH == "main"
+    when: always
+  - when: never
+  tags:
+  - base-tag-1
+  - base-tag-2
+job:
+  script:
+  - echo own
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "push"
+  tags:
+  - own-tag
+  extends: ".base"

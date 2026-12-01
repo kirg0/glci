@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "14_default_needs_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  needs: [a]\na:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:default config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  needs:\n  - a\na:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

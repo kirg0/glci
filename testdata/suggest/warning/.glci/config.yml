@@ -1,0 +1,5 @@
+profiles:
+  default:
+    source: push
+    ref: develop
+    ref: main

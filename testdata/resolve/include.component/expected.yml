@@ -1,0 +1,7 @@
+---
+component_job:
+  stage: test
+  script:
+  - echo hi
+root_job:
+  script: echo root

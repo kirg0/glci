@@ -1,0 +1,3 @@
+nospec-job:
+  script:
+    - echo nospec-job

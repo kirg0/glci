@@ -1,0 +1,11 @@
+# Matches itself and b.yml under 'cases/include.glob-self/*.yml'. If GitLab
+# excludes the file performing the include from its own match set, only
+# b.yml is pulled in here; if it does not, this is a self-referencing include
+# of a.yml by a.yml.
+include:
+  - local: cases/include.glob-self/*.yml
+
+job-a:
+  stage: test
+  script:
+    - echo job-a

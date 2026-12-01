@@ -1,0 +1,37 @@
+# The fixtures of a template project in the second form (SPEC §4.4,
+# ADR-0183 D3): every field of the form, and the values of variables: spelled
+# the ways that tell "kept as written" from "decoded and printed back" - OFF
+# and No among them, which the pipeline loader would read as one key false.
+version: 1
+
+template:
+  fixtures:
+    - path: "fixtures/mr.yml"
+      source: merge_request_event
+      ref: feature/x
+      tag: false
+      protected: true
+      base_ref: origin/main
+      changes:
+        - src/a.go
+        - docs/b.md
+      variables:
+        LEADING_ZERO: 010
+        DECIMAL: 1.0
+        EXPONENT: 1e3
+        HEX: 0x1F
+        FLAG: true
+        DISABLED: false
+        QUOTED: "010"
+        EMPTY: ""
+        WORD: release
+        OFF: on
+        No: yes
+    - path: "fixtures/tag.yml"
+      ref: v1.2.3
+      tag: true
+    - path: "fixtures/nothing-changed.yml"
+      source: push
+      changes: []
+      variables:
+    - path: "fixtures/plain.yml"

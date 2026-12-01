@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "47_pages_expire_in_abc",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "pages:\n  script: [echo]\n  pages:\n    expire_in: abc\na:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:pages:pages expire in should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\npages:\n  script:\n  - echo\n  pages:\n    expire_in: abc\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

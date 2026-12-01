@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "11_entry_error_and_needs_missing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: 1\nb:\n  script: [x]\n  needs: [missing]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script: 1\nb:\n  script:\n  - x\n  needs:\n  - missing\n",
+    "includes": []
+  }
+}

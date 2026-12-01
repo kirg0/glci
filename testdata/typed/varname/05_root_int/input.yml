@@ -1,0 +1,4 @@
+variables:
+  123: x
+test:
+  script: [echo]

@@ -1,0 +1,6 @@
+a:
+  extends: b
+  script: x
+b:
+  extends: a
+  script: y

@@ -1,0 +1,6 @@
+.base:
+  script:
+    - echo base
+
+job:
+  extends: [.base, .missing]

@@ -1,0 +1,260 @@
+package gitlabver_test
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
+
+	"github.com/kiril/glci/internal/gitlabver"
+)
+
+func TestDefaultLimitsAreTheDocumentedNumbers(t *testing.T) {
+	t.Parallel()
+
+	want := gitlabver.Limits{
+		CIMaxIncludes:           150,
+		CINeedsSizeLimit:        50,
+		CIMaxTotalYAMLSizeBytes: 314_572_800,
+		DotenvVariables:         20,
+		DotenvSize:              5120,
+		MaxArtifactsSize:        100,
+	}
+	if diff := cmp.Diff(want, gitlabver.DefaultLimits()); diff != "" {
+		t.Errorf("DefaultLimits() (-want +got): these are the defaults confirmed on the pinned instance 18.11.9, see testdata/limits/instance.json (SPEC §23 item 4), not numbers to adjust\n%s", diff)
+	}
+}
+
+func TestLimitDefaultsCarryTheirClassAndTheirProvenance(t *testing.T) {
+	t.Parallel()
+
+	defaults := gitlabver.LimitDefaults()
+
+	want := []gitlabver.LimitDefault{
+		{Key: "ci_max_includes", Class: gitlabver.ClassInstanceSetting, Value: 150},
+		{Key: "ci_needs_size_limit", Class: gitlabver.ClassPlanLimit, Value: 50},
+		{Key: "ci_max_total_yaml_size_bytes", Class: gitlabver.ClassInstanceSetting, Value: 314_572_800},
+		{Key: "dotenv_variables", Class: gitlabver.ClassPlanLimit, Value: 20},
+		{Key: "dotenv_size", Class: gitlabver.ClassPlanLimit, Value: 5120},
+		{Key: "max_artifacts_size", Class: gitlabver.ClassInstanceSetting, Value: 100},
+	}
+	if diff := cmp.Diff(want, defaults, cmpopts.IgnoreFields(gitlabver.LimitDefault{}, "Source")); diff != "" {
+		t.Errorf("LimitDefaults() (-want +got), Source ignored: the class decides which API request glci init makes (SPEC §9.9)\n%s", diff)
+	}
+
+	for _, d := range defaults {
+		if strings.TrimSpace(d.Source) == "" {
+			t.Errorf("the default of %s states no provenance; a default without one cannot be told from a number somebody remembered (ARCHITECTURE §2)", d.Key)
+		}
+		if d.Class == gitlabver.ClassPlanLimit && !strings.Contains(d.Source, "plan_limits") {
+			t.Errorf("the provenance of %s reads %q, want it to name the plan_limits endpoint it is read from (SPEC §9.9)", d.Key, d.Source)
+		}
+	}
+
+	byClass := map[gitlabver.LimitClass]int{}
+	withProvenance := 0
+	for _, d := range defaults {
+		byClass[d.Class]++
+		if strings.TrimSpace(d.Source) != "" {
+			withProvenance++
+		}
+	}
+	t.Logf("limit defaults: %d keys of gitlab.limits, %d with provenance, %d instance settings, %d plan limits, plus 1 constant of the GitLab source outside the section (SPEC §9.9)",
+		len(defaults), withProvenance, byClass[gitlabver.ClassInstanceSetting], byClass[gitlabver.ClassPlanLimit])
+
+	t.Run("the_table_and_the_struct_state_the_same_numbers", func(t *testing.T) {
+		t.Parallel()
+
+		limits := gitlabver.DefaultLimits()
+		byKey := map[string]int64{
+			"ci_max_includes":              int64(limits.CIMaxIncludes),
+			"ci_needs_size_limit":          int64(limits.CINeedsSizeLimit),
+			"ci_max_total_yaml_size_bytes": limits.CIMaxTotalYAMLSizeBytes,
+			"dotenv_variables":             int64(limits.DotenvVariables),
+			"dotenv_size":                  limits.DotenvSize,
+			"max_artifacts_size":           int64(limits.MaxArtifactsSize),
+		}
+		for _, d := range defaults {
+			if got, ok := byKey[d.Key]; !ok {
+				t.Errorf("LimitDefaults() names %q, which is not a field of Limits", d.Key)
+			} else if got != d.Value {
+				t.Errorf("%s is %d in the table and %d in DefaultLimits(); the two would disagree in the report and in the check", d.Key, d.Value, got)
+			}
+		}
+		if len(byKey) != len(defaults) {
+			t.Errorf("Limits has %d fields and LimitDefaults() %d rows; a limit without a row has no provenance and no glci init support", len(byKey), len(defaults))
+		}
+	})
+
+	t.Run("the_table_is_fresh_on_every_call", func(t *testing.T) {
+		t.Parallel()
+
+		first := gitlabver.LimitDefaults()
+		first[0].Value = -1
+		if gitlabver.LimitDefaults()[0].Value != 150 {
+			t.Error("LimitDefaults() hands out a shared slice; a caller that writes to it changes the defaults for every other target in the process")
+		}
+	})
+}
+
+func TestMatrixLimitIsAConstantOfGitLabAndNotAKeyOfGitlabLimits(t *testing.T) {
+	t.Parallel()
+
+	t.Run("the_number_is_the_same_on_every_target_version", func(t *testing.T) {
+		t.Parallel()
+
+		for _, version := range []string{"14.0", "16.11", "17.5", "19.2", "25.0"} {
+			if got := targetAt(t, version).MatrixLimit(); got != 200 {
+				t.Errorf("target %s allows %d matrix combinations, want 200 (SPEC §9.9, SPEC §23 item 4 for the release that raised it)", version, got)
+			}
+		}
+
+		var zero gitlabver.Target
+		if got := zero.MatrixLimit(); got != 200 {
+			t.Errorf("the zero Target allows %d matrix combinations, want 200", got)
+		}
+	})
+
+	t.Run("gitlab_limits_has_no_key_for_it", func(t *testing.T) {
+		t.Parallel()
+
+		wantFields := []string{"CIMaxIncludes", "CINeedsSizeLimit", "CIMaxTotalYAMLSizeBytes", "DotenvVariables", "DotenvSize", "MaxArtifactsSize"}
+		limits := reflect.TypeOf(gitlabver.Limits{})
+		var gotFields []string
+		for i := range limits.NumField() {
+			gotFields = append(gotFields, limits.Field(i).Name)
+		}
+		if diff := cmp.Diff(wantFields, gotFields); diff != "" {
+			t.Errorf("the fields of Limits (-want +got): these are the keys of gitlab.limits, and the matrix combination limit is deliberately not one of them (SPEC §9.9)\n%s", diff)
+		}
+		for _, name := range gotFields {
+			if strings.Contains(strings.ToLower(name), "matrix") {
+				t.Errorf("Limits has the field %s; the combination limit of parallel:matrix is a constant of the GitLab source and cannot be stated per project (SPEC §9.9)", name)
+			}
+		}
+		for _, d := range gitlabver.LimitDefaults() {
+			if strings.Contains(d.Key, "matrix") || strings.Contains(d.Key, "parallel") {
+				t.Errorf("LimitDefaults() offers the key %q; it would appear in the gitlab.limits section glci init writes", d.Key)
+			}
+		}
+	})
+
+	t.Run("a_project_cannot_override_it_through_the_configuration", func(t *testing.T) {
+		t.Parallel()
+
+		target, failures := gitlabver.Resolve(gitlabver.Sources{
+			Flag:   "17.11",
+			Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: 1, CIMaxTotalYAMLSizeBytes: 1},
+		})
+		if len(failures) != 0 {
+			t.Fatalf("Resolve reported %s", renderFailures(failures))
+		}
+		if got := target.MatrixLimit(); got != 200 {
+			t.Errorf("a configuration that squeezed every stated limit changed the matrix limit to %d, want 200", got)
+		}
+	})
+}
+
+func TestRulePathsLimitIsAConstantOfGitLabAndNotAKeyOfGitlabLimits(t *testing.T) {
+	t.Parallel()
+
+	for _, version := range []string{"12.0", "14.0", "16.11", "17.5", "18.11", "25.0"} {
+		if got := targetAt(t, version).RulePathsLimit(); got != 50 {
+			t.Errorf("target %s allows %d paths in one rules:exists or rules:changes, want 50 (one row: no boundary is established, SPEC §9.9)", version, got)
+		}
+	}
+
+	var zero gitlabver.Target
+	if got := zero.RulePathsLimit(); got != 50 {
+		t.Errorf("the zero Target allows %d paths, want 50", got)
+	}
+
+	target, failures := gitlabver.Resolve(gitlabver.Sources{
+		Flag:   "17.11",
+		Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: 1, CIMaxTotalYAMLSizeBytes: 1},
+	})
+	if len(failures) != 0 {
+		t.Fatalf("Resolve reported %s", renderFailures(failures))
+	}
+	if got := target.RulePathsLimit(); got != 50 {
+		t.Errorf("a configuration that squeezed every stated limit changed the paths limit to %d, want 50", got)
+	}
+	if got := target.MatrixLimit(); got != 200 {
+		t.Errorf("MatrixLimit = %d next to RulePathsLimit, want 200: the shared table reader mixed the two tables", got)
+	}
+
+	for _, d := range gitlabver.LimitDefaults() {
+		if strings.Contains(d.Key, "paths") || strings.Contains(d.Key, "rules") {
+			t.Errorf("LimitDefaults() offers the key %q; the paths limit of a rule is a constant of the GitLab source, not a setting", d.Key)
+		}
+	}
+}
+
+func TestWithDefaultsFillsInWhatTheProjectDidNotState(t *testing.T) {
+	t.Parallel()
+
+	defaults := gitlabver.DefaultLimits()
+
+	cases := []struct {
+		name   string
+		stated gitlabver.Limits
+		want   gitlabver.Limits
+	}{
+		{
+			name:   "nothing_stated",
+			stated: gitlabver.Limits{},
+			want:   defaults,
+		},
+		{
+			name:   "everything_stated",
+			stated: gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: 10, CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: 5, DotenvSize: 2048, MaxArtifactsSize: 7},
+			want:   gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: 10, CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: 5, DotenvSize: 2048, MaxArtifactsSize: 7},
+		},
+		{
+			name:   "dotenv_keys_stated_the_rest_defaulted",
+			stated: gitlabver.Limits{DotenvVariables: 40, DotenvSize: 10240, MaxArtifactsSize: defaults.MaxArtifactsSize},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: 40, DotenvSize: 10240, MaxArtifactsSize: defaults.MaxArtifactsSize},
+		},
+		{
+			name:   "one_key_stated_the_rest_defaulted",
+			stated: gitlabver.Limits{CINeedsSizeLimit: 7},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: 7, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: defaults.MaxArtifactsSize},
+		},
+		{
+			name:   "a_larger_number_than_the_default_is_the_corporate_instance_case",
+			stated: gitlabver.Limits{CIMaxIncludes: 1000},
+			want:   gitlabver.Limits{CIMaxIncludes: 1000, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: defaults.MaxArtifactsSize},
+		},
+		{
+			name:   "a_negative_number_is_not_stated",
+			stated: gitlabver.Limits{CIMaxIncludes: -1, CINeedsSizeLimit: -50, CIMaxTotalYAMLSizeBytes: -1, DotenvVariables: -1, DotenvSize: -1, MaxArtifactsSize: -1},
+			want:   defaults,
+		},
+		{
+			name:   "a_stated_artifact_limit_wins",
+			stated: gitlabver.Limits{MaxArtifactsSize: 1},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: 1},
+		},
+		{
+			name:   "zero_is_not_stated_either",
+			stated: gitlabver.Limits{CIMaxIncludes: 0, CINeedsSizeLimit: 0, CIMaxTotalYAMLSizeBytes: 0},
+			want:   defaults,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tc.want, tc.stated.WithDefaults()); diff != "" {
+				t.Errorf("WithDefaults() of %+v (-want +got): what the project stated wins, the rest comes from the defaults (SPEC §9.9)\n%s", tc.stated, diff)
+			}
+			once := tc.stated.WithDefaults()
+			if diff := cmp.Diff(once, once.WithDefaults()); diff != "" {
+				t.Errorf("WithDefaults() is not idempotent (-once +twice)\n%s", diff)
+			}
+		})
+	}
+}

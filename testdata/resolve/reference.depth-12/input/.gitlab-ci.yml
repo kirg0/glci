@@ -1,0 +1,43 @@
+.r0:
+  script:
+    - !reference [.r1, script]
+.r1:
+  script:
+    - !reference [.r2, script]
+.r2:
+  script:
+    - !reference [.r3, script]
+.r3:
+  script:
+    - !reference [.r4, script]
+.r4:
+  script:
+    - !reference [.r5, script]
+.r5:
+  script:
+    - !reference [.r6, script]
+.r6:
+  script:
+    - !reference [.r7, script]
+.r7:
+  script:
+    - !reference [.r8, script]
+.r8:
+  script:
+    - !reference [.r9, script]
+.r9:
+  script:
+    - !reference [.r10, script]
+.r10:
+  script:
+    - !reference [.r11, script]
+.r11:
+  script:
+    - !reference [.r12, script]
+.r12:
+  script:
+    - echo end
+
+job:
+  script:
+    - !reference [.r0, script]

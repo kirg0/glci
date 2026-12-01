@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "05_default_before_script_depth11",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  before_script: [[[[[[[[[[[\"echo\"]]]]]]]]]]]\n\nbuild:\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:before_script config should be a string or a nested array of strings up to 10 levels deep",
+      "default:before_script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  before_script:\n  - - - - - - - - - - - echo\nbuild:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

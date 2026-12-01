@@ -1,0 +1,48 @@
+# The profiles of the SPEC §7.1 example in .glci/config.yml, resolved by
+# ADR-0244. Read by TestSpecExampleResolves in internal/profile/profile_test.go;
+# the fields are those of a want profile in testdata/profile/cases.yaml.
+
+default:
+  chain: [default]
+  source: push
+  ref: HEAD
+
+mr-to-main:
+  chain: [mr-to-main]
+  description: merge request в main
+  source: merge_request_event
+  ref: feature/tui
+  base_ref: origin/main
+  variables:
+    CI_MERGE_REQUEST_TARGET_BRANCH_NAME: main
+    CI_MERGE_REQUEST_SOURCE_BRANCH_NAME: feature/tui
+    CI_MERGE_REQUEST_IID: "42"
+    CI_MERGE_REQUEST_LABELS: "backend,urgent"
+
+nightly:
+  chain: [nightly, default]
+  source: schedule
+  ref: main
+  protected: true
+  variables:
+    SCHEDULE_TYPE: nightly
+
+tag-release:
+  chain: [tag-release]
+  source: push
+  ref: v1.2.3
+  tag: true
+  protected: true
+
+web-deploy:
+  chain: [web-deploy]
+  source: web
+  variables:
+    DEPLOY_ENV: production
+
+docs-only:
+  chain: [docs-only, default]
+  description: проверить, что при правке доков тяжёлые джобы не поднимаются
+  source: push
+  ref: HEAD
+  changes: ["docs/**", "README.md"]

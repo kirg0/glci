@@ -1,0 +1,5 @@
+bridge:
+  trigger:
+    project: a/b
+  variables:
+    no: x

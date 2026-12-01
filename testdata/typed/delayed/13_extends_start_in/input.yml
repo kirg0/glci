@@ -1,0 +1,5 @@
+.tpl:
+  start_in: 1 day
+a:
+  script: [echo]
+  extends: .tpl

@@ -1,0 +1,39 @@
+2026-11-16T08:58:47.279128Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:58:47.279138Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:58:47.279153Z 00O section_start:1794819527:prepare_executor
+2026-11-16T08:58:47.279154Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:58:47.294388Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:58:48.231671Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:58:48.260213Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:58:48.260221Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:58:48.260225Z 00O section_end:1794819528:prepare_executor
+2026-11-16T08:58:48.260226Z 00O+[0Ksection_start:1794819528:prepare_script
+2026-11-16T08:58:48.260306Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:58:48.276573Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:58:48.559387Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T08:58:48.728435Z 00O section_end:1794819528:prepare_script
+2026-11-16T08:58:48.728443Z 00O+[0Ksection_start:1794819528:get_sources
+2026-11-16T08:58:48.728633Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:58:48.929051Z 01O [32;1mGitaly correlation ID: 01M7HS94FXHDBA8Z8H0W3ZFF5K[0;m
+2026-11-16T08:58:48.932857Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T08:58:48.934530Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T08:58:48.935765Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T08:58:49.043023Z 01O [32;1mChecking out 82c978aa as detached HEAD (ref is dotenv/d7-5000-random)...[0;m
+2026-11-16T08:58:49.045026Z 01O Removing d.env
+2026-11-16T08:58:49.068346Z 01O 
+2026-11-16T08:58:49.068350Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T08:58:49.241113Z 00O section_end:1794819529:get_sources
+2026-11-16T08:58:49.241119Z 00O+[0Ksection_start:1794819529:step_script
+2026-11-16T08:58:49.241423Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T08:58:49.241436Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:58:49.271230Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:58:49.555721Z 01O [32;1m$ printf "V len=%s\n" "$(printf %s "$V" | wc -c)"[0;m
+2026-11-16T08:58:49.556727Z 01O V len=4997
+2026-11-16T08:58:49.556730Z 01O [32;1m$ env | grep -c '^V=' || true[0;m
+2026-11-16T08:58:49.557355Z 01O 1
+2026-11-16T08:58:49.748378Z 00O section_end:1794819529:step_script
+2026-11-16T08:58:49.748384Z 00O+[0Ksection_start:1794819529:cleanup_file_variables
+2026-11-16T08:58:49.748690Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:58:50.139832Z 00O section_end:1794819530:cleanup_file_variables
+2026-11-16T08:58:50.139840Z 00O+[0K
+2026-11-16T08:58:50.180487Z 00O [32;1mJob succeeded[0;m

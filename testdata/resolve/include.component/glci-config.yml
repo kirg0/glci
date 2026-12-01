@@ -1,0 +1,6 @@
+gitlab:
+  url: http://localhost:8929
+includes:
+  - match: localhost:8929/root/glci-oracle-component/hello@1.0.0
+    strategy: local_file
+    path: cases/include.component/component/hello.yml

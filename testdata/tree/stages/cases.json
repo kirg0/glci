@@ -1,0 +1,95 @@
+[
+  {
+    "name": "three_stages",
+    "why": "the usual pipeline: three stages in the order of stages[], one arrow between neighbours on the first row, .pre and .post declared and empty, so hidden",
+    "stages": [".pre", "build", "test", "deploy", ".post"],
+    "jobs": [
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "docs", "stage": "build", "when": "on_success", "included": true},
+      {"name": "lint", "stage": "build", "when": "on_success", "included": true},
+      {"name": "unit", "stage": "test", "when": "on_success", "included": true},
+      {"name": "e2e", "stage": "test", "when": "on_success", "included": true},
+      {"name": "prod", "stage": "deploy", "when": "on_success", "included": true}
+    ]
+  },
+  {
+    "name": "marks",
+    "why": "every mark of a job: manual, delayed, excluded, and the waiting mark for every other when of an included job; an excluded manual job is marked excluded",
+    "stages": [".pre", "test", "deploy", ".post"],
+    "jobs": [
+      {"name": "unit", "stage": "test", "when": "on_success", "included": true},
+      {"name": "notify", "stage": "test", "when": "always", "included": true},
+      {"name": "cleanup", "stage": "test", "when": "on_failure", "included": true},
+      {"name": "prod", "stage": "deploy", "when": "manual", "included": true},
+      {"name": "canary", "stage": "deploy", "when": "delayed", "included": true},
+      {"name": "staging", "stage": "deploy", "when": "never", "included": false},
+      {"name": "release", "stage": "deploy", "when": "manual", "included": false}
+    ]
+  },
+  {
+    "name": "matrix_instances",
+    "why": "instances of parallel:matrix are jobs of their own in pipeline_resolved, one row each, in the order of jobs[]; one of them excluded",
+    "stages": [".pre", "build", "test", ".post"],
+    "jobs": [
+      {"name": "build", "stage": "build", "when": "on_success", "included": true},
+      {"name": "test: [linux, amd64]", "stage": "test", "when": "on_success", "included": true},
+      {"name": "test: [linux, arm64]", "stage": "test", "when": "on_success", "included": true},
+      {"name": "test: [windows, amd64]", "stage": "test", "when": "never", "included": false}
+    ]
+  },
+  {
+    "name": "wrapped_bands",
+    "why": "eight stages: wrapped into bands at 80 and at 120 columns, one band at 200; a band holds as many columns as fit, the bands are parted by one empty line",
+    "stages": [".pre", "fetch", "build", "lint", "test", "package", "scan", "stage", "deploy", ".post"],
+    "jobs": [
+      {"name": "fetch", "stage": "fetch", "when": "on_success", "included": true},
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "vet", "stage": "lint", "when": "on_success", "included": true},
+      {"name": "golangci", "stage": "lint", "when": "on_success", "included": true},
+      {"name": "unit", "stage": "test", "when": "on_success", "included": true},
+      {"name": "image", "stage": "package", "when": "on_success", "included": true},
+      {"name": "sast", "stage": "scan", "when": "on_success", "included": true},
+      {"name": "upload", "stage": "stage", "when": "on_success", "included": true},
+      {"name": "prod", "stage": "deploy", "when": "manual", "included": true}
+    ]
+  },
+  {
+    "name": "empty_stage_hidden",
+    "why": "a declared stage no job of the profile sits in has no column; a stage whose only job is excluded keeps its column",
+    "stages": [".pre", "build", "lint", "test", "deploy", ".post"],
+    "jobs": [
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "unit", "stage": "test", "when": "on_success", "included": true},
+      {"name": "prod", "stage": "deploy", "when": "never", "included": false}
+    ]
+  },
+  {
+    "name": "pre_and_post",
+    "why": ".pre opens the tree and .post closes it whatever stages[] lists between them",
+    "stages": [".pre", "build", ".post"],
+    "jobs": [
+      {"name": "announce", "stage": ".pre", "when": "on_success", "included": true},
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "report", "stage": ".post", "when": "always", "included": true}
+    ]
+  },
+  {
+    "name": "long_stage_name",
+    "why": "a stage name wider than every row sets the width of every column; the columns stay equal",
+    "stages": [".pre", "build", "integration-and-acceptance-tests", ".post"],
+    "jobs": [
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "smoke", "stage": "integration-and-acceptance-tests", "when": "on_success", "included": true},
+      {"name": "api", "stage": "integration-and-acceptance-tests", "when": "manual", "included": true}
+    ]
+  },
+  {
+    "name": "column_wider_than_screen",
+    "why": "a row wider than the screen: a band holds at least one column even when it overflows; at 80 and 120 every column is a band of its own, at 200 both fit side by side",
+    "stages": [".pre", "build", "test", ".post"],
+    "jobs": [
+      {"name": "compile", "stage": "build", "when": "on_success", "included": true},
+      {"name": "test: [ubuntu-24.04-with-a-long-image-tag, postgres16-with-extensions, redis7-alpine]", "stage": "test", "when": "on_success", "included": true}
+    ]
+  }
+]

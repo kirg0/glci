@@ -1,0 +1,42 @@
+default:
+  image: golang:1.26.3
+
+variables:
+  GOTOOLCHAIN: go1.26.3
+  GOFLAGS: -mod=readonly
+  TASK_VERSION: v3.52.0
+
+stages:
+  - check
+
+build:
+  stage: check
+  script:
+    - go build ./...
+    - go build -tags docker ./...
+    - go build -o glci ./cmd/glci
+
+vet:
+  stage: check
+  script:
+    - go vet ./...
+    - go vet -tags docker ./...
+
+lint:
+  stage: check
+  image: golangci/golangci-lint:v2.12.2
+  script:
+    - golangci-lint run ./...
+    - golangci-lint run --build-tags docker ./...
+
+test:
+  stage: check
+  script:
+    - go test -race ./...
+    - go test -race -tags docker ./...
+
+metrics:
+  stage: check
+  script:
+    - go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+    - task metrics

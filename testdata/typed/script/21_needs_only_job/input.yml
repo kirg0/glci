@@ -1,0 +1,7 @@
+build:
+  stage: test
+  needs:
+    - ok
+ok:
+  script:
+    - echo

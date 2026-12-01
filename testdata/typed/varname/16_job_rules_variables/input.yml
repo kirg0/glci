@@ -1,0 +1,6 @@
+test:
+  script: [echo]
+  rules:
+    - if: $A
+      variables:
+        no: x

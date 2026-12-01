@@ -1,0 +1,18 @@
+profiles:
+  shared:
+    protected: true
+    base_ref: develop
+    changes: []
+    manual: [deploy]
+    variables:
+      REGION: eu
+
+  default:
+    extends: shared
+    source: push
+    ref: main
+    unset: [GITLAB_USER_LOGIN]
+
+  other:
+    source: web
+    ref: develop

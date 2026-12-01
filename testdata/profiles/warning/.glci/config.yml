@@ -1,0 +1,5 @@
+profiles:
+  nightly:
+    source: schedule
+    ref: develop
+    ref: main

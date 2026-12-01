@@ -1,0 +1,36 @@
+.n1:
+  script:
+    - echo
+
+.n2:
+  script: [!reference [.n1, script]]
+
+.n3:
+  script: [!reference [.n2, script]]
+
+.n4:
+  script: [!reference [.n3, script]]
+
+.n5:
+  script: [!reference [.n4, script]]
+
+.n6:
+  script: [!reference [.n5, script]]
+
+.n7:
+  script: [!reference [.n6, script]]
+
+.n8:
+  script: [!reference [.n7, script]]
+
+.n9:
+  script: [!reference [.n8, script]]
+
+.n10:
+  script: [!reference [.n9, script]]
+
+.n11:
+  script: [!reference [.n10, script]]
+
+build:
+  extends: .n11

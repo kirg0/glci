@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "10_cross_pipeline_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  needs:\n    - pipeline: $PARENT_PIPELINE_ID\n      job: a\n  dependencies: [a]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:c needs corresponding to dependencies must be from the same pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nc:\n  stage: two\n  script:\n  - echo\n  needs:\n  - pipeline: \"$PARENT_PIPELINE_ID\"\n    job: a\n  dependencies:\n  - a\n",
+    "includes": []
+  }
+}

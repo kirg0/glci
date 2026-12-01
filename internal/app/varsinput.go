@@ -1,0 +1,112 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/kiril/glci/internal/check"
+	"github.com/kiril/glci/internal/config"
+	"github.com/kiril/glci/internal/errs"
+	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kiril/glci/internal/rules"
+	"github.com/kiril/glci/internal/vars"
+)
+
+func VarsInputFor(ctx context.Context, root string, opts LintOptions, loaded config.Result, flags CheckFlags) (*check.VarsInput, errs.List) {
+	return varsInputWith(ctx, root, opts, loaded, flags, nil)
+}
+
+func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded config.Result, flags CheckFlags, stored []vars.Var) (*check.VarsInput, errs.List) {
+	r := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
+	r.serverURL = loaded.Config.GitLab.URL
+	diags, _ := r.readFiles()
+	predef, _ := vars.ConfigPredefined(r.facts())
+
+	cfg, keys := loaded.Config, loaded.ConfigKeys
+	store := vars.NewStore()
+	for _, v := range savedVars(loaded) {
+		store.Set(v)
+	}
+	for _, v := range stored {
+		store.Set(v)
+	}
+	opts.setOn(store)
+	for _, v := range r.files {
+		store.Set(v)
+	}
+	for _, v := range opts.Vars {
+		store.Set(v)
+	}
+
+	target, _ := targetOf(opts, cfg.GitLab)
+
+	return &check.VarsInput{
+		Chain:      store.Raw(),
+		Predefined: predef,
+		Declared:   declaredVars(cfg, keys),
+		Ignore:     append(slices.Clone(cfg.IgnoreVars), flags.IgnoreVars...),
+		IfNames:    ifNames(target),
+	}, diags
+}
+
+func savedVars(loaded config.Result) []vars.Var {
+	cfg := loaded.Config
+	var out []vars.Var
+	for _, name := range slices.Sorted(maps.Keys(cfg.Variables)) {
+		v := cfg.Variables[name]
+		if v.Default == "" {
+			continue
+		}
+		out = append(out, vars.Var{
+			Name:   name,
+			Value:  v.Default,
+			Level:  vars.LevelSaved,
+			Source: vars.SourceConfig,
+			Origin: loaded.ConfigFile,
+			Pos:    loaded.ConfigKeys.Pos("variables." + name + ".default"),
+		})
+	}
+
+	return out
+}
+
+func declaredVars(cfg config.Config, keys config.Keys) []check.DeclaredVar {
+	out := make([]check.DeclaredVar, 0, len(cfg.Variables)+len(cfg.Secrets))
+	for _, name := range slices.Sorted(maps.Keys(cfg.Variables)) {
+		out = append(out, check.DeclaredVar{
+			Name:      name,
+			Protected: cfg.Variables[name].Protected,
+			Pos:       keys.Pos("variables." + name),
+		})
+	}
+	for i, s := range cfg.Secrets {
+		out = append(out, check.DeclaredVar{
+			Name:      s.Name,
+			Secret:    true,
+			File:      s.Type == config.SecretTypeFile,
+			Protected: s.Protected,
+			Pos:       keys.Pos(fmt.Sprintf("secrets[%d].name", i)),
+		})
+	}
+
+	return out
+}
+
+func ifNames(target gitlabver.Target) func(expr string) ([]string, error) {
+	return func(expr string) ([]string, error) {
+		tokens, err := rules.Lex(expr, target)
+		if err != nil {
+			return nil, err
+		}
+		var names []string
+		for _, t := range tokens {
+			if t.Kind == rules.KindVariable {
+				names = append(names, t.Value)
+			}
+		}
+
+		return names, nil
+	}
+}

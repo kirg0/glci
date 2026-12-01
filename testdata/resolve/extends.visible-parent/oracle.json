@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.visible-parent",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  image: image-build\n  variables:\n    FROM: build\n  script:\n  - echo build\n  artifacts:\n    paths:\n    - out/\ndeploy:\n  stage: deploy\n  image: image-build\n  variables:\n    FROM: build\n    TARGET: prod\n  script:\n  - echo build\n  artifacts:\n    paths:\n    - out/\n  extends: build\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  image: image-build\n  variables:\n    FROM: build\n  script:\n  - echo build\n  artifacts:\n    paths:\n    - out/\ndeploy:\n  stage: deploy\n  image: image-build\n  variables:\n    FROM: build\n    TARGET: prod\n  script:\n  - echo build\n  artifacts:\n    paths:\n    - out/\n  extends: build\n",
+    "includes": []
+  }
+}

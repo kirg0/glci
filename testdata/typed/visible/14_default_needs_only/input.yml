@@ -1,0 +1,4 @@
+default:
+  needs: [a]
+a:
+  script: [x]

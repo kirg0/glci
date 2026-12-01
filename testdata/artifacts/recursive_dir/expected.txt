@@ -1,0 +1,7 @@
+-- archive --
+dir a
+file a/b.txt
+dir a/c
+file a/c/d.txt
+dir a/empty
+-- warnings --

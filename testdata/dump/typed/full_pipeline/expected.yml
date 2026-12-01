@@ -1,0 +1,61 @@
+stages:
+- .pre
+- build
+- test
+- .post
+variables:
+  PLAIN: "1"
+  DESCRIBED:
+    value: nightly
+    description: what to run
+    expand: false
+    options:
+    - nightly
+    - hourly
+jobs:
+  zeta:
+    stage: build
+    script:
+    - echo zeta
+    image:
+      name: alpine:3
+    variables:
+      OWN: z
+      PLAIN: "1"
+      DESCRIBED:
+        value: nightly
+        expand: false
+    allow_failure: false
+  alpha:
+    stage: test
+    script:
+    - echo hidden
+    image:
+      name: alpine:3
+    variables:
+      OWN: a
+      PLAIN: "1"
+      DESCRIBED:
+        value: nightly
+        expand: false
+    extends:
+    - .hidden
+  beta:
+    stage: test
+    script:
+    - echo beta
+    image:
+      name: alpine:3
+    variables:
+      PLAIN: "1"
+      DESCRIBED:
+        value: nightly
+        expand: false
+    rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+      allow_failure: true
+    needs:
+    - job: zeta
+      artifacts: true
+    timeout: 1h30m0s

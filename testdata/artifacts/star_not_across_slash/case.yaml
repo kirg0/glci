@@ -1,0 +1,3 @@
+why: "* stays within one path component, so d/s/b.txt is not matched"
+tree: [d/a.txt, d/s/b.txt]
+paths: ["d/*.txt"]

@@ -1,0 +1,11 @@
+stages: [one, two, three]
+a:
+  stage: one
+  script: [echo]
+c:
+  stage: two
+  script: [echo]
+  needs:
+    - pipeline: $PARENT_PIPELINE_ID
+      job: a
+  dependencies: [a]

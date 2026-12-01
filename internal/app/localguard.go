@@ -1,0 +1,225 @@
+package app
+
+import (
+	"context"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/kiril/glci/internal/check"
+	"github.com/kiril/glci/internal/resolve"
+)
+
+type hostLookup func(ctx context.Context, host string) ([]netip.Addr, error)
+
+// GitLab's UrlBlocker with allow_local_requests_from_web_hooks_and_services off, include:remote only. The check sits
+// at the dial, Control included, so DNS rebinding and redirects meet it; through a proxy the target is checked per hop
+type localGuard struct {
+	offline bool
+	lookup  hostLookup
+	own     func() []netip.Addr
+	// The proxy is the machine's own route and is dialed unchecked; a target never is
+	direct dialFunc
+	proxy  dialFunc
+
+	mu      sync.Mutex
+	proxies map[string]bool
+}
+
+type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
+
+// A nil raw dialer is the real one; a test's dialer has no Control, so only the check before the dial covers it
+func newLocalGuard(allow, offline bool, raw check.Dialer, lookup hostLookup) *localGuard {
+	if allow {
+		return nil
+	}
+	if lookup == nil {
+		lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
+			return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+		}
+	}
+	g := &localGuard{offline: offline, lookup: lookup, own: sync.OnceValue(interfaceAddrs), proxies: map[string]bool{}}
+	g.proxy = netDialer(offline, raw).DialContext
+	g.direct = g.proxy
+	if raw == nil {
+		g.direct = netDialer(offline, &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: g.control}).DialContext
+	}
+
+	return g
+}
+
+func interfaceAddrs() []netip.Addr {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil
+	}
+	out := make([]netip.Addr, 0, len(addrs))
+	for _, a := range addrs {
+		if p, err := netip.ParsePrefix(a.String()); err == nil {
+			out = append(out, p.Addr().Unmap())
+		} else if ip, err := netip.ParseAddr(a.String()); err == nil {
+			out = append(out, ip.Unmap())
+		}
+	}
+
+	return out
+}
+
+func (g *includeHTTP) guarded(guard *localGuard) *includeHTTP {
+	if guard == nil {
+		return g
+	}
+
+	return g.withTransport(func(t *http.Transport) {
+		t.DialContext = guard.dial
+		t.Proxy = guard.proxying(t.Proxy)
+	})
+}
+
+func (g *localGuard) dial(ctx context.Context, network, addr string) (net.Conn, error) {
+	if g.offline || g.isProxy(addr) {
+		return g.proxy(ctx, network, addr)
+	}
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	ips, err := g.resolve(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	if err := g.check(ips); err != nil {
+		return nil, err
+	}
+
+	return g.direct(ctx, network, addr)
+}
+
+func (g *localGuard) control(_, address string, _ syscall.RawConn) error {
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return err
+	}
+
+	return g.check([]netip.Addr{ap.Addr()})
+}
+
+func (g *localGuard) check(ips []netip.Addr) error {
+	bare := make([]netip.Addr, len(ips))
+	for i, ip := range ips {
+		bare[i] = ip.Unmap().WithZone("")
+	}
+	if reason := blockedReason(bare, g.own()); reason != "" {
+		return &resolve.RemoteError{Failure: resolve.RemoteBlocked, Blocked: reason}
+	}
+
+	return nil
+}
+
+// A target the local resolver cannot answer for is left to the proxy: only the proxy can resolve it
+func (g *localGuard) proxying(next func(*http.Request) (*url.URL, error)) func(*http.Request) (*url.URL, error) {
+	return func(req *http.Request) (*url.URL, error) {
+		if next == nil {
+			return nil, nil
+		}
+		proxy, err := next(req)
+		if err != nil || proxy == nil || g.offline {
+			return proxy, err
+		}
+		g.remember(proxy)
+		ips, err := g.resolve(req.Context(), req.URL.Hostname())
+		if err != nil {
+			return proxy, nil
+		}
+		if err := g.check(ips); err != nil {
+			return nil, err
+		}
+
+		return proxy, nil
+	}
+}
+
+func (g *localGuard) resolve(ctx context.Context, host string) ([]netip.Addr, error) {
+	if ip, err := netip.ParseAddr(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")); err == nil {
+		return []netip.Addr{ip.Unmap()}, nil
+	}
+	ips, err := g.lookup(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	for i := range ips {
+		ips[i] = ips[i].Unmap()
+	}
+
+	return ips, nil
+}
+
+func proxyAddr(u *url.URL) string {
+	port := u.Port()
+	if port == "" {
+		port = map[string]string{"http": "80", "https": "443", "socks5": "1080", "socks5h": "1080"}[strings.ToLower(u.Scheme)]
+	}
+
+	return net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+}
+
+func (g *localGuard) remember(proxy *url.URL) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.proxies[proxyAddr(proxy)] = true
+}
+
+func (g *localGuard) isProxy(addr string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	return g.proxies[strings.ToLower(addr)]
+}
+
+// GitLab's order of checks, each over every address: the first class any address falls in names the refusal
+func blockedReason(ips, own []netip.Addr) string {
+	classes := []struct {
+		reason string
+		in     func(netip.Addr) bool
+	}{
+		{"Requests to localhost are not allowed", func(ip netip.Addr) bool {
+			return ip.IsUnspecified() || slices.Contains(own, ip)
+		}},
+		{"Requests to loopback addresses are not allowed", netip.Addr.IsLoopback},
+		{"Requests to the local network are not allowed", func(ip netip.Addr) bool {
+			return ip.IsPrivate() || siteLocal().Contains(ip)
+		}},
+		{"Requests to the link local network are not allowed", func(ip netip.Addr) bool {
+			return ip.IsLinkLocalUnicast()
+		}},
+		{"Requests to the shared address space are not allowed", func(ip netip.Addr) bool {
+			return sharedAddressSpace().Contains(ip)
+		}},
+		{"Requests to the limited broadcast address are not allowed", func(ip netip.Addr) bool {
+			return ip == netip.AddrFrom4([4]byte{255, 255, 255, 255})
+		}},
+	}
+	for _, c := range classes {
+		for _, ip := range ips {
+			if c.in(ip) {
+				return c.reason
+			}
+		}
+	}
+
+	return ""
+}
+
+func siteLocal() netip.Prefix {
+	return netip.MustParsePrefix("fec0::/10")
+}
+
+func sharedAddressSpace() netip.Prefix {
+	return netip.MustParsePrefix("100.64.0.0/10")
+}

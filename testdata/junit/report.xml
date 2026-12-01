@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="glci" tests="18" failures="7" skipped="5" time="62.241">
+  <testsuite name="glci tree" tests="18" failures="7" errors="0" skipped="5" time="62.241">
+    <testcase classname="E" name="pipe.empty" time="1.234">
+      <failure message="fail: the pipeline is not created">the pipeline is not created&#xA;no job is left&#xA;Add a job: a job without rules runs on every pipeline&#xA;only a hint&#xA;only a label</failure>
+    </testcase>
+    <testcase classname="B" name="cfg.needs" time="0.005">
+      <failure message="fail: depends_failed">the detail stays in the text</failure>
+    </testcase>
+    <testcase classname="B" name="cfg.dupes" time="0.000">
+      <failure message="fail"></failure>
+    </testcase>
+    <testcase classname="B" name="cfg.schema" time="0.000">
+      <failure message="fail">Remove the key: zzz_unknown</failure>
+    </testcase>
+    <testcase classname="B" name="cfg.limits" time="61.000">
+      <failure message="warn: a rules:if holds too many tokens">a rules:if holds too many tokens&#xA;second line</failure>
+    </testcase>
+    <testcase classname="B" name="cfg.version" time="0.000">
+      <system-out>fail: no target GitLab version was given</system-out>
+    </testcase>
+    <testcase classname="B" name="cfg.bom" time="0.000">
+      <system-out>warn: one file starts with a UTF-8 byte order mark</system-out>
+    </testcase>
+    <testcase classname="B" name="cfg.file" time="0.000"></testcase>
+    <testcase classname="B" name="cfg.yaml" time="0.002">
+      <system-out>the YAML syntax is valid</system-out>
+    </testcase>
+    <testcase classname="B" name="cfg.inherit" time="0.000">
+      <skipped message="not_implemented">not implemented in this release</skipped>
+    </testcase>
+    <testcase classname="B" name="comp.layout" time="0.000">
+      <skipped message="not_applicable"></skipped>
+    </testcase>
+    <testcase classname="D" name="zzz.needs.input" time="0.000">
+      <skipped message="needs_input">gitlab.example.com wants a token</skipped>
+    </testcase>
+    <testcase classname="B" name="cfg.rules" time="0.000">
+      <failure message="fail: if: $A == &#34;x&#34; &amp;&amp; $B != &#39;y&#39; &lt;b&gt; ]]&gt; --&gt; &lt;!-- &amp;amp;">if: $A == &#34;x&#34; &amp;&amp; $B != &#39;y&#39; &lt;b&gt; ]]&gt; --&gt; &lt;!-- &amp;amp;&#xA;line two&#x9;with a tab</failure>
+    </testcase>
+    <testcase classname="zzzsecretvalue" name="zzz.zzzsecretvalue" time="0.000">
+      <failure message="fail: token [MASKED]">token [MASKED]&#xA;again [MASKED]&#xA;Rotate [MASKED]: [MASKED]</failure>
+    </testcase>
+    <testcase classname="D" name="zzz.masked.skip" time="0.000">
+      <skipped message="[MASKED]">from [MASKED]</skipped>
+    </testcase>
+    <testcase classname="D" name="zzz.masked.input" time="0.000">
+      <skipped message="needs_input">[MASKED] wants a token</skipped>
+    </testcase>
+    <testcase classname="E" name="zzz.masked.pass" time="0.000">
+      <system-out>1 job is named [MASKED]</system-out>
+    </testcase>
+    <testcase classname="E" name="zzz.masked.info" time="0.000">
+      <system-out>fail: 1 job excluded: [MASKED]</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "inc.local-seq",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-13T16:05:15Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "Included file `[\"a\"]` does not have YAML extension!"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "Included file `[\"a\"]` does not have YAML extension!"
+    ],
+    "warnings": []
+  }
+}

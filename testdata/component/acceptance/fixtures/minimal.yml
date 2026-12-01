@@ -1,0 +1,6 @@
+stages: [build, test]
+
+include:
+  - local: templates/go-build.yml
+    inputs:
+      image: golang:1.26

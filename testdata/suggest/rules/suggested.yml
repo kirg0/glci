@@ -1,0 +1,39 @@
+profiles:
+  suggested-1:
+    description: "covers: workflow no rule"
+    source: push
+  suggested-2:
+    description: "covers: workflow rule 1, build no rule, deploy no rule, docs no rule, test no rule"
+    source: merge_request_event
+  suggested-3:
+    description: "covers: workflow rule 2"
+    source: push
+    ref: main
+  suggested-4:
+    description: "covers: build rule 2"
+    source: merge_request_event
+    ref: release-0
+  suggested-5:
+    description: "covers: deploy rule 2"
+    source: schedule
+    ref: main
+  suggested-6:
+    description: "covers: build rule 1"
+    source: merge_request_event
+    variables:
+      DEPLOY_ENV: prod
+  suggested-7:
+    description: "covers: docs rule 1"
+    source: merge_request_event
+    variables:
+      DOCS: full
+  suggested-8:
+    description: "covers: test rule 1"
+    source: merge_request_event
+    variables:
+      RUN_TESTS: all
+  suggested-9:
+    description: "covers: workflow rule 3"
+    source: push
+    ref: main
+    tag: true

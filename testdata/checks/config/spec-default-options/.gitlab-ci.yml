@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    level:
+      options: [low, high]
+      default: medium
+---
+job:
+  script: [make]

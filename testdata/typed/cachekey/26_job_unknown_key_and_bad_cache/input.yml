@@ -1,0 +1,5 @@
+test:
+  script: [echo]
+  foo: 1
+  cache:
+    key: "a/b"

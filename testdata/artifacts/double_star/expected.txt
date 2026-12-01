@@ -1,0 +1,5 @@
+-- archive --
+file d/e/z.log
+file d/y.log
+file x.log
+-- warnings --

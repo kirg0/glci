@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "30_root_no_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "no:\n  value: x\n  foo: y\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs false config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n'false':\n  value: x\n  foo: \"y\"\n",
+    "includes": []
+  }
+}

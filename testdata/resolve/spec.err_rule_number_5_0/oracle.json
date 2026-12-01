@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "spec.err_rule_number_5_0",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-09T19:19:21Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.err_rule_number_5_0/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo \"5.0\"\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.err_rule_number_5_0/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/8f9750cdad9d2ca1caaa1a1706caf2e04311833c/cases/spec.err_rule_number_5_0/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/8f9750cdad9d2ca1caaa1a1706caf2e04311833c/cases/spec.err_rule_number_5_0/comp.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "8f9750cdad9d2ca1caaa1a1706caf2e04311833c"
+      }
+    ]
+  }
+}

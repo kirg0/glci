@@ -1,0 +1,49 @@
+stages: [build, test, deploy, unused]
+.base:
+  script: [make]
+.orphan:
+  stage: deploy
+  script: [make]
+prepare:
+  stage: .pre
+  script: [make]
+compile:
+  extends: .base
+  stage: build
+  parallel: 2
+unit:
+  extends: .base
+  stage: test
+  parallel:
+    matrix:
+      - OS: [mac, linux]
+        ARCH: [arm64, amd64]
+  rules:
+    - if: $OS == "linux" && $ARCH == "amd64"
+      when: never
+    - when: on_success
+check-style:
+  stage: test
+  script: [make lint]
+  allow_failure: true
+  needs:
+    - job: compile
+      artifacts: false
+    - job: prepare
+      optional: true
+    - project: zzz-group/zzz-project
+      job: zzz-upstream
+      ref: main
+      artifacts: true
+    - pipeline: $PARENT_PIPELINE_ID
+      job: zzz-generator
+deploy:
+  stage: deploy
+  script: [make deploy]
+  when: manual
+  needs: [check-style, "unit: [mac, arm64]"]
+nightly:
+  stage: deploy
+  script: [make]
+  rules:
+    - when: never

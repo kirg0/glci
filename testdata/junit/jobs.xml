@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="glci" tests="8" failures="2" skipped="1" time="4.750">
+  <testsuite name="glci run" tests="1" failures="0" errors="0" skipped="0" time="1.000">
+    <testcase classname="B" name="zzz.check" time="1.000"></testcase>
+  </testsuite>
+  <testsuite name="unit" tests="5" failures="1" errors="1" skipped="1" time="2.250">
+    <testcase classname="unit (C1)" name="a" file="g.rb" time="2.000">
+      <failure message="last">t2</failure>
+    </testcase>
+    <testcase classname="unit (C1)" name="b" time="0.250">
+      <system-out>out [MASKED]</system-out>
+    </testcase>
+    <testcase classname="unit (C1)" name="a"></testcase>
+    <testcase classname="unit (C2)" name="c">
+      <error message="e">et</error>
+      <system-err>err</system-err>
+    </testcase>
+    <testcase classname="unit (C2)" name="d">
+      <skipped message="s"></skipped>
+    </testcase>
+  </testsuite>
+  <testsuite name="broken" tests="0" failures="0" errors="0" skipped="0" time="0.000">
+    <system-err>JUnit XML parsing failed: bad [MASKED]</system-err>
+  </testsuite>
+  <testsuite name="mat: [a, 1]" tests="1" failures="0" errors="0" skipped="0" time="0.500">
+    <testcase classname="mat: [a, 1] (C)" name="m" time="0.500"></testcase>
+  </testsuite>
+  <testsuite name="zzzsecretvalue-suite" tests="1" failures="1" errors="0" skipped="0" time="1.000">
+    <testcase classname="zzzsecretvalue-suite (K-[MASKED])" name="n-[MASKED]" file="[MASKED].rb" time="1.000">
+      <failure message="m-[MASKED]">t-[MASKED]</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

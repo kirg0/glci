@@ -1,0 +1,30 @@
+== stdout
+job: deploy
+stage: test
+status: created
+when: on_success
+allow_failure: false
+needs: -
+
+config:
+  stage: test
+  script:
+  - make deploy
+  only:
+    refs:
+    - main
+    variables:
+    - $CI_PIPELINE_SOURCE == "push"
+  except:
+    refs:
+    - tags
+
+rules:
+  only refs: true main
+  only variables: true $CI_PIPELINE_SOURCE == "push"
+      vars: CI_PIPELINE_SOURCE="push"
+  except refs: false
+glci: success, jobs 1, stages 5, warnings 2
+== stderr
+glci: .gitlab-ci.yml:3:3: cfg.deprecated: jobs:deploy:only is legacy syntax, superseded by rules:
+glci: .gitlab-ci.yml:6:3: cfg.deprecated: jobs:deploy:except is legacy syntax, superseded by rules:

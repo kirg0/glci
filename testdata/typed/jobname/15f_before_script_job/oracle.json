@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "15f_before_script_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "before_script:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "before_script config should be a string or a nested array of strings up to 10 levels deep",
+      "before_script config should be a string or a nested array of strings up to 10 levels deep",
+      "before_script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbefore_script:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

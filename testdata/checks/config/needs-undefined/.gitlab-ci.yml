@@ -1,0 +1,5 @@
+build:
+  script: [make]
+test:
+  script: [make]
+  needs: [ghost]

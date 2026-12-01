@@ -1,0 +1,12 @@
+# Second include. Sets only the keys whose owner is in question, so a key it does not
+# mention (merged.script) must arrive from a.yml untouched.
+stages:
+  - common
+
+variables:
+  WINNER: b
+
+merged:
+  image: image-from-b
+  variables:
+    JOB_WINNER: b

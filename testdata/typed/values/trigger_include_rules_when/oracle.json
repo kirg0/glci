@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "trigger_include_rules_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  trigger:\n    include:\n      - local: nope.yml\n        rules:\n          - when: bogus\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:trigger:include:include:rules:rule when unknown value: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  trigger:\n    include:\n    - local: nope.yml\n      rules:\n      - when: bogus\n",
+    "includes": []
+  }
+}

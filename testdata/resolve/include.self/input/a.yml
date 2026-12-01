@@ -1,0 +1,7 @@
+include:
+  - local: cases/include.self/a.yml
+
+job-a:
+  stage: test
+  script:
+    - echo a

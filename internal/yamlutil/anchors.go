@@ -1,0 +1,277 @@
+package yamlutil
+
+import (
+	"github.com/goccy/go-yaml/ast"
+
+	"github.com/kiril/glci/internal/errs"
+)
+
+const (
+	anchorDepthLimit = 100
+	anchorNodeBudget = 500_000
+)
+
+func ExpandAnchors(file string, node Node) (Node, errs.List) {
+	e := &expander{file: file, anchors: map[string]ast.Node{}, budget: anchorNodeBudget}
+	// The input copy is not charged: the budget bounds what aliases unfold (SPEC §9.2)
+	out := e.expand(copyNode(node, nil), 0)
+	return out, e.diags
+}
+
+type expander struct {
+	file      string
+	anchors   map[string]ast.Node
+	diags     errs.List
+	budget    int
+	budgetHit bool
+}
+
+func (e *expander) expand(node Node, depth int) Node {
+	if node == nil {
+		return nil
+	}
+	if depth > anchorDepthLimit {
+		e.diags.Add(errs.New("cfg.yaml", e.pos(node),
+			"anchors are nested deeper than 100 levels"))
+		return node
+	}
+
+	switch v := node.(type) {
+	case *ast.AnchorNode:
+		value := e.expand(v.Value, depth+1)
+		if name := anchorName(v); name != "" {
+			e.anchors[name] = value
+		}
+		return value
+
+	case *ast.AliasNode:
+		name := aliasName(v)
+		target, found := e.anchors[name]
+		if !found {
+			e.diags.Add(errs.New("cfg.yaml", e.pos(node),
+				"undefined anchor alias *"+name))
+			return node
+		}
+		return e.copy(target)
+
+	case *ast.MappingNode:
+		return e.expandMapping(v, depth)
+
+	case *ast.MappingValueNode:
+		if isMergeKey(v.Key) {
+			return e.expandMapping(&ast.MappingNode{
+				BaseNode: v.BaseNode,
+				Start:    v.Start,
+				Values:   []*ast.MappingValueNode{v},
+			}, depth)
+		}
+		v.Value = e.expand(v.Value, depth)
+		return v
+
+	case *ast.SequenceNode:
+		for i, item := range v.Values {
+			v.Values[i] = e.expand(item, depth)
+		}
+		// Entries mirrors Values and is not kept in step
+		v.Entries = nil
+		return v
+
+	case *ast.TagNode:
+		v.Value = e.expand(v.Value, depth)
+		return v
+	}
+
+	return node
+}
+
+func (e *expander) expandMapping(m *ast.MappingNode, depth int) Node {
+	out := &merger{}
+	for _, entry := range m.Values {
+		if entry == nil {
+			continue
+		}
+		if isMergeKey(entry.Key) {
+			for _, merged := range e.mergeSources(entry, depth) {
+				out.put(merged)
+			}
+			continue
+		}
+		entry.Value = e.expand(entry.Value, depth)
+		out.put(entry)
+	}
+
+	m.Values = out.entries()
+	return m
+}
+
+type merger struct {
+	order []*ast.MappingValueNode
+	byKey map[string]int
+}
+
+func (mg *merger) put(entry *ast.MappingValueNode) {
+	key := keyText(entry.Key)
+	if at, seen := mg.byKey[key]; seen {
+		mg.order[at] = entry
+		return
+	}
+	if mg.byKey == nil {
+		mg.byKey = map[string]int{}
+	}
+	mg.byKey[key] = len(mg.order)
+	mg.order = append(mg.order, entry)
+}
+
+func (mg *merger) entries() []*ast.MappingValueNode {
+	return mg.order
+}
+
+func (e *expander) mergeSources(entry *ast.MappingValueNode, depth int) []*ast.MappingValueNode {
+	var sources []Node
+	switch v := entry.Value.(type) {
+	case *ast.SequenceNode:
+		sources = append(sources, v.Values...)
+	case *ast.AliasNode, *ast.AnchorNode, *ast.MappingNode:
+		sources = append(sources, v)
+	default:
+		e.diags.Add(errs.New("cfg.yaml", e.pos(entry.Value),
+			"merge key << takes an alias or a sequence of aliases"))
+		return nil
+	}
+
+	// Expanded in document order; only the writes below run right to left (Psych reverse_each)
+	expanded := make([]Node, 0, len(sources))
+	for _, src := range sources {
+		expanded = append(expanded, e.expand(src, depth+1))
+	}
+
+	group := &merger{}
+	for i := len(expanded) - 1; i >= 0; i-- {
+		mapping, ok := expanded[i].(*ast.MappingNode)
+		if !ok {
+			if _, unresolved := expanded[i].(*ast.AliasNode); !unresolved {
+				e.diags.Add(errs.New("cfg.yaml", e.pos(sources[i]),
+					"merge key << source is not a mapping"))
+			}
+			continue
+		}
+		for _, value := range mapping.Values {
+			group.put(value)
+		}
+	}
+	return group.entries()
+}
+
+func (e *expander) pos(node Node) errs.Position {
+	if node == nil {
+		return errs.Position{File: e.file}
+	}
+	p := tokenPos(e.file, node.GetToken())
+	return errs.Position{File: p.File, Line: p.Line, Col: p.Col}
+}
+
+func anchorName(n *ast.AnchorNode) string {
+	if n.Name == nil {
+		return ""
+	}
+	if s, ok := n.Name.(*ast.StringNode); ok {
+		return s.Value
+	}
+	return n.Name.String()
+}
+
+func aliasName(n *ast.AliasNode) string {
+	if n.Value == nil {
+		return ""
+	}
+	if s, ok := n.Value.(*ast.StringNode); ok {
+		return s.Value
+	}
+	return n.Value.String()
+}
+
+func isMergeKey(key ast.MapKeyNode) bool {
+	if k, ok := key.(interface{ IsMergeKey() bool }); ok && k.IsMergeKey() {
+		return true
+	}
+	s, ok := key.(*ast.StringNode)
+
+	return ok && s.Value == "<<"
+}
+
+func (e *expander) copy(node Node) Node {
+	return copyNode(node, e.charge)
+}
+
+func (e *expander) charge(node Node) bool {
+	if e.budget <= 0 {
+		if !e.budgetHit {
+			e.budgetHit = true
+			e.diags.Add(errs.New("cfg.yaml", e.pos(node),
+				"anchor expansion node budget exhausted, the document expands to too many nodes"))
+		}
+		return false
+	}
+	e.budget--
+	return true
+}
+
+func copyNode(node Node, charge func(Node) bool) Node {
+	if node == nil {
+		return nil
+	}
+
+	switch v := node.(type) {
+	case *ast.MappingNode:
+		if charge != nil && !charge(node) {
+			return ValueNode(nil, NodePos("", node))
+		}
+		cp := *v
+		cp.Values = make([]*ast.MappingValueNode, 0, len(v.Values))
+		for _, entry := range v.Values {
+			if c, ok := copyNode(entry, charge).(*ast.MappingValueNode); ok {
+				cp.Values = append(cp.Values, c)
+			}
+		}
+		return &cp
+
+	case *ast.MappingValueNode:
+		if charge != nil && !charge(node) {
+			return ValueNode(nil, NodePos("", node))
+		}
+		cp := *v
+		cp.Value = copyNode(v.Value, charge)
+		return &cp
+
+	case *ast.SequenceNode:
+		if charge != nil && !charge(node) {
+			return ValueNode(nil, NodePos("", node))
+		}
+		cp := *v
+		cp.Values = make([]Node, 0, len(v.Values))
+		for _, item := range v.Values {
+			cp.Values = append(cp.Values, copyNode(item, charge))
+		}
+		// Entries mirrors Values and is not kept in step
+		cp.Entries = nil
+		return &cp
+
+	case *ast.AnchorNode:
+		if charge != nil && !charge(node) {
+			return ValueNode(nil, NodePos("", node))
+		}
+		cp := *v
+		cp.Value = copyNode(v.Value, charge)
+		return &cp
+
+	case *ast.TagNode:
+		if charge != nil && !charge(node) {
+			return ValueNode(nil, NodePos("", node))
+		}
+		cp := *v
+		cp.Value = copyNode(v.Value, charge)
+		return &cp
+	}
+
+	return node
+}

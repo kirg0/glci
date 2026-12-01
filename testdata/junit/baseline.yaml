@@ -1,0 +1,193 @@
+# Table of where report.JUnit puts baseline_diff events and how it writes them
+# (ADR-0248 D1-D3, SPEC §16.1 --junit).
+#
+# Read by TestJUnitWritesATestcasePerBaselinePair in
+# internal/report/junit_baseline_test.go. A row is a sequence of events emitted
+# into one report of `check`; the report is written with a mask that turns
+# zzzsecretvalue into [MASKED], parsed back, and every testsuite is compared
+# with want. JUnit is glci's own output form, not a golden of GitLab.
+#
+# Whether a pair fails is decided by the caller (exit code 6, SPEC §4.5): the
+# report obeys the drifting predicate it is given. The predicate of a row
+# answers each diff's own `drifts`; a check fails when its status is fail.
+#
+# Fields of a row:
+#   name    subtest name, English.
+#   why     what the row is for. Printed on failure.
+#   events  in order; each is exactly one of
+#             fixture  the path of a fixture_started;
+#             check    a check_result: id, group, status;
+#             diff     a baseline_diff: fixture (left out for null), profile,
+#                      pair, drifts, added and removed (job, field, value),
+#                      changed (job, field, need, from, to).
+#   want    every testsuite in order: name, tests, failures, skipped, and
+#           every testcase: classname, name, time; failure and skipped
+#           (message, text), absent when the element is; system_out, absent
+#           when the element is.
+
+- name: no sections, a drifting pair after the checks
+  why: 'ADR-0248 D2: without sections the pair joins the only testsuite, classed baseline, named by its profile; the fixture of the event does not open a testsuite; D3: the failure text is the pair, then +, - and ~ lines as in plain, masked'
+  events:
+    - check: {id: zzz.check.one, group: B, status: pass}
+    - check: {id: zzz.check.two, group: E, status: fail}
+    - diff:
+        fixture: fx/a.yml
+        profile: "src=push,ref=main"
+        pair: both
+        drifts: true
+        added:
+          - {job: deploy-zzzsecretvalue, field: job}
+        removed:
+          - {job: deploy, field: needs, value: build}
+        changed:
+          - {job: unit, field: when, from: on_success, to: manual}
+          - {job: deploy, field: needs.optional, need: test, from: "false", to: "true"}
+  want:
+    - name: glci check
+      tests: 3
+      failures: 2
+      skipped: 0
+      cases:
+        - {classname: B, name: zzz.check.one, time: "0.000"}
+        - {classname: E, name: zzz.check.two, time: "0.000", failure: {message: fail, text: ""}}
+        - classname: baseline
+          name: "src=push,ref=main"
+          time: "0.000"
+          failure:
+            message: both
+            text: "both\n+ job \"deploy-[MASKED]\"\n- needs \"build\" of \"deploy\"\n~ job \"unit\": when on_success -> manual\n~ needs \"test\" of \"deploy\": optional false -> true"
+
+- name: no sections, pairs on one side only
+  why: 'ADR-0248 D3: a pair that does not drift is a testcase without status, its text in system-out, masked'
+  events:
+    - check: {id: zzz.check.one, group: B, status: pass}
+    - diff: {profile: default, pair: run_only, drifts: false}
+    - diff:
+        profile: "src=schedule,ref=main"
+        pair: baseline_only
+        drifts: false
+        removed:
+          - {job: zzzsecretvalue, field: job}
+  want:
+    - name: glci check
+      tests: 3
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: B, name: zzz.check.one, time: "0.000"}
+        - {classname: baseline, name: default, time: "0.000", system_out: run_only}
+        - classname: baseline
+          name: "src=schedule,ref=main"
+          time: "0.000"
+          system_out: "baseline_only\n- job \"[MASKED]\""
+
+- name: no checks, a pair alone
+  why: 'ADR-0248 D2: a report with no check still has the testsuite of the command, and the pair lands in it'
+  events:
+    - diff:
+        profile: default
+        pair: both
+        drifts: true
+        removed:
+          - {job: build, field: job}
+  want:
+    - name: glci check
+      tests: 1
+      failures: 1
+      skipped: 0
+      cases:
+        - {classname: baseline, name: default, time: "0.000", failure: {message: both, text: "both\n- job \"build\""}}
+
+- name: sections, each pair after the checks of its own section
+  why: 'ADR-0248 D1 and D2: a check is classed <path> (<group>), a pair <path> (baseline); a pair joins the section of its fixture after its checks, pairs of one section in the order of events'
+  events:
+    - fixture: fx/a.yml
+    - check: {id: zzz.check.one, group: B, status: pass}
+    - check: {id: zzz.check.two, group: E, status: fail}
+    - fixture: fx/b.yml
+    - check: {id: zzz.check.one, group: B, status: pass}
+    - diff:
+        fixture: fx/b.yml
+        profile: "src=push,ref=main"
+        pair: both
+        drifts: true
+        changed:
+          - {job: unit, field: stage, from: test, to: build}
+    - diff: {fixture: fx/a.yml, profile: "src=schedule,ref=main", pair: baseline_only, drifts: false}
+    - diff: {fixture: fx/a.yml, profile: "src=push,ref=main", pair: run_only, drifts: false}
+  want:
+    - name: fx/a.yml
+      tests: 4
+      failures: 1
+      skipped: 0
+      cases:
+        - {classname: fx/a.yml (B), name: zzz.check.one, time: "0.000"}
+        - {classname: fx/a.yml (E), name: zzz.check.two, time: "0.000", failure: {message: fail, text: ""}}
+        - {classname: fx/a.yml (baseline), name: "src=schedule,ref=main", time: "0.000", system_out: baseline_only}
+        - {classname: fx/a.yml (baseline), name: "src=push,ref=main", time: "0.000", system_out: run_only}
+    - name: fx/b.yml
+      tests: 2
+      failures: 1
+      skipped: 0
+      cases:
+        - {classname: fx/b.yml (B), name: zzz.check.one, time: "0.000"}
+        - classname: fx/b.yml (baseline)
+          name: "src=push,ref=main"
+          time: "0.000"
+          failure: {message: both, text: "both\n~ job \"unit\": stage test -> build"}
+
+- name: sections, fixtures the run did not reach
+  why: 'ADR-0248 D2: a pair whose fixture has no section opens a testsuite of that path after the sections, in the order of events, not sorted; fixture null is (no fixture); a second pair of that fixture joins the same testsuite'
+  events:
+    - fixture: fx/b.yml
+    - check: {id: zzz.check.one, group: B, status: pass}
+    - diff: {fixture: fx/c.yml, profile: default, pair: baseline_only, drifts: false}
+    - diff: {profile: default, pair: baseline_only, drifts: false}
+    - diff: {fixture: fx/a.yml, profile: default, pair: baseline_only, drifts: false}
+    - diff: {fixture: fx/c.yml, profile: "src=push,ref=main", pair: baseline_only, drifts: false}
+  want:
+    - name: fx/b.yml
+      tests: 1
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: fx/b.yml (B), name: zzz.check.one, time: "0.000"}
+    - name: fx/c.yml
+      tests: 2
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: fx/c.yml (baseline), name: default, time: "0.000", system_out: baseline_only}
+        - {classname: fx/c.yml (baseline), name: "src=push,ref=main", time: "0.000", system_out: baseline_only}
+    - name: (no fixture)
+      tests: 1
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: (no fixture) (baseline), name: default, time: "0.000", system_out: baseline_only}
+    - name: fx/a.yml
+      tests: 1
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: fx/a.yml (baseline), name: default, time: "0.000", system_out: baseline_only}
+
+- name: sections, a run with no pair in common
+  why: 'ADR-0248 D3: run_only fails when the predicate says so (empty intersection, non-empty run); a section without checks still takes its pair'
+  events:
+    - fixture: zzz/c.yml
+    - diff: {fixture: fx/a.yml, profile: "src=push,ref=main", pair: baseline_only, drifts: false}
+    - diff: {fixture: zzz/c.yml, profile: "src=push,ref=main", pair: run_only, drifts: true}
+  want:
+    - name: zzz/c.yml
+      tests: 1
+      failures: 1
+      skipped: 0
+      cases:
+        - {classname: zzz/c.yml (baseline), name: "src=push,ref=main", time: "0.000", failure: {message: run_only, text: run_only}}
+    - name: fx/a.yml
+      tests: 1
+      failures: 0
+      skipped: 0
+      cases:
+        - {classname: fx/a.yml (baseline), name: "src=push,ref=main", time: "0.000", system_out: baseline_only}

@@ -1,0 +1,7 @@
+spec:
+  inputs:
+    a:
+      default: abcdef
+---
+job:
+  script: $[[ inputs.a | truncate(0,3) | truncate(0,2) | expand_vars | posix_escape ]]

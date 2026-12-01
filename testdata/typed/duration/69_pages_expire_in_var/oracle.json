@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "69_pages_expire_in_var",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "pages:\n  script: [echo]\n  pages:\n    expire_in: $EXP\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\npages:\n  script:\n  - echo\n  pages:\n    expire_in: \"$EXP\"\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

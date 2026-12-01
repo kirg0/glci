@@ -1,0 +1,258 @@
+# Table of the include: entries phase 3 judges by their form alone, before it
+# loads anything (SPEC §5.5 inc.form and inc.local, §9.3.1).
+#
+# Read by TestIncludeJudgesTheFormOfAnEntry in
+# internal/resolve/includeform_test.go. One row is one root document handed to
+# phase 3 over a repository holding `files`.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the root .gitlab-ci.yml.
+#   files        repository files, path -> content; optional.
+#   code         the one blocking diagnostic phase 3 reports; empty: none.
+#   says         glci's message, exact; required with code.
+#   at           text of src the diagnostic sits at, first occurrence; required with code.
+#   server       GitLab's text, the hint after "GitLab refuses the pipeline: "; required with code.
+#   why          where the expectation comes from.
+#   oracle_open  why the server text is not measured on the instance, when it is not.
+
+# --- include:project ---------------------------------------------------------
+
+- name: a project entry without file
+  src: |
+    include:
+      - project: group/proj
+  code: inc.form
+  says: "include: project \"group/proj\" names no file to fetch"
+  at: "project:"
+  server: must specify the file where to fetch the config from
+  why: "SPEC §9.3.1, file: is required on include:project; Entry::Include validation"
+  oracle_open: the prefix the Entry error carries before this text is not measured
+
+- name: a project entry with a ref and without file
+  src: |
+    include:
+      - project: group/proj
+        ref: main
+  code: inc.form
+  says: "include: project \"group/proj\" names no file to fetch"
+  at: "project:"
+  server: must specify the file where to fetch the config from
+  why: "SPEC §9.3.1, ref: does not stand for file:"
+  oracle_open: the prefix the Entry error carries before this text is not measured
+
+- name: a project entry with file
+  src: |
+    include:
+      - project: group/proj
+        file: /ci/x.yml
+  why: "SPEC §9.3.1, the complete form"
+
+# --- include:component -------------------------------------------------------
+
+- name: a component without a version
+  src: |
+    include:
+      - component: example.com/group/comp
+  code: inc.form
+  says: "include: component \"example.com/group/comp\" names no version after @"
+  at: "component:"
+  server: Component 'example.com/group/comp' - the component path is not supported
+  why: "SPEC §5.5 inc.form, a component names its version after @"
+  oracle_open: not measured on the instance
+
+- name: a component with a version
+  src: |
+    include:
+      - component: example.com/group/comp@1.0
+  why: "SPEC §5.5 inc.form, the complete form"
+
+# --- include:remote ----------------------------------------------------------
+
+- name: a remote address without a scheme
+  src: |
+    include:
+      - remote: example.com/ci.yml
+  code: inc.form
+  says: "include: remote \"example.com/ci.yml\" is not an http, https, ssh or git URL with a host"
+  at: "remote:"
+  server: Remote file `example.com/ci.yml` does not have a valid address!
+  why: "File::Remote#validate_location! over UrlSanitizer.valid?"
+  oracle_open: not measured on the instance
+
+- name: a remote address with a scheme GitLab does not fetch
+  src: |
+    include:
+      - remote: ftp://example.com/ci.yml
+  code: inc.form
+  says: "include: remote \"ftp://example.com/ci.yml\" is not an http, https, ssh or git URL with a host"
+  at: "remote:"
+  server: Remote file `ftp://example.com/ci.yml` does not have a valid address!
+  why: "UrlSanitizer.valid? allows http, https, ssh and git"
+  oracle_open: not measured on the instance
+
+- name: a remote address rooted in the repository
+  src: |
+    include:
+      - remote: /ci/a.yml
+  code: inc.form
+  says: "include: remote \"/ci/a.yml\" is not an http, https, ssh or git URL with a host"
+  at: "remote:"
+  server: Remote file `/ci/a.yml` does not have a valid address!
+  why: "UrlSanitizer.valid? refuses a relative address"
+  oracle_open: not measured on the instance
+
+- name: a remote address without a host
+  src: |
+    include:
+      - remote: https:///ci.yml
+  code: inc.form
+  says: "include: remote \"https:///ci.yml\" is not an http, https, ssh or git URL with a host"
+  at: "remote:"
+  server: Remote file `https:///ci.yml` does not have a valid address!
+  why: "UrlSanitizer.valid? requires a host"
+  oracle_open: not measured on the instance
+
+- name: a remote address over https
+  src: |
+    include:
+      - remote: https://example.com/ci.yml
+  why: "UrlSanitizer.valid? allows https"
+
+- name: a remote address over http
+  src: |
+    include:
+      - remote: http://example.com/ci.yml
+  why: "UrlSanitizer.valid? allows http"
+
+- name: a remote address over ssh
+  src: |
+    include:
+      - remote: ssh://example.com/ci.yml
+  why: "UrlSanitizer.valid? allows ssh; whether the fetch succeeds is not a question of form"
+
+- name: a remote address over git
+  src: |
+    include:
+      - remote: git://example.com/ci.yml
+  why: "UrlSanitizer.valid? allows git; whether the fetch succeeds is not a question of form"
+
+# --- include:local, the extension --------------------------------------------
+
+- name: a local file with a txt extension that exists
+  src: |
+    include:
+      - local: ci/a.txt
+  files:
+    ci/a.txt: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \"ci/a.txt\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `ci/a.txt` does not have YAML extension!
+  why: "File::Base#validate_location!, SPEC §9.3.1"
+  oracle_open: not measured on the instance
+
+- name: a local file with a txt extension that does not exist
+  src: |
+    include:
+      - local: ci/nosuch.txt
+  code: inc.local
+  says: "local file \"ci/nosuch.txt\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `ci/nosuch.txt` does not have YAML extension!
+  why: "File::Base#validate_location! runs before the content is looked up"
+  oracle_open: not measured on the instance
+
+- name: a local file without an extension
+  src: |
+    include:
+      - local: ci/Makefile
+  files:
+    ci/Makefile: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \"ci/Makefile\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `ci/Makefile` does not have YAML extension!
+  why: "File::Base#validate_location!"
+  oracle_open: not measured on the instance
+
+- name: a local file whose extension follows yml
+  src: |
+    include:
+      - local: ci/a.yml.bak
+  files:
+    ci/a.yml.bak: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \"ci/a.yml.bak\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `ci/a.yml.bak` does not have YAML extension!
+  why: "File::Base#validate_location! reads the last extension"
+  oracle_open: not measured on the instance
+
+- name: the short form with a json extension
+  src: |
+    include: ci/a.json
+  files:
+    ci/a.json: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \"ci/a.json\" does not have a .yml or .yaml extension"
+  at: ci/a.json
+  server: Included file `ci/a.json` does not have YAML extension!
+  why: "SPEC §9.3.1, the short form is local"
+  oracle_open: not measured on the instance
+
+- name: a local file with an upper-case yml extension
+  src: |
+    include:
+      - local: ci/A.YML
+  files:
+    ci/A.YML: "a:\n  script: echo a\n"
+  why: "File::Base#valid_extension? compares case-insensitively"
+
+- name: a local file with a yaml extension
+  src: |
+    include:
+      - local: ci/a.yaml
+  files:
+    ci/a.yaml: "a:\n  script: echo a\n"
+  why: "SPEC §9.3.1, .yml or .yaml"
+
+- name: a local file with an upper-case yaml extension
+  src: |
+    include:
+      - local: ci/b.YAML
+  files:
+    ci/b.YAML: "b:\n  script: echo b\n"
+  why: "File::Base#valid_extension? compares case-insensitively"
+
+- name: a local file named only by its extension, in a directory
+  src: |
+    include:
+      - local: ci/.yml
+  files:
+    ci/.yml: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \"ci/.yml\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `ci/.yml` does not have YAML extension!
+  why: "File::Base#valid_extension?, base.rb:39-41: the extension of File.basename, and a dot file has none"
+
+- name: a local file named only by its extension, at the root
+  src: |
+    include:
+      - local: .yml
+  files:
+    .yml: "a:\n  script: echo a\n"
+  code: inc.local
+  says: "local file \".yml\" does not have a .yml or .yaml extension"
+  at: "local:"
+  server: Included file `.yml` does not have YAML extension!
+  why: "File::Base#valid_extension?, base.rb:39-41: the extension of File.basename, and a dot file has none"
+
+- name: a local file with a yml extension
+  src: |
+    include:
+      - local: ci/a.yml
+  files:
+    ci/a.yml: "a:\n  script: echo a\n"
+  why: "File::Base#valid_extension?, base.rb:39-41"

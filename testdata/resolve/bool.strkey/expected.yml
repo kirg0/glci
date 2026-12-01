@@ -1,0 +1,13 @@
+---
+stages:
+- ".pre"
+- false
+- ".post"
+job:
+  stage: false
+  image: false
+  script: echo hi
+  environment:
+    name: true
+  tags:
+  - true

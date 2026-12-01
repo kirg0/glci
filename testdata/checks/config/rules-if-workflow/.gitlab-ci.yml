@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - if: '$A > "x"'
+job:
+  script: [make]

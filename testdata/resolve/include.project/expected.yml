@@ -1,0 +1,7 @@
+---
+project_job:
+  stage: test
+  script:
+  - echo project
+root_job:
+  script: echo root

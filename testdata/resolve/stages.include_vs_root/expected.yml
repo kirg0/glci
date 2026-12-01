@@ -1,0 +1,15 @@
+---
+stages:
+- ".pre"
+- build
+- deploy
+- ".post"
+lib-job:
+  stage: build
+  script:
+  - echo from-include-lib
+shared-job:
+  stage: deploy
+  image: image-from-root
+  script:
+  - echo from-include-shared

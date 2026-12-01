@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.multi-order",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".a\":\n  image: image-a\n  variables:\n    WHO: a\n    ONLY_A: a\n  script:\n  - echo a\n\".b\":\n  image: image-b\n  variables:\n    WHO: b\n    ONLY_B: b\n  script:\n  - echo b\nfirst:\n  image: image-b\n  variables:\n    WHO: b\n    ONLY_A: a\n    ONLY_B: b\n  script:\n  - echo b\n  extends:\n  - \".a\"\n  - \".b\"\n  stage: test\nsecond:\n  image: image-a\n  variables:\n    WHO: a\n    ONLY_B: b\n    ONLY_A: a\n  script:\n  - echo a\n  extends:\n  - \".b\"\n  - \".a\"\n  stage: test\nthird:\n  image: image-b\n  variables:\n    WHO: own\n    ONLY_A: a\n    ONLY_B: b\n  script:\n  - echo b\n  extends:\n  - \".a\"\n  - \".b\"\n  stage: test\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".a\":\n  image: image-a\n  variables:\n    WHO: a\n    ONLY_A: a\n  script:\n  - echo a\n\".b\":\n  image: image-b\n  variables:\n    WHO: b\n    ONLY_B: b\n  script:\n  - echo b\nfirst:\n  image: image-b\n  variables:\n    WHO: b\n    ONLY_A: a\n    ONLY_B: b\n  script:\n  - echo b\n  extends:\n  - \".a\"\n  - \".b\"\n  stage: test\nsecond:\n  image: image-a\n  variables:\n    WHO: a\n    ONLY_B: b\n    ONLY_A: a\n  script:\n  - echo a\n  extends:\n  - \".b\"\n  - \".a\"\n  stage: test\nthird:\n  image: image-b\n  variables:\n    WHO: own\n    ONLY_A: a\n    ONLY_B: b\n  script:\n  - echo b\n  extends:\n  - \".a\"\n  - \".b\"\n  stage: test\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,163 @@
+# Table of the YAML 1.1 boolean literals (SPEC §23 item 25).
+#
+# Read by TestPsychResolvesPlainBooleanLiterals in
+# internal/yamlutil/psychbool_test.go. One row is one literal; the test spells
+# it in four styles (plain, double quoted, single quoted, "!!str") and puts each
+# spelling in three positions (the value of a key, an item of a sequence, the
+# key of a mapping), so a row of this table is eleven subtests.
+#
+# The expectations are the norm measured on the pinned oracle instance
+# (gitlab-ce 18.11.9) by the seven goldens testdata/resolve/bool.*, and nothing
+# here is a guess: bool.keys-no and bool.keys-yes measure the two halves and
+# every case of them, bool.variables measures the quoted spellings and the
+# single letters y and n, bool.strkey measures the sequence item, and
+# bool.mapkey-job/bool.mapkey-var measure the key position. The rule the rows
+# encode:
+#
+#   - a *plain* scalar matching /^(yes|true|on)$/i resolves to true and one
+#     matching /^(no|false|off)$/i resolves to false, whatever its case;
+#   - a quoted or tagged scalar of the same text stays a string;
+#   - the single letters y and n are not booleans - measured, not inferred from
+#     the regexp;
+#   - in the key position the resolved boolean is printed as the string "false"
+#     or "true", which is why the goldens carry 'false': and not false:.
+#
+# Fields of a row:
+#   name      subtest name, English, no spaces.
+#   text      the literal as it is written in the source, without quotes.
+#   resolves  "true" or "false" - the boolean the plain spelling resolves to.
+#             Absent means the plain spelling is not a boolean at all and stays
+#             the string `text`, which is what the control rows assert.
+#
+# Both values are quoted on purpose. This fixture is read by the very parser
+# under test, and an unquoted `resolves: false` would be read through the
+# mechanism the rows are about: a parser that stopped resolving would fail to
+# load the table instead of failing the rows, and the message would be about a
+# type rather than about a literal.
+
+# --- the false half: no, off and the spelling both YAML versions agree on ---
+
+- name: no_lower
+  text: "no"
+  resolves: "false"
+
+- name: no_title
+  text: "No"
+  resolves: "false"
+
+- name: no_upper
+  text: "NO"
+  resolves: "false"
+
+- name: no_mixed
+  text: "nO"
+  resolves: "false"
+
+- name: off_lower
+  text: "off"
+  resolves: "false"
+
+- name: off_title
+  text: "Off"
+  resolves: "false"
+
+- name: off_upper
+  text: "OFF"
+  resolves: "false"
+
+- name: off_mixed
+  text: "oFf"
+  resolves: "false"
+
+# false is a boolean in YAML 1.2 as well, so a plain one was already a boolean
+# before this mechanism existed. The rows are here for the quoted styles: a
+# quoted "false" is a string on both sides, and a mechanism that resolved it
+# would turn a variables: block full of quoted flags into booleans.
+- name: false_lower
+  text: "false"
+  resolves: "false"
+
+- name: false_title
+  text: "False"
+  resolves: "false"
+
+- name: false_upper
+  text: "FALSE"
+  resolves: "false"
+
+# --- the true half ---
+
+- name: yes_lower
+  text: "yes"
+  resolves: "true"
+
+- name: yes_title
+  text: "Yes"
+  resolves: "true"
+
+- name: yes_upper
+  text: "YES"
+  resolves: "true"
+
+- name: yes_mixed
+  text: "yEs"
+  resolves: "true"
+
+- name: on_lower
+  text: "on"
+  resolves: "true"
+
+- name: on_title
+  text: "On"
+  resolves: "true"
+
+- name: on_upper
+  text: "ON"
+  resolves: "true"
+
+- name: on_mixed
+  text: "oN"
+  resolves: "true"
+
+- name: true_lower
+  text: "true"
+  resolves: "true"
+
+- name: true_title
+  text: "True"
+  resolves: "true"
+
+- name: true_upper
+  text: "TRUE"
+  resolves: "true"
+
+# --- controls: text that looks like a boolean and is not ---
+
+# The single letters are the row this table exists for as much as any: Psych's
+# own regexp has no y or n branch, and bool.variables measured the consequence -
+# LETTER_N and LETTER_Y arrive in merged_yaml as the strings "n" and "y".
+- name: letter_n_lower
+  text: "n"
+
+- name: letter_y_lower
+  text: "y"
+
+- name: letter_n_upper
+  text: "N"
+
+- name: letter_y_upper
+  text: "Y"
+
+# The regexp is anchored at both ends, so a literal that merely opens or closes
+# with one of the words is text.
+- name: yes_with_a_tail
+  text: "yess"
+
+- name: no_with_a_tail
+  text: "nope"
+
+- name: on_with_a_head
+  text: "neon"
+
+- name: off_inside_a_word
+  text: "offer"

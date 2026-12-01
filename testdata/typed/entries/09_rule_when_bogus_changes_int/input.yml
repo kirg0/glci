@@ -1,0 +1,5 @@
+build:
+  script: [x]
+  rules:
+    - when: bogus
+      changes: 1

@@ -1,0 +1,19 @@
+include:
+  - local: cases/include.rules-when/never.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+        when: never
+  - local: cases/include.rules-when/always.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+        when: always
+  - local: cases/include.rules-when/nowhen.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+  - local: cases/include.rules-when/bare.yml
+    rules:
+      - when: never
+
+job:
+  script:
+    - echo job

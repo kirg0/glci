@@ -1,0 +1,4 @@
+build:
+  after_script: [[[[[[[[[[["echo"]]]]]]]]]]]
+  script:
+    - echo

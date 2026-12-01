@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "24_job_start_in_never",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  when: delayed\n  start_in: never\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a start in should be a duration",
+      "jobs:a start in should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  when: delayed\n  start_in: never\n",
+    "includes": []
+  }
+}

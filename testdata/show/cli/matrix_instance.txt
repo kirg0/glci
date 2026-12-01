@@ -1,0 +1,24 @@
+== stdout
+job: build: [mac, amd64]
+stage: test
+status: created
+when: on_success
+allow_failure: false
+needs: -
+
+config:
+  stage: test
+  script:
+  - make
+  parallel:
+    matrix:
+    - OS:
+      - linux
+      - mac
+      ARCH:
+      - amd64
+
+rules:
+  no rules, only or except: default policy
+glci: success, jobs 2, stages 5
+== stderr

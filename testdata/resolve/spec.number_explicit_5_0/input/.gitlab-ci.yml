@@ -1,0 +1,4 @@
+include:
+  - local: cases/spec.number_explicit_5_0/comp.yml
+    inputs:
+      n: 5.0

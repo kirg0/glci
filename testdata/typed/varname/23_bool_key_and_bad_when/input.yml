@@ -1,0 +1,5 @@
+test:
+  script: [echo]
+  when: bogus
+  variables:
+    no: x

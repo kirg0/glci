@@ -1,0 +1,250 @@
+# Build entry points for glci. Install the runner with:
+#   go install github.com/go-task/task/v3/cmd/task@latest
+#
+# Every target here is also what CI invokes, so a green `task ci` locally and a
+# green pipeline mean the same thing. Targets whose inputs do not exist
+# report that and exit 0 instead of failing.
+version: '3'
+
+includes:
+  dev:
+    taskfile: ./Taskfile.dev.yml
+    optional: true
+    flatten: true
+
+vars:
+  BIN: glci{{exeExt}}
+  # Empty string until the first .go file exists. `go vet ./...` and
+  # golangci-lint exit 1 on a tree with no packages, and the pipeline job is
+  # mandatory from the first commit, so those targets report themselves as
+  # up to date while the skeleton is empty and start running by themselves as
+  # soon as any source file appears.
+  # `go list` exits 1 on a tree with no packages; `|| true` turns that into an
+  # empty string instead of aborting the run.
+  GO_SOURCES:
+    sh: go list ./... 2>/dev/null || true
+  # Task's shell is built in, but grep, head, tail and wc are not: on Windows
+  # they come from Git for Windows' usr/bin, which is on PATH in Git Bash and
+  # absent from it in PowerShell, where `task metrics` died on `wc` with 127.
+  # The directory is found from `git --exec-path` (<root>/<mingw64|ucrt64>/
+  # libexec/git-core), not hard-coded. Task does not let `env:` override the
+  # PATH it inherits, so each block that pipes through those tools starts with
+  # WITH_UNIX_TOOLS. Appended, not prepended: Git's sort and find must not
+  # shadow the system ones, and go and git stay the first match. Empty off
+  # Windows, where the tools are already on PATH.
+  UNIX_TOOLS:
+    sh: '{{if eq OS "windows"}}p=$(git --exec-path 2>/dev/null) && p=${p%/libexec/git-core} && echo "${p%/*}/usr/bin" || true{{end}}'
+  WITH_UNIX_TOOLS: '{{if .UNIX_TOOLS}}PATH="$PATH;{{.UNIX_TOOLS}}"{{end}}'
+
+env:
+  # Pinned so the local build and CI agree on the toolchain.
+  # The `go` directive in go.mod states the same version as the minimum.
+  GOTOOLCHAIN: go1.26.3
+  # Dependencies are a contract: a build must never silently edit go.mod.
+  GOFLAGS: -mod=readonly
+
+tasks:
+  default:
+    cmds:
+      - task: build
+
+  build:
+    desc: Compile every package without and with the docker tag; links the binary once cmd/glci exists
+    # Both build configurations are checked by every target that compiles
+    # (ADR-0057): a `//go:build docker` file nobody compiles rots silently.
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - go build ./...
+      - go build -tags docker ./...
+      - if [ -d cmd/glci ]; then go build -o {{.BIN}} ./cmd/glci; fi
+
+  vet:
+    desc: Run go vet over every package without and with the docker tag
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - go vet ./...
+      - go vet -tags docker ./...
+
+  lint:
+    desc: Run golangci-lint (v2 configuration schema) without and with the docker tag
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - golangci-lint run ./...
+      - golangci-lint run --build-tags docker ./...
+
+  test:
+    desc: Run all tests with the race detector, without and with the docker tag
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - go test -race ./...
+      - go test -race -tags docker ./...
+
+  cover:
+    desc: Run tests and write coverage.out
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - go test -race -coverprofile=coverage.out ./...
+      - |
+        {{.WITH_UNIX_TOOLS}}
+        go tool cover -func=coverage.out | tail -n 1
+
+  generate:
+    desc: Re-run go:generate; regenerates the key dictionary from keys.yaml
+    # Not part of `ci`. The generated files are committed (ADR-0054) and a test
+    # regenerates them in a temporary directory and compares, so a forgotten
+    # `task generate` is a red test rather than a pipeline that silently edits
+    # the tree it is checking.
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      - go generate ./...
+
+  tidy:
+    desc: Reconcile go.mod and go.sum
+    env:
+      GOFLAGS: ''
+    cmds:
+      - go mod tidy
+
+  bench:
+    desc: Resolve-time benchmark against the 5000-line config (SPEC 25.1)
+    cmds:
+      - |
+        if [ ! -f testdata/bench/big.yml ]; then
+          echo "bench: testdata/bench/big.yml does not exist - skipping"
+          exit 0
+        fi
+        # -v on purpose: a skipped benchmark prints PASS/ok and nothing else
+        # without it, so a developer running this target sees a green package
+        # and no hint that nothing was measured. The reason for the skip is
+        # the whole point of running it.
+        go test -bench . -benchmem -v ./internal/bench/...
+
+  fuzz:
+    desc: Run every fuzz target for FUZZTIME each (default 30s); not part of ci or dogfood
+    vars:
+      FUZZTIME: '{{.FUZZTIME | default "30s"}}'
+    cmds:
+      - go test -run '^$' -fuzz '^FuzzParseExpr$' -fuzztime {{.FUZZTIME}} ./internal/rules
+      - go test -run '^$' -fuzz '^FuzzParse$' -fuzztime {{.FUZZTIME}} ./internal/secrets
+      - go test -run '^$' -fuzz '^FuzzUnlock$' -fuzztime {{.FUZZTIME}} ./internal/secrets
+      - go test -run '^$' -fuzz '^FuzzScanText$' -fuzztime {{.FUZZTIME}} ./internal/vars
+      - go test -run '^$' -fuzz '^FuzzShellDeclared$' -fuzztime {{.FUZZTIME}} ./internal/vars
+      - go test -run '^$' -fuzz '^FuzzInterpolate$' -fuzztime {{.FUZZTIME}} ./internal/resolve
+      - go test -run '^$' -fuzz '^FuzzParseDocument$' -fuzztime {{.FUZZTIME}} ./internal/yamlutil
+
+  image:
+    desc: Build the CI image and run glci check inside it on a fresh repository
+    cmds:
+      - |
+        if ! docker info >/dev/null 2>&1; then
+          echo "image: no reachable docker daemon - skipping"
+          exit 0
+        fi
+        docker build -t glci:dev .
+        # MSYS_NO_PATHCONV keeps Git Bash from rewriting the in-container
+        # paths into Windows ones.
+        MSYS_NO_PATHCONV=1 docker run --rm glci:dev sh -ec '
+          mkdir /r && cd /r
+          git init -q -b main
+          printf "job:\n  script: [echo ok]\n" > .gitlab-ci.yml
+          git add . && git -c user.name=glci -c user.email=glci@localhost commit -qm smoke
+          glci check --output plain > /dev/null
+        '
+        echo "image: glci check passed inside glci:dev"
+
+  metrics:
+    desc: Print the pipeline metrics - binary size without and with the docker tag, resolve time
+    # A metric with no source prints n/a instead of failing. The
+    # "> 10 % growth" gate of SPEC 25.3 applies only to metrics that have a
+    # value, and only when a baseline is supplied through
+    # GLCI_SIZE_BASELINE_BYTES and GLCI_SIZE_DOCKER_BASELINE_BYTES (CI sets
+    # them from the previous commit).
+    vars:
+      # SPEC 25.3: 25 MiB without the Docker SDK, 60 MiB with it.
+      SIZE_BUDGET_BYTES: 26214400
+      SIZE_DOCKER_BUDGET_BYTES: 62914560
+    silent: true
+    cmds:
+      # One block on purpose: a breached budget must not swallow the metrics
+      # printed after it. Verdicts are collected and applied at the end, so
+      # every run prints all the lines whether it passes or fails.
+      - |
+        {{.WITH_UNIX_TOOLS}}
+        failures=''
+
+        if [ ! -d cmd/glci ]; then
+          echo "metric: binary_size = n/a (cmd/glci does not exist yet)"
+        else
+          mkdir -p .metrics
+          go build -trimpath -ldflags='-s -w' -o .metrics/glci{{exeExt}} ./cmd/glci
+          size=$(wc -c < .metrics/glci{{exeExt}})
+          echo "metric: binary_size = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_BUDGET_BYTES}})"
+          if [ "$size" -gt {{.SIZE_BUDGET_BYTES}} ]; then
+            failures="${failures}binary exceeds the SPEC 25.3 budget of {{.SIZE_BUDGET_BYTES}} bytes\n"
+          fi
+          if [ -n "$GLCI_SIZE_BASELINE_BYTES" ] && [ "$GLCI_SIZE_BASELINE_BYTES" -gt 0 ]; then
+            limit=$((GLCI_SIZE_BASELINE_BYTES + GLCI_SIZE_BASELINE_BYTES / 10))
+            echo "metric: binary_size_baseline = ${GLCI_SIZE_BASELINE_BYTES} bytes (limit ${limit})"
+            if [ "$size" -gt "$limit" ]; then
+              failures="${failures}binary grew more than 10 % over the baseline\n"
+            fi
+          fi
+        fi
+
+        if [ ! -d cmd/glci ]; then
+          echo "metric: binary_size_docker = n/a (cmd/glci does not exist yet)"
+        else
+          mkdir -p .metrics
+          go build -tags docker -trimpath -ldflags='-s -w' -o .metrics/glci-docker{{exeExt}} ./cmd/glci
+          size=$(wc -c < .metrics/glci-docker{{exeExt}})
+          echo "metric: binary_size_docker = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_DOCKER_BUDGET_BYTES}})"
+          if [ "$size" -gt {{.SIZE_DOCKER_BUDGET_BYTES}} ]; then
+            failures="${failures}docker binary exceeds the SPEC 25.3 budget of {{.SIZE_DOCKER_BUDGET_BYTES}} bytes\n"
+          fi
+          if [ -n "$GLCI_SIZE_DOCKER_BASELINE_BYTES" ] && [ "$GLCI_SIZE_DOCKER_BASELINE_BYTES" -gt 0 ]; then
+            limit=$((GLCI_SIZE_DOCKER_BASELINE_BYTES + GLCI_SIZE_DOCKER_BASELINE_BYTES / 10))
+            echo "metric: binary_size_docker_baseline = ${GLCI_SIZE_DOCKER_BASELINE_BYTES} bytes (limit ${limit})"
+            if [ "$size" -gt "$limit" ]; then
+              failures="${failures}docker binary grew more than 10 % over the baseline\n"
+            fi
+          fi
+        fi
+
+        # BenchmarkResolve lives in internal/bench, not internal/resolve: the
+        # benchmark is a budget of the whole pipeline, not of one package. The
+        # path used to point at internal/resolve, which has no benchmarks, so
+        # the grep matched nothing and the metric vanished instead of saying
+        # n/a. A metric that can disappear is worse than one that says n/a.
+        if [ ! -f testdata/bench/big.yml ] || [ ! -d internal/bench ]; then
+          echo "metric: resolve_time = n/a (testdata/bench/big.yml is not generated yet)"
+        else
+          resolve_time=$(go test -run '^$' -bench BenchmarkResolve -benchtime 10x ./internal/bench/... \
+            | grep -E '^BenchmarkResolve' | head -n 1)
+          if [ -n "$resolve_time" ]; then
+            echo "$resolve_time" | while read -r name iter nsop rest; do
+              echo "metric: resolve_time = ${nsop} ns/op ($name, $iter iterations)"
+            done
+          else
+            echo "metric: resolve_time = n/a (BenchmarkResolve did not run)"
+          fi
+        fi
+
+        if [ -n "$failures" ]; then
+          printf "metrics failed:\n%b" "$failures"
+          exit 1
+        fi
+
+  ci:
+    desc: What the pipeline runs - build, vet, lint, test, metrics
+    cmds:
+      - task: build
+      - task: vet
+      - task: lint
+      - task: test
+      - task: metrics

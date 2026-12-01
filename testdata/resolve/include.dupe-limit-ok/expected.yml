@@ -1,0 +1,9 @@
+---
+included-job:
+  stage: test
+  script:
+  - echo from-base
+root-job:
+  stage: test
+  script:
+  - echo root-job

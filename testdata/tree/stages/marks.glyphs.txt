@@ -1,0 +1,47 @@
+== width 80 ==
+┌─ test ────┐
+│ ○ unit    │
+│ ○ notify  │
+│ ○ cleanup │
+└───────────┘
+
+┌─ deploy ──┐
+│ ⏸ prod    │
+│ ⏱ canary  │
+│ ⊘ staging │
+│ ⊘ release │
+└───────────┘
+== width 99 ==
+┌─ test ────┐
+│ ○ unit    │
+│ ○ notify  │
+│ ○ cleanup │
+└───────────┘
+
+┌─ deploy ──┐
+│ ⏸ prod    │
+│ ⏱ canary  │
+│ ⊘ staging │
+│ ⊘ release │
+└───────────┘
+== width 100 ==
+┌─ test ────┐   ┌─ deploy ──┐
+│ ○ unit    │──▶│ ⏸ prod    │
+│ ○ notify  │   │ ⏱ canary  │
+│ ○ cleanup │   │ ⊘ staging │
+│           │   │ ⊘ release │
+└───────────┘   └───────────┘
+== width 120 ==
+┌─ test ────┐   ┌─ deploy ──┐
+│ ○ unit    │──▶│ ⏸ prod    │
+│ ○ notify  │   │ ⏱ canary  │
+│ ○ cleanup │   │ ⊘ staging │
+│           │   │ ⊘ release │
+└───────────┘   └───────────┘
+== width 200 ==
+┌─ test ────┐   ┌─ deploy ──┐
+│ ○ unit    │──▶│ ⏸ prod    │
+│ ○ notify  │   │ ⏱ canary  │
+│ ○ cleanup │   │ ⊘ staging │
+│           │   │ ⊘ release │
+└───────────┘   └───────────┘

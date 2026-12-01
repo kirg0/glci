@@ -1,0 +1,5 @@
+default:
+  cache:
+    when: bogus
+build:
+  script: [make]

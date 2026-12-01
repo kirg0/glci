@@ -1,0 +1,7 @@
+---
+literal:
+  stage: test
+  script:
+  - echo literal
+  rules:
+  - if: "$N == 5"

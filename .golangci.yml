@@ -1,0 +1,433 @@
+# golangci-lint v2 configuration. Verify after every edit: `golangci-lint config verify`.
+#
+# Beyond the usual bug hunting, this file is where the layering rules of
+# ARCHITECTURE.md §3 stop being prose. Every deny below has a named counterpart
+# there; changing one without the other is the thing this file exists to stop.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
+    - gocritic
+    - importas
+    - misspell
+    - revive
+
+  settings:
+    depguard:
+      rules:
+        # The YAML library is a replaceable detail (ADR-0012): the spike may
+        # still swap goccy/go-yaml for yaml.v3. That is only true while exactly
+        # one package imports it.
+        yaml-only-in-yamlutil:
+          list-mode: lax
+          files:
+            - "!**/internal/yamlutil/**"
+          deny:
+            - pkg: gopkg.in/yaml.v3
+              desc: the YAML library is imported by internal/yamlutil only (ARCHITECTURE §3)
+            - pkg: github.com/goccy/go-yaml
+              desc: the YAML library is imported by internal/yamlutil only (ARCHITECTURE §3)
+
+        # The bottom row of the ARCHITECTURE §3 diagram: these packages sit
+        # below everything else and see the standard library only, save
+        # fsguard's doublestar (doublestar-only-in-fsguard). Without this
+        # rule the first internal import here still compiles and the diagram
+        # quietly becomes false. Listed for the whole base layer, not only for
+        # the packages that exist today.
+        #
+        # The "!$test" line lifts the rule off every _test.go of the packages
+        # above, not just the external test packages that forced it: `package
+        # errs_test` imports the very package it tests, which the deny below
+        # would catch. §3 constrains the production graph and test files do not
+        # reach the binary — but it is wider than its reason, and the same line
+        # appears in every layer rule below for the same reason.
+        base-layer-sees-stdlib-only:
+          list-mode: lax
+          files:
+            - "**/internal/errs/**"
+            - "**/internal/gitlabver/**"
+            - "**/internal/fsguard/**"
+            - "**/internal/model/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: base packages depend on the standard library only (ARCHITECTURE §3)
+
+        # yamlutil is the upper base floor (ARCHITECTURE §3): the YAML facade
+        # puts its diagnostics in errs.List and names a model.Origin in its
+        # mutators. Two packages, both on the floor below it.
+        yamlutil-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/yamlutil/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/errs"
+            - "github.com/kiril/glci/internal/model"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: yamlutil may only import errs and model from internal (ARCHITECTURE §3)
+
+        # provenance is the other upper-base package: it stores tables of
+        # model.Origin and nothing else. The origin type itself lives in model
+        # rather than here precisely so that yamlutil can name it in the
+        # signature of its mutators without importing this package
+        # (ARCHITECTURE §3, §5.3).
+        provenance-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/provenance/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/model"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: provenance may only import model from internal (ARCHITECTURE §3)
+
+        fixtures-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/fixtures/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/config"
+            - "github.com/kiril/glci/internal/errs"
+            - "github.com/kiril/glci/internal/fsguard"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: fixtures may only import config, errs and fsguard from internal (ARCHITECTURE §3)
+
+        transfer-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/transfer/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/transfer"
+            - "github.com/kiril/glci/internal/errs"
+            - "github.com/kiril/glci/internal/fsguard"
+            - "github.com/kiril/glci/internal/model"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: transfer may only import errs, fsguard and model from internal (ARCHITECTURE §3, ADR-0326)
+
+        baseline-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/baseline/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/model"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: baseline may only import model from internal (ARCHITECTURE §3)
+
+        secrets-sees-yamlutil-only:
+          list-mode: lax
+          files:
+            - "**/internal/secrets/**"
+            - "!$test"
+          allow:
+            - "github.com/kiril/glci/internal/yamlutil"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: secrets may only import yamlutil from internal (ARCHITECTURE §3)
+
+        # Comparing versions happens in internal/gitlabver and nowhere else
+        # (ARCHITECTURE §4.2). A semver.Compare in a resolver phase is how
+        # "support for 16.x" stops being a thing that can be measured or
+        # dropped: the branches spread, and no test can find them.
+        semver-only-in-gitlabver:
+          list-mode: lax
+          files:
+            - "!**/internal/gitlabver/**"
+          deny:
+            - pkg: github.com/Masterminds/semver/v3
+              desc: versions are compared by internal/gitlabver only (ARCHITECTURE §4.2)
+
+        # The artifact glob is GitLab Runner's own library, so its dialect is
+        # Runner's; GlobInRepo keeps the include:local one. One importer keeps
+        # the two dialects from mixing.
+        doublestar-only-in-fsguard:
+          list-mode: lax
+          files:
+            - "!**/internal/fsguard/**"
+          deny:
+            - pkg: github.com/bmatcuk/doublestar
+              desc: the artifact glob is fsguard.ArtifactGlob and ArtifactMatch (SPEC §24.6)
+
+        charm-only-in-tui:
+          list-mode: lax
+          files:
+            - "!**/internal/tui/**"
+          deny:
+            - pkg: charm.land
+              desc: the TUI stack is isolated in internal/tui (ARCHITECTURE §12.1)
+            - pkg: github.com/charmbracelet/colorprofile
+              desc: the TUI stack is isolated in internal/tui (ARCHITECTURE §12.1)
+
+        # The SDK sits behind the `docker` build tag (ADR-0057): one importer
+        # is what keeps a build without the tag free of it and a change of SDK
+        # one file wide (ADR-0064).
+        docker-sdk-only-in-exec-docker:
+          list-mode: lax
+          files:
+            - "!**/internal/exec/docker/**"
+          deny:
+            - pkg: github.com/moby/moby
+              desc: the Docker SDK is imported by internal/exec/docker only (ARCHITECTURE §10, ADR-0057)
+            - pkg: github.com/docker/docker
+              desc: the Docker SDK is imported by internal/exec/docker only (ARCHITECTURE §10, ADR-0057)
+            - pkg: github.com/containerd/errdefs
+              desc: the Docker SDK error classes are imported by internal/exec/docker only (ARCHITECTURE §10, ADR-0057)
+
+        # The top row of the ARCHITECTURE §3 diagram: cmd/glci -> internal/cli
+        # -> internal/app, and internal/app is the only place that assembles the
+        # object graph. cli parses flags and turns outcomes into exit codes; a
+        # command that reaches for the resolver itself moves that assembly into
+        # seventeen places at once, one command at a time and unnoticed.
+        cli-goes-through-app:
+          list-mode: lax
+          files:
+            - "**/internal/cli/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/kiril/glci/internal/resolve
+              desc: cli reaches the resolver through internal/app (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/exec
+              desc: cli reaches execution through internal/app (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/check
+              desc: cli reaches the checks through internal/app (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/parser
+              desc: cli does not parse configuration (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/schema
+              desc: cli does not validate configuration (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/yamlutil
+              desc: the YAML library is reached only by internal/yamlutil's own callers (ARCHITECTURE §3)
+
+        # internal/events is the output port: types, a Sink and the NDJSON
+        # writer, and nothing that produces what it carries. A phase or a check
+        # imported here is the connection ADR-0056 exists to cut - the stream
+        # would start knowing who fills it, and the four consumers would start
+        # reading past it.
+        events-is-a-port:
+          list-mode: lax
+          files:
+            - "**/internal/events/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: events carries the stream and produces nothing in it (ARCHITECTURE §3, ADR-0056)
+
+        # The resolver knows nothing about containers and reaches the network
+        # through an interface it declares itself.
+        resolve-knows-no-runtime:
+          list-mode: lax
+          files:
+            - "**/internal/resolve/**"
+          deny:
+            - pkg: github.com/kiril/glci/internal/exec
+              desc: resolve/* must not know about execution (ARCHITECTURE §3)
+            - pkg: net/http
+              desc: resolve/* takes an HTTP port as an interface, it does not dial (ADR-0048)
+            - pkg: os/exec
+              desc: reading never executes (SPEC §24.2)
+
+        # The executor knows nothing about YAML: it receives a resolved model.
+        exec-knows-no-yaml:
+          list-mode: lax
+          files:
+            - "**/internal/exec/**"
+          deny:
+            - pkg: github.com/kiril/glci/internal/yamlutil
+              desc: exec/* receives a model, not a document (ARCHITECTURE §3)
+            - pkg: github.com/kiril/glci/internal/schema
+              desc: exec/* receives a model, not a document (ARCHITECTURE §3)
+
+        # The TUI receives models and an event channel and nothing else. An
+        # allow-list, as ARCHITECTURE §3 states it, not a deny-list: denying
+        # resolve, exec and yamlutil by name left schema, parser, rules and
+        # every package still to come open to it. check is allowed for its
+        # types; depguard cannot narrow a package to its types, so that half
+        # stays with review. events is the stream the TUI consumes (ADR-0056).
+        tui-receives-models-only:
+          list-mode: lax
+          files:
+            - "**/internal/tui/**"
+          allow:
+            - "github.com/kiril/glci/internal/tui"
+            - "github.com/kiril/glci/internal/model"
+            - "github.com/kiril/glci/internal/report"
+            - "github.com/kiril/glci/internal/check"
+            - "github.com/kiril/glci/internal/profile"
+            - "github.com/kiril/glci/internal/events"
+            - "github.com/kiril/glci/internal/testfs"
+          deny:
+            - pkg: github.com/kiril/glci/internal
+              desc: tui/* may only import model, report, check, profile and events from internal (ARCHITECTURE §3)
+            - pkg: net/http
+              desc: tui/* has no outside world (ARCHITECTURE §3)
+            - pkg: os/exec
+              desc: tui/* has no outside world (ARCHITECTURE §3)
+
+        # Checks reach the outside world through Env.Resource only (ADR-0048),
+        # which is also what makes their results cacheable.
+        check-has-one-door-outside:
+          list-mode: lax
+          files:
+            - "**/internal/check/**"
+          deny:
+            - pkg: net/http
+              desc: checks go through Env.Resource (ADR-0048)
+            - pkg: os/exec
+              desc: checks go through Env.Resource (ADR-0048); reading never executes (SPEC §24.2)
+
+        # internal/app is where the object graph is built, so it is where the
+        # one net/http adapter lives; every other package reaches the network
+        # through a port it is handed (ARCHITECTURE §7).
+        network-only-through-app:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!**/internal/app/**"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: only internal/app builds the net/http adapter; other packages take a port (ARCHITECTURE §7)
+
+        network-test-server-stays-in-tests:
+          list-mode: lax
+          files:
+            - "!$test"
+          deny:
+            - pkg: net/http/httptest
+              desc: httptest is a test double (ARCHITECTURE §7)
+
+        # Test-only dependencies stay out of the binary and out of its budget
+        # (SPEC §25.3, ARCHITECTURE §12.3).
+        test-deps-stay-in-tests:
+          list-mode: lax
+          files:
+            - "!$test"
+          deny:
+            - pkg: github.com/google/go-cmp
+              desc: go-cmp is a test dependency (ARCHITECTURE §12.1)
+            - pkg: github.com/rogpeppe/go-internal
+              desc: go-internal is a test dependency (ARCHITECTURE §12.1)
+            - pkg: github.com/kiril/glci/internal/testfs
+              desc: testfs is a test helper (ADR-0368)
+            - pkg: github.com/kiril/glci/internal/testnet
+              desc: testnet is a test helper (ADR-0369)
+
+    # depguard bans packages, not symbols, so the single-door rule for paths
+    # coming out of untrusted YAML (SPEC §24.6) is spelled out here instead.
+    # Exceptions live under linters.exclusions.rules below.
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^os\.(Open|OpenFile|Create|ReadFile|WriteFile|ReadDir|Stat|Lstat|Remove|RemoveAll|Rename|MkdirAll|Symlink)$
+          msg: paths coming from YAML go through fsguard.ResolveInRepo (SPEC §24.6, ADR-0025)
+        - pattern: ^filepath\.(Abs|EvalSymlinks|Glob|Walk|WalkDir)$
+          msg: paths coming from YAML go through fsguard.ResolveInRepo (SPEC §24.6, ADR-0025)
+        # The same walk written through an fs.FS. os.DirFS plus io/fs is the
+        # second spelling of a directory traversal, and without these two lines
+        # it is a traversal the rules above do not see: fsguard.GlobInRepo is
+        # itself written that way, so the spelling is in the repository to be
+        # copied. Expansion over the tree of the repository is GlobInRepo's and
+        # nobody else's (SPEC §24.6, ADR-0025).
+        - pattern: ^os\.DirFS$
+          msg: walking the repository is fsguard.GlobInRepo (SPEC §24.6, ADR-0025)
+        - pattern: ^fs\.(Walk|WalkDir|ReadDir|Glob)$
+          msg: walking the repository is fsguard.GlobInRepo (SPEC §24.6, ADR-0025)
+        # check-reaches-network-through-env. depguard keeps net/http out of
+        # internal/check, but the package imports net for the net.Conn of
+        # check.Dialer, and a bare net.Dial or net.LookupHost would be a door
+        # around Env.Resource - uncached, untimed and blind to --offline. The
+        # rule is scoped to internal/check by the path-except exclusion below,
+        # and holds in its tests as well; net.Pipe and net.Conn stay allowed.
+        - pattern: ^net\.(Dial\w*|Listen\w*|Lookup\w*|Resolve(TCP|UDP|IP|Unix)Addr|DefaultResolver|Dialer|Resolver)$
+          msg: checks reach the network through Env.Resource and Env.Dialer (ADR-0048)
+
+    importas:
+      no-unaliased: true
+
+    # exported and package-comments stay off: ADR-0208.
+    revive:
+      rules:
+        - name: error-strings
+        - name: context-as-argument
+
+  exclusions:
+    generated: lax
+    rules:
+      # fsguard is the sandbox itself and config is read before any untrusted
+      # input exists; both are allowed to touch the filesystem directly.
+      - path: internal/fsguard/
+        linters: [forbidigo]
+      - path: internal/config/
+        linters: [forbidigo]
+      # testfs removes the temporary directories of tests, never a path from
+      # YAML; ADR-0368.
+      - path: internal/testfs/
+        linters: [forbidigo]
+      # internal/parser is the door from the filesystem to the configuration:
+      # one function, os.ReadFile, and every path that reaches it is either the
+      # one -f gave (trusted, from the command line) or one fsguard.ResolveInRepo
+      # has already put back inside the repository (SPEC §24.6). The sandbox is
+      # not weakened by it - a reader that no longer decides which path it may
+      # read is what leaves the decision in a single place.
+      - path: internal/parser/
+        linters: [forbidigo]
+      # Artifact and cache archives: every path, including each entry name of an
+      # archive being unpacked, has passed fsguard.ResolveInRepo (SPEC §24.6); ADR-0326.
+      - path: internal/transfer/tarutil\.go$
+        linters: [forbidigo]
+      # --json PATH: command-line path of an output file, never from YAML; ADR-0223.
+      - path: internal/cli/stream\.go$
+        linters: [forbidigo]
+        text: os\.Create
+      # The memory probe of glci init reads fixed kernel paths under /proc and
+      # /sys, never a path from YAML (SPEC §24.6); ADR-0265.
+      - path: internal/secrets/kdfmem_linux\.go$
+        linters: [forbidigo]
+        text: os\.ReadFile
+      # ~/.docker/config.json: a path under the user's home directory, never
+      # from YAML (SPEC §24.6); ADR-0313.
+      - path: internal/exec/docker/registryauth/registryauth\.go$
+        linters: [forbidigo]
+        text: os\.ReadFile
+      # check-reaches-network-through-env binds internal/check only: everywhere
+      # else net is an ordinary package, and internal/app is where the real
+      # net.Dialer of the checks is built.
+      - path-except: internal/check/
+        linters: [forbidigo]
+        text: Env\.Resource and Env\.Dialer
+      # Tests build fixture trees, including hostile ones (traversal, symlinks
+      # pointing outside the repository). The exemption covers the filesystem
+      # rules only: a test of internal/check dials through a fake Dialer too.
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: fsguard\.
+      - path: _test\.go$
+        linters: [gochecknoglobals]
+      # Generated tables are data; the generator's header carries the comment.
+      - path: _gen\.go$
+        linters: [revive, gochecknoglobals]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/kiril/glci

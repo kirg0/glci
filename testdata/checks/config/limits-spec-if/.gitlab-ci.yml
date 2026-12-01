@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    stage:
+      rules:
+        - if: '!$B && $C && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x"'
+          default: build
+        - default: test
+---
+job:
+  stage: $[[ inputs.stage ]]
+  script: [make]

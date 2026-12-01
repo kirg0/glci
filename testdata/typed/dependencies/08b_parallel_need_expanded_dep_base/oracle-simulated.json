@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "08b_parallel_need_expanded_dep_base",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\np:\n  stage: one\n  script: [echo]\n  parallel: 2\nc:\n  stage: two\n  script: [echo]\n  needs: [\"p 1/2\"]\n  dependencies: [p]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:c dependencies the p should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\np:\n  stage: one\n  script:\n  - echo\n  parallel: 2\nc:\n  stage: two\n  script:\n  - echo\n  needs:\n  - p 1/2\n  dependencies:\n  - p\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,6 @@
+# Case inc.local-seq: verbatim server text of an include form error.
+include:
+  - local: [a]
+
+job:
+  script: x

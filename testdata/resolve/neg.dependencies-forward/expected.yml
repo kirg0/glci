@@ -1,0 +1,16 @@
+---
+stages:
+- ".pre"
+- build
+- test
+- ".post"
+build:
+  stage: build
+  dependencies:
+  - test
+  script:
+  - echo build
+test:
+  stage: test
+  script:
+  - echo test

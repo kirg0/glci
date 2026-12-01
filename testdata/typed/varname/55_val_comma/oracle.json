@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "55_val_comma",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: 1,000\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: 1000\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

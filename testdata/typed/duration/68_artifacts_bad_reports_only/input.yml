@@ -1,0 +1,6 @@
+a:
+  script: [echo]
+  artifacts:
+    paths: [x]
+    reports:
+      junit: 1

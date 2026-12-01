@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "spec_inputs_type",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "---\nspec:\n  inputs:\n    env:\n      type: bogus\n---\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec:inputs:env input type unknown value: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

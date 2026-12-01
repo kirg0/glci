@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "26_job_unknown_key_and_bad_cache",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  foo: 1\n  cache:\n    key: \"a/b\"\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  foo: 1\n  cache:\n    key: a/b\n",
+    "includes": []
+  }
+}

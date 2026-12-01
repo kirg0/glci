@@ -1,0 +1,407 @@
+# Table of job.unsupported (SPEC §5.7, §9.8). Read by
+# TestJobUnsupportedSweepsTheAcceptedJobKeysOfTheDictionary and
+# TestJobUnsupportedTable in internal/check/jobs_test.go.
+#
+# sweep: one entry per outermost accepted job key of internal/schema; the test
+#   fails when the dictionary gains or loses one without this list following.
+#   key    the dictionary path.
+#   label  how the check names the key.
+#   job    the body of a job named probe, resolved through phases 1 to 8.
+#   why    printed on failure, for an entry that needs a reason.
+# rows: whole configurations.
+#   ci, status (pass or fail), detail and long are exact; why is printed on
+#   failure.
+
+sweep:
+  - key: job.artifacts.reports.coverage_report
+    label: artifacts:reports:coverage_report
+    job: |
+      script: make
+      artifacts:
+        reports:
+          coverage_report:
+            coverage_format: cobertura
+            path: coverage.xml
+  - key: job.artifacts.reports.codequality
+    label: artifacts:reports:codequality
+    job: |
+      script: make
+      artifacts:
+        reports:
+          codequality: gl-code-quality-report.json
+  - key: job.artifacts.reports.sast
+    label: artifacts:reports:sast
+    job: |
+      script: make
+      artifacts:
+        reports:
+          sast: gl-sast-report.json
+  - key: job.artifacts.reports.dast
+    label: artifacts:reports:dast
+    job: |
+      script: make
+      artifacts:
+        reports:
+          dast: gl-dast-report.json
+  - key: job.artifacts.reports.secret_detection
+    label: artifacts:reports:secret_detection
+    job: |
+      script: make
+      artifacts:
+        reports:
+          secret_detection: gl-secret-detection-report.json
+  - key: job.artifacts.reports.dependency_scanning
+    label: artifacts:reports:dependency_scanning
+    job: |
+      script: make
+      artifacts:
+        reports:
+          dependency_scanning: gl-dependency-scanning-report.json
+  - key: job.artifacts.reports.container_scanning
+    label: artifacts:reports:container_scanning
+    job: |
+      script: make
+      artifacts:
+        reports:
+          container_scanning: gl-container-scanning-report.json
+  - key: job.artifacts.reports.terraform
+    label: artifacts:reports:terraform
+    job: |
+      script: make
+      artifacts:
+        reports:
+          terraform: plan.json
+  - key: job.artifacts.reports.cyclonedx
+    label: artifacts:reports:cyclonedx
+    job: |
+      script: make
+      artifacts:
+        reports:
+          cyclonedx: gl-sbom.cdx.json
+  - key: job.artifacts.reports.annotations
+    label: artifacts:reports:annotations
+    job: |
+      script: make
+      artifacts:
+        reports:
+          annotations: annotations.json
+  - key: job.artifacts.reports.performance
+    label: artifacts:reports:performance
+    job: |
+      script: make
+      artifacts:
+        reports:
+          performance: performance.json
+  - key: job.artifacts.reports.browser_performance
+    label: artifacts:reports:browser_performance
+    job: |
+      script: make
+      artifacts:
+        reports:
+          browser_performance: browser-performance.json
+  - key: job.artifacts.reports.load_performance
+    label: artifacts:reports:load_performance
+    job: |
+      script: make
+      artifacts:
+        reports:
+          load_performance: load-performance.json
+  - key: job.artifacts.reports.license_scanning
+    label: artifacts:reports:license_scanning
+    job: |
+      script: make
+      artifacts:
+        reports:
+          license_scanning: gl-license-scanning-report.json
+  - key: job.artifacts.reports.metrics
+    label: artifacts:reports:metrics
+    job: |
+      script: make
+      artifacts:
+        reports:
+          metrics: metrics.txt
+  - key: job.artifacts.reports.lsif
+    label: artifacts:reports:lsif
+    job: |
+      script: make
+      artifacts:
+        reports:
+          lsif: dump.lsif
+  - key: job.artifacts.reports.accessibility
+    label: artifacts:reports:accessibility
+    job: |
+      script: make
+      artifacts:
+        reports:
+          accessibility: accessibility.json
+  - key: job.artifacts.reports.coverage_fuzzing
+    label: artifacts:reports:coverage_fuzzing
+    job: |
+      script: make
+      artifacts:
+        reports:
+          coverage_fuzzing: gl-coverage-fuzzing-report.json
+  - key: job.artifacts.reports.api_fuzzing
+    label: artifacts:reports:api_fuzzing
+    job: |
+      script: make
+      artifacts:
+        reports:
+          api_fuzzing: gl-api-fuzzing-report.json
+  - key: job.artifacts.reports.cluster_image_scanning
+    label: artifacts:reports:cluster_image_scanning
+    job: |
+      script: make
+      artifacts:
+        reports:
+          cluster_image_scanning: gl-cluster-image-scanning-report.json
+  - key: job.artifacts.reports.requirements
+    label: artifacts:reports:requirements
+    job: |
+      script: make
+      artifacts:
+        reports:
+          requirements: requirements.json
+  - key: job.artifacts.reports.requirements_v2
+    label: artifacts:reports:requirements_v2
+    job: |
+      script: make
+      artifacts:
+        reports:
+          requirements_v2: requirements.json
+  - key: job.artifacts.reports.repository_xray
+    label: artifacts:reports:repository_xray
+    job: |
+      script: make
+      artifacts:
+        reports:
+          repository_xray: xray.json
+  - key: job.artifacts.reports.sarif
+    label: artifacts:reports:sarif
+    job: |
+      script: make
+      artifacts:
+        reports:
+          sarif: report.sarif
+  - key: job.dast_configuration
+    label: dast_configuration
+    job: |
+      script: make
+      dast_configuration:
+        site_profile: site
+        scanner_profile: scanner
+  - key: job.environment
+    label: environment
+    why: the plain string form deploys, as action is not written
+    job: |
+      script: make
+      environment: production
+  - key: job.id_tokens
+    label: id_tokens
+    job: |
+      script: make
+      id_tokens:
+        ID_TOKEN:
+          aud: https://vault.example.com
+  - key: job.image.kubernetes
+    label: image:kubernetes
+    job: |
+      script: make
+      image:
+        name: alpine
+        kubernetes:
+          user: "1000"
+  - key: job.image.ports
+    label: image:ports
+    job: |
+      script: make
+      image:
+        name: alpine
+        ports:
+          - 8080
+  - key: job.pages
+    label: pages
+    job: |
+      script: make
+      pages:
+        publish: public
+  - key: job.publish
+    label: publish
+    job: |
+      script: make
+      publish: public
+  - key: job.release
+    label: release
+    why: an accepted key below an accepted one is not named again
+    job: |
+      script: make
+      release:
+        tag_name: v1.0.0
+        description: first release
+        assets:
+          links:
+            - name: binary
+              url: https://example.com/glci
+  - key: job.secrets
+    label: secrets
+    job: |
+      script: make
+      secrets:
+        DATABASE_PASSWORD:
+          vault: production/db/password@ops
+  - key: job.services.ports
+    label: services:ports
+    job: |
+      script: make
+      services:
+        - name: postgres
+          ports:
+            - 5432
+  - key: job.services.kubernetes
+    label: services:kubernetes
+    job: |
+      script: make
+      services:
+        - name: postgres
+          kubernetes:
+            user: "1000"
+  - key: job.trigger.include.integrity
+    label: trigger:include:integrity
+    job: |
+      trigger:
+        include:
+          - remote: https://example.com/child.yml
+            integrity: sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=
+  - key: job.trigger.include.cache
+    label: trigger:include:cache
+    job: |
+      trigger:
+        include:
+          - remote: https://example.com/child.yml
+            cache: true
+
+rows:
+  - name: plain jobs
+    why: decision of the item, no subject is Pass
+    ci: |
+      build:
+        script: make
+        artifacts:
+          paths: [dist/]
+    status: pass
+    detail: no job uses a key glci accepts without effect
+    long: ""
+
+  - name: environment with and without a deployment
+    why: decision of the item, environment counts only with a deployment, action empty, start or stop; prepare, verify and access deploy nothing
+    ci: |
+      written-start:
+        script: make
+        environment:
+          name: production
+          action: start
+      written-stop:
+        script: make
+        environment:
+          name: production
+          action: stop
+      unwritten:
+        script: make
+        environment:
+          name: production
+      prepare:
+        script: make
+        environment:
+          name: production
+          action: prepare
+      verify:
+        script: make
+        environment:
+          name: production
+          action: verify
+      access:
+        script: make
+        environment:
+          name: production
+          action: access
+    status: fail
+    detail: "3 jobs with keys taken without effect: written-start, written-stop, unwritten"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      written-start: environment
+      written-stop: environment
+      unwritten: environment
+
+  - name: hidden jobs are not listed
+    why: decision of the item, a hidden job is not listed, whether a job extends it or not; the job that extends it is
+    ci: |
+      .with-release:
+        release:
+          tag_name: v1.0.0
+          description: first release
+      .lonely:
+        script: make
+        secrets:
+          DATABASE_PASSWORD:
+            vault: production/db/password@ops
+      ship:
+        extends: .with-release
+        script: make
+    status: fail
+    detail: "1 job with keys taken without effect: ship"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      ship: release
+
+  - name: keys of one job in the order of the dictionary
+    why: decision of the item, keys come from the dictionary, so their order is its order and not the order written
+    ci: |
+      deploy:
+        script: make
+        secrets:
+          DATABASE_PASSWORD:
+            vault: production/db/password@ops
+        release:
+          tag_name: v1.0.0
+          description: first release
+        id_tokens:
+          ID_TOKEN:
+            aud: https://vault.example.com
+        environment: production
+        dast_configuration:
+          site_profile: site
+          scanner_profile: scanner
+        artifacts:
+          reports:
+            sast: gl-sast-report.json
+    status: fail
+    detail: "1 job with keys taken without effect: deploy"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      deploy: artifacts:reports:sast, dast_configuration, environment, id_tokens, release, secrets
+
+  - name: string forms of image and services
+    why: decision of the item, image and services written as strings carry no accepted key
+    ci: |
+      build:
+        script: make
+        image: alpine
+        services: [redis]
+    status: pass
+    detail: no job uses a key glci accepts without effect
+    long: ""
+
+  - name: services mixing the string and the map form
+    why: decision of the item, the accepted key of one map item of services is found among string items
+    ci: |
+      build:
+        script: make
+        services:
+          - redis
+          - name: postgres
+            ports: [5432]
+    status: fail
+    detail: "1 job with keys taken without effect: build"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      build: services:ports

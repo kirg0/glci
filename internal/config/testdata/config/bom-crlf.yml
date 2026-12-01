@@ -1,0 +1,8 @@
+﻿# A config.yml as a Windows editor leaves it: a UTF-8 BOM in front and CRLF
+# line endings throughout. The bytes are the subject, so this file is checked
+# byte for byte before it is parsed - .gitattributes keeps testdata/** out of
+# git's line-ending normalisation, and that rule needs a guard of its own.
+version: 1
+checks:
+  fail_on: warn
+  network_ttl: 15m

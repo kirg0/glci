@@ -1,0 +1,20 @@
+include:
+  - local: cases/include.rules-excluded-inputs/withspec.yml
+    inputs:
+      bogus: 1
+    rules:
+      - if: $GITLAB_CI == "false"
+  - local: cases/include.rules-excluded-inputs/nospec.yml
+    inputs:
+      bogus: 1
+    rules:
+      - if: $GITLAB_CI == "false"
+  - local: cases/include.rules-excluded-inputs/ok.yml
+    inputs:
+      real: fine
+    rules:
+      - if: $GITLAB_CI == "true"
+
+job:
+  script:
+    - echo job

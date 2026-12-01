@@ -1,0 +1,7 @@
+first:
+  script:
+    - echo first
+---
+second:
+  script:
+    - echo second

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "cache_when_job_nonstring_bool",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  cache:\n    when: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:cache when should be a string",
+      "jobs:build:cache when should be one of: on_success, on_failure, always"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  cache:\n    when: true\n",
+    "includes": []
+  }
+}

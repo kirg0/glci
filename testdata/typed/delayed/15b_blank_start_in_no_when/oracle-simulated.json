@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15b_blank_start_in_no_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  start_in: \" \"\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  start_in: \" \"\n",
+    "includes": []
+  }
+}

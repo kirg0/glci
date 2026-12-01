@@ -1,0 +1,5 @@
+job:
+  script: x
+  id_tokens:
+    ID_TOKEN:
+      aud: https://example.com

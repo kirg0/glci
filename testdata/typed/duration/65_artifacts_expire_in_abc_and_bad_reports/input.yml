@@ -1,0 +1,7 @@
+a:
+  script: [echo]
+  artifacts:
+    paths: [x]
+    expire_in: abc
+    reports:
+      junit: 1

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "08_workflow_with_script_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

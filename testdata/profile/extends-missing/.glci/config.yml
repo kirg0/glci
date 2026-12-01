@@ -1,0 +1,9 @@
+version: 1
+profiles:
+  default:
+    source: push
+    ref: main
+  nightly:
+    extends: dflt
+    source: schedule
+    ref: main

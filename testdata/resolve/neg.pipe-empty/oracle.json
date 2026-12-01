@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "case": "neg.pipe-empty",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: $CI_COMMIT_BRANCH == \"branch-that-never-exists\"\nonly-job:\n  stage: test\n  script:\n  - echo only-job\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: $CI_COMMIT_BRANCH == \"branch-that-never-exists\"\nonly-job:\n  stage: test\n  script:\n  - echo only-job\n",
+    "includes": []
+  }
+}

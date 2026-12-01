@@ -1,0 +1,46 @@
+2026-11-16T09:04:17.453265Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T09:04:17.453276Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T09:04:17.453291Z 00O section_start:1794819857:prepare_executor
+2026-11-16T09:04:17.453292Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T09:04:17.469611Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T09:04:18.392594Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T09:04:18.425136Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T09:04:18.425146Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T09:04:18.425152Z 00O section_end:1794819858:prepare_executor
+2026-11-16T09:04:18.425153Z 00O+[0Ksection_start:1794819858:prepare_script
+2026-11-16T09:04:18.425246Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T09:04:18.443335Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T09:04:18.731147Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T09:04:18.901055Z 00O section_end:1794819858:prepare_script
+2026-11-16T09:04:18.901062Z 00O+[0Ksection_start:1794819858:get_sources
+2026-11-16T09:04:18.901283Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T09:04:19.085349Z 01O [32;1mGitaly correlation ID: 01M7HSK6XVP6A41AAW72Z50J9A[0;m
+2026-11-16T09:04:19.089512Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T09:04:19.090748Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T09:04:19.091961Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T09:04:19.211605Z 01O [32;1mChecking out 7470a2e5 as detached HEAD (ref is dotenv/h4-blank-line)...[0;m
+2026-11-16T09:04:19.236974Z 01O 
+2026-11-16T09:04:19.236980Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T09:04:19.441351Z 00O section_end:1794819859:get_sources
+2026-11-16T09:04:19.441360Z 00O+[0Ksection_start:1794819859:step_script
+2026-11-16T09:04:19.441713Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T09:04:19.441727Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T09:04:19.471861Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T09:04:19.719112Z 01O [32;1m$ cat > d.env <<'EOF' # collapsed multi-line command[0;m
+2026-11-16T09:04:19.899388Z 00O section_end:1794819859:step_script
+2026-11-16T09:04:19.899394Z 00O+[0Ksection_start:1794819859:upload_artifacts_on_success
+2026-11-16T09:04:19.899658Z 00O+[0K[0K[36;1mUploading artifacts for successful job[0;m[0;m
+2026-11-16T09:04:20.098519Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T09:04:20.124048Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T09:04:20.182073Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6975/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HSK9MYJB8M7K44J3Y0H2BG [0;33mid[0;m=6975 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_38Kry7
+2026-11-16T09:04:20.182079Z 01E [0;33mWARNING: Retrying...                              [0;m  [0;33mcontext[0;m=artifacts-uploader [0;33merror[0;m=invalid argument
+2026-11-16T09:04:21.248057Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6975/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HSKAP0ZNVXGXTX9749TJ3B [0;33mid[0;m=6975 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_38Kry7
+2026-11-16T09:04:21.248066Z 01E [0;33mWARNING: Retrying...                              [0;m  [0;33mcontext[0;m=artifacts-uploader [0;33merror[0;m=invalid argument
+2026-11-16T09:04:23.308142Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6975/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HSKCPK0BN06ZD1QE20NN20 [0;33mid[0;m=6975 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_38Kry7
+2026-11-16T09:04:23.308151Z 01E [31;1mFATAL: invalid argument                           [0;m 
+2026-11-16T09:04:23.470018Z 00O section_end:1794819863:upload_artifacts_on_success
+2026-11-16T09:04:23.470025Z 00O+[0Ksection_start:1794819863:cleanup_file_variables
+2026-11-16T09:04:23.470090Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T09:04:23.874744Z 00O section_end:1794819863:cleanup_file_variables
+2026-11-16T09:04:23.874750Z 00O+[0K
+2026-11-16T09:04:23.908525Z 00O [31;1mERROR: Job failed: exit code 1[0;m

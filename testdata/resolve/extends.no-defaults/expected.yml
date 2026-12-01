@@ -1,0 +1,12 @@
+---
+default:
+  image: image-default
+  before_script:
+  - echo default
+".base":
+  script:
+  - echo base
+job:
+  script:
+  - echo base
+  extends: ".base"

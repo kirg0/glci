@@ -1,0 +1,17 @@
+[7m [m[1;7mChecks[m[7m [m Input  Tree  Job  Profiles  Run 
+[1mGlobal[m
+Tab / Shift-Tab  next screen / previous screen
+i                input
+?                help
+q / Ctrl-C       quit
+
+[1mChecks[m
+↑ ↓ / j k        scroll up / scroll down
+
+[1mNot implemented in this release[m
+r                run all
+R                run selected job
+c                rerun checks
+f                filter
+/                search
+[2m↑/k scroll up · ↓/j scroll down · ?/esc close help · q quit[m

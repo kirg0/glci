@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "12_default_script_and_image_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  script: [x]\n  image: 1\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:default:image config should be a hash or a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  script:\n  - x\n  image: 1\n",
+    "includes": []
+  }
+}

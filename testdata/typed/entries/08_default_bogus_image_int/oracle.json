@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "08_default_bogus_image_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  bogus: 1\n  image: 1\nbuild:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  bogus: 1\n  image: 1\nbuild:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

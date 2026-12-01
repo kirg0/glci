@@ -1,0 +1,13 @@
+---
+spec:
+  inputs:
+    who:
+      default: header
+---
+middle:
+  script:
+    - echo middle
+---
+last:
+  script:
+    - echo last

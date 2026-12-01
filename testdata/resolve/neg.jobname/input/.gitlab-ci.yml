@@ -1,0 +1,13 @@
+# Case neg.jobname (negative).
+#
+# Breaks exactly one thing: the job name is 260 characters long, over the documented
+# limit of 255 (glci check cfg.jobname, SPEC 5.4). Everything else in the file is
+# valid, so the lint answer is about the name and not about something it hit first.
+#
+# cfg.jobname has no reserved-word half (ADR-0197): a key the root reserves (image,
+# services, stages, cache, ...) never becomes a job and is validated as the global
+# keyword it is, so there is no refused job name to put here.
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:
+  stage: test
+  script:
+    - echo too-long-job-name

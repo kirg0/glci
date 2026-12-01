@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "06_hidden_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".foo: {}\nok:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:.foo config can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".foo\": {}\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

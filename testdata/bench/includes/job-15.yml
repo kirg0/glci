@@ -1,0 +1,24 @@
+included-15-0:
+  stage: test
+  extends: .template-5
+  variables:
+    INCLUDE_ID: "15"
+  script:
+    - echo 'included 15.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod15/**/*
+
+included-15-1:
+  stage: test
+  extends: .template-6
+  variables:
+    INCLUDE_ID: "15"
+  script:
+    - echo 'included 15.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod15/**/*
+

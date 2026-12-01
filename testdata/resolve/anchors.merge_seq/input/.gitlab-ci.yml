@@ -1,0 +1,18 @@
+stages:
+  - alpha
+  - beta
+
+.a: &a
+  stage: alpha
+  image: image_from_a
+
+.b: &b
+  stage: beta
+  image: image_from_b
+  tags:
+    - from_b
+
+job:
+  <<: [*a, *b]
+  script:
+    - echo hi

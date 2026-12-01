@@ -1,0 +1,24 @@
+{
+  "signature": {
+    "case": "03_own_error_default_image_broken",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  image: 1\nbuild:\n  script: [x]\n  when: bogus\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:image config should be a hash or a string",
+      "default:image name should be a string",
+      "default:image name can't be blank",
+      "jobs:build when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  image: 1\nbuild:\n  script:\n  - x\n  when: bogus\n",
+    "includes": []
+  }
+}

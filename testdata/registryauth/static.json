@@ -1,0 +1,123 @@
+[
+ {
+  "name": "credHelpers entry of the host",
+  "why": "the host names a helper: its name comes back and nothing is asked of it",
+  "config": "{\"credHelpers\":{\"reg.example\":\"zzzhelper\"}}",
+  "image": "reg.example/ns/img:1",
+  "helper": "docker-credential-zzzhelper"
+ },
+ {
+  "name": "credHelpers entry with a path covers the images under it",
+  "why": "the longest path prefix of the image decides, as in Resolve",
+  "config": "{\"credHelpers\":{\"reg.example/ns\":\"zzzhelper\"}}",
+  "image": "reg.example/ns/img:1",
+  "helper": "docker-credential-zzzhelper"
+ },
+ {
+  "name": "credHelpers entry with a path leaves the other namespace alone",
+  "why": "control of the row above: reg.example/other is outside reg.example/ns",
+  "config": "{\"credHelpers\":{\"reg.example/ns\":\"zzzhelper\"}}",
+  "image": "reg.example/other/img:1",
+  "helper": ""
+ },
+ {
+  "name": "credsStore covers every registry",
+  "why": "a store without a per-registry entry answers for any host",
+  "config": "{\"credsStore\":\"zzzstore\"}",
+  "image": "other.example/img:1",
+  "helper": "docker-credential-zzzstore"
+ },
+ {
+  "name": "credHelpers beats credsStore",
+  "why": "the per-registry helper is the narrower setting",
+  "config": "{\"credsStore\":\"zzzstore\",\"credHelpers\":{\"reg.example\":\"zzzhelper\"}}",
+  "image": "reg.example/img:1",
+  "helper": "docker-credential-zzzhelper"
+ },
+ {
+  "name": "credHelpers of another host does not hide the store",
+  "why": "control of the row above: the helper of reg.example says nothing about other.example",
+  "config": "{\"credsStore\":\"zzzstore\",\"credHelpers\":{\"reg.example\":\"zzzhelper\"}}",
+  "image": "other.example/img:1",
+  "helper": "docker-credential-zzzstore"
+ },
+ {
+  "name": "credsStore beats a static auths entry",
+  "why": "the helper is named and the inline secret of the same host is not used",
+  "config": "{\"credsStore\":\"zzzstore\",\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "reg.example/img:1",
+  "helper": "docker-credential-zzzstore",
+  "secrets": ["YWxpY2U6cHctYWxpY2U="]
+ },
+ {
+  "name": "credHelpers beats a static auths entry",
+  "why": "the same order for the per-registry helper",
+  "config": "{\"credHelpers\":{\"reg.example\":\"zzzhelper\"},\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "reg.example/img:1",
+  "helper": "docker-credential-zzzhelper"
+ },
+ {
+  "name": "static auth entry",
+  "why": "a base64 auth is decoded into a user and a password",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "reg.example/img:1",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "static identity token",
+  "why": "an identity token alone is a credential",
+  "config": "{\"auths\":{\"reg.example\":{\"identitytoken\":\"zzz-identity\"}}}",
+  "image": "reg.example/img:1",
+  "found": true,
+  "identitytoken": "zzz-identity",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "static registry token",
+  "why": "a registry token alone is a credential",
+  "config": "{\"auths\":{\"reg.example\":{\"registrytoken\":\"zzz-registry\"}}}",
+  "image": "reg.example/img:1",
+  "found": true,
+  "registrytoken": "zzz-registry",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "static entry of another host",
+  "why": "no entry for the host, no credentials, no warning",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "other.example/img:1"
+ },
+ {
+  "name": "empty auths entry",
+  "why": "an entry that holds nothing is no credential and no warning",
+  "config": "{\"auths\":{\"reg.example\":{}}}",
+  "image": "reg.example/img:1"
+ },
+ {
+  "name": "auth that is not base64",
+  "why": "a broken entry is a warning that names the file and leaks no secret",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"zzz-not-base64!\"}}}",
+  "image": "reg.example/img:1",
+  "warnings": 1,
+  "warning_has": "auths entry reg.example",
+  "secrets": ["zzz-not-base64!"]
+ },
+ {
+  "name": "truncated config",
+  "why": "an unreadable config is a warning, not a credential and not a helper",
+  "config": "{\"credsStore\":\"zzzstore\"",
+  "image": "reg.example/img:1",
+  "warnings": 1,
+  "warning_has": "are not used"
+ },
+ {
+  "name": "docker hub short name with a store",
+  "why": "a bare name is Docker Hub and the store answers for it",
+  "config": "{\"credsStore\":\"zzzstore\"}",
+  "image": "alpine:3",
+  "helper": "docker-credential-zzzstore"
+ }
+]

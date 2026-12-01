@@ -1,0 +1,9 @@
+.lib:
+  script:
+    - echo from-lib
+  variables:
+    FROM: lib
+
+visible-lib:
+  script:
+    - echo visible

@@ -1,0 +1,22 @@
+{
+  "version": "18.11.9",
+  "note": "baseline generated from GitLab 18.11.9 self-hosted instance",
+  "jobs": [
+    {
+      "name": "build",
+      "stage": "build",
+      "image": "alpine:3.19",
+      "rules_evaluated": true,
+      "needs": [],
+      "artifacts": false
+    },
+    {
+      "name": "deploy",
+      "stage": "deploy",
+      "image": "alpine:3.19",
+      "rules_evaluated": true,
+      "needs": ["build"],
+      "artifacts": false
+    }
+  ]
+}

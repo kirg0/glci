@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "13_image_hash_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [x]\n  image:\n    foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:image name should be a string",
+      "jobs:build:image name can't be blank",
+      "jobs:build:image config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - x\n  image:\n    foo: 1\n",
+    "includes": []
+  }
+}

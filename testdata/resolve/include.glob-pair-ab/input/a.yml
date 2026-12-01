@@ -1,0 +1,9 @@
+conflict:
+  stage: test
+  script:
+    - echo conflict-from-a
+
+job-a:
+  stage: test
+  script:
+    - echo job-a

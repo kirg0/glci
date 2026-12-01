@@ -1,0 +1,6 @@
+# Case inc.form-remote-ftp: verbatim server text of an include form error.
+include:
+  - remote: ftp://x/a.yml
+
+job:
+  script: x

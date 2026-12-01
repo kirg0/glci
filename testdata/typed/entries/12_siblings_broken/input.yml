@@ -1,0 +1,3 @@
+build:
+  script: 1
+  artifacts: 1

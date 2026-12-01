@@ -1,0 +1,8 @@
+# Case novisible.hidden-only.
+#
+# Question: SPEC §23 item 24 - a config made of hidden jobs alone, and nothing
+# else. Distinguishes "no jobs at all" (novisible.no-jobs) from "jobs exist but
+# none is visible": both must not be conflated into one answer.
+.hidden:
+  script:
+    - echo hi

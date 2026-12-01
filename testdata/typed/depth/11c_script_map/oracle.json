@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "11c_script_map",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script:\n    a: b\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n    a: b\n",
+    "includes": []
+  }
+}

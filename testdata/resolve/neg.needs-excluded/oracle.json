@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "case": "neg.needs-excluded",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - echo build\n  rules:\n  - if: $CI_COMMIT_BRANCH == \"branch-that-never-exists\"\ntest:\n  stage: test\n  needs:\n  - build\n  script:\n  - echo test\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - echo build\n  rules:\n  - if: $CI_COMMIT_BRANCH == \"branch-that-never-exists\"\ntest:\n  stage: test\n  needs:\n  - build\n  script:\n  - echo test\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "54_val_hex",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: 0x1F\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: 31\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

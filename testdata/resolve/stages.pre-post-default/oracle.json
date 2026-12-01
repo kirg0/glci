@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "stages.pre-post-default",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T14:07:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nfirst:\n  stage: \".pre\"\n  script:\n  - echo first\nmiddle:\n  script:\n  - echo middle\nlast:\n  stage: \".post\"\n  script:\n  - echo last\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nfirst:\n  stage: \".pre\"\n  script:\n  - echo first\nmiddle:\n  script:\n  - echo middle\nlast:\n  stage: \".post\"\n  script:\n  - echo last\n",
+    "includes": []
+  }
+}

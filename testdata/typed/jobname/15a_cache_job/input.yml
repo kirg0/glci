@@ -1,0 +1,4 @@
+cache:
+  script: [echo]
+ok:
+  script: [echo]

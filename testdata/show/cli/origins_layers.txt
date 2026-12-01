@@ -1,0 +1,26 @@
+== stdout
+job: build
+stage: build
+status: created
+when: on_success
+allow_failure: false
+needs: -
+
+config:
+  stage: build
+  script:
+  - make
+  image:
+    name: alpine:3.20
+  before_script:
+  - echo base
+  variables:
+    MODE: "off"
+    GLOBAL: "1"
+  extends:
+  - .base
+
+rules:
+  no rules, only or except: default policy
+glci: success, jobs 1, stages 5
+== stderr

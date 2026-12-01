@@ -1,0 +1,29 @@
+{
+  "signature": {
+    "case": "neg.needs-excluded",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."
+    ],
+    "warnings": []
+  }
+}

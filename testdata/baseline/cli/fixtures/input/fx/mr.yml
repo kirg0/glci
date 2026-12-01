@@ -1,0 +1,8 @@
+build:
+  script: [make]
+review:
+  stage: deploy
+  script: [make review]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual

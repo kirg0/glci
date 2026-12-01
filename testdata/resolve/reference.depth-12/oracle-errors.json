@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "reference.depth-12",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "jobs:job:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "jobs:job:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": []
+  }
+}

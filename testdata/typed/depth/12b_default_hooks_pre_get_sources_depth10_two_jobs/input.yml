@@ -1,0 +1,11 @@
+default:
+  hooks:
+    pre_get_sources_script: [[[[[[[[[["echo"]]]]]]]]]]
+
+build:
+  script:
+    - echo
+
+test:
+  script:
+    - echo

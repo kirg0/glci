@@ -1,0 +1,675 @@
+- name: source-literals
+  why: "ADR-0259 D3: a literal compared with CI_PIPELINE_SOURCE is a value of source only when it is one of the nineteen of SPEC §7.2; the base's own source is no change"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$CI_PIPELINE_SOURCE == "schedule"'
+        - '$CI_PIPELINE_SOURCE == "nightly"'
+        - '"web" == $CI_PIPELINE_SOURCE'
+        - '$CI_PIPELINE_SOURCE == "push"'
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 4}]}
+  calls:
+    - candidate: {source: schedule, ref: main}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: web, ref: main}
+      outcome: {created: true, jobs: [{job: build, rule: 3}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 4", covers: [build rule 4]}
+    - {source: schedule, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: web, ref: main, description: "covers: build rule 3", covers: [build rule 3]}
+  uncovered: [build rule 2, build no rule]
+  covered: 3
+  total: 5
+
+- name: source-regexp-in-spec-order
+  why: "ADR-0259 D3: a regexp on CI_PIPELINE_SOURCE gives every source of SPEC §7.2 it matches, in the order of §7.2 and not of the alternation"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$CI_PIPELINE_SOURCE =~ /^(merge_request_event|api|web|push)$/']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: web, ref: main}
+      outcome: {}
+    - candidate: {source: api, ref: main}
+      outcome: {}
+    - candidate: {source: merge_request_event, ref: main}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: [build no rule]
+  covered: 1
+  total: 2
+
+- name: source-not-equals-from-push
+  why: "ADR-0259 corrections: != on source adds the first source of SPEC §7.2 that makes it true; the literal itself is the base and gives nothing"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$CI_PIPELINE_SOURCE != "push"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: web, ref: main}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+    - {source: web, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: source-not-equals-from-web
+  why: "ADR-0259 corrections: the first source that makes != true is the base itself, so only the literal is a value"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$CI_PIPELINE_SOURCE != "push"']
+  base: {source: web, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: push, ref: main}
+      outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  suggested:
+    - {source: web, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: source-negated-regexp
+  why: "ADR-0259 corrections: !~ on source gives the matched sources and then the first source of SPEC §7.2 it does not match; != gives its literal and its first true source first, by first mention"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$CI_PIPELINE_SOURCE != "push"'
+        - '$CI_PIPELINE_SOURCE !~ /^(push|web)$/'
+  base: {source: schedule, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: push, ref: main}
+      outcome: {}
+    - candidate: {source: web, ref: main}
+      outcome: {}
+    - candidate: {source: trigger, ref: main}
+      outcome: {}
+  suggested:
+    - {source: schedule, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: [build rule 2, build no rule]
+  covered: 1
+  total: 3
+
+- name: ref-values
+  why: "ADR-0259 D3 and corrections: CI_COMMIT_BRANCH and CI_COMMIT_REF_NAME are one ref dimension; literals either side, a regexp witness, the default branch for $CI_DEFAULT_BRANCH; an empty value and a comparison with null give none"
+  default_branch: trunk
+  defined: []
+  lists:
+    - workflow: true
+      conditions:
+        - '$CI_COMMIT_BRANCH == "develop"'
+        - '$CI_COMMIT_REF_NAME =~ /^release\/v[0-9]+\.[0-9]+$/'
+        - '"develop" == $CI_COMMIT_REF_NAME'
+        - '$CI_COMMIT_BRANCH == ""'
+        - '$CI_COMMIT_REF_NAME =~ /^x*$/'
+        - '$CI_COMMIT_BRANCH == null'
+        - '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+        - '$CI_DEFAULT_BRANCH != $CI_COMMIT_REF_NAME'
+  base: {source: push, ref: feature/x}
+  base_outcome: {workflow: 8, created: true}
+  calls:
+    - candidate: {source: push, ref: develop}
+      outcome: {}
+    - candidate: {source: push, ref: release/v0.0}
+      outcome: {}
+    - candidate: {source: push, ref: trunk}
+      outcome: {}
+  suggested:
+    - {source: push, ref: feature/x, description: "covers: workflow rule 8", covers: [workflow rule 8]}
+  uncovered: [workflow rule 1, workflow rule 2, workflow rule 3, workflow rule 4, workflow rule 5, workflow rule 6, workflow rule 7, workflow no rule]
+  covered: 1
+  total: 9
+
+- name: tag-literals
+  why: "ADR-0259 D3: each literal or witness compared with CI_COMMIT_TAG is a tag pipeline whose ref is that value; a bare $CI_COMMIT_TAG adds no value while literals exist"
+  default_branch: main
+  defined: []
+  lists:
+    - workflow: true
+      conditions:
+        - '$CI_COMMIT_TAG'
+        - '$CI_COMMIT_TAG =~ /^v[0-9]+$/'
+        - '$CI_COMMIT_TAG == "v1.0"'
+  base: {source: push, ref: main}
+  base_outcome: {workflow: 0, created: false}
+  calls:
+    - candidate: {source: push, ref: v0, tag: true}
+      outcome: {}
+    - candidate: {source: push, ref: v1.0, tag: true}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: workflow no rule", covers: [workflow no rule]}
+  uncovered: [workflow rule 1, workflow rule 2, workflow rule 3]
+  covered: 1
+  total: 4
+
+- name: tag-without-literals
+  why: "ADR-0259 D3: without literals the tag dimension is one tag pipeline on the ref of the base; with a second dimension changed the ref is that dimension's"
+  default_branch: main
+  defined: []
+  lists:
+    - workflow: true
+      conditions:
+        - '$CI_COMMIT_BRANCH == "develop"'
+        - '$CI_COMMIT_TAG'
+  base: {source: push, ref: main}
+  base_outcome: {workflow: 0, created: false}
+  calls:
+    - candidate: {source: push, ref: develop}
+      outcome: {}
+    - candidate: {source: push, ref: main, tag: true}
+      outcome: {}
+    - candidate: {source: push, ref: develop, tag: true}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: workflow no rule", covers: [workflow no rule]}
+  uncovered: [workflow rule 1, workflow rule 2]
+  covered: 1
+  total: 3
+
+- name: tag-compared-with-null
+  why: "ADR-0259 corrections: a comparison of CI_COMMIT_TAG with null gives no value, and a tag dimension without values is the tag pipeline on the ref of the base (D3)"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$CI_COMMIT_TAG == null']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: push, ref: main, tag: true}
+      outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, tag: true, description: "covers: build no rule", covers: [build no rule]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: variable-values
+  why: "ADR-0259 D3: literals of == and !=, a regexp witness, a CI_ name outside source, ref and tag, and a bare $V as \"true\" only while it has no literals; dimensions in the order of first mention, values too"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$DEPLOY_ENV == "prod"'
+        - '$FEATURE =~ /^feat-[a-z]+$/'
+        - '$CI_MERGE_REQUEST_LABELS =~ /(deploy|ship)/'
+        - '$FLAG'
+        - '$TOGGLE'
+        - '$DEPLOY_ENV != "staging"'
+    - job: test
+      conditions: ['$TOGGLE == "enabled"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 6}, {job: test, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}, {job: test, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: staging}]}
+      outcome: {created: true, jobs: [{job: build, rule: 0}, {job: test, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: FEATURE, value: feat-a}]}
+      outcome: {created: true, jobs: [{job: build, rule: 2}, {job: test, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: CI_MERGE_REQUEST_LABELS, value: deploy}]}
+      outcome: {created: true, jobs: [{job: build, rule: 3}, {job: test, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: FLAG, value: "true"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 4}, {job: test, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: TOGGLE, value: enabled}]}
+      outcome: {created: true, jobs: [{job: build, rule: 5}, {job: test, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 6, test no rule", covers: [build rule 6, test no rule]}
+    - {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}], description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: staging}], description: "covers: build no rule", covers: [build no rule]}
+    - {source: push, ref: main, variables: [{name: FEATURE, value: feat-a}], description: "covers: build rule 2", covers: [build rule 2]}
+    - {source: push, ref: main, variables: [{name: CI_MERGE_REQUEST_LABELS, value: deploy}], description: "covers: build rule 3", covers: [build rule 3]}
+    - {source: push, ref: main, variables: [{name: FLAG, value: "true"}], description: "covers: build rule 4", covers: [build rule 4]}
+    - {source: push, ref: main, variables: [{name: TOGGLE, value: enabled}], description: "covers: build rule 5, test rule 1", covers: [build rule 5, test rule 1]}
+  uncovered: []
+  covered: 9
+  total: 9
+
+- name: null-comparisons
+  why: "ADR-0259 D3 and corrections: == null and != null on a variable the base defines is the value \"unset\"; on one it does not define, the bare \"true\"; on ref and source no value at all"
+  default_branch: main
+  defined: [SKIP, GITLAB_USER_LOGIN]
+  lists:
+    - job: build
+      conditions:
+        - '$SKIP == null'
+        - '$MISSING != null'
+        - '$GITLAB_USER_LOGIN == null'
+        - '$CI_COMMIT_BRANCH == null'
+        - '$CI_PIPELINE_SOURCE == null'
+  base: {source: push, ref: main, variables: [{name: SKIP, value: "1"}]}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, unset: [SKIP]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, variables: [{name: SKIP, value: "1"}, {name: MISSING, value: "true"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 2}]}
+    - candidate: {source: push, ref: main, variables: [{name: SKIP, value: "1"}], unset: [GITLAB_USER_LOGIN]}
+      outcome: {created: true, jobs: [{job: build, rule: 3}]}
+    - candidate: {source: push, ref: main, variables: [{name: MISSING, value: "true"}], unset: [SKIP]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, unset: [SKIP, GITLAB_USER_LOGIN]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, variables: [{name: SKIP, value: "1"}, {name: MISSING, value: "true"}], unset: [GITLAB_USER_LOGIN]}
+      outcome: {created: true, jobs: [{job: build, rule: 2}]}
+    - candidate: {source: push, ref: main, variables: [{name: MISSING, value: "true"}], unset: [SKIP, GITLAB_USER_LOGIN]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, variables: [{name: SKIP, value: "1"}], description: "covers: build no rule", covers: [build no rule]}
+    - {source: push, ref: main, unset: [SKIP], description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, variables: [{name: SKIP, value: "1"}, {name: MISSING, value: "true"}], description: "covers: build rule 2", covers: [build rule 2]}
+    - {source: push, ref: main, variables: [{name: SKIP, value: "1"}], unset: [GITLAB_USER_LOGIN], description: "covers: build rule 3", covers: [build rule 3]}
+  uncovered: [build rule 4, build rule 5]
+  covered: 4
+  total: 6
+
+- name: variable-pairs
+  why: "ADR-0259 D3: $A == $B between two variable dimensions gives each the literals of the other, after its own"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$A == "x"'
+        - '$B == "y"'
+        - '$A == $B'
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 3}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: A, value: x}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: A, value: "y"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: B, value: "y"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: B, value: x}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: A, value: x}, {name: B, value: "y"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: A, value: x}, {name: B, value: x}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: A, value: "y"}, {name: B, value: "y"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: A, value: "y"}, {name: B, value: x}]}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 3", covers: [build rule 3]}
+  uncovered: [build rule 1, build rule 2, build no rule]
+  covered: 1
+  total: 4
+
+- name: regexp-witnesses
+  why: "ADR-0259 D3 and corrections: the witness takes literals, the first branch, the minimum of a repeat, a class's first character not below '0', '0' for a dot, the flags; !~ gives the same witness"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$W1 =~ /^ab{3}c?d*(ef|gh)+$/'
+        - '$W2 =~ /^[^a]x$/'
+        - '$W3 =~ /^.\d\w$/'
+        - '$W4 =~ /^[-.]$/'
+        - '$W5 =~ /^[_a-z]q$/'
+        - '$W6 =~ /^ABC$/i'
+        - '$W7 =~ /xy/'
+        - '$W8 !~ /^z+$/'
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 8}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: W1, value: abbbef}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, variables: [{name: W2, value: "0x"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 2}]}
+    - candidate: {source: push, ref: main, variables: [{name: W3, value: "000"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 3}]}
+    - candidate: {source: push, ref: main, variables: [{name: W4, value: "-"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 4}]}
+    - candidate: {source: push, ref: main, variables: [{name: W5, value: _q}]}
+      outcome: {created: true, jobs: [{job: build, rule: 5}]}
+    - candidate: {source: push, ref: main, variables: [{name: W6, value: ABC}]}
+      outcome: {created: true, jobs: [{job: build, rule: 6}]}
+    - candidate: {source: push, ref: main, variables: [{name: W7, value: xy}]}
+      outcome: {created: true, jobs: [{job: build, rule: 7}]}
+    - candidate: {source: push, ref: main, variables: [{name: W8, value: z}]}
+      outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build rule 8", covers: [build rule 8]}
+    - {source: push, ref: main, variables: [{name: W1, value: abbbef}], description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, variables: [{name: W2, value: "0x"}], description: "covers: build rule 2", covers: [build rule 2]}
+    - {source: push, ref: main, variables: [{name: W3, value: "000"}], description: "covers: build rule 3", covers: [build rule 3]}
+    - {source: push, ref: main, variables: [{name: W4, value: "-"}], description: "covers: build rule 4", covers: [build rule 4]}
+    - {source: push, ref: main, variables: [{name: W5, value: _q}], description: "covers: build rule 5", covers: [build rule 5]}
+    - {source: push, ref: main, variables: [{name: W6, value: ABC}], description: "covers: build rule 6", covers: [build rule 6]}
+    - {source: push, ref: main, variables: [{name: W7, value: xy}], description: "covers: build rule 7", covers: [build rule 7]}
+    - {source: push, ref: main, variables: [{name: W8, value: z}], description: "covers: build no rule", covers: [build no rule]}
+  uncovered: []
+  covered: 9
+  total: 9
+
+- name: regexp-without-witness
+  why: "ADR-0259 D3: a pattern whose witness does not match it, a class that matches nothing and a condition that does not parse give no values, silently; the conditions after them still do"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions:
+        - '$BROKEN =='
+        - '$W1 =~ /^a\bb$/'
+        - '$W2 =~ /^[^\x00-\x{10FFFF}]$/'
+        - '$OK == "1"'
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: OK, value: "1"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 4}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+    - {source: push, ref: main, variables: [{name: OK, value: "1"}], description: "covers: build rule 4", covers: [build rule 4]}
+  uncovered: [build rule 1, build rule 2, build rule 3]
+  covered: 2
+  total: 5
+
+- name: enumeration-order
+  why: "ADR-0259 D4: k = 1, 2, 3 changed dimensions; combinations in the order of first mention, the last dimension's value turning fastest; the space runs out before the budget"
+  default_branch: main
+  defined: []
+  lists:
+    - job: a
+      conditions:
+        - '$P == "1"'
+        - '$Q == "1"'
+        - '$P == "2"'
+        - '$R == "1"'
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: a, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "2"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: Q, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: R, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "1"}, {name: Q, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "2"}, {name: Q, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "1"}, {name: R, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "2"}, {name: R, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: Q, value: "1"}, {name: R, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "1"}, {name: Q, value: "1"}, {name: R, value: "1"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "2"}, {name: Q, value: "1"}, {name: R, value: "1"}]}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: a no rule", covers: [a no rule]}
+  uncovered: [a rule 1, a rule 2, a rule 3, a rule 4]
+  covered: 1
+  total: 5
+
+- name: base-variables-and-unset
+  why: "ADR-0259 D3: a value equal to the base's is no change; a changed variable keeps its place among the base's, a new one comes after them, setting a name the base unsets lifts the unset"
+  default_branch: main
+  defined: [DEPLOY_ENV]
+  lists:
+    - job: build
+      conditions:
+        - '$DEPLOY_ENV == "prod"'
+        - '$DEPLOY_ENV == "dev"'
+        - '$U == "x"'
+        - '$NEW == "y"'
+  base: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}], unset: [U]}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: dev}], unset: [U]}
+      outcome: {created: true, jobs: [{job: build, rule: 2}]}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}, {name: U, value: x}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}, {name: NEW, value: "y"}], unset: [U]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: dev}, {name: U, value: x}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: dev}, {name: NEW, value: "y"}], unset: [U]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}, {name: U, value: x}, {name: NEW, value: "y"}]}
+      outcome: {}
+    - candidate: {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: dev}, {name: U, value: x}, {name: NEW, value: "y"}]}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: prod}], unset: [U], description: "covers: build rule 1", covers: [build rule 1]}
+    - {source: push, ref: main, variables: [{name: DEPLOY_ENV, value: dev}], unset: [U], description: "covers: build rule 2", covers: [build rule 2]}
+  uncovered: [build rule 3, build rule 4, build no rule]
+  covered: 2
+  total: 5
+
+- name: stop-when-covered
+  why: "ADR-0259 D4: the search stops once every goal is covered; the next candidate is never resolved"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$P == "1" || $Q == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: P, value: "1"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+    - {source: push, ref: main, variables: [{name: P, value: "1"}], description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: failed-candidate
+  why: "ADR-0259 corrections: a candidate that does not resolve, or resolves with diagnostics, covers nothing; the control row is the same input with the candidate resolving"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$X == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+      fails: true
+  suggested:
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+  uncovered: [build rule 1]
+  covered: 1
+  total: 2
+
+- name: failed-candidate-control
+  why: "the control of failed-candidate: the same candidate resolving covers its rule"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$X == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: build no rule", covers: [build no rule]}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}], description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: pipeline-not-created
+  why: "ADR-0259 D2: a pipeline the workflow does not create covers its workflow goal and none of the jobs' goals, whatever decisions the jobs carry"
+  default_branch: main
+  defined: []
+  lists:
+    - workflow: true
+      conditions: ['$X == "1"']
+    - job: build
+      conditions: ['$Y == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {workflow: 0, created: false, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {workflow: 1, created: false, jobs: [{job: build, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: Y, value: "1"}]}
+      outcome: {workflow: 0, created: false, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}, {name: Y, value: "1"}]}
+      outcome: {workflow: 1, created: false, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: workflow no rule", covers: [workflow no rule]}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}], description: "covers: workflow rule 1", covers: [workflow rule 1]}
+  uncovered: [build rule 1, build no rule]
+  covered: 2
+  total: 4
+
+- name: pipeline-created-control
+  why: "the control of pipeline-not-created: the same decisions in created pipelines cover the jobs' goals"
+  default_branch: main
+  defined: []
+  lists:
+    - workflow: true
+      conditions: ['$X == "1"']
+    - job: build
+      conditions: ['$Y == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {workflow: 0, created: false, jobs: [{job: build, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {workflow: 1, created: true, jobs: [{job: build, rule: 0}]}
+    - candidate: {source: push, ref: main, variables: [{name: Y, value: "1"}]}
+      outcome: {workflow: 0, created: false, jobs: [{job: build, rule: 1}]}
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}, {name: Y, value: "1"}]}
+      outcome: {workflow: 1, created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: workflow no rule", covers: [workflow no rule]}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}], description: "covers: workflow rule 1, build no rule", covers: [workflow rule 1, build no rule]}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}, {name: Y, value: "1"}], description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: []
+  covered: 4
+  total: 4
+
+- name: base-covers-nothing
+  why: "ADR-0259 D4: the base is chosen though it covers nothing, and its description says so (corrections)"
+  default_branch: main
+  defined: []
+  lists:
+    - job: build
+      conditions: ['$X == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: nothing", covers: []}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}], description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: [build no rule]
+  covered: 1
+  total: 2
+
+- name: no-rules
+  why: "ADR-0259 D4: without a rule list there is no goal and no candidate; the base alone is suggested"
+  default_branch: main
+  defined: []
+  lists: []
+  base: {source: push, ref: main}
+  base_outcome: {created: true}
+  calls: []
+  suggested:
+    - {source: push, ref: main, description: "covers: nothing", covers: []}
+  uncovered: []
+  covered: 0
+  total: 0
+
+- name: instances-of-one-job
+  why: "ADR-0259 D2: instances of parallel:matrix report under their job, and a goal two instances reach is covered once; a job without a rule list is no goal"
+  default_branch: main
+  defined: []
+  lists:
+    - job: test
+      conditions: ['$X == "1"']
+  base: {source: push, ref: main}
+  base_outcome: {created: true, jobs: [{job: test, rule: 0}, {job: test, rule: 0}, {job: lint, rule: 0}]}
+  calls:
+    - candidate: {source: push, ref: main, variables: [{name: X, value: "1"}]}
+      outcome: {created: true, jobs: [{job: test, rule: 1}, {job: test, rule: 1}, {job: lint, rule: 1}]}
+  suggested:
+    - {source: push, ref: main, description: "covers: test no rule", covers: [test no rule]}
+    - {source: push, ref: main, variables: [{name: X, value: "1"}], description: "covers: test rule 1", covers: [test rule 1]}
+  uncovered: []
+  covered: 2
+  total: 2
+
+- name: repeated-candidate
+  why: "ADR-0259 D4 after review: a changed ref under a tag literal is the tag-only candidate again; a candidate identical to one already resolved is not resolved and spends no budget, so three candidates cost two resolves"
+  default_branch: main
+  defined: []
+  lists:
+    - workflow: true
+      conditions:
+        - '$CI_COMMIT_BRANCH == "develop"'
+        - '$CI_COMMIT_TAG == "v1"'
+  base: {source: push, ref: main}
+  base_outcome: {workflow: 0, created: false}
+  calls:
+    - candidate: {source: push, ref: develop}
+      outcome: {}
+    - candidate: {source: push, ref: v1, tag: true}
+      outcome: {}
+  suggested:
+    - {source: push, ref: main, description: "covers: workflow no rule", covers: [workflow no rule]}
+  uncovered: [workflow rule 1, workflow rule 2]
+  covered: 1
+  total: 3
+
+- name: candidate-equal-to-the-base
+  why: "ADR-0259 D3, D4: the base's own source, its tag on its ref, a bare tag of a tagged base, its variable's value and an unset it already states are no change, so no candidate equals the base; the one value that differs is the only candidate"
+  default_branch: main
+  defined: [U]
+  lists:
+    - job: build
+      conditions:
+        - '$CI_PIPELINE_SOURCE == "push"'
+        - '$CI_COMMIT_TAG == "v1"'
+        - '$CI_COMMIT_TAG'
+        - '$CI_COMMIT_REF_NAME == "v1"'
+        - '$A == "1"'
+        - '$U == null'
+        - '$A == "2"'
+  base: {source: push, ref: v1, tag: true, variables: [{name: A, value: "1"}], unset: [U]}
+  base_outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  calls:
+    - candidate: {source: push, ref: v1, tag: true, variables: [{name: A, value: "2"}], unset: [U]}
+      outcome: {created: true, jobs: [{job: build, rule: 1}]}
+  suggested:
+    - {source: push, ref: v1, tag: true, variables: [{name: A, value: "1"}], unset: [U], description: "covers: build rule 1", covers: [build rule 1]}
+  uncovered: [build rule 2, build rule 3, build rule 4, build rule 5, build rule 6, build rule 7, build no rule]
+  covered: 1
+  total: 8

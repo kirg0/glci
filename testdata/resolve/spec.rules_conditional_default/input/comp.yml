@@ -1,0 +1,20 @@
+# The component attached twice by .gitlab-ci.yml of this case.
+#
+# `size` declares neither default: nor options: - rules: is mutually exclusive
+# with both - and hangs its default on the value of another input. That is the
+# whole point of the case: the condition is evaluated against inputs, not
+# against CI variables, and the winner is interpolated into the body below.
+spec:
+  inputs:
+    mode:
+      type: string
+    size:
+      rules:
+        - if: '$[[ inputs.mode ]] == "prod"'
+          default: big
+        - if: '$[[ inputs.mode ]] == "dev"'
+          default: small
+---
+"job-$[[ inputs.mode ]]":
+  script:
+    - echo "$[[ inputs.size ]]"

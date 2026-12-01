@@ -1,0 +1,6 @@
+a:
+  script: [echo]
+  when: delayed
+  rules:
+    - if: $CI_COMMIT_REF_NAME
+      when: delayed

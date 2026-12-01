@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_rule_delayed_with_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules:\n    - if: $CI_COMMIT_REF_NAME\n      when: delayed\n      start_in: 1 hour\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_REF_NAME\"\n    when: delayed\n    start_in: 1 hour\n",
+    "includes": []
+  }
+}

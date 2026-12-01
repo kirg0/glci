@@ -1,0 +1,4 @@
+variables:
+  .nan: x
+test:
+  script: [echo]

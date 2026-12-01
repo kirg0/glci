@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "14b_after_script_empty_array",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  after_script: []\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  after_script: []\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

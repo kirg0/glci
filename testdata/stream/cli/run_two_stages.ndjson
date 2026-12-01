@@ -1,0 +1,13 @@
+{"schema":"glci.v1","event":"run_started","ts":"2026-07-27T10:00:00Z","data":{"version":"VERSION","command":"run","profile":"src=push,ref=main","config_hash":"5295a86f81fd78bda32fe836c682bca3e9ecd3b3ad6cfc5112d8c38802336fbe"}}
+{"schema":"glci.v1","event":"pipeline_resolved","ts":"2026-07-27T10:00:00Z","data":{"created":true,"stages":[".pre","one","two",".post"],"jobs":[{"name":"first","stage":"one","when":"on_success","included":true,"bridge":false,"needs":[],"allow_failure":false,"rule_decision":{"kind":"default","matched":true,"index":-1}},{"name":"second","stage":"two","when":"on_success","included":true,"bridge":false,"needs":[],"allow_failure":false,"rule_decision":{"kind":"default","matched":true,"index":-1}}]}}
+{"schema":"glci.v1","event":"job_started","ts":"2026-07-27T10:00:00Z","data":{"name":"first","instance":0,"image":"alpine:3"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"first","stream":"output","text":"\u001b[32;1m$ echo \"out $ZZZ_RUN_TOKEN\"\u001b[0;m"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"first","stream":"output","text":"out [MASKED]"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"first","stream":"output","text":"\u001b[32;1m$ sleep 1 \u0026\u0026 echo \"err $ZZZ_RUN_TOKEN\" \u003e\u00262\u001b[0;m"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"first","stream":"output","text":"err [MASKED]"}}
+{"schema":"glci.v1","event":"job_finished","ts":"2026-07-27T10:00:00Z","data":{"name":"first","status":"success","exit_code":0,"duration_ms":0}}
+{"schema":"glci.v1","event":"job_started","ts":"2026-07-27T10:00:00Z","data":{"name":"second","instance":0,"image":"alpine:3"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"second","stream":"output","text":"\u001b[32;1m$ echo second-ok\u001b[0;m"}}
+{"schema":"glci.v1","event":"job_log","ts":"2026-07-27T10:00:00Z","data":{"name":"second","stream":"output","text":"second-ok"}}
+{"schema":"glci.v1","event":"job_finished","ts":"2026-07-27T10:00:00Z","data":{"name":"second","status":"success","exit_code":0,"duration_ms":0}}
+{"schema":"glci.v1","event":"pipeline_finished","ts":"2026-07-27T10:00:00Z","data":{"status":"success","exit_code":0,"duration_ms":0,"counters":{"checks_failed":0,"errors":0,"jobs":2,"stages":4,"warnings":0}}}

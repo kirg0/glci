@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "13f_hooks_pre_get_sources_depth10",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script:\n    - echo\n  hooks:\n    pre_get_sources_script: [[[[[[[[[[\"echo\"]]]]]]]]]]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - echo\n  hooks:\n    pre_get_sources_script:\n    - - - - - - - - - - echo\n",
+    "includes": []
+  }
+}

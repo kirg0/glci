@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "02_script_item_date",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [2024-01-01]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Tried to load unspecified class: Date"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

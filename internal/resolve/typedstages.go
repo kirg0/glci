@@ -1,0 +1,141 @@
+package resolve
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/kiril/glci/internal/errs"
+	"github.com/kiril/glci/internal/graph"
+	"github.com/kiril/glci/internal/model"
+	"github.com/kiril/glci/internal/yamlutil"
+)
+
+// parallel: without matrix: gets the same text; the server's wording is not measured: tail 85
+func (t *typer) parallelBelowOne(job *model.Job, loc string, at errs.Position) {
+	p := job.Parallel
+	if p == nil || len(p.Matrix) > 0 || p.Count >= 1 {
+		return
+	}
+	t.diags.Add(errs.New(checkSchema, at,
+		serverText(locate(loc, "parallel"), "config must be greater than or equal to 1")))
+}
+
+func keyPos(fields []yamlutil.Entry, key string, at yamlutil.Pos) errs.Position {
+	for _, field := range fields {
+		if field.Key == key {
+			return position(field.Pos)
+		}
+	}
+
+	return position(at)
+}
+
+func (t *typer) recordStage(name string, fields []yamlutil.Entry) {
+	for _, field := range fields {
+		if field.Key != "stage" {
+			continue
+		}
+		if t.stageAt == nil {
+			t.stageAt = make(map[string]errs.Position)
+		}
+		t.stageAt[name] = position(field.Pos)
+
+		return
+	}
+}
+
+// stages: [] is measured against the default list, as phase 12 builds it: tail 166
+func (t *typer) stages(pipe *model.Pipeline, asTemplate bool) {
+	var items []yamlutil.Node
+	if t.stagesList != nil {
+		seq, ok := yamlutil.Sequence(t.stagesList.Value)
+		if !ok {
+			return
+		}
+		items = seq
+	}
+
+	used := make(map[string]bool)
+	for _, name := range pipe.Order {
+		job := pipe.Jobs[name]
+		if job == nil || strings.HasPrefix(name, ".") {
+			continue
+		}
+		used[stageOfJob(job)] = true
+	}
+
+	if !asTemplate {
+		t.undeclaredStages(pipe)
+	}
+	t.stageNotes(items, used)
+}
+
+func (t *typer) undeclaredStages(pipe *model.Pipeline) {
+	available := uniqueStages(graph.ComposeStages(pipe.Stages))
+	declared := make(map[string]bool, len(available))
+	for _, s := range available {
+		declared[s] = true
+	}
+
+	for _, name := range pipe.Order {
+		job := pipe.Jobs[name]
+		if job == nil || strings.HasPrefix(name, ".") {
+			continue
+		}
+		stage := stageOfJob(job)
+		if declared[stage] {
+			continue
+		}
+		at, ok := t.stageAt[name]
+		if !ok {
+			at = errs.At(job.Pos.File, job.Pos.Line, job.Pos.Col)
+		}
+		t.diags.Add(errs.New(checkStages, at, fmt.Sprintf(
+			"%s job: chosen stage %s does not exist; available stages are %s",
+			name, stage, strings.Join(available, ", "))))
+	}
+}
+
+func (t *typer) stageNotes(items []yamlutil.Node, used map[string]bool) {
+	seen := make(map[string]bool, len(items))
+	repeated := make(map[string]bool)
+	for _, item := range items {
+		name, ok := yamlutil.Scalar(item)
+		if !ok || name == edgePre || name == edgePost {
+			continue
+		}
+		at := position(t.files.NodePos(t.file, item))
+		switch {
+		case !seen[name]:
+			seen[name] = true
+			if !used[name] {
+				t.warns.Add(errs.Newf(checkStages, at, "stages: stage %s is declared but no job uses it", name))
+			}
+		case !repeated[name]:
+			repeated[name] = true
+			t.warns.Add(errs.Newf(checkStages, at, "stages: stage %s is declared more than once; GitLab keeps the first", name))
+		}
+	}
+}
+
+func stageOfJob(job *model.Job) string {
+	if job.Stage == "" {
+		return defaultStage
+	}
+
+	return job.Stage
+}
+
+func uniqueStages(list []string) []string {
+	seen := make(map[string]bool, len(list))
+	out := make([]string, 0, len(list))
+	for _, s := range list {
+		if seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+
+	return out
+}

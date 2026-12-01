@@ -1,0 +1,12 @@
+# Case include.glob-explicit.
+#
+# Question: ADR-0219 D1, order variant of include.explicit-glob: the glob comes first, the
+# explicit path to a file the glob matches comes second.
+include:
+  - local: cases/include.glob-explicit/*.yml
+  - local: cases/include.glob-explicit/a.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

@@ -1,0 +1,5 @@
+a:
+  script: [echo]
+  rules:
+    - when: delayed
+      start_in: 1 week

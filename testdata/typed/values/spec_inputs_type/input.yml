@@ -1,0 +1,8 @@
+---
+spec:
+  inputs:
+    env:
+      type: bogus
+---
+build:
+  script: [make]

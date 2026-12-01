@@ -1,0 +1,8 @@
+# Case include.project: a self-include of the oracle project; glci reads the same bytes from a local copy.
+include:
+  - project: root/glci-oracle
+    ref: oracle
+    file: /cases/include.project/included.yml
+
+root_job:
+  script: echo root

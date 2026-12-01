@@ -1,0 +1,4 @@
+build:
+  extends: .base
+.base:
+  image: x

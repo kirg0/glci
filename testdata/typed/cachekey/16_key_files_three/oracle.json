@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "16_key_files_three",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: {files: [a, b, c]}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:cache:key:files config has too many items (maximum is 2)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key:\n      files:\n      - a\n      - b\n      - c\n",
+    "includes": []
+  }
+}

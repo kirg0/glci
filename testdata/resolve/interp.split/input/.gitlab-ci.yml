@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    tags:
+      default: 'alpha, beta ,gamma'
+---
+job:
+  script: echo
+  tags: $[[ inputs.tags | split(',') ]]

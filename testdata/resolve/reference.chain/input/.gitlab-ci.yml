@@ -1,0 +1,17 @@
+.c:
+  script:
+    - echo c
+
+.b:
+  script:
+    - echo b
+    - !reference [.c, script]
+
+.a:
+  script:
+    - !reference [.b, script]
+    - echo a
+
+job:
+  script:
+    - !reference [.a, script]

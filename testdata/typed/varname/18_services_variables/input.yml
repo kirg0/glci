@@ -1,0 +1,6 @@
+test:
+  script: [echo]
+  services:
+    - name: postgres
+      variables:
+        no: x

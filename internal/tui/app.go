@@ -1,0 +1,384 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/kiril/glci/internal/events"
+	"github.com/kiril/glci/internal/report"
+)
+
+type ScreenID int
+
+const (
+	ScreenChecks ScreenID = iota
+	ScreenInput
+	ScreenTree
+	ScreenJob
+	ScreenProfiles
+	ScreenRun
+)
+
+type Options struct {
+	Start        ScreenID
+	Events       <-chan events.Event
+	Style        report.Style
+	Depth        report.ColorDepth
+	TreeGraph    bool
+	Diff         *DiffPair
+	SecretsStore bool
+	// Recheck is called from Update, so it must not block; its channel is read only after the current one is closed
+	Recheck func([]Answer) <-chan events.Event
+}
+
+type screen interface {
+	Title() string
+	Keys() []key.Binding
+	Update(msg tea.Msg) (screen, tea.Cmd)
+	View(width, height int) string
+}
+
+type capturer interface{ Capturing() bool }
+
+type eventMsg struct{ events.Event }
+
+type streamDoneMsg struct{}
+
+type rerunMsg struct{}
+
+type app struct {
+	screens       []screen
+	active        ScreenID
+	width, height int
+	events        <-chan events.Event
+	reading       bool
+	pending       []<-chan events.Event
+	recheck       func([]Answer) <-chan events.Event
+
+	next, prev, input, help, quit   key.Binding
+	scrollUp, scrollDown, closeHelp key.Binding
+
+	helpOpen bool
+	helpTop  int
+	notice   string
+
+	theme theme
+}
+
+func newApp(opts Options) app {
+	input := newInputScreen()
+	input.store = opts.SecretsStore
+	screens := []screen{
+		newChecksScreen(opts.Style, opts.Depth),
+		input,
+		newTreeScreen(opts.TreeGraph, opts.Style, opts.Depth),
+		newJobScreen(opts.Depth),
+		newProfilesScreen(opts.Diff, opts.Style, opts.Depth),
+		newRunScreen(opts.Style, opts.Depth),
+	}
+
+	return newAppWith(opts, screens)
+}
+
+func newAppWith(opts Options, screens []screen) app {
+	return app{
+		screens:    screens,
+		active:     opts.Start,
+		events:     opts.Events,
+		reading:    opts.Events != nil,
+		recheck:    opts.Recheck,
+		next:       bind("next screen", chordNextScreen),
+		prev:       bind("previous screen", chordPrevScreen),
+		input:      bind("input", chordInput),
+		help:       bind("help", chordHelp),
+		quit:       bind("quit", chordQuit),
+		scrollUp:   bind("scroll up", chordUp),
+		scrollDown: bind("scroll down", chordDown),
+		closeHelp:  bind("close help", chordHelp, chordClose),
+		theme:      newTheme(),
+	}
+}
+
+func (a app) globalKeys() []key.Binding {
+	input := a.input
+	input.SetEnabled(a.active != ScreenInput)
+
+	return []key.Binding{a.next, a.prev, input, a.help, a.quit}
+}
+
+func (a app) helpKeys() []key.Binding {
+	return []key.Binding{a.scrollUp, a.scrollDown, a.closeHelp, a.quit}
+}
+
+func (a app) Init() tea.Cmd {
+	return a.readEvent()
+}
+
+func (a app) readEvent() tea.Cmd {
+	if a.events == nil {
+		return nil
+	}
+
+	ch := a.events
+
+	return func() tea.Msg {
+		ev, ok := <-ch
+		if !ok {
+			return streamDoneMsg{}
+		}
+
+		return eventMsg{ev}
+	}
+}
+
+func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		a.notice = ""
+		if msg.String() == "ctrl+c" {
+			return a, tea.Quit
+		}
+		if a.capturing() {
+			break
+		}
+		if a.helpOpen {
+			return a.helpKey(msg)
+		}
+		switch {
+		case key.Matches(msg, a.quit):
+			return a, tea.Quit
+		case key.Matches(msg, a.next):
+			a.active = a.shift(1)
+
+			return a, nil
+		case key.Matches(msg, a.prev):
+			a.active = a.shift(-1)
+
+			return a, nil
+		case key.Matches(msg, a.input):
+			if a.valid(ScreenInput) {
+				a.active = ScreenInput
+			}
+
+			return a, nil
+		case key.Matches(msg, a.help):
+			a.helpOpen, a.helpTop = true, 0
+
+			return a, nil
+		}
+		if r, ok := pendingRow(msg.String()); ok && !a.screenDeclares(msg) {
+			a.notice = fmt.Sprintf("key %q is not implemented in this release", r.label)
+
+			return a, nil
+		}
+	case tea.WindowSizeMsg:
+		a.width, a.height = msg.Width, msg.Height
+	case eventMsg:
+		cmd := a.broadcast(msg)
+
+		return a, tea.Batch(cmd, a.readEvent())
+	case streamDoneMsg:
+		a.reading = false
+
+		return a.nextStream()
+	case answersMsg:
+		return a.rerun(msg.answers)
+	case openLogMsg:
+		if a.valid(ScreenJob) {
+			a.active = ScreenJob
+		}
+		cmd := a.broadcast(msg)
+
+		return a, cmd
+	}
+
+	switch msg.(type) {
+	case tea.KeyMsg, tea.MouseMsg, tea.PasteMsg, tea.PasteStartMsg, tea.PasteEndMsg:
+	default:
+		cmd := a.broadcast(msg)
+
+		return a, cmd
+	}
+
+	if !a.valid(a.active) {
+		return a, nil
+	}
+
+	s := slices.Clone(a.screens)
+	var cmd tea.Cmd
+	s[a.active], cmd = s[a.active].Update(msg)
+	a.screens = s
+
+	return a, cmd
+}
+
+func (a app) rerun(answers []Answer) (tea.Model, tea.Cmd) {
+	if a.recheck == nil {
+		return a, nil
+	}
+	a.pending = append(slices.Clone(a.pending), a.recheck(answers))
+	a.active = ScreenChecks
+	if a.reading {
+		return a, nil
+	}
+
+	return a.nextStream()
+}
+
+func (a app) nextStream() (tea.Model, tea.Cmd) {
+	if len(a.pending) == 0 {
+		return a, nil
+	}
+	a.events, a.pending = a.pending[0], slices.Clone(a.pending[1:])
+	a.reading = true
+	cmd := a.broadcast(rerunMsg{})
+
+	return a, tea.Batch(cmd, a.readEvent())
+}
+
+func (a *app) broadcast(msg tea.Msg) tea.Cmd {
+	s := slices.Clone(a.screens)
+	cmds := make([]tea.Cmd, 0, len(s))
+	for i := range s {
+		var cmd tea.Cmd
+		s[i], cmd = s[i].Update(msg)
+		cmds = append(cmds, cmd)
+	}
+	a.screens = s
+
+	return tea.Batch(cmds...)
+}
+
+func (a app) helpKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case key.Matches(msg, a.quit):
+		return a, tea.Quit
+	case key.Matches(msg, a.closeHelp):
+		a.helpOpen = false
+	case key.Matches(msg, a.scrollUp):
+		a.helpTop = a.helpScroll(-1)
+	case key.Matches(msg, a.scrollDown):
+		a.helpTop = a.helpScroll(1)
+	}
+
+	return a, nil
+}
+
+func (a app) screenDeclares(msg tea.KeyPressMsg) bool {
+	if !a.valid(a.active) {
+		return false
+	}
+	for _, b := range a.screens[a.active].Keys() {
+		b.SetEnabled(true)
+		if key.Matches(msg, b) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (a app) capturing() bool {
+	if !a.valid(a.active) {
+		return false
+	}
+	c, ok := a.screens[a.active].(capturer)
+
+	return ok && c.Capturing()
+}
+
+func (a app) shift(delta ScreenID) ScreenID {
+	n := ScreenID(len(a.screens))
+	if n == 0 {
+		return a.active
+	}
+
+	return ((a.active+delta)%n + n) % n
+}
+
+func (a app) valid(id ScreenID) bool {
+	return id >= 0 && int(id) < len(a.screens)
+}
+
+func (a app) View() tea.View {
+	tabs := make([]string, 0, len(a.screens))
+	for i, s := range a.screens {
+		style := a.theme.tab
+		if ScreenID(i) == a.active {
+			style = a.theme.activeTab
+		}
+		tabs = append(tabs, style.Render(s.Title()))
+	}
+
+	keys := a.globalKeys()
+	if a.capturing() {
+		keys = nil
+	}
+	body := ""
+	switch {
+	case a.helpOpen:
+		keys = a.helpKeys()
+		body = a.helpView(a.width, bodyHeight(a.height))
+	case a.valid(a.active):
+		keys = append(a.screens[a.active].Keys(), keys...)
+		body = a.screens[a.active].View(a.width, bodyHeight(a.height))
+	}
+	footer := a.notice
+	if footer == "" {
+		help := make([]string, 0, len(keys))
+		for _, b := range keys {
+			if !b.Enabled() {
+				continue
+			}
+			h := b.Help()
+			help = append(help, h.Key+" "+h.Desc)
+		}
+		footer = strings.Join(help, " · ")
+	}
+
+	v := tea.NewView(strings.Join([]string{
+		lipgloss.JoinHorizontal(lipgloss.Top, tabs...),
+		body,
+		a.theme.hint.Render(footer),
+	}, "\n"))
+	v.AltScreen = true
+
+	return v
+}
+
+func bodyHeight(height int) int {
+	return max(height-2, 0)
+}
+
+func Run(ctx context.Context, in io.Reader, out io.Writer, opts Options) error {
+	a := newApp(opts)
+	if !a.valid(opts.Start) {
+		return fmt.Errorf("tui: unknown screen %d", opts.Start)
+	}
+
+	final, err := tea.NewProgram(a, tea.WithContext(ctx), tea.WithoutSignalHandler(), tea.WithInput(in), tea.WithOutput(out), tea.WithColorProfile(colorProfile(opts.Depth))).Run()
+	if m, ok := final.(app); ok {
+		m.wipe()
+	}
+	if errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
+		return nil
+	}
+
+	return err
+}
+
+func (a app) wipe() {
+	for _, s := range a.screens {
+		if w, ok := s.(interface{ wipe() }); ok {
+			w.wipe()
+		}
+	}
+}

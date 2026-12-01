@@ -1,0 +1,6 @@
+---
+variables:
+  'false': one
+  'true': two
+job:
+  script: echo hi

@@ -1,0 +1,45 @@
+stages:
+  - build
+  - test
+
+variables:
+  PLAIN: "1"
+  DESCRIBED:
+    value: nightly
+    description: what to run
+    expand: false
+    options:
+      - nightly
+      - hourly
+
+default:
+  image: alpine:3
+
+.hidden:
+  script:
+    - echo hidden
+
+zeta:
+  stage: build
+  script:
+    - echo zeta
+  variables:
+    OWN: z
+  allow_failure: false
+
+alpha:
+  stage: test
+  extends: .hidden
+  variables:
+    OWN: a
+
+beta:
+  stage: test
+  script:
+    - echo beta
+  needs: [zeta]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+      allow_failure: true
+  timeout: 1h 30m

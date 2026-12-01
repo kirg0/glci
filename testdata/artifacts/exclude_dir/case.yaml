@@ -1,0 +1,4 @@
+why: "exclude dir removes only the entry dir; its descendants are separate nodes and stay"
+tree: [dir/a.txt, dir/sub/b.txt]
+paths: [dir]
+exclude: [dir]

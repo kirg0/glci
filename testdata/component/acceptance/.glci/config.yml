@@ -1,0 +1,6 @@
+version: 1
+gitlab:
+  version: "18.11"
+template:
+  inputs:
+    image: golang:1.26

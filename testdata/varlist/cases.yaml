@@ -1,0 +1,182 @@
+# Table of "glci vars" runs pinned as goldens (SPEC §4.1, §16.1, ADR-0228).
+#
+# Read by TestVarsMatchTheGolden in internal/cli/varlist_test.go. One row is one
+# .gitlab-ci.yml written into the root of a fresh directory, with the files of
+# the row beside it, run as "glci vars -C <root>" under the profile
+# --no-git --source push --ref main and then the args of the row (a later
+# --source wins). Every row runs plain and --output json twice, the json runs
+# compared with each other. Goldens are written by the test:
+#
+#   go test ./internal/cli -run TestVarsMatchTheGolden -update
+#
+#   cli/<name>.txt     stdout and stderr of the plain run
+#   cli/<name>.ndjson  the stream of --output json, ts, duration_ms and the
+#                      version of glci normalised as in testdata/stream
+#
+# These are not goldens of GitLab. Which predefined variables exist and why is
+# pinned by internal/vars and testdata/presence; a golden here holds how vars
+# prints it.
+#
+# Fields of a row:
+#   name      subtest name and the file name of both goldens.
+#   src       the .gitlab-ci.yml.
+#   files     further files of the root, path to content; {} when none.
+#   args      arguments after the profile; [] when none.
+#   code      the exit code.
+#   stderr    the whole stderr of the plain run; "" when it is empty.
+#   warnings  the warnings counter of pipeline_finished.
+#   errors    every error event of the stream, in order: the check ID and the
+#             text of src the position points at. code and at are "" for the
+#             note that the presence of the source is not measured.
+#   lines     lines of the plain table that must be there, every run of two or
+#             more spaces collapsed to two; [] when the table is empty.
+#   listed    variable_listed events that must be there, by name; reason left
+#             out means the event carries none.
+#   why       what the row is for. Printed on failure.
+
+- name: declared
+  src: |
+    variables:
+      GREETING: hello
+      EMPTY: ""
+      PADDED: " padded "
+      TWO_LINES: "first\nsecond"
+      LONG_VALUE: this-value-is-longer-than-forty-characters-so-it-overflows
+      REFERS: $GREETING-x
+      OVERRIDDEN: from-global
+    build:
+      script: [make]
+  files:
+    ci.env: |
+      FROM_FILE=file-value
+      OVERRIDDEN=from-file
+  args: [--var-file, ci.env, --var, FROM_FLAG=flag-value, --var, OVERRIDDEN=from-flag]
+  code: 0
+  stderr: ""
+  warnings: 0
+  errors: []
+  lines:
+    - 'CI  true  predefined (constant)'
+    - 'CI_COMMIT_SHA  ""  predefined (unknown): --no-git was given, so git was not asked'
+    - 'CI_COMMIT_TAG  <not defined>  profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)'
+    - 'EMPTY  ""  global (.gitlab-ci.yml)'
+    - 'FROM_FILE  file-value  --var-file (ci.env)'
+    - 'FROM_FLAG  flag-value  --var'
+    - 'GREETING  hello  global (.gitlab-ci.yml)'
+    - 'LONG_VALUE  this-value-is-longer-than-forty-characters-so-it-overflows  global (.gitlab-ci.yml)'
+    - 'OVERRIDDEN  from-flag  --var'
+    - 'PADDED  " padded "  global (.gitlab-ci.yml)'
+    - 'REFERS  $GREETING-x  global (.gitlab-ci.yml)'
+    - 'TWO_LINES  "first\nsecond"  global (.gitlab-ci.yml)'
+  listed:
+    - {name: EMPTY, value: "", defined: true, masked: false, level: global, source: declared, origin: .gitlab-ci.yml}
+    - {name: FROM_FILE, value: file-value, defined: true, masked: false, level: --var-file, source: declared, origin: ci.env}
+    - {name: OVERRIDDEN, value: from-flag, defined: true, masked: false, level: --var, source: flag, origin: --var}
+    - {name: TWO_LINES, value: "first\nsecond", defined: true, masked: false, level: global, source: declared, origin: .gitlab-ci.yml}
+    - name: CI_COMMIT_TAG
+      value: ""
+      defined: false
+      masked: false
+      level: predefined
+      source: profile
+      origin: profile default
+      reason: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
+  why: >
+    every value form of ADR-0228 D4 - quoted empty, quoted for edge spaces and a
+    line break, a value past the 40-character column that overflows instead of
+    being cut, a reference printed as written - and the origin of --var,
+    --var-file and the global variables:, with --var winning over --var-file
+    and the global block (SPEC §11.1)
+
+- name: unmeasured_source
+  src: |
+    build:
+      script: [make]
+  files: {}
+  args: [--source, container_registry_push]
+  code: 0
+  stderr: |
+    glci: the presence of predefined variables is not measured for source "container_registry_push": the push column of SPEC §11.4 stands in, so which of them are defined is approximate
+  warnings: 1
+  errors:
+    - {code: "", at: ""}
+  lines:
+    - 'CI_PIPELINE_SOURCE  container_registry_push  predefined (profile)'
+  listed:
+    - name: CI_PIPELINE_SOURCE
+      value: container_registry_push
+      defined: true
+      masked: false
+      level: predefined
+      source: profile
+      origin: profile
+  why: >
+    a source whose presence matrix is not taken by the oracle prints the note on
+    stderr and the stream carries it as an error without a code, counted as a
+    warning (SPEC §11.4, ADR-0228 D3)
+
+- name: masked_trigger_token
+  src: |
+    build:
+      script: [make]
+  files: {}
+  args: [--source, trigger]
+  code: 0
+  stderr: ""
+  warnings: 0
+  errors: []
+  lines:
+    - 'CI_PIPELINE_SOURCE  trigger  predefined (profile)'
+    - 'CI_TRIGGER_SHORT_TOKEN  [MASKED]  predefined (unknown): the profile does not set it'
+  listed:
+    - name: CI_TRIGGER_SHORT_TOKEN
+      value: ""
+      defined: true
+      masked: true
+      level: predefined
+      source: unknown
+      origin: unknown
+      reason: the profile does not set it
+  why: >
+    a masked variable prints [MASKED] and its event carries no value (ADR-0228 D2);
+    trigger is measured on a branch (testdata/presence/trigger.json), so no note
+    is printed, unlike unmeasured_source
+
+- name: unparsed
+  src: |
+    stages: [build
+    build:
+  files: {}
+  args: []
+  code: 2
+  stderr: |
+    glci: .gitlab-ci.yml:2:1: cfg.yaml: YAML syntax error: ',' or ']' must be specified
+  warnings: 0
+  errors:
+    - {code: cfg.yaml, at: "build:"}
+  lines: []
+  listed: []
+  why: >
+    a configuration that does not resolve lists no variable at all: code 2, the
+    diagnostic, no variable_listed (ADR-0228 D2)
+
+- name: local_default_branch
+  src: |
+    build:
+      script: [make]
+  files:
+    .glci/local.yml: |
+      default_branch: develop
+  args: []
+  code: 0
+  stderr: ""
+  warnings: 0
+  errors: []
+  lines:
+    - 'CI_DEFAULT_BRANCH  develop  predefined (local.yml)'
+  listed:
+    - {name: CI_DEFAULT_BRANCH, value: develop, defined: true, masked: false, level: predefined, source: local.yml, origin: local.yml}
+  why: >
+    with git not asked, default_branch of .glci/local.yml names the default
+    branch, and vars attributes CI_DEFAULT_BRANCH to it; before it reached
+    vars.Facts the value fell through to main

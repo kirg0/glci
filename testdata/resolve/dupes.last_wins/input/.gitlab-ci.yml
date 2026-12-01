@@ -1,0 +1,16 @@
+stages:
+  - alpha
+  - beta
+build:
+  stage: alpha
+  stage: beta
+  script:
+    - echo build
+test:
+  stage: beta
+  script:
+    - echo first
+test:
+  stage: beta
+  script:
+    - echo second

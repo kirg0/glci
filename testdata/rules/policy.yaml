@@ -1,0 +1,920 @@
+# Table of rules.DecidePolicy: the legacy only: and except: of a job, and the
+# record of every sub-key evaluated on the way (SPEC §12.4, ROADMAP M2
+# only/except, ADR-0173).
+#
+# Read by TestDecidePolicy and TestDecidePolicySources in
+# internal/rules/policy_test.go. One row of `cases` is the only: and except:
+# of one job under one pipeline; one row of `sources` is one
+# CI_PIPELINE_SOURCE of SPEC §7.2 and the names a refs pattern knows it by.
+#
+# The rows follow the facts the fact-checker read in GitLab v18.11.9-ee
+# (ADR-0173 F1-F9: lib/gitlab/ci/build/policy/*.rb, pipeline/seed/build.rb,
+# config/entry/processable.rb), named in `source`:
+#
+#   P1   the default only: {refs: [branches, tags]} stands for an only: the
+#        job does not write when DefaultOnly says it applies (the caller's
+#        decision); an only: written replaces it, an except: alone keeps it
+#   P2   only: is all? over its sub-keys and stops at the first false one;
+#        except: is not evaluated then, and its record is nil
+#   P3   except: excludes when any sub-key holds - none? - and stops at the
+#        first true one; when none holds the job is included
+#   P4   refs keywords: tags holds on a tag pipeline, branches on a branch
+#        pipeline; a merge request pipeline is neither
+#   P5   refs and the source: a pattern equal to the source without its
+#        _event suffix, or to the ActiveSupport plural of that, holds on any
+#        pipeline - the sources table
+#   P6   refs patterns: a /regexp/flags is searched in the ref, anything
+#        else is compared to it - on a branch or tag pipeline only, never on
+#        a merge request pipeline; an empty list never holds
+#   P7   refs pattern@path: split at the first @, the path has to be the
+#        project's full path, or the pattern is passed over with a reason
+#   P8   variables is any? truthful? over the Statement of if:; one that does
+#        not parse is false (its error in the reason), one whose evaluation
+#        raises ends the policy with a *rules.PolicyError; an input is nil -
+#        the Statement is built over variables_hash alone; an empty list
+#        never holds
+#   P9   changes is true when the pipeline has no changed paths (a tag, a
+#        source without a diff) - in except: too, which excludes the job;
+#        otherwise fnmatch over the changed paths, the globs as written - no
+#        expansion; an empty list never holds where there are paths
+#   P10  kubernetes: active holds when the project has an active deployment
+#        platform - locally the profile's KubernetesActive
+#
+# and, for the record itself (ADR-0172, ADR-0173): the verdicts in the fixed
+# order refs, variables, changes, kubernetes; Match the pattern, expression or
+# glob as written; Variables in the order of first occurrence without repeats,
+# a masked value not recorded; the Match, Path and Reason of changes through
+# MaskText.
+#
+# Fields of a case:
+#   name             subtest name, unique
+#   only, except     the filters: {refs, variables, changes, kubernetes};
+#                    absent = nil filter; a list written empty is non-nil
+#   ref              CI_COMMIT_REF_NAME
+#   tag              a tag pipeline; also the tag of the changes chain
+#   pipeline_source  CI_PIPELINE_SOURCE; also the source of the changes
+#                    chain; empty = push
+#   project_path     the project's full path
+#   kubernetes_active, default_only   the PolicyContext fields
+#   vars             CI variables, raw; inputs as in decide.yaml
+#   masked           names of masked variables
+#   mask_text        install a MaskText that replaces the values of the
+#                    masked variables with [MASKED]; absent = nil MaskText
+#   base, repo       the changes chain as in changes.yaml, without its
+#                    pipeline_source and tag (the row's own hold)
+#   want:
+#     included       required unless error is set (then it is false)
+#     default_only   PolicyDecision.DefaultOnly
+#     only, except   the verdicts, in order: {kind, satisfied, match, path,
+#                    reason, reason_has, variables}; absent = nil
+#     error          {except, index, has: [substrings]}: a *rules.PolicyError
+#     asked          the exact git questions, in order ([] = none)
+#   source           where the expectation comes from
+#   oracle_open      why the row is not measured on the instance, when it is
+#                    not
+#
+# Fields of a source:
+#   source       CI_PIPELINE_SOURCE as SPEC §7.2 lists it ("" = push)
+#   name         the source without _event
+#   plural       ActiveSupport's String#pluralize of name
+#   branch       whether the pipeline is a branch pipeline (Ci::Pipeline#branch?)
+#   oracle_open  why the row is not measured, when it is not
+
+cases:
+  # --- P1: the default only: --------------------------------------------------
+
+  - name: default_only_holds_on_a_branch_push
+    ref: main
+    default_only: true
+    want:
+      included: true
+      default_only: true
+      only: [{kind: refs, satisfied: true, match: branches}]
+    source: P1 (entry/processable.rb DEFAULT_ONLY), P4
+
+  - name: default_only_holds_on_a_tag
+    ref: v1.0
+    tag: true
+    default_only: true
+    want:
+      included: true
+      default_only: true
+      only: [{kind: refs, satisfied: true, match: tags}]
+    source: P1, P4
+
+  - name: default_only_holds_on_a_schedule
+    ref: main
+    pipeline_source: schedule
+    default_only: true
+    want:
+      included: true
+      default_only: true
+      only: [{kind: refs, satisfied: true, match: branches}]
+    source: P1, P4 (a schedule runs for a branch)
+
+  - name: default_only_excludes_a_merge_request_pipeline
+    ref: feature
+    pipeline_source: merge_request_event
+    default_only: true
+    except: {refs: [feature]}
+    want:
+      included: false
+      default_only: true
+      only: [{kind: refs, satisfied: false}]
+    source: P1, P2, P4 (has_ref.rb - a merge request pipeline is not a branch)
+
+  - name: no_only_and_no_default_includes_with_no_record
+    ref: main
+    want:
+      included: true
+    source: 'P1 (rules: or workflow:rules took the default away; the caller says so)'
+
+  - name: written_only_replaces_the_default
+    ref: main
+    default_only: true
+    only: {refs: [tags]}
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false}]
+    source: P1
+
+  - name: except_alone_keeps_the_default
+    ref: main
+    default_only: true
+    except: {refs: [main]}
+    want:
+      included: false
+      default_only: true
+      only: [{kind: refs, satisfied: true, match: branches}]
+      except: [{kind: refs, satisfied: true, match: main}]
+    source: P1 (ADR-0173 F3), P3
+
+  - name: except_alone_without_the_default
+    ref: main
+    except: {refs: [other]}
+    want:
+      included: true
+      except: [{kind: refs, satisfied: false}]
+    source: P1, P3
+
+  # --- P2: only: is all? ------------------------------------------------------
+
+  - name: only_every_sub_key_holds
+    ref: main
+    only:
+      refs: [main]
+      variables: ['$A == "x"']
+      changes: ['src/*.go']
+      kubernetes: active
+    vars: {A: x}
+    kubernetes_active: true
+    base: {profile: [docs/a.md, src/a.go]}
+    want:
+      included: true
+      only:
+        - {kind: refs, satisfied: true, match: main}
+        - {kind: variables, satisfied: true, match: '$A == "x"', variables: [{name: A, defined: true, value: x}]}
+        - {kind: changes, satisfied: true, match: 'src/*.go', path: src/a.go, reason: the profile lists the changed paths}
+        - {kind: kubernetes, satisfied: true}
+      asked: []
+    source: P2 (seed/build.rb all_of_only?), the fixed order of ADR-0173
+
+  - name: only_stops_at_the_first_false_sub_key_and_except_is_not_evaluated
+    ref: main
+    only: {refs: [other], variables: ['$A']}
+    except: {refs: [main]}
+    vars: {A: x}
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false}]
+    source: 'P2 (all? and &&: none_of_except? is never called)'
+
+  - name: only_false_variables_stop_before_changes
+    ref: main
+    only: {variables: ['$A'], changes: ['src/*.go']}
+    want:
+      included: false
+      only: [{kind: variables, satisfied: false, variables: [{name: A}]}]
+      asked: []
+    source: P2 (changes is not reached, so git is asked nothing)
+
+  - name: only_last_sub_key_false_excludes
+    ref: main
+    only: {refs: [main], kubernetes: active}
+    want:
+      included: false
+      only:
+        - {kind: refs, satisfied: true, match: main}
+        - {kind: kubernetes, satisfied: false}
+    source: P2, P10
+
+  # --- P3: except: is any? ----------------------------------------------------
+
+  - name: except_excludes_when_a_later_sub_key_holds
+    ref: main
+    except: {refs: [other], variables: ['$A']}
+    vars: {A: '1'}
+    want:
+      included: false
+      except:
+        - {kind: refs, satisfied: false}
+        - {kind: variables, satisfied: true, match: '$A', variables: [{name: A, defined: true, value: '1'}]}
+    source: P3 (seed/build.rb none_of_except?)
+
+  - name: except_stops_at_the_first_true_sub_key
+    ref: main
+    except: {refs: [main], variables: ['$A']}
+    want:
+      included: false
+      except: [{kind: refs, satisfied: true, match: main}]
+    source: P3 (none? stops at the first true)
+
+  - name: except_none_holds_includes
+    ref: main
+    except: {refs: [other], kubernetes: active}
+    want:
+      included: true
+      except:
+        - {kind: refs, satisfied: false}
+        - {kind: kubernetes, satisfied: false}
+    source: P3, P10
+
+  - name: only_and_except_both_evaluated_when_only_holds
+    ref: main
+    only: [main]
+    except: {refs: [tags]}
+    want:
+      included: true
+      only: [{kind: refs, satisfied: true, match: main}]
+      except: [{kind: refs, satisfied: false}]
+    source: P2, P3
+
+  # --- P4: tags and branches --------------------------------------------------
+
+  - name: tags_on_a_tag
+    ref: v1.0
+    tag: true
+    only: [tags]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: tags}]}
+    source: P4 (refs.rb matches_pattern?)
+
+  - name: tags_on_a_branch
+    ref: main
+    only: [tags]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P4
+
+  - name: branches_on_a_branch
+    ref: main
+    only: [branches]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: branches}]}
+    source: P4
+
+  - name: branches_on_a_tag
+    ref: v1.0
+    tag: true
+    only: [branches]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P4
+
+  - name: branches_on_a_merge_request_pipeline
+    ref: main
+    pipeline_source: merge_request_event
+    only: [branches]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P4 (Ci::Pipeline#branch? is false for a merge request)
+
+  - name: tags_on_a_merge_request_pipeline
+    ref: v1.0
+    pipeline_source: merge_request_event
+    only: [tags]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P4
+
+  - name: branches_on_a_web_pipeline
+    ref: main
+    pipeline_source: web
+    only: [branches]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: branches}]}
+    source: P4 (a web pipeline runs for a branch)
+
+  # --- P5: the source ---------------------------------------------------------
+
+  - name: merge_requests_on_a_merge_request_pipeline
+    ref: feature
+    pipeline_source: merge_request_event
+    only: [merge_requests]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: merge_requests}]}
+    source: P5 (merge_request_event.delete_suffix('_event').pluralize)
+
+  - name: pushes_on_a_tag_push
+    ref: v1.0
+    tag: true
+    only: [pushes]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: pushes}]}
+    source: P5 (the source is matched before the tag/branch gate)
+
+  - name: empty_source_is_push
+    ref: main
+    only: [pushes]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: pushes}]}
+    source: P5; PolicyContext.Source (empty is taken as push)
+
+  - name: another_source_does_not_hold
+    ref: main
+    only: [schedules]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P5
+
+  - name: merge_requests_excluded_on_a_merge_request_pipeline
+    ref: feature
+    pipeline_source: merge_request_event
+    except: [merge_requests]
+    want: {included: false, except: [{kind: refs, satisfied: true, match: merge_requests}]}
+    source: P3, P5
+
+  - name: a_source_word_equal_to_the_branch_name
+    ref: schedules
+    only: [schedules]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: schedules}]}
+    source: P5, P6 (no closed list of keywords - any string is compared with the ref too)
+
+  # --- P6: regexps and plain refs ---------------------------------------------
+
+  - name: regexp_on_a_branch
+    ref: release-1
+    only: ['/^release-.*$/']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: '/^release-.*$/'}]}
+    source: P6 (UntrustedRegexp::RubySyntax.fabricate)
+
+  - name: regexp_that_does_not_match
+    ref: main
+    only: ['/^release-/']
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P6
+
+  - name: regexp_is_searched_not_anchored
+    ref: my-release-1
+    only: ['/release/']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: '/release/'}]}
+    source: P6
+    oracle_open: whether UntrustedRegexp#match? anchors the pattern in refs (ADR-0173)
+
+  - name: regexp_flags
+    ref: main
+    only: ['/^MAIN$/i']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: '/^MAIN$/i'}]}
+    source: P6 (the flags are prepended as one group)
+
+  - name: regexp_on_a_tag
+    ref: v1.2
+    tag: true
+    only: ['/^v\d+/']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: '/^v\d+/'}]}
+    source: P6
+
+  - name: regexp_on_a_merge_request_pipeline
+    ref: feature-1
+    pipeline_source: merge_request_event
+    only: ['/^feature/']
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P6 (refs.rb - patterns are matched only on a branch or a tag)
+
+  - name: plain_ref_on_a_branch
+    ref: main
+    only: [main]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: main}]}
+    source: P6
+
+  - name: plain_ref_on_a_tag
+    ref: v1.0
+    tag: true
+    only: [v1.0]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: v1.0}]}
+    source: P6
+
+  - name: plain_ref_on_a_merge_request_pipeline
+    ref: main
+    pipeline_source: merge_request_event
+    only: [main]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P6
+
+  - name: plain_ref_is_compared_whole
+    ref: main
+    only: [mai]
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P6
+
+  - name: plain_ref_on_a_schedule
+    ref: main
+    pipeline_source: schedule
+    only: [main]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: main}]}
+    source: P6 (a schedule pipeline is a branch pipeline)
+
+  - name: first_pattern_that_holds_is_the_match
+    ref: main
+    only: [other, main, branches]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: main}]}
+    source: P6 (any? stops at the first)
+
+  - name: empty_refs_never_hold
+    ref: main
+    only: {refs: []}
+    want: {included: false, only: [{kind: refs, satisfied: false}]}
+    source: P6 (Array(refs).any? of nothing)
+
+  - name: empty_refs_in_except_exclude_nothing
+    ref: main
+    except: {refs: []}
+    want: {included: true, except: [{kind: refs, satisfied: false}]}
+    source: P3, P6
+
+  # --- P7: pattern@path -------------------------------------------------------
+
+  - name: pattern_at_this_project
+    ref: main
+    project_path: group/project
+    only: ['main@group/project']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: 'main@group/project'}]}
+    source: P7 (refs.rb pattern.split('@', 2), matches_path?)
+
+  - name: pattern_at_another_project
+    ref: main
+    project_path: group/project
+    only: ['main@other/project']
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false, reason: 'passed over: "main@other/project" names project "other/project"'}]
+    source: P7; policy.go (glci's reason)
+
+  - name: pattern_at_a_project_when_the_path_is_not_known
+    ref: main
+    only: ['main@group/project']
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false, reason: 'passed over: "main@group/project" names project "group/project" (the project path is not known)'}]
+    source: P7; policy.go (glci's reason)
+
+  - name: every_pattern_passed_over_is_named
+    ref: main
+    project_path: group/project
+    only: ['a@x/y', 'b@z/w']
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false, reason: 'passed over: "a@x/y" names project "x/y"; "b@z/w" names project "z/w"'}]
+    source: P7; policy.go (glci's reason)
+
+  - name: a_pattern_passed_over_then_one_that_holds
+    ref: main
+    project_path: group/project
+    only: ['main@other/project', main]
+    want: {included: true, only: [{kind: refs, satisfied: true, match: main}]}
+    source: P7 (a match carries no reason)
+
+  - name: keyword_at_this_project
+    ref: v1.0
+    tag: true
+    project_path: group/project
+    only: ['tags@group/project']
+    want: {included: true, only: [{kind: refs, satisfied: true, match: 'tags@group/project'}]}
+    source: P4, P7
+
+  - name: regexp_with_an_at_sign_is_cut_there
+    ref: a@b
+    project_path: group/project
+    only: ['/^a@b$/']
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false, reason: 'passed over: "/^a@b$/" names project "b$/"'}]
+    source: P7 (split('@', 2) does not know a regexp)
+    oracle_open: a regexp with @ inside - split('@', 2) cuts it (ADR-0173)
+
+  - name: pattern_at_this_project_in_except
+    ref: main
+    project_path: group/project
+    except: ['main@group/project']
+    want: {included: false, except: [{kind: refs, satisfied: true, match: 'main@group/project'}]}
+    source: P3, P7
+
+  # --- P8: variables ----------------------------------------------------------
+
+  - name: variables_any_expression_holds
+    ref: main
+    only: {variables: ['$A == "1"', '$B']}
+    vars: {A: '2', B: x}
+    want:
+      included: true
+      only:
+        - kind: variables
+          satisfied: true
+          match: '$B'
+          variables: [{name: A, defined: true, value: '2'}, {name: B, defined: true, value: x}]
+    source: P8 (policy/variables.rb statements.any?(&:truthful?))
+
+  - name: variables_none_holds
+    ref: main
+    only: {variables: ['$A == "1"', '$B']}
+    vars: {A: '2'}
+    want:
+      included: false
+      only:
+        - kind: variables
+          satisfied: false
+          variables: [{name: A, defined: true, value: '2'}, {name: B}]
+    source: P8
+
+  - name: variables_stop_at_the_first_truthful
+    ref: main
+    only: {variables: ['$A', '$B']}
+    vars: {A: '1', B: '1'}
+    want:
+      included: true
+      only: [{kind: variables, satisfied: true, match: '$A', variables: [{name: A, defined: true, value: '1'}]}]
+    source: P8 (any? - the expressions after the first truthful one are not evaluated)
+
+  - name: variables_name_a_variable_once
+    ref: main
+    only: {variables: ['$A == "x"', '$A == "y"']}
+    vars: {A: z}
+    want:
+      included: false
+      only: [{kind: variables, satisfied: false, variables: [{name: A, defined: true, value: z}]}]
+    source: P8; the record of ADR-0172 (no repeats)
+
+  - name: variables_empty_never_hold
+    ref: main
+    only: {variables: []}
+    want: {included: false, only: [{kind: variables, satisfied: false}]}
+    source: P8 (any? of nothing)
+
+  - name: variables_empty_is_truthful_false
+    ref: main
+    only: {variables: ['$A']}
+    vars: {A: ''}
+    want:
+      included: false
+      only: [{kind: variables, satisfied: false, variables: [{name: A, defined: true}]}]
+    source: P8 (truthful? is present?, ADR-0167)
+
+  - name: variables_that_do_not_parse_are_false
+    ref: main
+    only: {variables: ['$A ==', '$B']}
+    vars: {A: x}
+    want:
+      included: false
+      only:
+        - kind: variables
+          satisfied: false
+          reason_has: ['"$A ==": ', 'Invalid left operand']
+          variables: [{name: A, defined: true, value: x}, {name: B}]
+    source: P8 (truthful? rescues ExpressionError); parser.yaml (the text of '$A ==')
+    oracle_open: the server refuses such an expression at validation; this is the evaluator alone
+
+  - name: variables_that_do_not_parse_then_one_that_holds
+    ref: main
+    only: {variables: ['$A ==', '$B']}
+    vars: {A: x, B: y}
+    want:
+      included: true
+      only:
+        - kind: variables
+          satisfied: true
+          match: '$B'
+          reason_has: ['"$A ==": ', 'Invalid left operand']
+          variables: [{name: A, defined: true, value: x}, {name: B, defined: true, value: y}]
+    source: P8
+    oracle_open: the server refuses such an expression at validation; this is the evaluator alone
+
+  - name: variables_masked_value_is_not_recorded
+    ref: main
+    only: {variables: ['$TOKEN == "s3cret"']}
+    vars: {TOKEN: s3cret}
+    masked: [TOKEN]
+    want:
+      included: true
+      only:
+        - {kind: variables, satisfied: true, match: '$TOKEN == "s3cret"', variables: [{name: TOKEN, defined: true, masked: true}]}
+    source: P8; the record of ADR-0172 (a masked value is not recorded, still compared)
+
+  - name: variables_in_except_exclude
+    ref: main
+    except: {variables: ['$DEPLOY']}
+    vars: {DEPLOY: '1'}
+    want:
+      included: false
+      except: [{kind: variables, satisfied: true, match: '$DEPLOY', variables: [{name: DEPLOY, defined: true, value: '1'}]}]
+    source: P3, P8
+
+  # The raising expression reads no input: a policy's Statement is built over
+  # context.variables_hash alone, so an input is nil there (P8). ($B == null)
+  # with B unset is the boolean true, and true right of =~ is the NoMethodError
+  # of pattern.rb build_and_evaluate (eval.yaml, input_bool_true_right_of_match).
+
+  - name: variables_that_raise_end_the_only_policy
+    ref: main
+    only: {variables: ['"x" =~ ($B == null)']}
+    except: {refs: [main]}
+    want:
+      error: {except: false, index: 0, has: ['neither a string nor a regular expression']}
+      only:
+        - kind: variables
+          satisfied: false
+          reason_has: ['neither a string nor a regular expression']
+          variables: [{name: B}]
+    source: P8 (truthful? rescues ExpressionError only, ADR-0172); eval.go (glci's text)
+    oracle_open: how the unrescued exception looks on the server is read from the source
+
+  - name: variables_that_raise_in_a_later_expression
+    ref: main
+    only: {variables: ['$A', '"x" =~ ($B == null)']}
+    want:
+      error: {except: false, index: 1, has: ['neither a string nor a regular expression']}
+      only:
+        - kind: variables
+          satisfied: false
+          reason_has: ['neither a string nor a regular expression']
+          variables: [{name: A}, {name: B}]
+    source: P8
+    oracle_open: how the unrescued exception looks on the server is read from the source
+
+  - name: variables_that_raise_after_one_that_holds_are_not_evaluated
+    ref: main
+    only: {variables: ['$A', '"x" =~ ($B == null)']}
+    vars: {A: '1'}
+    want:
+      included: true
+      only: [{kind: variables, satisfied: true, match: '$A', variables: [{name: A, defined: true, value: '1'}]}]
+    source: P8 (any? stops before the raising one)
+
+  - name: variables_that_raise_end_the_except_policy
+    ref: main
+    only: [main]
+    except: {variables: ['"x" =~ ($B == null)']}
+    want:
+      error: {except: true, index: 0, has: ['neither a string nor a regular expression']}
+      only: [{kind: refs, satisfied: true, match: main}]
+      except:
+        - kind: variables
+          satisfied: false
+          reason_has: ['neither a string nor a regular expression']
+          variables: [{name: B}]
+    source: P3, P8
+    oracle_open: how the unrescued exception looks on the server is read from the source
+
+  - name: variables_that_raise_in_an_except_never_reached
+    ref: main
+    only: [other]
+    except: {variables: ['"x" =~ ($B == null)']}
+    want:
+      included: false
+      only: [{kind: refs, satisfied: false}]
+    source: P2, P8 (none_of_except? is never called)
+
+  - name: variables_that_do_not_raise_when_the_operand_is_false
+    ref: main
+    only: {variables: ['"x" =~ ($B == null)']}
+    vars: {B: set}
+    want:
+      included: false
+      only: [{kind: variables, satisfied: false, variables: [{name: B, defined: true, value: set}]}]
+    source: P8 (matches.rb - return false unless regexp, false stops before build_and_evaluate)
+    oracle_open: typed evaluation right of =~ is read from the source, not measured
+
+  - name: variables_read_an_input_as_nil
+    ref: main
+    only: {variables: ['$[[ inputs.b ]]', '"x" =~ $[[ inputs.b ]]']}
+    inputs: {b: 'true'}
+    want:
+      included: false
+      only: [{kind: variables, satisfied: false, variables: [{name: b, input: true}]}]
+    source: P8 (policy/variables.rb Statement.new(statement, context.variables_hash) - no inputs; nil right of =~ is false, no raise)
+    oracle_open: an input lexeme in a policy expression is read from the source, not measured
+
+  - name: variables_read_an_input_as_nil_in_except
+    ref: main
+    except: {variables: ['$[[ inputs.b ]] == null']}
+    inputs: {b: '"x"'}
+    want:
+      included: false
+      except: [{kind: variables, satisfied: true, match: '$[[ inputs.b ]] == null', variables: [{name: b, input: true}]}]
+    source: P3, P8 (no inputs in variables_hash)
+    oracle_open: an input lexeme in a policy expression is read from the source, not measured
+
+  # --- P9: changes ------------------------------------------------------------
+
+  - name: changes_match_a_changed_path
+    ref: main
+    only: {changes: ['src/*.go']}
+    base: {profile: [docs/a.md, src/a.go]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: 'src/*.go', path: src/a.go, reason: the profile lists the changed paths}]
+      asked: []
+    source: P9 (policy/changes.rb fnmatch over modified_paths)
+
+  - name: changes_match_nothing
+    ref: main
+    only: {changes: ['src/*.go']}
+    base: {profile: [docs/a.md]}
+    want:
+      included: false
+      only: [{kind: changes, satisfied: false, reason: the profile lists the changed paths}]
+    source: P9
+
+  - name: changes_first_path_then_first_glob
+    ref: main
+    only: {changes: ['docs/*', 'src/*.go']}
+    base: {profile: [src/a.go, docs/a.md]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: 'src/*.go', path: src/a.go, reason: the profile lists the changed paths}]
+    source: P9 (modified_paths.any? outside, globs.any? inside)
+
+  - name: changes_empty_never_hold_where_there_are_paths
+    ref: main
+    only: {changes: []}
+    base: {profile: [src/a.go]}
+    want:
+      included: false
+      only: [{kind: changes, satisfied: false, reason: the profile lists the changed paths}]
+    source: P9 (globs.any? of nothing)
+
+  - name: changes_are_not_expanded
+    ref: main
+    only: {changes: ['$DIR/*.go']}
+    vars: {DIR: src}
+    base: {profile: [src/a.go]}
+    want:
+      included: false
+      only: [{kind: changes, satisfied: false, reason: the profile lists the changed paths}]
+    source: P9 (ADR-0169 - the policy class does not expand its globs)
+
+  - name: changes_are_matched_as_written
+    ref: main
+    only: {changes: ['$DIR/*.go']}
+    vars: {DIR: src}
+    base: {profile: ['$DIR/a.go']}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: '$DIR/*.go', path: '$DIR/a.go', reason: the profile lists the changed paths}]
+    source: P9 (ADR-0169)
+
+  - name: changes_hold_on_a_tag
+    ref: v1.0
+    tag: true
+    only: {changes: ['src/*.go']}
+    base: {profile: [docs/a.md]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, reason: 'changes is true: a tag pipeline has no changed paths'}]
+      asked: []
+    source: P9 (return true if modified_paths.nil?), ADR-0170
+
+  - name: changes_empty_hold_on_a_tag
+    ref: v1.0
+    tag: true
+    only: {changes: []}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, reason: 'changes is true: a tag pipeline has no changed paths'}]
+    source: P9 (the nil check comes before the globs)
+
+  - name: changes_hold_on_a_schedule
+    ref: main
+    pipeline_source: schedule
+    only: {changes: ['src/*.go']}
+    base: {changed: [docs/a.md]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, reason: 'changes is true: pipeline source "schedule" has no changed paths'}]
+    source: P9, ADR-0170 (the gate comes before --changed)
+
+  - name: except_changes_on_a_tag_exclude
+    ref: v1.0
+    tag: true
+    except: {changes: ['src/*.go']}
+    want:
+      included: false
+      except: [{kind: changes, satisfied: true, reason: 'changes is true: a tag pipeline has no changed paths'}]
+    source: P3, P9 (ADR-0173 F6 - outside branch/MR except:changes excludes the job)
+
+  - name: except_changes_on_a_web_pipeline_exclude
+    ref: main
+    pipeline_source: web
+    only: [main]
+    except: {changes: ['src/*.go']}
+    want:
+      included: false
+      only: [{kind: refs, satisfied: true, match: main}]
+      except: [{kind: changes, satisfied: true, reason: 'changes is true: pipeline source "web" has no changed paths'}]
+    source: P3, P9
+
+  - name: except_changes_that_match_nothing_include
+    ref: main
+    except: {changes: ['src/*.go']}
+    base: {changed: [docs/a.md]}
+    want:
+      included: true
+      except: [{kind: changes, satisfied: false, reason: --changed lists the changed paths}]
+    source: P3, P9
+
+  - name: changes_from_the_git_chain
+    ref: feature
+    only: {changes: ['src/*.go']}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: M}
+      merge_bases: {M H: B}
+      diffs: {B H: [src/a.go]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: 'src/*.go', path: src/a.go, reason_has: [origin/main]}]
+      asked: [commit refs/remotes/origin/main, merge-base M H, diff B H]
+    source: P9; SPEC §12.3 (the chain without compare_to), changes.yaml
+
+  - name: changes_on_a_merge_request_pipeline_use_the_chain
+    ref: feature
+    pipeline_source: merge_request_event
+    only: {changes: ['src/*.go']}
+    base: {changed: [docs/a.md]}
+    want:
+      included: false
+      only: [{kind: changes, satisfied: false, reason: --changed lists the changed paths}]
+    source: P9 (a merge request pipeline has changed paths)
+
+  - name: changes_texts_go_through_mask_text
+    ref: main
+    only: {changes: ['s3cret/*.go']}
+    vars: {TOKEN: s3cret}
+    masked: [TOKEN]
+    mask_text: true
+    base: {profile: [s3cret/a.go]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: '[MASKED]/*.go', path: '[MASKED]/a.go', reason: the profile lists the changed paths}]
+    source: the record (PolicyContext.MaskText over Match, Path and Reason)
+
+  - name: changes_reason_goes_through_mask_text
+    ref: main
+    pipeline_source: schedule
+    except: {changes: ['src/*.go']}
+    vars: {TOKEN: schedule}
+    masked: [TOKEN]
+    mask_text: true
+    want:
+      included: false
+      except: [{kind: changes, satisfied: true, reason: 'changes is true: pipeline source "[MASKED]" has no changed paths'}]
+    source: the record (PolicyContext.MaskText over the Reason)
+
+  - name: changes_without_mask_text_are_recorded_as_they_are
+    ref: main
+    only: {changes: ['s3cret/*.go']}
+    vars: {TOKEN: s3cret}
+    masked: [TOKEN]
+    base: {profile: [s3cret/a.go]}
+    want:
+      included: true
+      only: [{kind: changes, satisfied: true, match: 's3cret/*.go', path: s3cret/a.go, reason: the profile lists the changed paths}]
+    source: the record (a nil MaskText leaves the text)
+
+  # --- P10: kubernetes --------------------------------------------------------
+
+  - name: kubernetes_active_holds
+    ref: main
+    only: {kubernetes: active}
+    kubernetes_active: true
+    want: {included: true, only: [{kind: kubernetes, satisfied: true}]}
+    source: P10 (policy/kubernetes.rb has_kubernetes_active?)
+
+  - name: kubernetes_without_a_platform_does_not_hold
+    ref: main
+    only: {kubernetes: active}
+    want: {included: false, only: [{kind: kubernetes, satisfied: false}]}
+    source: P10 (locally there is no cluster unless the profile says so)
+
+  - name: except_kubernetes_active_excludes
+    ref: main
+    except: {kubernetes: active}
+    kubernetes_active: true
+    want: {included: false, except: [{kind: kubernetes, satisfied: true}]}
+    source: P3, P10
+
+sources:
+  - {source: '', name: push, plural: pushes, branch: true}
+  - {source: push, name: push, plural: pushes, branch: true}
+  - {source: web, name: web, plural: webs, branch: true, oracle_open: 'the plural webs (ADR-0173)'}
+  - {source: schedule, name: schedule, plural: schedules, branch: true}
+  - {source: api, name: api, plural: apis, branch: true, oracle_open: 'the plural apis (ADR-0173)'}
+  - {source: trigger, name: trigger, plural: triggers, branch: true}
+  - {source: chat, name: chat, plural: chats, branch: true}
+  - {source: webide, name: webide, plural: webides, branch: true}
+  - {source: external, name: external, plural: externals, branch: true}
+  - {source: merge_request_event, name: merge_request, plural: merge_requests, branch: false}
+  - {source: external_pull_request_event, name: external_pull_request, plural: external_pull_requests, branch: true}
+  - {source: parent_pipeline, name: parent_pipeline, plural: parent_pipelines, branch: true, oracle_open: 'whether a child of a merge request pipeline is itself a merge request pipeline'}
+  - {source: pipeline, name: pipeline, plural: pipelines, branch: true}
+  - {source: ondemand_dast_scan, name: ondemand_dast_scan, plural: ondemand_dast_scans, branch: true}
+  - {source: ondemand_dast_validation, name: ondemand_dast_validation, plural: ondemand_dast_validations, branch: true}
+  - {source: security_orchestration_policy, name: security_orchestration_policy, plural: security_orchestration_policies, branch: true}

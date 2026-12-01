@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "spec.err_decl_number_value_5_0",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-09T19:19:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.err_decl_number_value_5_0/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "`cases/spec.err_decl_number_value_5_0/comp.yml`: `a` input: `5.0` cannot be used because it is not in the list of the allowed options"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

@@ -1,0 +1,189 @@
+package cli
+
+import (
+	"errors"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/kiril/glci/internal/app"
+	"github.com/kiril/glci/internal/events"
+)
+
+func runBaselineWrite(cmd *cobra.Command, _ []string) error {
+	return runComposition(cmd, "baseline write", flagSource(cmd, "to"), func(em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
+		if failed(run) {
+			return nil
+		}
+		entries := run.Compositions()
+		if err := app.WriteBaseline(src, entries, em); err != nil {
+			counters["errors"]++
+
+			return []Outcome{OutcomeEnvironment}
+		}
+		counters["entries"] = len(entries)
+
+		return nil
+	})
+}
+
+func runBaselineCheck(cmd *cobra.Command, _ []string) error {
+	return runComposition(cmd, "baseline check", flagSource(cmd, "from"), func(em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
+		entries := run.Compositions()
+		counters["entries"] = len(entries)
+		verdict, err := app.CompareBaseline(cmd.Context(), src, entries, em)
+
+		return baselineOutcomes(verdict, err, counters)
+	})
+}
+
+type compositionStep func(*events.Emitter, app.BaselineSource, app.CompositionRun, map[string]int) []Outcome
+
+type compositionSource func(app.LintOptions) (app.BaselineSource, error)
+
+func flagSource(cmd *cobra.Command, pathFlag string) compositionSource {
+	return func(opts app.LintOptions) (app.BaselineSource, error) {
+		flag, err := baselineFlag(cmd, pathFlag)
+		if err != nil {
+			return app.BaselineSource{}, err
+		}
+		src, problems := app.BaselineSourceFor(cmd.Context(), opts, flag)
+		if !problems.IsEmpty() {
+			return app.BaselineSource{}, errors.New(problems.Error())
+		}
+		if !src.Set() && !src.Unread {
+			return app.BaselineSource{}, UsageError{Msg: "--" + pathFlag + " is required: .glci/config.yml sets no template.baseline"}
+		}
+
+		return src, nil
+	}
+}
+
+func runComposition(cmd *cobra.Command, command string, source compositionSource, step compositionStep) (err error) {
+	if _, err := checkFlags(cmd); err != nil {
+		return err
+	}
+	opts, err := resolveOptions(cmd)
+	if err != nil {
+		return err
+	}
+	patterns, err := fixturesFlag(cmd)
+	if err != nil {
+		return err
+	}
+	src, err := source(opts)
+	if err != nil {
+		return err
+	}
+
+	sink, stream, err := checkSink(cmd)
+	if err != nil {
+		return err
+	}
+	defer func() { err = stream.finish(err) }()
+	em := events.NewEmitter(sink, nil)
+
+	started := time.Now()
+	run := app.Compositions(cmd.Context(), command, opts, patterns, everyProfile(cmd), em)
+
+	counters := map[string]int{"errors": run.Diags.Len(), "warnings": run.Warnings.Len()}
+	outcomes := compositionOutcomes(run)
+	var writeErr error
+	for _, sec := range run.Sections {
+		writeErr = errors.Join(writeErr, writeExplain(cmd, sec.Explain))
+		counters["errors"] += sec.Diags.Len()
+		counters["warnings"] += sec.Warnings.Len()
+	}
+	if writeErr != nil {
+		outcomes = append(outcomes, OutcomeEnvironment)
+	}
+	outcomes = append(outcomes, step(em, src, run, counters)...)
+	outcome := CombinedOutcome(outcomes...)
+
+	em.Emit(events.TypePipelineFinished, events.PipelineFinished{
+		Status:     statusOf(outcome),
+		ExitCode:   ExitCode(outcome),
+		DurationMS: time.Since(started).Milliseconds(),
+		Counters:   counters,
+	})
+
+	switch {
+	case writeErr != nil:
+		return writeErr
+	case outcome == OutcomeSuccess:
+		return nil
+	default:
+		return ReportedError{Outcome: outcome}
+	}
+}
+
+// Any flag of the profile names one: the run is that profile alone, ADR-0256 D1
+func everyProfile(cmd *cobra.Command) bool {
+	flags := cmd.Flags()
+
+	return !flags.Changed("profile") && !flags.Changed("source") && !flags.Changed("ref")
+}
+
+func compositionOutcomes(run app.CompositionRun) []Outcome {
+	var outcomes []Outcome
+	if !run.Diags.IsEmpty() {
+		outcomes = append(outcomes, OutcomeConfigInvalid)
+	}
+	if run.Err != nil {
+		outcomes = append(outcomes, runOutcome(run.Err))
+	}
+	for _, sec := range run.Sections {
+		if sec.Err != nil {
+			outcomes = append(outcomes, runOutcome(sec.Err))
+		}
+		if sec.Failed() {
+			outcomes = append(outcomes, OutcomeConfigInvalid)
+		}
+	}
+
+	return outcomes
+}
+
+// A baseline of part of the sections would silently drop the pairs that failed
+func failed(run app.CompositionRun) bool {
+	return len(compositionOutcomes(run)) > 0
+}
+
+// Every problem of the file went out as an error event, and counts as one
+func baselineOutcomes(v app.BaselineVerdict, err error, counters map[string]int) []Outcome {
+	if err != nil {
+		var format app.BaselineFormatError
+		if errors.As(err, &format) {
+			counters["errors"] += len(format.Problems)
+
+			return []Outcome{OutcomeConfigInvalid}
+		}
+		counters["errors"]++
+
+		return []Outcome{OutcomeEnvironment}
+	}
+	if !v.Compared {
+		return nil
+	}
+	counters["baseline_diffs"] = v.Diffs
+	if v.Drift {
+		return []Outcome{OutcomeBaselineDrift}
+	}
+
+	return nil
+}
+
+func baselineFlag(cmd *cobra.Command, name string) (string, error) {
+	if !cmd.Flags().Changed(name) {
+		return "", nil
+	}
+	path, err := cmd.Flags().GetString(name)
+	if err != nil {
+		return "", UsageError{Msg: err.Error()}
+	}
+	if path == "" {
+		return "", UsageError{Msg: "--" + name + " needs a path"}
+	}
+
+	return path, nil
+}

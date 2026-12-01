@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "16_job_timeout_5_weeks",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  timeout: 5 weeks\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:timeout config should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  timeout: 5 weeks\n",
+    "includes": []
+  }
+}

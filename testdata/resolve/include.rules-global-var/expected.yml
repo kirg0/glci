@@ -1,0 +1,9 @@
+---
+unset-job:
+  script:
+  - echo unset-job
+variables:
+  FLAG: 'on'
+job:
+  script:
+  - echo job

@@ -1,0 +1,3 @@
+why: .git as the first component is never archived, while sub/.git/x is an ordinary path
+tree: [.git/config, sub/.git/x, keep.txt]
+paths: [.git, .git/config, sub, keep.txt]

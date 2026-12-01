@@ -1,0 +1,9 @@
+include:
+  - component: mygroup/myproject/build-and-deploy@latest
+    inputs:
+      image: "worker"
+      tag: "2.3.1"
+      environment: "production"
+
+variables:
+  APP_NAME: worker

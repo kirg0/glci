@@ -1,0 +1,712 @@
+# Table of glci matrix (SPEC §7.4, ADR-0253 D1-D5): the job x profile table
+# in both styles of the cells, and the event stream of the same run.
+#
+# Read by TestMatrixTable in internal/cli/profilematrix_test.go. One row is
+# one repository, run three times through the command line:
+#
+#   matrix -C <dir> --no-git --gitlab-version=<pinned> <args> --output plain
+#   the same with --no-color      (the letters of the cells, ADR-0221)
+#   the same with --output json   (the stream)
+#
+# These are not goldens of GitLab: GitLab has no such table. Every expected
+# cell is taken from the decisions of ADR-0253, and the test logs that source.
+#
+# Fields of a row, every one stated on every row:
+#   name      subtest name, English.
+#   why       what the row is for; printed on failure.
+#   files     the repository, path -> content.
+#   bom       .gitlab-ci.yml gets a UTF-8 byte order mark in front.
+#   args      the arguments after the base flags above.
+#   code      the exit code of every one of the three runs.
+#   columns   the profiles of the table, in order: its header after JOB.
+#   glyphs    the rows of the table under plain, job first, then a cell per
+#             column.
+#   letters   the same rows under --no-color.
+#   sections  one per column, in order, read from the stream:
+#     profile       the name in profile_started and on every event after it.
+#     resolve       run or fork.
+#     errors        the error events of the section, in order: code, file and
+#                   the text the position points at ("" - no position).
+#     resolved      the section holds a pipeline_resolved.
+#     failed        the checks with status fail, in order.
+#     user_skipped  the checks with status skip, reason user_skipped, in order.
+
+# --- D1: the columns ---
+
+- name: no arguments put default first then the file order
+  why: ADR-0253 D1 - default first, then the declared profiles as the file declares them, not sorted
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default, zeta, alpha]
+  glyphs:
+    - [build, "✓", "✓", "✓"]
+  letters:
+    - [build, OK, OK, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: alpha, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: a declared default stays the first column
+  why: ADR-0253 D1 - default leads even when the file declares it second
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        default:
+          source: push
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: []
+  code: 0
+  columns: [default, zeta, alpha]
+  glyphs:
+    - [build, "✓", "✓", "✓"]
+  letters:
+    - [build, OK, OK, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: alpha, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: arguments set the columns in their order
+  why: ADR-0253 D1 - with arguments the columns are exactly the arguments, default is not added
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main, alpha, zeta]
+  code: 0
+  columns: [alpha, zeta]
+  glyphs:
+    - [build, "✓", "✓"]
+  letters:
+    - [build, OK, OK]
+  sections:
+    - {profile: alpha, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: a repeated argument keeps its first place only
+  why: ADR-0253 D1 - a repeat collapses to the first occurrence
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main, alpha, zeta, alpha]
+  code: 0
+  columns: [alpha, zeta]
+  glyphs:
+    - [build, "✓", "✓"]
+  letters:
+    - [build, OK, OK]
+  sections:
+    - {profile: alpha, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: an undeclared default argument is the implicit profile
+  why: ADR-0253 D1 and SPEC §7.1 - default without a definition is the implicit minimal profile, not an undefined name
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main, default]
+  code: 0
+  columns: [default]
+  glyphs:
+    - [build, "✓"]
+  letters:
+    - [build, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: no configuration file gives the default column alone
+  why: ADR-0253 D1 - with no profiles declared the set is the implicit default
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default]
+  glyphs:
+    - [build, "✓"]
+  letters:
+    - [build, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: --profile alone is a set of one
+  why: ADR-0253 D1 - one --profile without positional arguments is the same as one argument
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main, --profile, alpha]
+  code: 0
+  columns: [alpha]
+  glyphs:
+    - [build, "✓"]
+  letters:
+    - [build, OK]
+  sections:
+    - {profile: alpha, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: the flags are the base of every profile and its fields win
+  why: >-
+    ADR-0253 D1 and ADR-0250 D2 - plain states no source and takes schedule
+    from --source, mr states merge_request_event and keeps it over the flag
+  files:
+    .gitlab-ci.yml: |
+      nightly:
+        script: [make soak]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      review:
+        script: [make review]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    .glci/config.yml: |
+      profiles:
+        plain:
+          ref: main
+        mr:
+          source: merge_request_event
+          ref: feature/x
+  bom: false
+  args: [--source, schedule, plain, mr]
+  code: 0
+  columns: [plain, mr]
+  glyphs:
+    - [nightly, "✓", "⊘"]
+    - [review, "⊘", "✓"]
+  letters:
+    - [nightly, OK, EXCLUDED]
+    - [review, EXCLUDED, OK]
+  sections:
+    - {profile: plain, resolve: run, errors: [], resolved: true, failed: [job.excluded], user_skipped: []}
+    - {profile: mr, resolve: fork, errors: [], resolved: true, failed: [job.excluded], user_skipped: []}
+
+# --- D2, D3: the rows and the cells ---
+
+- name: every state of a cell
+  why: >-
+    ADR-0253 D3 - when picks the mark, allow_failure adds its suffix except
+    under manual (deploy is manual, so allow_failure is true by default and
+    must not show), excluded is read from included; nightly runs on schedule
+    only, disabled never
+  files:
+    .gitlab-ci.yml: |
+      stages: [build, test, deploy]
+      build:
+        stage: build
+        script: [make]
+      lint:
+        stage: test
+        script: [make lint]
+        allow_failure: true
+      nightly:
+        stage: test
+        script: [make soak]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      disabled:
+        stage: test
+        script: [make disabled]
+        rules:
+          - when: never
+      cleanup:
+        stage: deploy
+        script: [make clean]
+        when: always
+        allow_failure: true
+      notify:
+        stage: deploy
+        script: [notify]
+        when: on_failure
+      later:
+        stage: deploy
+        script: [make later]
+        when: delayed
+        start_in: 5 minutes
+      deploy:
+        stage: deploy
+        script: [make deploy]
+        when: manual
+    .glci/config.yml: |
+      profiles:
+        nightly:
+          source: schedule
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default, nightly]
+  glyphs:
+    - [build, "✓", "✓"]
+    - [lint, "✓ ⚠", "✓ ⚠"]
+    - [nightly, "⊘", "✓"]
+    - [disabled, "⊘", "⊘"]
+    - [cleanup, "✓ always ⚠", "✓ always ⚠"]
+    - [notify, "✓ on_failure", "✓ on_failure"]
+    - [later, "⏱ delayed", "⏱ delayed"]
+    - [deploy, "⏸ manual", "⏸ manual"]
+  letters:
+    - [build, OK, OK]
+    - [lint, OK WARN, OK WARN]
+    - [nightly, EXCLUDED, OK]
+    - [disabled, EXCLUDED, EXCLUDED]
+    - [cleanup, OK always WARN, OK always WARN]
+    - [notify, OK on_failure, OK on_failure]
+    - [later, DELAYED, DELAYED]
+    - [deploy, MANUAL, MANUAL]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [job.excluded], user_skipped: []}
+    - {profile: nightly, resolve: fork, errors: [], resolved: true, failed: [job.excluded], user_skipped: []}
+
+- name: a row is an instance and a hidden job is no row
+  why: >-
+    ADR-0253 D2 - the rows are the instances of parallel and parallel:matrix,
+    named as in pipeline_resolved; .base is hidden and extended, .unused is
+    hidden and unreferenced, neither is a row
+  files:
+    .gitlab-ci.yml: |
+      .base:
+        image: alpine
+      .unused:
+        script: [never]
+      build:
+        extends: .base
+        stage: build
+        script: [make]
+        parallel: 2
+      test:
+        stage: test
+        script: [make test]
+        parallel:
+          matrix:
+            - OS: linux
+              ARCH: [amd64, arm64]
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default]
+  glyphs:
+    - [build 1/2, "✓"]
+    - [build 2/2, "✓"]
+    - ["test: [linux, amd64]", "✓"]
+    - ["test: [linux, arm64]", "✓"]
+  letters:
+    - [build 1/2, OK]
+    - [build 2/2, OK]
+    - ["test: [linux, amd64]", OK]
+    - ["test: [linux, arm64]", OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: a job of one profile only is absent in the other
+  why: >-
+    ADR-0253 D2, D3 and ADR-0252 D2 - the include path reads WHICH, which the
+    profiles set apart: each profile resolves on its own and has a job the
+    other lacks
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    b.yml: |
+      job_b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  bom: false
+  args: [--source, push, --ref, main, first, second]
+  code: 0
+  columns: [first, second]
+  glyphs:
+    - [job_a, "✓", "·"]
+    - [job_b, "·", "✓"]
+  letters:
+    - [job_a, OK, "-"]
+    - [job_b, "-", OK]
+  sections:
+    - {profile: first, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: second, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: rows follow the first appearance from the left
+  why: ADR-0253 D2 - the same repository with the columns swapped swaps the rows
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    b.yml: |
+      job_b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  bom: false
+  args: [--source, push, --ref, main, second, first]
+  code: 0
+  columns: [second, first]
+  glyphs:
+    - [job_b, "✓", "·"]
+    - [job_a, "·", "✓"]
+  letters:
+    - [job_b, OK, "-"]
+    - [job_a, "-", OK]
+  sections:
+    - {profile: second, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: first, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: an include path on the branch resolves every profile
+  why: >-
+    ADR-0253 D4 and ADR-0252 D2 - CI_COMMIT_BRANCH in the include path
+    differs between main and develop, so no profile is a fork
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: ci/$CI_COMMIT_BRANCH.yml
+    ci/main.yml: |
+      deploy-main:
+        script: [make deploy]
+    ci/develop.yml: |
+      review:
+        script: [make review]
+    .glci/config.yml: |
+      profiles:
+        dev:
+          source: push
+          ref: develop
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default, dev]
+  glyphs:
+    - [deploy-main, "✓", "·"]
+    - [review, "·", "✓"]
+  letters:
+    - [deploy-main, OK, "-"]
+    - [review, "-", OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - {profile: dev, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+# --- D3, D5: a column without a pipeline, a column that failed ---
+
+- name: a profile without a pipeline is a column of excluded
+  why: >-
+    ADR-0253 D3 and D5 - workflow:rules create no pipeline on push, the column
+    is excluded whole, pipe.empty fails at block and the code is 4
+  files:
+    .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      build:
+        script: [make]
+      test:
+        script: [make test]
+    .glci/config.yml: |
+      profiles:
+        nightly:
+          source: schedule
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main]
+  code: 4
+  columns: [default, nightly]
+  glyphs:
+    - [build, "⊘", "✓"]
+    - [test, "⊘", "✓"]
+  letters:
+    - [build, EXCLUDED, OK]
+    - [test, EXCLUDED, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [pipe.empty], user_skipped: []}
+    - {profile: nightly, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: --skip-checks pipe.empty lifts the code of a profile without a pipeline
+  why: ADR-0253 D5 - the control is the row above; the skip reaches every profile of the set
+  files:
+    .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      build:
+        script: [make]
+      test:
+        script: [make test]
+    .glci/config.yml: |
+      profiles:
+        nightly:
+          source: schedule
+          ref: main
+  bom: false
+  args: [--source, push, --ref, main, --skip-checks, pipe.empty]
+  code: 0
+  columns: [default, nightly]
+  glyphs:
+    - [build, "⊘", "✓"]
+    - [test, "⊘", "✓"]
+  letters:
+    - [build, EXCLUDED, OK]
+    - [test, EXCLUDED, OK]
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true, failed: [], user_skipped: [pipe.empty]}
+    - {profile: nightly, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: [pipe.empty]}
+
+- name: a profile that fails to resolve is a column of errors
+  why: >-
+    ADR-0253 D3 and D5 - broken includes a file that is not there: its column
+    is an error whole, the other column is still drawn, the code is 2; the
+    job sits in the root so that the missing file leaves cfg.jobs alone
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+      build:
+        script: [make]
+    a.yml: |
+      variables:
+        FROM_A: "1"
+    .glci/config.yml: |
+      profiles:
+        good:
+          variables:
+            WHICH: a
+        broken:
+          variables:
+            WHICH: missing
+  bom: false
+  args: [--source, push, --ref, main, good, broken]
+  code: 2
+  columns: [good, broken]
+  glyphs:
+    - [build, "✓", "✗"]
+  letters:
+    - [build, OK, ERROR]
+  sections:
+    - {profile: good, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - profile: broken
+      resolve: run
+      errors: [{code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}]
+      resolved: false
+      failed: []
+      user_skipped: []
+
+- name: a failed include that held every job also fails cfg.jobs
+  why: >-
+    ADR-0253 D3 and D5 - the control of the row above: with no job in the root
+    the missing file leaves broken without a visible job, phase 8 adds cfg.jobs
+    as tree does, and the column is still an error whole
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    .glci/config.yml: |
+      profiles:
+        good:
+          variables:
+            WHICH: a
+        broken:
+          variables:
+            WHICH: missing
+  bom: false
+  args: [--source, push, --ref, main, good, broken]
+  code: 2
+  columns: [good, broken]
+  glyphs:
+    - [job_a, "✓", "✗"]
+  letters:
+    - [job_a, OK, ERROR]
+  sections:
+    - {profile: good, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+    - profile: broken
+      resolve: run
+      errors:
+        - {code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}
+        - {code: cfg.jobs, file: .gitlab-ci.yml, at: ":"}
+      resolved: false
+      failed: [cfg.jobs]
+      user_skipped: []
+
+- name: a failed resolve outranks a profile without a pipeline
+  why: >-
+    ADR-0253 D5 and SPEC §4.3 - empty has no pipeline (pipe.empty, 4), broken
+    fails to resolve (2), fine runs build; 2 is older than 4
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+      build:
+        script: [make]
+    a.yml: |
+      workflow:
+        rules:
+          - when: never
+    b.yml: |
+      .b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        empty:
+          variables:
+            WHICH: a
+        broken:
+          variables:
+            WHICH: missing
+        fine:
+          variables:
+            WHICH: b
+  bom: false
+  args: [--source, push, --ref, main, empty, broken, fine]
+  code: 2
+  columns: [empty, broken, fine]
+  glyphs:
+    - [build, "⊘", "✗", "✓"]
+  letters:
+    - [build, EXCLUDED, ERROR, OK]
+  sections:
+    - {profile: empty, resolve: run, errors: [], resolved: true, failed: [pipe.empty], user_skipped: []}
+    - profile: broken
+      resolve: run
+      errors: [{code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}]
+      resolved: false
+      failed: []
+      user_skipped: []
+    - {profile: fine, resolve: run, errors: [], resolved: true, failed: [], user_skipped: []}
+
+# --- D4, D5: group B once per real resolve, --fail-on ---
+
+- name: a warning of the resolve is reported once for a fork
+  why: >-
+    ADR-0253 D4 - the byte order mark is a phase 1 warning and a cfg.bom
+    failure of group B: both belong to the one real resolve, the fork repeats
+    neither; under block a warn leaves the code at 0
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+  bom: true
+  args: [--source, push, --ref, main]
+  code: 0
+  columns: [default, zeta]
+  glyphs:
+    - [build, "✓", "✓"]
+  letters:
+    - [build, OK, OK]
+  sections:
+    - profile: default
+      resolve: run
+      errors: [{code: cfg.bom, file: .gitlab-ci.yml, at: "build:"}]
+      resolved: true
+      failed: [cfg.bom]
+      user_skipped: []
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}
+
+- name: --fail-on warn counts a warn of the set
+  why: ADR-0253 D5 and ADR-0224 - the row above under --fail-on warn ends with 4
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+  bom: true
+  args: [--source, push, --ref, main, --fail-on, warn]
+  code: 4
+  columns: [default, zeta]
+  glyphs:
+    - [build, "✓", "✓"]
+  letters:
+    - [build, OK, OK]
+  sections:
+    - profile: default
+      resolve: run
+      errors: [{code: cfg.bom, file: .gitlab-ci.yml, at: "build:"}]
+      resolved: true
+      failed: [cfg.bom]
+      user_skipped: []
+    - {profile: zeta, resolve: fork, errors: [], resolved: true, failed: [], user_skipped: []}

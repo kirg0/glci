@@ -1,0 +1,46 @@
+# Every value in this file is of the right type and outside its allowed set, so
+# that one run has to report all of them.
+#
+# The mistyped duration is the reason checks.network_ttl is a string in the Go
+# structure: decoding straight into a time.Duration would make "15min" a
+# decoding failure, a failure stops the decoder, and one typo would then hide
+# every other diagnostic below it.
+version: 1
+
+gitlab:
+  limits:
+    ci_max_includes: -1
+    ci_needs_size_limit: -50
+    ci_max_total_yaml_size_bytes: -1
+    dotenv_variables: -20
+    dotenv_size: -5120
+    max_artifacts_size: -100
+
+includes:
+  - strategy: local_file
+    path: "vendor/shared/ci.yml"
+  - match: "https://corp.local/ci.yml"
+    strategy: teleport
+
+runtime:
+  prefer: rkt
+  pull: sometimes
+  concurrency: -4
+
+ignore_vars:
+  - "BASH_*"
+  - ""
+
+template:
+  fixtures:
+    - profile: mr-to-main
+    - path: "fixtures/mr.yml"
+      profile: mr-to-main
+      source: merge_request_event
+
+checks:
+  skip:
+    - cfg.crlf
+    - job.nedes.excluded
+  network_ttl: 15min
+  fail_on: explode

@@ -1,0 +1,21 @@
+---
+".base":
+  script:
+  - echo base-script
+  variables:
+    FROM: base
+".holder":
+  script:
+  - echo base-script
+  variables:
+    FROM: base
+  extends: ".base"
+  after_script:
+  - echo holder-after
+job:
+  script:
+  - - echo base-script
+  after_script:
+  - echo holder-after
+  variables:
+    FROM: base

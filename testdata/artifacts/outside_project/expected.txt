@@ -1,0 +1,4 @@
+-- archive --
+file in.txt
+-- warnings --
+../outside.txt: artifact path is not a subpath of project directory

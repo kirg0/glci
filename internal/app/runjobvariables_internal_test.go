@@ -1,0 +1,79 @@
+package app
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/kiril/glci/internal/model"
+	"github.com/kiril/glci/internal/vars"
+)
+
+func TestJobTableResolvesAReferenceToAnyLevel(t *testing.T) {
+	t.Parallel()
+
+	const pass = "zzz-pass-value"
+	tests := []struct {
+		name string
+		why  string
+		put  func(*jobTables)
+	}{
+		{"saved", "tail 537: a saved default declared after the job variable", func(t *jobTables) {
+			t.saved = []vars.Var{{Name: "ZZZ_PASS", Value: pass, Level: vars.LevelSaved}}
+		}},
+		{"secret", "tail 537: a secret declared in config.yml", func(t *jobTables) {
+			t.secrets = []vars.Var{{Name: "ZZZ_PASS", Value: pass, Masked: true, Level: vars.LevelSecret}}
+		}},
+		{"--var", "tail 537: a variable of the command line", func(t *jobTables) {
+			t.cli = []vars.Var{{Name: "ZZZ_PASS", Value: pass, Level: vars.LevelCLI}}
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			tables := jobTables{facts: vars.Facts{ProjectDir: zzzProjectDir}}
+			tc.put(&tables)
+			rj := zzzJob(nil)
+			rj.Env = zzzVars("ZZZ_URL", "u:$ZZZ_PASS")
+
+			got, _ := tables.of(rj, 1, time.Time{})
+			want := "ZZZ_URL=u:" + pass
+			if !slices.Contains(got.env, want) {
+				t.Errorf("why: %s\nenv lacks %q (the job variable is read before the lower level is put in): %q", tc.why, want, got.env)
+			}
+			if !slices.Contains(got.serviceEnv, want) {
+				t.Errorf("why: %s\nservice env lacks %q: %q", tc.why, want, got.serviceEnv)
+			}
+		})
+	}
+}
+
+func TestRunJobStartsOverACycleOutsideTheRulesStore(t *testing.T) {
+	t.Parallel()
+
+	got := runFake(t, jobSetup{
+		rj: func(rj *model.ResolvedJob) { rj.Env = zzzVars("A", "$B") },
+		rc: func(c *jobRunContext) {
+			c.tables.secrets = []vars.Var{{Name: "B", Value: "$A", Level: vars.LevelSecret}}
+		},
+	})
+	if got.err != nil || len(got.jobs.created) != 1 {
+		t.Fatalf("err = %v, containers = %d, want nil and 1: a cycle is a warning, the job starts", got.err, len(got.jobs.created))
+	}
+	var mine []string
+	for _, e := range got.jobs.created[0].Spec.Env {
+		if strings.HasPrefix(e, "A=") || strings.HasPrefix(e, "B=") {
+			mine = append(mine, e)
+		}
+	}
+	if diff := cmp.Diff([]string{"A=$A", "B=$B"}, mine); diff != "" {
+		t.Errorf("A and B in env (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{`job "build": circular variable reference detected: A, B`}, got.warns); diff != "" {
+		t.Errorf("warnings (-want +got):\n%s", diff)
+	}
+}

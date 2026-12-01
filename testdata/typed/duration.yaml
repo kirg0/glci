@@ -1,0 +1,294 @@
+# Table of the duration grammar phase 8 reads timeout: and start_in: with
+# (SPEC §10.2): GitLab parses both with ChronicDuration, the gem
+# gitlab_chronic_duration 0.12.0.
+#
+# Read by TestParseChronicDuration in internal/resolve/duration_test.go. One
+# row is one string handed to parseChronicDuration.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   input        the string, as the value of timeout: carries it.
+#   seconds      the duration it stands for, in whole seconds; > 0 unless fail.
+#   fail         the string is refused: unparsable, or zero.
+#   source       where the expectation comes from.
+#   oracle_open  why the row is not measured on the instance, when it is not.
+#
+# The grammar (fact-checked against the gem's source, not measured yet):
+#   - the input is lowercased first;
+#   - units: seconds|second|secs|sec|s, minutes|minute|mins|min|m,
+#     hours|hour|hrs|hr|h, days|day|dy|d, weeks|week|wks|wk|w,
+#     months|month|mos|mo (2 592 000 s), years|year|yrs|yr|y (31 557 600 s);
+#   - a number without a unit is seconds;
+#   - and / with / plus are filler;
+#   - colon form reads right to left: seconds, minutes, hours, days; more than
+#     four parts is refused;
+#   - a result of zero is refused.
+#
+# A row that is not measured says so in oracle_open: the day the oracle
+# answers it, the row changes by one edit.
+
+# --- a bare number is seconds -------------------------------------------------
+
+- name: bare number
+  input: "30"
+  seconds: 30
+  source: gitlab_chronic_duration 0.12.0, number without a unit is seconds
+- name: bare number of an hour
+  input: "3600"
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, number without a unit is seconds
+
+# --- seconds -----------------------------------------------------------------
+
+- name: s
+  input: 30s
+  seconds: 30
+  source: gitlab_chronic_duration 0.12.0, seconds unit list
+- name: sec
+  input: 30 sec
+  seconds: 30
+  source: gitlab_chronic_duration 0.12.0, seconds unit list
+- name: secs
+  input: 30 secs
+  seconds: 30
+  source: gitlab_chronic_duration 0.12.0, seconds unit list
+- name: second
+  input: 1 second
+  seconds: 1
+  source: gitlab_chronic_duration 0.12.0, seconds unit list
+- name: seconds
+  input: 45 seconds
+  seconds: 45
+  source: gitlab_chronic_duration 0.12.0, seconds unit list
+
+# --- minutes -----------------------------------------------------------------
+
+- name: m
+  input: 1m
+  seconds: 60
+  source: gitlab_chronic_duration 0.12.0, minutes unit list
+- name: min
+  input: 1 min
+  seconds: 60
+  source: gitlab_chronic_duration 0.12.0, minutes unit list
+- name: mins
+  input: 2 mins
+  seconds: 120
+  source: gitlab_chronic_duration 0.12.0, minutes unit list
+- name: minute
+  input: 1 minute
+  seconds: 60
+  source: gitlab_chronic_duration 0.12.0, minutes unit list
+- name: minutes
+  input: 10 minutes
+  seconds: 600
+  source: gitlab_chronic_duration 0.12.0, minutes unit list
+
+# --- hours -------------------------------------------------------------------
+
+- name: h
+  input: 1h
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, hours unit list
+- name: hr
+  input: 1 hr
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, hours unit list
+- name: hrs
+  input: 2 hrs
+  seconds: 7200
+  source: gitlab_chronic_duration 0.12.0, hours unit list
+- name: hour
+  input: 1 hour
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, hours unit list
+- name: hours
+  input: 3 hours
+  seconds: 10800
+  source: gitlab_chronic_duration 0.12.0, hours unit list
+
+# --- days --------------------------------------------------------------------
+
+- name: d
+  input: 1d
+  seconds: 86400
+  source: gitlab_chronic_duration 0.12.0, days unit list
+- name: dy
+  input: 1 dy
+  seconds: 86400
+  source: gitlab_chronic_duration 0.12.0, days unit list
+- name: day
+  input: 1 day
+  seconds: 86400
+  source: gitlab_chronic_duration 0.12.0, days unit list
+- name: days
+  input: 2 days
+  seconds: 172800
+  source: gitlab_chronic_duration 0.12.0, days unit list
+
+# --- weeks -------------------------------------------------------------------
+
+- name: w
+  input: 1w
+  seconds: 604800
+  source: gitlab_chronic_duration 0.12.0, weeks unit list
+- name: wk
+  input: 1 wk
+  seconds: 604800
+  source: gitlab_chronic_duration 0.12.0, weeks unit list
+- name: wks
+  input: 2 wks
+  seconds: 1209600
+  source: gitlab_chronic_duration 0.12.0, weeks unit list
+- name: week is seven days
+  input: 1 week
+  seconds: 604800
+  source: gitlab_chronic_duration 0.12.0, weeks unit list
+- name: weeks
+  input: 2 weeks
+  seconds: 1209600
+  source: gitlab_chronic_duration 0.12.0, weeks unit list
+
+# --- months and years: the numbers are read off a retelling of the source ----
+
+- name: month
+  input: 1 month
+  seconds: 2592000
+  source: "measured on 18.11.9: testdata/typed/duration/52-55, 63; gitlab_chronic_duration 0.12.0, months unit list, 30 days"
+- name: months
+  input: 2 months
+  seconds: 5184000
+  source: "measured on 18.11.9: testdata/typed/duration/52-55, 63; gitlab_chronic_duration 0.12.0, months unit list, 30 days"
+- name: mo
+  input: 1mo
+  seconds: 2592000
+  source: "measured on 18.11.9: testdata/typed/duration/52-55, 63; gitlab_chronic_duration 0.12.0, months unit list, 30 days"
+- name: mos
+  input: 2 mos
+  seconds: 5184000
+  source: "measured on 18.11.9: testdata/typed/duration/52-55, 63; gitlab_chronic_duration 0.12.0, months unit list, 30 days"
+- name: year
+  input: 1 year
+  seconds: 31557600
+  source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
+  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+- name: years
+  input: 2 years
+  seconds: 63115200
+  source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
+  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+- name: yr
+  input: 1 yr
+  seconds: 31557600
+  source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
+  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+- name: yrs
+  input: 2 yrs
+  seconds: 63115200
+  source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
+  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+- name: y
+  input: 1y
+  seconds: 31557600
+  source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
+  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+- name: 300 years
+  input: 300 years
+  seconds: 9223372036
+  source: "glci's choice - saturates instead of refusing; valid on 18.11.9: testdata/typed/duration/64"
+
+# --- compound forms ----------------------------------------------------------
+
+- name: units run together
+  input: 1h30m
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, 1h30m reads as 1h 30m
+- name: units apart
+  input: 1h 30m
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, 1h30m reads as 1h 30m
+- name: words
+  input: 1 hour 30 minutes
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, hours and minutes unit lists
+- name: fraction
+  input: 1.5h
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, a fractional number scales the unit
+- name: and is filler
+  input: 1h and 30m
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, and/with/plus are ignored
+- name: with is filler
+  input: 1h with 30m
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, and/with/plus are ignored
+- name: plus is filler
+  input: 1h plus 30m
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, and/with/plus are ignored
+- name: day and hours
+  input: 1 day and 2 hours
+  seconds: 93600
+  source: gitlab_chronic_duration 0.12.0, days and hours unit lists, and is ignored
+
+# --- case --------------------------------------------------------------------
+
+- name: upper case unit
+  input: 1H
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, the input is lowercased
+- name: upper case word
+  input: 1 HOUR
+  seconds: 3600
+  source: gitlab_chronic_duration 0.12.0, the input is lowercased
+- name: mixed case word
+  input: 1 Week
+  seconds: 604800
+  source: gitlab_chronic_duration 0.12.0, the input is lowercased
+
+# --- colon form, right to left: seconds, minutes, hours, days ----------------
+
+- name: colon minutes and seconds
+  input: "1:30"
+  seconds: 90
+  source: gitlab_chronic_duration 0.12.0, colon form right to left
+- name: colon hours minutes seconds
+  input: "1:30:00"
+  seconds: 5400
+  source: gitlab_chronic_duration 0.12.0, colon form right to left
+- name: colon days
+  input: "1:00:00:00"
+  seconds: 86400
+  source: gitlab_chronic_duration 0.12.0, colon form right to left, fourth part is days
+- name: colon five parts
+  input: "1:2:3:4:5"
+  fail: true
+  source: gitlab_chronic_duration 0.12.0, more than four colon parts is refused
+
+# --- refused -----------------------------------------------------------------
+
+- name: zero
+  input: "0"
+  fail: true
+  source: gitlab_chronic_duration 0.12.0, a zero result is refused
+- name: zero seconds
+  input: 0s
+  fail: true
+  source: gitlab_chronic_duration 0.12.0, a zero result is refused
+- name: colon zero
+  input: "0:00"
+  fail: true
+  source: gitlab_chronic_duration 0.12.0, a zero result is refused
+- name: empty
+  input: ""
+  fail: true
+  source: gitlab_chronic_duration 0.12.0, nothing parses to zero and a zero result is refused
+- name: unknown word
+  input: abc
+  fail: true
+  source: "measured on 18.11.9: testdata/typed/duration/61, 62 (should be a duration)"
+- name: unknown word after a valid part
+  input: 1h abc
+  fail: true
+  source: "measured on 18.11.9: testdata/typed/duration/61, 62 (should be a duration)"

@@ -1,0 +1,19 @@
+stages:
+  - build
+  - .post
+  - deploy
+
+middle:
+  stage: build
+  script:
+    - echo middle
+
+last:
+  stage: .post
+  script:
+    - echo last
+
+tail:
+  stage: deploy
+  script:
+    - echo tail

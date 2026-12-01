@@ -1,0 +1,15 @@
+profiles:
+  suggested-1:
+    description: "covers: build rule 2, deploy no rule"
+    source: push
+    ref: main
+  suggested-2:
+    description: "covers: build rule 1"
+    source: push
+    ref: main
+    variables:
+      REGION: us
+  suggested-3:
+    description: "covers: deploy rule 1"
+    source: web
+    ref: main

@@ -1,0 +1,189 @@
+# Table of the expandset model of include:local (ADR-0219): every included
+# location enters one list with duplicates, a glob match is dropped only when
+# that list already holds the same local location, an explicit path is never
+# dropped, and ci_max_includes cuts the recursion.
+#
+# Read by TestIncludeKeepsAnExpandset in internal/resolve/expandset_test.go.
+# One row is one root document handed to phase 3 over a repository holding
+# `files`, with ci_max_includes set to `max`.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the root .gitlab-ci.yml; it is on disk only when `files` holds it.
+#   files        repository files, path -> content.
+#   max          ci_max_includes, positive: a row may recurse.
+#   fetched      the files phase 3 attached, in order; an accepted row only.
+#   code         the one blocking diagnostic; empty: none.
+#   at           text the diagnostic sits at; required with code.
+#   at_file      the file `at` is in; empty: the root.
+#   at_nth       which occurrence of `at` in that file; empty: the first.
+#   says_has     fragments glci's message holds; optional with code.
+#   server       GitLab's text, the hint after "GitLab refuses the pipeline: "; required with code.
+#   why          where the expectation comes from.
+#   oracle_open  why the server text is not measured on the instance, when it is not.
+
+# --- an explicit path is never filtered, a glob is ---------------------------
+
+- name: an explicit path and a glob over the same file both count
+  src: |
+    include:
+      - local: /ci/a.yml
+      - local: 'ci/*.yml'
+  files:
+    ci/a.yml: "a:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+  max: 3
+  fetched: [ci/a.yml, ci/a.yml, ci/b.yml]
+  why: "ADR-0219 D1, a neighbour in the list is invisible to the glob filter; testdata/resolve/include.explicit-glob"
+
+- name: an explicit path and a glob over the same file spend two of the budget
+  src: |
+    include:
+      - local: /ci/a.yml
+      - local: 'ci/*.yml'
+  files:
+    ci/a.yml: "a:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+  max: 2
+  code: inc.limits
+  at: "local: 'ci/*.yml'"
+  says_has: ['"ci/b.yml"']
+  server: Maximum of 2 nested includes are allowed!
+  why: "ADR-0219 D1, expandset is an Array with duplicates; verifier.rb verify_max_includes!, count > max"
+  oracle_open: the text is measured with the default 150 only; the number is the interpolation of the source
+
+- name: a glob before an explicit path over the same file
+  src: |
+    include:
+      - local: 'ci/*.yml'
+      - local: /ci/a.yml
+  files:
+    ci/a.yml: "a:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+  max: 3
+  fetched: [ci/a.yml, ci/b.yml, ci/a.yml]
+  why: "ADR-0219 D1, order variant; testdata/resolve/include.glob-explicit"
+
+# --- a glob is filtered against what is already included ---------------------
+
+- name: a glob in a nested file skips that file, written with a leading slash
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include: 'ci/*.yml'\na:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+    ci/c.yml: "c:\n  script: echo c\n"
+  max: 10
+  fetched: [ci/b.yml, ci/c.yml, ci/a.yml]
+  why: "ADR-0219 D1/D2, the key of a local location is its path from the repository root; testdata/resolve/include.glob-self"
+
+- name: a glob in a nested file skips that file, written without a leading slash
+  src: |
+    include: ci/a.yml
+  files:
+    ci/a.yml: "include: 'ci/*.yml'\na:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+    ci/c.yml: "c:\n  script: echo c\n"
+  max: 10
+  fetched: [ci/b.yml, ci/c.yml, ci/a.yml]
+  why: "ADR-0219 D1, the key of a local location is its path from the repository root"
+
+- name: a glob in a nested file skips a file an upper level already included
+  src: |
+    include:
+      - local: /ci/a.yml
+      - local: /ci/b.yml
+  files:
+    ci/a.yml: "include: 'ci/*.yml'\na:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+    ci/c.yml: "c:\n  script: echo c\n"
+  max: 10
+  fetched: [ci/c.yml, ci/a.yml, ci/b.yml]
+  why: "ADR-0219 D1, a level enters expandset whole before the first of its files is loaded; mapper/location_expander.rb expand_wildcard_paths"
+
+- name: a glob in the root file returns the root file
+  src: |
+    include: '*.yml'
+    root:
+      script: echo root
+  files:
+    .gitlab-ci.yml: "include: '*.yml'\nroot:\n  script: echo root\n"
+    b.yml: "b:\n  script: echo b\n"
+  max: 10
+  fetched: [.gitlab-ci.yml, b.yml]
+  why: "ADR-0219 D3 (ii), the root is not in expandset; testdata/resolve/include.root-glob, testdata/jobs/push.include-root-glob"
+
+- name: a root pattern whose only match is the root file includes it and finds nothing more
+  src: |
+    include:
+      - local: '*.yml'
+  files:
+    .gitlab-ci.yml: "include:\n  - local: '*.yml'\n"
+  max: 10
+  fetched: [.gitlab-ci.yml]
+  why: "ADR-0219 D1, a match the filter drops is not a pattern that matched nothing (ADR-0105); testdata/resolve/include.root-glob is valid"
+
+- name: a nested pattern whose only match is the file itself is no empty expansion
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include: 'ci/a*.yml'\na:\n  script: echo a\n"
+  max: 10
+  fetched: [ci/a.yml]
+  why: "ADR-0219 D1/D2, the glob of a.yml in testdata/resolve/include.glob-self filters to nothing on its second entry and the case is valid"
+
+# --- ci_max_includes cuts the recursion ---------------------------------------
+
+- name: the count runs across levels
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include: /ci/b.yml\na:\n  script: echo a\n"
+    ci/b.yml: "include: /ci/c.yml\nb:\n  script: echo b\n"
+    ci/c.yml: "c:\n  script: echo c\n"
+  max: 3
+  fetched: [ci/c.yml, ci/b.yml, ci/a.yml]
+  why: "ADR-0219 D1, one expandset on the whole tree"
+
+- name: the count past the line in a nested file refuses at the nested entry
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include: /ci/b.yml\na:\n  script: echo a\n"
+    ci/b.yml: "include: /ci/c.yml\nb:\n  script: echo b\n"
+    ci/c.yml: "c:\n  script: echo c\n"
+  max: 2
+  code: inc.limits
+  at: /ci/c.yml
+  at_file: ci/b.yml
+  says_has: ['"/ci/c.yml"']
+  server: Maximum of 2 nested includes are allowed!
+  why: "ADR-0219 D1, one expandset on the whole tree; verifier.rb verify_max_includes!"
+  oracle_open: the text is measured with the default 150 only; the number is the interpolation of the source
+
+- name: a file that includes itself runs into the default limit
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include: /ci/a.yml\na:\n  script: echo a\n"
+  max: 150
+  code: inc.limits
+  at: /ci/a.yml
+  at_file: ci/a.yml
+  says_has: ['"/ci/a.yml"']
+  server: Maximum of 150 nested includes are allowed!
+  why: "ADR-0219 D1, no self-include detector; testdata/resolve/include.self"
+
+- name: a glob over itself and an explicit self-include run into the default limit
+  src: |
+    include: /ci/a.yml
+  files:
+    ci/a.yml: "include:\n  - local: 'ci/*.yml'\n  - local: /ci/a.yml\na:\n  script: echo a\n"
+    ci/b.yml: "b:\n  script: echo b\n"
+  max: 150
+  code: inc.limits
+  at: "local: /ci/a.yml"
+  at_file: ci/a.yml
+  says_has: ['"/ci/a.yml"']
+  server: Maximum of 150 nested includes are allowed!
+  why: "ADR-0219 D2, the glob drops a.yml, the explicit path is added anyway; testdata/resolve/include.glob-self-explicit"

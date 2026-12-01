@@ -1,0 +1,8 @@
+# Case inc.inputs-nospec: verbatim server text of inputs handed to a file without spec.
+include:
+  - local: cases/inc.inputs-nospec/b.yml
+    inputs:
+      x: 1
+
+job:
+  script: x

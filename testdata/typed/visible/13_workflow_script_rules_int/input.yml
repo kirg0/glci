@@ -1,0 +1,3 @@
+workflow:
+  script: [x]
+  rules: 1

@@ -1,0 +1,690 @@
+# Table of the rules:if parser (SPEC §12.1, ROADMAP rules/parser, ADR-0166).
+#
+# Read by TestParseExpr in internal/rules/parser_test.go. One row is one
+# expression parsed by ParseExpr under one target version; the row states
+# exactly one outcome: the tree, the error, or the version gate.
+#
+# Where the expectations come from, and nothing here is a guess:
+#
+#   - Parser#tree and Parser#tokens_rpn of
+#     lib/gitlab/ci/pipeline/expression/parser.rb at v18.11.0-ee, the
+#     precedences and types of lexeme/*.rb (Not 1, comparisons 10, && 11,
+#     || 12, ")" 900, "(" 901), Lexeme::Base.consume? ("pop while the stack
+#     top exists and incoming.precedence >= top.precedence"), the operand
+#     checks of UnaryOperator/LogicalOperator and Statement#parse_tree, as
+#     quoted verbatim by the fact-checker for ADR-0166;
+#   - every tree and every error below is a hand trace of that code: the RPN
+#     the shunting-yard pass produces, then the stack walk of #tree. Where
+#     the trace is not obvious it is written out next to the row.
+#
+# These are unit expectations derived from the source, not oracle answers:
+# the instance exposes no parse tree, only valid/invalid. Rows whose
+# acceptance is a quirk of the literal code (postfix and mid "!", comparison
+# chains, "!" stealing a left operand) carry `oracle_open`: the instance
+# should confirm them by a rules:if that is valid or invalid, not by a tree.
+#
+# Offsets are glci's, not GitLab's: GitLab's ParseError and OperatorError
+# carry no position. The rule (ADR-0166): Unmatched parenthesis - the ")";
+# Unprocessable token - the "(" #tree meets; Invalid (left) operand - the
+# operator; Unreachable nodes - the leftmost token of the subtree results[1];
+# Empty parse tree - the first token, or 0; statement - 0 with no message.
+#
+# "Invalid right operand" has no row: it is unreachable. #tree pops the right
+# operand first, so a nil right operand means the stack was empty and the left
+# pop is nil too - "Invalid left operand" is raised first. FuzzParseExpr
+# asserts it never appears.
+#
+# Fields:
+#   name        subtest name, unique
+#   expr        the expression; double-quoted where it holds control bytes
+#   target      GitLab version of the target; empty means 18.11.0
+#   tree        Node.String() on success: a value is its source text, "!" is
+#               "(! X)", a binary operator is "(op L R)"
+#   error       {class, msg, offset, hint}; class is parse, operator or
+#               statement (a *rules.ParseError with that Class), or lexer (the
+#               lexer's *rules.SyntaxError returned as it is, Gate nil); hint
+#               is SyntaxError.Hint.String() of a lexer row, empty is none,
+#               and a row of any other class has none
+#   gate        true: the error is Target.Require(FeatUnaryNot) itself
+#   oracle_open why the row is not measured, when it is not
+
+cases:
+  # --- every value type alone: a :value is pushed and is the tree ------------
+
+  - name: value_variable
+    expr: '$A'
+    tree: '$A'
+
+  - name: value_string_double
+    expr: '"x"'
+    tree: '"x"'
+
+  - name: value_string_single
+    expr: "'x'"
+    tree: "'x'"
+
+  - name: value_pattern_with_flags
+    expr: '/ab/i'
+    tree: '/ab/i'
+
+  - name: value_null
+    expr: 'null'
+    tree: 'null'
+
+  - name: value_true
+    expr: 'true'
+    tree: 'true'
+
+  - name: value_false
+    expr: 'false'
+    tree: 'false'
+
+  - name: value_input
+    expr: '$[[ inputs.x ]]'
+    tree: '$[[ inputs.x ]]'
+
+  - name: value_in_parens
+    expr: '( $A )'
+    tree: '$A'
+
+  - name: value_in_nested_parens
+    expr: '((($A)))'
+    tree: '$A'
+
+  # --- each binary operator -------------------------------------------------
+
+  - name: equals
+    expr: '$A == "x"'
+    tree: '(== $A "x")'
+
+  - name: not_equals
+    expr: '$A != "x"'
+    tree: '(!= $A "x")'
+
+  - name: matches
+    expr: '$A =~ /ab/'
+    tree: '(=~ $A /ab/)'
+
+  - name: not_matches
+    expr: '$A !~ /ab/'
+    tree: '(!~ $A /ab/)'
+
+  - name: and
+    expr: '$A && $B'
+    tree: '(&& $A $B)'
+
+  - name: or
+    expr: '$A || $B'
+    tree: '(|| $A $B)'
+
+  # --- precedence: || < && < comparisons < ! ---------------------------------
+
+  # "&&" (11) arrives with "||" (12) on top: 11 >= 12 is false, no pop.
+  - name: and_binds_tighter_than_or_on_the_right
+    expr: '$A || $B && $C'
+    tree: '(|| $A (&& $B $C))'
+
+  # "||" (12) arrives with "&&" (11) on top: 12 >= 11, "&&" is popped.
+  - name: and_binds_tighter_than_or_on_the_left
+    expr: '$A && $B || $C'
+    tree: '(|| (&& $A $B) $C)'
+
+  - name: comparison_binds_tighter_than_and_on_the_right
+    expr: '$A && $B == "x"'
+    tree: '(&& $A (== $B "x"))'
+
+  - name: comparison_binds_tighter_than_and_on_the_left
+    expr: '$A == "x" && $B'
+    tree: '(&& (== $A "x") $B)'
+
+  - name: comparison_binds_tighter_than_or
+    expr: '$A || $B =~ /ab/'
+    tree: '(|| $A (=~ $B /ab/))'
+
+  # RPN: $A "x" == $B "y" != && $C /ab/ =~ ||. "||" pops "!=" and "&&".
+  - name: three_levels
+    expr: '$A == "x" && $B != "y" || $C =~ /ab/'
+    tree: '(|| (&& (== $A "x") (!= $B "y")) (=~ $C /ab/))'
+
+  # "==" (10) arrives with "!" (1) on top: 10 >= 1, "!" is popped with $A.
+  - name: not_binds_tighter_than_comparison
+    expr: '!$A == "x"'
+    tree: '(== (! $A) "x")'
+
+  - name: not_binds_tighter_than_and
+    expr: '!$A && $B'
+    tree: '(&& (! $A) $B)'
+
+  - name: not_binds_tighter_than_or
+    expr: '!$A || $B'
+    tree: '(|| (! $A) $B)'
+
+  # "!" is pushed without popping; it stays above "&&" until the end.
+  - name: not_after_and
+    expr: '$A && !$B'
+    tree: '(&& $A (! $B))'
+
+  - name: not_after_comparison
+    expr: '$A == !$B'
+    tree: '(== $A (! $B))'
+
+  - name: not_on_both_sides
+    expr: '!$A == !$B'
+    tree: '(== (! $A) (! $B))'
+
+  # --- parentheses ------------------------------------------------------------
+
+  # ")" (900) pops "||" and stops at "(" (901), which it then discards.
+  - name: parens_override_on_the_left
+    expr: '($A || $B) && $C'
+    tree: '(&& (|| $A $B) $C)'
+
+  - name: parens_override_on_the_right
+    expr: '$A && ($B || $C)'
+    tree: '(&& $A (|| $B $C))'
+
+  - name: parens_around_comparison
+    expr: '($A == "x")'
+    tree: '(== $A "x")'
+
+  - name: parens_right_of_comparison
+    expr: '$A == ($B)'
+    tree: '(== $A $B)'
+
+  - name: parens_group_a_comparison_chain_rightwards
+    expr: '$A == ("x" == "y")'
+    tree: '(== $A (== "x" "y"))'
+
+  - name: nested_parens_mixed
+    expr: '((($A || $B)) && $C)'
+    tree: '(&& (|| $A $B) $C)'
+
+  - name: parens_inside_strings_are_not_parens
+    expr: '"(" == ")"'
+    tree: '(== "(" ")")'
+
+  # RPN: $A "x" == $B $C || ! && - the "!" leaves the stack after ")" and
+  # before "&&" at the end.
+  - name: tight_no_whitespace
+    expr: '$A=="x"&&!($B||$C)'
+    tree: '(&& (== $A "x") (! (|| $B $C)))'
+
+  # --- left associativity of every level --------------------------------------
+
+  # The second "||" (12) pops the first (12 >= 12).
+  - name: left_assoc_or
+    expr: '$A || $B || $C'
+    tree: '(|| (|| $A $B) $C)'
+
+  - name: left_assoc_or_four
+    expr: '$A || $B || $C || $D'
+    tree: '(|| (|| (|| $A $B) $C) $D)'
+
+  - name: left_assoc_and
+    expr: '$A && $B && $C'
+    tree: '(&& (&& $A $B) $C)'
+
+  # All four comparisons share precedence 10, so a chain is valid and folds to
+  # the left: RPN $A "x" == "y" ==.
+  - name: left_assoc_equals_chain
+    expr: '$A == "x" == "y"'
+    tree: '(== (== $A "x") "y")'
+    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
+
+  - name: left_assoc_mixed_comparison_chain
+    expr: '$A == $B != $C'
+    tree: '(!= (== $A $B) $C)'
+    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
+
+  - name: left_assoc_match_chain
+    expr: '$A =~ /ab/ !~ /cd/'
+    tree: '(!~ (=~ $A /ab/) /cd/)'
+    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
+
+  - name: comparison_chain_inside_and
+    expr: '$A == $B == $C && $D'
+    tree: '(&& (== (== $A $B) $C) $D)'
+    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
+
+  # --- unary "!" in front -----------------------------------------------------
+
+  - name: not_variable
+    expr: '!$A'
+    tree: '(! $A)'
+
+  # Both "!" wait on the stack; the end pops the inner one first.
+  - name: double_not
+    expr: '!!$A'
+    tree: '(! (! $A))'
+
+  - name: triple_not_spaced
+    expr: '! ! !$A'
+    tree: '(! (! (! $A)))'
+
+  - name: not_of_parens
+    expr: '!($A || $B)'
+    tree: '(! (|| $A $B))'
+
+  - name: not_of_parens_then_and
+    expr: '!($A == "x") && $B'
+    tree: '(&& (! (== $A "x")) $B)'
+
+  - name: not_inside_parens
+    expr: '(!$A)'
+    tree: '(! $A)'
+
+  - name: not_of_input
+    expr: '!$[[ inputs.x ]]'
+    tree: '(! $[[ inputs.x ]])'
+
+  - name: not_of_null
+    expr: '!null'
+    tree: '(! null)'
+
+  - name: not_of_pattern
+    expr: '!/ab/'
+    tree: '(! /ab/)'
+
+  # --- unary "!" after its operand: the literal code accepts it ----------------
+
+  # "!" is pushed after $A was output; the end pops it onto $A.
+  - name: postfix_not
+    expr: '$A !'
+    tree: '(! $A)'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  # RPN $A "x" ! == - the "!" takes "x", not the comparison.
+  - name: postfix_not_after_comparison
+    expr: '$A == "x" !'
+    tree: '(== $A (! "x"))'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  # ")" discards "(" first; "!" is pushed afterwards and takes the group.
+  - name: postfix_not_after_parens
+    expr: '($A == "x") !'
+    tree: '(! (== $A "x"))'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  - name: postfix_not_after_and
+    expr: '$A && $B !'
+    tree: '(&& $A (! $B))'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  - name: postfix_not_inside_parens
+    expr: '($A !)'
+    tree: '(! $A)'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  - name: prefix_and_postfix_not
+    expr: '!$A !'
+    tree: '(! (! $A))'
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  # "==" (10) pops "!" (1), which takes the $A already output.
+  - name: mid_not_before_comparison
+    expr: '$A ! == "x"'
+    tree: '(== (! $A) "x")'
+    oracle_open: a "!" between an operand and an operator follows the shunting-yard literally, not measured on the instance
+
+  - name: mid_not_before_and
+    expr: '$A ! && $B'
+    tree: '(&& (! $A) $B)'
+    oracle_open: a "!" between an operand and an operator follows the shunting-yard literally, not measured on the instance
+
+  # --- no type checks on operands ---------------------------------------------
+
+  - name: pattern_left_of_matches
+    expr: '/ab/ =~ $A'
+    tree: '(=~ /ab/ $A)'
+
+  - name: pattern_on_both_sides
+    expr: '/ab/ =~ /cd/'
+    tree: '(=~ /ab/ /cd/)'
+
+  - name: null_on_the_right
+    expr: '$A == null'
+    tree: '(== $A null)'
+
+  - name: null_on_the_left
+    expr: 'null == $A'
+    tree: '(== null $A)'
+
+  - name: null_on_both_sides
+    expr: 'null != null'
+    tree: '(!= null null)'
+
+  - name: boolean_on_the_right
+    expr: '$A == true'
+    tree: '(== $A true)'
+
+  - name: booleans_under_and
+    expr: 'true && false'
+    tree: '(&& true false)'
+
+  - name: input_in_comparison
+    expr: '$[[ inputs.env ]] == "prod"'
+    tree: '(== $[[ inputs.env ]] "prod")'
+
+  - name: strings_of_both_quotes_under_and
+    expr: '"a" && ''b'''
+    tree: '(&& "a" ''b'')'
+
+  - name: null_or_pattern
+    expr: 'null || /ab/'
+    tree: '(|| null /ab/)'
+
+  # --- Unmatched parenthesis: raised by tokens_rpn, before #tree runs ----------
+
+  - name: unmatched_close_alone
+    expr: ')'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 0}
+
+  - name: unmatched_close_after_value
+    expr: '$A)'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 2}
+
+  # ")" pops "!" to the output, then finds the stack empty.
+  - name: unmatched_close_after_not
+    expr: '! )'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 2}
+
+  - name: unmatched_close_after_binary
+    expr: '$A == $B )'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 9}
+
+  - name: unmatched_second_close
+    expr: '($A))'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 4}
+
+  - name: unmatched_close_before_open
+    expr: ')('
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 0}
+
+  # tokens_rpn raises before #tree could see "==" without a left operand.
+  - name: unmatched_wins_over_invalid_operand
+    expr: '== )'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 3}
+
+  # The "(" at 9 would be unprocessable, but tokens_rpn stops at ")" 7 first.
+  - name: unmatched_wins_over_unprocessable
+    expr: '( $A ) ) ('
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 7}
+
+  - name: unmatched_wins_over_unreachable
+    expr: '$A $B )'
+    error: {class: parse, msg: 'Unmatched parenthesis', offset: 6}
+
+  # --- Unprocessable token: a "(" left on the stack reaches #tree --------------
+
+  - name: unprocessable_open_alone
+    expr: '('
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 0}
+
+  - name: unprocessable_open_before_value
+    expr: '($A'
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 0}
+
+  # ")" discards the "(" on top, the one at 1; the one at 0 remains.
+  - name: unprocessable_outer_open_remains
+    expr: '(($A)'
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 0}
+
+  - name: unprocessable_trailing_open
+    expr: '($A) ('
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 5}
+
+  # Stack at the end: "==" "(" - reversed, "(" at 6 reaches #tree before "==".
+  - name: unprocessable_open_after_comparison
+    expr: '$A == ($B'
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 6}
+
+  # Stack at the end: "(" 0, "(" 1 - reversed, the inner "(" 1 comes first.
+  - name: unprocessable_two_opens_the_inner_one
+    expr: '(($A'
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 1}
+
+  # Stack at the end: "!" "(" - reversed, "(" reaches #tree before "!" does.
+  - name: unprocessable_open_after_not
+    expr: '! ('
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 2}
+
+  # #tree raises at "(" before the results count is looked at.
+  - name: unprocessable_wins_over_unreachable
+    expr: '$A $B ('
+    error: {class: parse, msg: 'Unprocessable token found in parse tree: parenthesis_open', offset: 6}
+
+  # --- Unreachable nodes: more than one result; offset of results[1] -----------
+
+  - name: unreachable_two_values
+    expr: '$A $B'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  - name: unreachable_three_values
+    expr: '$A $B $C'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  - name: unreachable_value_then_parens
+    expr: '$A ( $B )'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 5}
+
+  - name: unreachable_parens_then_parens
+    expr: '( $A ) ( $B )'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 9}
+
+  - name: unreachable_two_patterns
+    expr: '/ab/ /cd/'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 5}
+
+  # results: $A, (== $B $C); results[1] starts at $B.
+  - name: unreachable_value_then_comparison
+    expr: '$A $B == $C'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  # RPN $A $B $C == - "==" takes $B and $C, so results are $A, (== $B $C).
+  # The subtree is not contiguous in the source: its leftmost token is the
+  # "==" (3), left of $B (6) - not the stray $C (9).
+  - name: unreachable_comparison_takes_the_later_pair
+    expr: '$A == $B $C'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  # RPN $A "x" $B == - results are $A, (== "x" $B); its leftmost token is the
+  # "==" (3), left of "x" (6).
+  - name: unreachable_value_after_comparison
+    expr: '$A == "x" $B'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  - name: unreachable_values_around_or
+    expr: '$A $B || $C'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  # results: $A, (! $B); results[1] starts at the "!" (3), left of $B (4).
+  - name: unreachable_value_then_not
+    expr: '$A !$B'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+
+  # RPN $A $B ! - the "!" between two values takes the second one.
+  - name: unreachable_not_between_values
+    expr: '$A ! $B'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+    oracle_open: a "!" between two operands follows the shunting-yard literally, not measured on the instance
+
+  # RPN $A $B ! - results[1] is (! $B), leftmost token $B (3), not the "!" (6).
+  - name: unreachable_postfix_not_offset_is_the_leftmost_token
+    expr: '$A $B !'
+    error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
+    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+
+  # --- Empty parse tree: parens with nothing inside ----------------------------
+
+  - name: empty_parens
+    expr: '()'
+    error: {class: parse, msg: 'Empty parse tree', offset: 0}
+
+  - name: empty_parens_offset_is_the_first_token
+    expr: ' ( )'
+    error: {class: parse, msg: 'Empty parse tree', offset: 1}
+
+  - name: empty_nested_parens
+    expr: '(())'
+    error: {class: parse, msg: 'Empty parse tree', offset: 0}
+
+  - name: empty_two_pairs
+    expr: '() ()'
+    error: {class: parse, msg: 'Empty parse tree', offset: 0}
+
+  # --- Invalid operand: "!" pops an empty results stack ------------------------
+
+  - name: invalid_operand_not_alone
+    expr: '!'
+    error: {class: operator, msg: 'Invalid operand', offset: 0}
+
+  # ")" pops "!" to the output and then discards "(": RPN is just "!".
+  - name: invalid_operand_not_in_parens
+    expr: '(!)'
+    error: {class: operator, msg: 'Invalid operand', offset: 1}
+
+  # ")" stops at "(" on top; the "!" below it stays until the end.
+  - name: invalid_operand_not_before_empty_parens
+    expr: '!()'
+    error: {class: operator, msg: 'Invalid operand', offset: 0}
+
+  # "&&" pops "!" before $A is output: RPN ! $A &&.
+  - name: invalid_operand_not_before_and
+    expr: '! && $A'
+    error: {class: operator, msg: 'Invalid operand', offset: 0}
+
+  # Stack "!" 0, "!" 1 - reversed, the inner "!" 1 is built first.
+  - name: invalid_operand_double_not_alone
+    expr: '!!'
+    error: {class: operator, msg: 'Invalid operand', offset: 1}
+
+  # Stack "(" "!" - reversed, "!" reaches #tree before "(" does.
+  - name: invalid_operand_wins_over_unprocessable
+    expr: '( !'
+    error: {class: operator, msg: 'Invalid operand', offset: 2}
+
+  # --- Invalid left operand: a binary operator pops an empty stack -------------
+
+  - name: invalid_left_equals_alone
+    expr: '=='
+    error: {class: operator, msg: 'Invalid left operand', offset: 0}
+
+  - name: invalid_left_and_alone
+    expr: '&&'
+    error: {class: operator, msg: 'Invalid left operand', offset: 0}
+
+  # RPN $B == - the right pop gets $B, the left pop gets nil.
+  - name: invalid_left_leading_equals
+    expr: '== $B'
+    error: {class: operator, msg: 'Invalid left operand', offset: 0}
+
+  # RPN $A == - $A is taken as the right operand.
+  - name: invalid_left_trailing_equals
+    expr: '$A =='
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+
+  - name: invalid_left_trailing_or
+    expr: '$A ||'
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+
+  # RPN $A && $B && - the first "&&" (3) takes $A as its right operand.
+  - name: invalid_left_double_and
+    expr: '$A && && $B'
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+
+  # RPN $A $B == == - the first "==" builds; the second (9) finds one result.
+  - name: invalid_left_trailing_second_comparison
+    expr: '$A == $B =='
+    error: {class: operator, msg: 'Invalid left operand', offset: 9}
+
+  # RPN $A ! == - the "!" steals $A, and "==" has only (! $A) to pop.
+  - name: invalid_left_not_steals_the_operand
+    expr: '$A == !'
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+    oracle_open: '"!" taking the left operand of "==" follows the shunting-yard literally, not measured on the instance'
+
+  # "==" (10) does not pop "||" (12): RPN $A $B == ||. "==" builds (== $A $B)
+  # and the "||" (3) is the operator left without a left operand.
+  - name: invalid_left_blamed_on_the_lower_operator
+    expr: '$A || == $B'
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+    oracle_open: which operator reports the missing operand follows the shunting-yard literally, not measured on the instance
+
+  # RPN $A $B ==(8) ==(3): the inner "==" takes $A across the "(", the outer
+  # one is left with a single result.
+  - name: invalid_left_operand_taken_across_parens
+    expr: '$A == ( == $B )'
+    error: {class: operator, msg: 'Invalid left operand', offset: 3}
+    oracle_open: an operand taken across "(" follows the shunting-yard literally, not measured on the instance
+
+  # --- Statement: no lexemes at all - raised before a Parser is built ----------
+
+  - name: statement_empty
+    expr: ''
+    error: {class: statement, msg: '', offset: 0}
+
+  - name: statement_whitespace_only
+    expr: "  \t\r\n"
+    error: {class: statement, msg: '', offset: 0}
+
+  # --- lexer errors come back as they are, before any parsing ------------------
+
+  - name: lexer_error_unknown_lexeme
+    expr: '$A < 5'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 3, hint: relational}
+
+  # ")" would be unmatched, but the lexer stops at "<" (8) first.
+  - name: lexer_error_wins_over_parse_error
+    expr: '$A == ) <'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 8, hint: relational}
+
+  - name: lexer_error_after_whitespace_is_not_a_statement_error
+    expr: '  <'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 2, hint: relational}
+
+  # A one-byte pattern body is no Pattern lexeme (ADR-0165).
+  - name: lexer_error_one_byte_pattern
+    expr: '$A =~ /a/'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 6}
+
+  # The number hint survives ParseExpr: the lexer's error comes back whole.
+  - name: lexer_error_number_keeps_its_hint
+    expr: '$A == "x" && $N == 5'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 19, hint: number}
+
+  - name: lexer_error_reference_keeps_its_hint
+    expr: '%CI_COMMIT_BRANCH% == "main"'
+    error: {class: lexer, msg: 'Unknown lexeme found!', offset: 0, hint: reference}
+
+  # --- the unary "!" version gate (gitlabver.FeatUnaryNot) ---------------------
+
+  - name: gate_not_18_10
+    target: '18.10.0'
+    expr: '!$A'
+    gate: true
+
+  - name: gate_not_inside_expression_18_10
+    target: '18.10.0'
+    expr: '$A == "x" && !$B'
+    gate: true
+
+  # The lexer stops at "!" before the parser could report the ")".
+  - name: gate_wins_over_parse_error_18_10
+    target: '18.10.0'
+    expr: '$A) !'
+    gate: true
+
+  - name: no_gate_for_not_equals_and_not_matches_18_10
+    target: '18.10.0'
+    expr: '$A != "x" && $B !~ /ab/'
+    tree: '(&& (!= $A "x") (!~ $B /ab/))'
+
+  - name: no_gate_on_a_parse_error_18_10
+    target: '18.10.0'
+    expr: '()'
+    error: {class: parse, msg: 'Empty parse tree', offset: 0}
+
+  - name: not_on_a_later_major
+    target: '19.0.0'
+    expr: '!$A'
+    tree: '(! $A)'

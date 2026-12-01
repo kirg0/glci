@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.dependencies",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:test dependencies the other should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - echo build\nother:\n  stage: build\n  script:\n  - echo other\ntest:\n  stage: test\n  needs:\n  - build\n  dependencies:\n  - other\n  script:\n  - echo test\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:test dependencies the other should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - echo build\nother:\n  stage: build\n  script:\n  - echo other\ntest:\n  stage: test\n  needs:\n  - build\n  dependencies:\n  - other\n  script:\n  - echo test\n",
+    "includes": []
+  }
+}

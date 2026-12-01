@@ -1,0 +1,39 @@
+profiles:
+  default:
+    source: push
+    ref: HEAD
+
+  mr-to-main:
+    description: merge request в main
+    source: merge_request_event
+    ref: feature/tui
+    variables:
+      CI_MERGE_REQUEST_TARGET_BRANCH_NAME: main
+      CI_MERGE_REQUEST_SOURCE_BRANCH_NAME: feature/tui
+      CI_MERGE_REQUEST_IID: "42"
+      CI_MERGE_REQUEST_LABELS: "backend,urgent"
+    base_ref: origin/main
+
+  nightly:
+    extends: default
+    source: schedule
+    ref: main
+    protected: true
+    variables:
+      SCHEDULE_TYPE: nightly
+
+  tag-release:
+    source: push
+    ref: v1.2.3
+    tag: true
+    protected: true
+
+  web-deploy:
+    source: web
+    variables:
+      DEPLOY_ENV: production
+
+  docs-only:
+    description: проверить, что при правке доков тяжёлые джобы не поднимаются
+    extends: default
+    changes: ["docs/**", "README.md"]

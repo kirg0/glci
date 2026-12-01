@@ -1,0 +1,9 @@
+include:
+  - component: mygroup/myproject/build-and-deploy@latest
+    inputs:
+      image: "myapp"
+      tag: "1.0.0"
+      environment: "staging"
+
+variables:
+  APP_NAME: myapp

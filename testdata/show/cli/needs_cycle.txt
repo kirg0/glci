@@ -1,0 +1,4 @@
+== stdout
+glci: failed, errors 1
+== stderr
+glci: .gitlab-ci.yml:1:1: cfg.needs: The pipeline has circular dependencies: a -> b -> a

@@ -1,0 +1,7 @@
+---
+ok-job:
+  script:
+  - echo fine
+job:
+  script:
+  - echo job

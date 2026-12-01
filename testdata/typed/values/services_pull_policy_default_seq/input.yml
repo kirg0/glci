@@ -1,0 +1,6 @@
+default:
+  services:
+    - name: postgres
+      pull_policy: [always, bogus]
+build:
+  script: [make]

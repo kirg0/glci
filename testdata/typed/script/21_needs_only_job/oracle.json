@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "21_needs_only_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  stage: test\n  needs:\n    - ok\nok:\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: test\n  needs:\n  - ok\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

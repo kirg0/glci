@@ -1,0 +1,33 @@
+# Case spec.rules_conditional_default.
+#
+# Question: does a conditional default chosen by `rules:` on a spec:input reach
+# merged_yaml at all (SPEC 9.3.6)? The common reading - "spec: is a header, the
+# header is not part of merged_yaml, therefore rules cannot move parity" - is
+# what this case is built to measure rather than assume: the header is indeed
+# dropped, but the value the rules picked is interpolated into the BODY at
+# phase 3c, and the body is exactly what merged_yaml is.
+#
+# The same component is attached twice with different `inputs:`, so one
+# merged_yaml carries both answers side by side:
+#
+#   inputs.mode = prod  ->  rule 1 matches  ->  inputs.size = big
+#   inputs.mode = dev   ->  rule 2 matches  ->  inputs.size = small
+#
+# `mode` declares no default and no rules, so it is a required input: passing it
+# through include:inputs is also the statement that include:inputs is the source
+# that outranks every other one (SPEC 9.3.6, order of precedence).
+#
+# Both the job name and the script are interpolated, so a merged_yaml that kept
+# the literal `$[[ inputs.* ]]` would be visible at once rather than hidden
+# inside one scalar.
+include:
+  - local: cases/spec.rules_conditional_default/comp.yml
+    inputs:
+      mode: prod
+  - local: cases/spec.rules_conditional_default/comp.yml
+    inputs:
+      mode: dev
+
+root-job:
+  script:
+    - echo root

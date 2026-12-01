@@ -1,0 +1,227 @@
+# Rows of TestRunSelectsAndSchedules (internal/app/run_test.go): one
+# .gitlab-ci.yml, profile push on main, one worker, a fake job runner.
+# fail: instances whose runner returns exec.ErrJobFailed; env: the instance
+# whose runner returns a plain error. ran is compared as a set; before lists
+# "a<b" pairs that must hold in the order of the runner calls.
+- name: every job, a manual one never started
+  why: SPEC §4.1 run without names starts the whole pipeline; when manual waits for a play
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      script: [x]
+    m:
+      stage: two
+      script: [x]
+      when: manual
+  ran: [a, b]
+  before: ["a<b"]
+  failed: 0
+
+- name: a name pulls every job of the earlier stages and nothing of its own stage
+  why: ADR-0227 closure over graph.Node.Needs, which carries the stage edges of a job without needs
+  src: |
+    stages: [one, two, three]
+    j1:
+      stage: one
+      script: [x]
+    j1b:
+      stage: one
+      script: [x]
+    j2:
+      stage: two
+      script: [x]
+    j3:
+      stage: three
+      script: [x]
+    k3:
+      stage: three
+      script: [x]
+  names: [j3]
+  ran: [j1, j1b, j2, j3]
+  before: ["j1<j2", "j1b<j2", "j2<j3"]
+  failed: 0
+
+- name: a name pulls the needs of the job, not the stage before it
+  why: ADR-0227 a job with needs has the edges of its needs only
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: one
+      script: [x]
+    c:
+      stage: two
+      needs: [a]
+      script: [x]
+  names: [c]
+  ran: [a, c]
+  before: ["a<c"]
+  failed: 0
+
+- name: needs are followed through a chain
+  why: ADR-0227 the closure is transitive
+  src: |
+    stages: [one, two, three]
+    a:
+      stage: one
+      script: [x]
+    z:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      needs: [a]
+      script: [x]
+    c:
+      stage: three
+      needs: [b]
+      script: [x]
+  names: [c]
+  ran: [a, b, c]
+  before: ["a<b", "b<c"]
+  failed: 0
+
+- name: the base name of a matrix job takes every instance
+  why: ADR-0227 the rule of the name is that of show
+  src: |
+    stages: [one, two]
+    build:
+      stage: one
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+    after:
+      stage: two
+      script: [x]
+  names: [build]
+  ran: ["build: [p]", "build: [q]"]
+  failed: 0
+
+- name: the label of one instance takes that instance
+  why: ADR-0227 the exact instance name wins over the base name
+  src: |
+    stages: [one, two]
+    build:
+      stage: one
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+    after:
+      stage: two
+      script: [x]
+  names: ["build: [q]"]
+  ran: ["build: [q]"]
+  failed: 0
+
+- name: a name that is no job names itself and nothing starts
+  why: SPEC §4.1 the word could have been a mistyped command
+  src: |
+    a:
+      script: [x]
+  names: [nosuch]
+  err: job "nosuch" is not in the pipeline
+  failed: 0
+
+- name: every missing name in one error, the excluded one marked, nothing starts
+  why: ADR-0227 one error for all names; an instance excluded by rules is not a mistyped name
+  src: |
+    a:
+      script: [x]
+    excl:
+      script: [x]
+      rules:
+        - if: $CI_COMMIT_BRANCH == "zzz"
+  names: [a, nosuch, excl]
+  err: jobs "nosuch", "excl" (excluded by rules) are not in the pipeline
+  failed: 0
+
+- name: a failed job counts and the stage after it is not started
+  why: exec when on_success waits for a green ancestor aggregate
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      script: [x]
+  fail: [a]
+  ran: [a]
+  failed: 1
+
+- name: a failure leaves its stage mates and when always alone
+  why: exec when always starts over a failed ancestor
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: one
+      script: [x]
+    c:
+      stage: two
+      script: [x]
+    d:
+      stage: two
+      when: always
+      script: [x]
+  fail: [a]
+  ran: [a, b, d]
+  failed: 1
+
+- name: a failure that is allowed does not count
+  why: SPEC §4.3 code 1 is a job failure without allow_failure
+  src: |
+    stages: [one]
+    a:
+      stage: one
+      allow_failure: true
+      script: [x]
+    b:
+      stage: one
+      script: [x]
+  fail: [a]
+  ran: [a, b]
+  failed: 0
+
+- name: two failures count twice, an allowed third does not
+  why: FailedJobs counts jobs
+  src: |
+    stages: [one]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: one
+      script: [x]
+    c:
+      stage: one
+      allow_failure: true
+      script: [x]
+  fail: [a, b, c]
+  ran: [a, b, c]
+  failed: 2
+
+- name: an environment error names the job and stops the stages after it
+  why: ADR-0227 the first non-ErrJobFailed error cancels the run; the interrupted job is counted as failed
+  src: |
+    stages: [one, two]
+    e:
+      stage: one
+      script: [x]
+    x:
+      stage: two
+      script: [x]
+  env: e
+  ran: [e]
+  err: 'job "e": zzz environment broke'
+  failed: 1

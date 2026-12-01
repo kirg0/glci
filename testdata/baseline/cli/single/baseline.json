@@ -1,0 +1,96 @@
+{
+  "schema": "glci.v1",
+  "kind": "baseline",
+  "generated_by": "glci <version>",
+  "entries": [
+    {
+      "fixture": null,
+      "profile": "src=push,ref=main",
+      "stages": [
+        ".pre",
+        "build",
+        "test",
+        "deploy"
+      ],
+      "jobs": [
+        {
+          "name": "prepare",
+          "stage": ".pre",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        },
+        {
+          "name": "compile",
+          "stage": "build",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": {
+            "kind": "count",
+            "total": 2
+          }
+        },
+        {
+          "name": "check-style",
+          "stage": "test",
+          "when": "on_success",
+          "allow_failure": true,
+          "needs": [
+            {
+              "job": "compile 1/2",
+              "optional": false,
+              "artifacts": false
+            },
+            {
+              "job": "compile 2/2",
+              "optional": false,
+              "artifacts": false
+            },
+            {
+              "job": "prepare",
+              "optional": true,
+              "artifacts": true
+            }
+          ],
+          "parallel": null
+        },
+        {
+          "name": "unit",
+          "stage": "test",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": {
+            "kind": "matrix",
+            "instances": [
+              "[mac, arm64]",
+              "[mac, amd64]",
+              "[linux, arm64]"
+            ]
+          }
+        },
+        {
+          "name": "deploy",
+          "stage": "deploy",
+          "when": "manual",
+          "allow_failure": true,
+          "needs": [
+            {
+              "job": "check-style",
+              "optional": false,
+              "artifacts": true
+            },
+            {
+              "job": "unit: [mac, arm64]",
+              "optional": false,
+              "artifacts": true
+            }
+          ],
+          "parallel": null
+        }
+      ]
+    }
+  ]
+}

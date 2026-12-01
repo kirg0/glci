@@ -1,0 +1,20 @@
+---
+variables:
+  PLAIN_NO: false
+  PLAIN_YES: true
+  PLAIN_ON: true
+  PLAIN_OFF: false
+  UPPER_NO: false
+  MIXED_OFF: false
+  TITLE_YES: true
+  QUOTED_NO: 'no'
+  SINGLE_ON: 'on'
+  REAL_FALSE: false
+  REAL_TRUE: true
+  LETTER_N: "n"
+  LETTER_Y: "y"
+job:
+  variables:
+    JOB_NO: false
+    JOB_ON: true
+  script: echo hi

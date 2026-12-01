@@ -1,0 +1,517 @@
+# Table of the overrides a matching rule carries (SPEC §12.3, §13.2, §10.6;
+# ADR-0177): allow_failure:, needs:, start_in: and interruptible: of the
+# matching rule replace the job's own, each one alone, and a key the rule does
+# not state leaves the job's value - "not stated" is not "false".
+#
+# Read by TestJobRulesOverrides in internal/resolve/jobrules_test.go. The shape
+# of a row is the one cases.yaml describes, with four more fields a job may
+# state under want.jobs:
+#
+#   allow_failure.no_exit_codes  true: EffectiveAllowFailure.ExitCodes is
+#                                empty.
+#   needs          EffectiveNeeds in order, each {job, project, pipeline,
+#                  ref, optional}; [] is none. Absent: not checked.
+#   start_in       EffectiveStartIn as a Go duration ("10m"); absent: not
+#                  checked.
+#   interruptible  EffectiveInterruptible: true | false | unset; absent: not
+#                  checked.
+#
+# The facts, GitLab v18.11.0-ee, read by the fact-checker for the checkbox:
+#
+#   O1  rules:allow_failure (a boolean) replaces the job's; stated at all -
+#       true or false - it drops the job's exit_codes (seed/build.rb:208-216).
+#       It also wins over the default of a manual job (ADR-0177 D5)
+#   O2  rules:needs replaces the job's needs on other jobs of the pipeline
+#       only; the job's cross-project and pipeline: needs stay, first, in
+#       their order, and the rule's follow. rules:needs: [] changes nothing
+#       (build/rules.rb:14,19-20: needs&.dig(:job), .present?, .compact)
+#   O3  rules:start_in is the job's start_in. A job with rules: may not
+#       state start_in: of its own ("config key may not be used with
+#       `rules`"), so the job's own is seen on the only:/except: path alone
+#   O4  rules:interruptible replaces the job's; false is written as false
+#   O5  no rule matching, the only:/except: path, and an evaluation that
+#       fails override nothing: the job's own values stand
+#
+# Every row also holds what checkResolvedJob asserts of every row of every
+# jobrules table: a key the decisive rule does not state is the job's own,
+# value for value, nil needs staying nil.
+
+# --- O1: allow_failure -------------------------------------------------------
+
+- name: a rule's allow_failure true lets a job fail that states none
+  src: |
+    build:
+      script: [make]
+      rules:
+        - allow_failure: true
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, allow_failure: {allowed: true, no_exit_codes: true}}
+  source: O1
+
+- name: a rule's allow_failure false replaces the job's true
+  src: |
+    build:
+      script: [make]
+      allow_failure: true
+      rules:
+        - allow_failure: false
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, allow_failure: {allowed: false, no_exit_codes: true}}
+  source: O1
+
+- name: a rule's allow_failure true drops the job's exit_codes
+  src: |
+    build:
+      script: [make]
+      allow_failure:
+        exit_codes: [137, 255]
+      rules:
+        - allow_failure: true
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, allow_failure: {allowed: true, no_exit_codes: true}}
+  source: O1 (seed/build.rb:208-216)
+
+- name: a rule's allow_failure false drops the job's exit_codes too
+  src: |
+    build:
+      script: [make]
+      allow_failure:
+        exit_codes: [137, 255]
+      rules:
+        - allow_failure: false
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, allow_failure: {allowed: false, no_exit_codes: true}}
+  source: O1 (seed/build.rb:208-216)
+
+- name: a rule without allow_failure keeps the job's exit_codes
+  src: |
+    build:
+      script: [make]
+      allow_failure:
+        exit_codes: [137]
+      rules:
+        - when: always
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 0, allow_failure: {exit_codes: [137]}}
+  source: O1, O5
+
+- name: a rule's allow_failure false wins over the default of a manual job
+  src: |
+    build:
+      script: [make]
+      when: manual
+      rules:
+        - if: $A
+          allow_failure: false
+  vars: [{name: A, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {allowed: false, no_exit_codes: true}}
+  source: O1 over ADR-0177 D5
+
+- name: a rule's manual with its own allow_failure true may fail
+  src: |
+    build:
+      script: [make]
+      rules:
+        - when: manual
+          allow_failure: true
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0, allow_failure: {allowed: true, no_exit_codes: true}}
+  source: O1 over ADR-0177 F2 (b)
+
+- name: the allow_failure of a rule that did not match is not applied
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $NOPE
+          allow_failure: true
+        - when: on_success
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 1, evaluations: 2, allow_failure: {allowed: false}}
+  source: O1, O5
+
+# --- O2: needs ---------------------------------------------------------------
+
+- name: a rule's needs replace the job's
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [prep]
+      rules:
+        - needs: [lint]
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: [{job: lint}]}
+  source: O2
+
+- name: a rule's needs apply to a job without needs
+  src: |
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      rules:
+        - needs: [lint]
+  want:
+    jobs:
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: [{job: lint}]}
+  source: O2
+
+- name: a rule's needs replace the job's empty needs
+  src: |
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: []
+      rules:
+        - needs: [lint]
+  want:
+    jobs:
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: [{job: lint}]}
+  source: O2
+
+- name: a rule's empty needs leave the job's
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [prep]
+      rules:
+        - needs: []
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: [{job: prep}]}
+  source: O2 (build/rules.rb:19-20, .present?)
+
+- name: a rule's empty needs leave a job without needs on stage order
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      rules:
+        - needs: []
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: []}
+  source: "O2 - nil stays nil, checked by checkResolvedJob"
+
+- name: the job's own empty needs stay empty under a rule without needs
+  src: |
+    test:
+      stage: test
+      script: [make]
+      needs: []
+      rules:
+        - when: always
+  want:
+    jobs:
+      - {name: test, path: rules, included: true, when: always, index: 0, needs: []}
+  source: "O2, O5 - needs: [] is not the key absent"
+
+- name: a rule's needs keep the job's cross-project and pipeline needs first
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - project: group/upstream
+          job: up
+          ref: main
+        - prep
+        - pipeline: "123"
+          job: gen
+      rules:
+        - needs:
+            - lint
+            - job: prep
+              optional: true
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - name: test
+        path: rules
+        included: true
+        when: on_success
+        index: 0
+        needs:
+          - {job: up, project: group/upstream, ref: main}
+          - {job: gen, pipeline: "123"}
+          - {job: lint}
+          - {job: prep, optional: true}
+  source: O2 (build/rules.rb:14, needs&.dig(:job))
+
+- name: the needs of a rule that did not match are not applied
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [prep]
+      rules:
+        - if: $NOPE
+          needs: [lint]
+        - when: always
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: test, path: rules, included: true, when: always, index: 1, evaluations: 2, needs: [{job: prep}]}
+  source: O2, O5
+
+# --- O3: start_in ------------------------------------------------------------
+
+- name: a rule's start_in applies
+  src: |
+    build:
+      script: [make]
+      rules:
+        - when: delayed
+          start_in: 5 minutes
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: delayed, index: 0, start_in: 5m}
+  source: "O3 - a job with rules: may not state start_in: itself (cfg.schema), so the rule's is the only one"
+
+- name: the start_in of a rule that did not match is not applied
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $NOPE
+          when: delayed
+          start_in: 5 minutes
+        - when: always
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 1, evaluations: 2, start_in: 0s}
+  source: O3, O5
+
+# --- O4: interruptible -------------------------------------------------------
+
+- name: a rule's interruptible false replaces the job's true
+  src: |
+    build:
+      script: [make]
+      interruptible: true
+      rules:
+        - interruptible: false
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, interruptible: "false"}
+  source: O4
+
+- name: a rule's interruptible true applies to a job without one
+  src: |
+    build:
+      script: [make]
+      rules:
+        - interruptible: true
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, interruptible: "true"}
+  source: O4
+
+- name: a rule without interruptible keeps the job's true
+  src: |
+    build:
+      script: [make]
+      interruptible: true
+      rules:
+        - when: always
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 0, interruptible: "true"}
+  source: "O4 - not stated is not false"
+
+- name: neither the rule nor the job states interruptible
+  src: |
+    build:
+      script: [make]
+      rules:
+        - when: always
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 0, interruptible: unset}
+  source: O4, O5
+
+# --- all four at once, and the paths that override nothing -------------------
+
+- name: one rule overrides all four keys at once
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      interruptible: true
+      allow_failure:
+        exit_codes: [3]
+      needs: [prep]
+      rules:
+        - when: delayed
+          start_in: 2 minutes
+          interruptible: false
+          allow_failure: true
+          needs: [lint]
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - {name: lint, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - name: test
+        path: rules
+        included: true
+        when: delayed
+        index: 0
+        allow_failure: {allowed: true, no_exit_codes: true}
+        needs: [{job: lint}]
+        start_in: 2m
+        interruptible: "false"
+  source: O1-O4
+
+- name: no rule matching overrides nothing
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      interruptible: true
+      allow_failure:
+        exit_codes: [3]
+      needs: [prep]
+      rules:
+        - if: $NOPE
+          when: delayed
+          start_in: 2 minutes
+          interruptible: false
+          allow_failure: true
+          needs: [prep]
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - name: test
+        path: rules
+        included: false
+        when: never
+        index: -1
+        evaluations: 1
+        allow_failure: {exit_codes: [3]}
+        needs: [{job: prep}]
+        start_in: 0s
+        interruptible: "true"
+  source: O5
+
+- name: the only/except path overrides nothing
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      when: delayed
+      start_in: 1 hour
+      interruptible: false
+      allow_failure:
+        exit_codes: [3]
+      needs: [prep]
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - name: test
+        path: policy
+        included: true
+        when: delayed
+        policy: {default_only: true, included: true}
+        allow_failure: {exit_codes: [3]}
+        needs: [{job: prep}]
+        start_in: 1h
+        interruptible: "false"
+  source: O5
+
+- name: an evaluation that fails overrides nothing
+  src: |
+    prep:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      interruptible: true
+      needs: [prep]
+      rules:
+        - if: '"x" =~ ($B == null)'
+          when: delayed
+          start_in: 2 minutes
+          interruptible: false
+          allow_failure: true
+          needs: []
+        - when: delayed
+          start_in: 3 minutes
+          interruptible: false
+          allow_failure: true
+  want:
+    jobs:
+      - {name: prep, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+      - name: test
+        path: rules
+        included: false
+        when: never
+        index: -1
+        evaluations: 1
+        err: condition
+        allow_failure: {allowed: false}
+        needs: [{job: prep}]
+        start_in: 0s
+        interruptible: "true"
+  source: O5; cases.yaml F6 (an if whose evaluation raises)

@@ -1,0 +1,22 @@
+spec:
+  inputs:
+    steps:
+      type: array
+      default: [a, b]
+    flag:
+      type: boolean
+      default: true
+    count:
+      type: number
+      default: '5'
+    empty:
+      default: ~
+---
+job:
+  script:
+    - "run $[[ inputs.steps ]] now"
+    - "flag is $[[ inputs.flag ]]"
+    - "count is $[[ inputs.count ]]"
+    - "empty is [$[[ inputs.empty ]]]"
+  parallel: $[[ inputs.count ]]
+  allow_failure: $[[ inputs.flag ]]

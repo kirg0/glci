@@ -1,0 +1,4 @@
+variables:
+  2024-01-01: x
+test:
+  script: [echo]

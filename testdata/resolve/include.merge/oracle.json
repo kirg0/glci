@@ -1,0 +1,54 @@
+{
+  "signature": {
+    "case": "include.merge",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.merge/a.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- common\n- \".post\"\nvariables:\n  WINNER: b\n  FROM_A: a\n  FROM_ROOT: root\nmerged:\n  stage: common\n  image: image-from-root\n  script:\n  - echo from-a-1\n  - echo from-a-2\n  variables:\n    JOB_WINNER: b\n    JOB_FROM_A: a\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.merge/a.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/24b9cd0f660aca5224adb3a03a4b60ce36288e27/cases/include.merge/a.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/24b9cd0f660aca5224adb3a03a4b60ce36288e27/cases/include.merge/a.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "24b9cd0f660aca5224adb3a03a4b60ce36288e27"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.merge/b.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/24b9cd0f660aca5224adb3a03a4b60ce36288e27/cases/include.merge/b.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/24b9cd0f660aca5224adb3a03a4b60ce36288e27/cases/include.merge/b.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "24b9cd0f660aca5224adb3a03a4b60ce36288e27"
+      }
+    ]
+  }
+}

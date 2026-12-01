@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "interp.functions",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-03T17:21:23Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nmyjob:\n  script:\n  - sha is 01234567\n  - arg is a\\ b\\;c\\$d\n  - past end is [bc]\n  - offset past end is []\n  - chained is 0123\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nmyjob:\n  script:\n  - sha is 01234567\n  - arg is a\\ b\\;c\\$d\n  - past end is [bc]\n  - offset past end is []\n  - chained is 0123\n",
+    "includes": []
+  }
+}

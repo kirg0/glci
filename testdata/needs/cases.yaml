@@ -1,0 +1,522 @@
+# Table of the static half of cfg.needs (SPEC §5.4, §13.1; ADR-0180, ADR-0181,
+# ADR-0194): what is wrong with the needs of a configuration whatever the
+# profile - said by phase 8, so under "glci lint", and said once under the
+# commands that go on to phase 12.
+#
+# Read by TestStaticNeedsUnderLintAndList in internal/app/needs_test.go. One
+# row is one .gitlab-ci.yml in a fresh directory with no git context, run
+# twice: through app.Lint (phases 1 to 8) and through app.List (phases 1 to
+# 12, profile "default", push on main).
+#
+# The facts, GitLab 18.11 (lib/gitlab/ci/yaml_processor.rb
+# validate_job_needs!, validate_job_dependency!, validate_duplicate_needs!,
+# check_circular_dependencies), as the lead states them and named in `source`:
+#
+#   U   "<instance> job: undefined need: <name>" for every job need that is
+#       not optional and names no instance of the configuration, and for
+#       every need of any rule of the job, matched or not; optional: true on a
+#       missing target is silence
+#   N   "<instance> job: need `<name>` name is too long (maximum is 255
+#       characters)" for an existing target whose name has more than 255
+#       characters; decided after U and before F
+#   F   "<instance> job: need <name> is not defined in current or prior
+#       stages" for a target that exists and stands in a later stage of the
+#       composed list; the same stage is no refusal, .pre is reachable from
+#       any stage, optional: true does not lift it (ADR-0181 D1); a stage
+#       outside the list is cfg.stages' and not this (ADR-0181 D2)
+#   D   "<instance> has the following needs duplicated: a, b" - the server's
+#       sentence without its full stop (ADR-0007) - once for the job's needs,
+#       expanded onto parallel targets, and once for the needs of each rule,
+#       as written; the names in the order of their first appearance
+#   C   "The pipeline has circular dependencies: a -> b -> a", a self need
+#       "... self-dependency: a" (ADR-0180 D6) over the job's own needs, not
+#       a rule's; said after every per-job diagnostic
+#   P   needs: [x] on a parallel x is a need on every instance of x; a need
+#       with parallel:matrix names the instance its matrix spells, in the
+#       need's own order of names; rules:needs is not expanded
+#   X   cross-project and pipeline: needs name no job of this pipeline and are
+#       not checked
+#   O   one diagnostic per bad entry (ADR-0181 D3), at the position of the
+#       job (ADR-0180 D6); in a run, instance by instance in the order of the
+#       configuration, each its job's needs one by one, then their repeats,
+#       then each rule's the same way, and the cycle last
+#   W   the check reads the configuration, not the profile: a job the rules
+#       exclude and a pipeline workflow:rules does not create are checked all
+#       the same (ADR-0181 D4 lifted)
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the .gitlab-ci.yml.
+#   lint         every cfg.needs diagnostic of the lint run, {line, msg}, in
+#                order; required ([] for none). The file is always
+#                .gitlab-ci.yml and the line is the job's.
+#   list         the cfg.needs diagnostics of the list run, the same way;
+#                absent: exactly the lint ones - the static half is not said
+#                again by phase 12.
+#   others       the codes of the other errors of the lint run, in order;
+#                absent: none.
+#   source       the facts the row holds.
+#   oracle_open  what in the row GitLab has not been asked about yet.
+
+# --- U: undefined needs ---------------------------------------------------------
+
+- name: a need on a job missing from the configuration is undefined
+  src: |
+    test:
+      script: [make]
+      needs: [ghost]
+  lint:
+    - {line: 1, msg: "test job: undefined need: ghost"}
+  source: U
+  oracle_open: the text is read from validate_job_dependency!, not taken from the oracle
+
+- name: an optional need on a missing job is silent
+  src: |
+    test:
+      script: [make]
+      needs:
+        - job: ghost
+          optional: true
+  lint: []
+  source: U
+
+- name: an undefined need of a job the rules exclude is reported
+  src: |
+    build:
+      script: [make]
+    test:
+      script: [make]
+      needs: [ghost]
+      rules:
+        - when: never
+  lint:
+    - {line: 3, msg: "test job: undefined need: ghost"}
+  source: U, W
+
+- name: an undefined need is reported when workflow rules create no pipeline
+  src: |
+    workflow:
+      rules:
+        - when: never
+    test:
+      script: [make]
+      needs: [ghost]
+  lint:
+    - {line: 4, msg: "test job: undefined need: ghost"}
+  source: U, W (ADR-0181 D4 lifted - the phase 12 check used to fall silent here)
+
+- name: an undefined need of a parallel job is reported on every instance
+  src: |
+    test:
+      script: [make]
+      parallel: 2
+      needs: [ghost]
+  lint:
+    - {line: 1, msg: "test 1/2 job: undefined need: ghost"}
+    - {line: 1, msg: "test 2/2 job: undefined need: ghost"}
+  source: U, O (the job is normalized onto its instances before validate_job_needs! sees it)
+  oracle_open: one refusal per instance rather than the first alone is glci's (ADR-0181 D3)
+
+- name: an undefined need of a rule is reported whether or not the rule matches
+  src: |
+    build:
+      script: [make]
+    test:
+      script: [make]
+      rules:
+        - if: $NEVER == "1"
+          needs: [ghost]
+        - when: on_success
+  lint:
+    - {line: 3, msg: "test job: undefined need: ghost"}
+  source: U (any rule)
+
+# --- P: parallel targets ---------------------------------------------------------
+
+- name: a need on a parallel job names its instances and is defined
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      parallel: 3
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  lint: []
+  source: P
+
+- name: a need matrix naming an existing instance is defined
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+            ARCH: [amd64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - OS: mac
+                ARCH: amd64
+  lint: []
+  source: P
+
+- name: a need matrix naming no instance is undefined under the instance name
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux]
+            ARCH: [amd64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - OS: mac
+                ARCH: amd64
+  lint:
+    - {line: 9, msg: "test job: undefined need: build: [mac, amd64]"}
+  source: U, P
+  oracle_open: the instance name in the text is read from Normalizer, not measured
+
+- name: a rule's need on the base name of a parallel job is undefined
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      rules:
+        - needs: [build]
+  lint:
+    - {line: 6, msg: "test job: undefined need: build"}
+  source: U, P (rules:needs is not expanded - testdata/jobrules/matrix.yaml P5)
+  oracle_open: read from the code (Normalizer leaves rules alone), not measured on the instance
+
+# --- X: needs that name no job of this pipeline --------------------------------
+
+- name: cross-project and pipeline needs are not checked
+  src: |
+    test:
+      script: [make]
+      needs:
+        - project: group/other
+          job: ghost
+          ref: main
+        - pipeline: $PARENT_PIPELINE_ID
+          job: ghost
+  lint: []
+  source: X
+
+# --- F: stages -------------------------------------------------------------------
+
+- name: a need on a job of the same stage is no forward need
+  src: |
+    stages: [build]
+    a:
+      stage: build
+      script: [make]
+      needs: [b]
+    b:
+      stage: build
+      script: [make]
+  lint: []
+  source: F (testdata/resolve/needs.same-stage, instance 18.11.9)
+
+- name: a need on a job of a later stage is refused
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs: [test]
+    test:
+      stage: test
+      script: [make]
+  lint:
+    - {line: 2, msg: "build job: need test is not defined in current or prior stages"}
+  source: F (testdata/resolve/neg.needs-forward, instance 18.11.9)
+
+- name: optional does not lift a forward need
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs:
+        - job: test
+          optional: true
+    test:
+      stage: test
+      script: [make]
+  lint:
+    - {line: 2, msg: "build job: need test is not defined in current or prior stages"}
+  source: F (testdata/resolve/neg.needs-forward-optional, instance 18.11.9)
+
+- name: the default stages order a file that declares none
+  src: |
+    compile:
+      stage: build
+      script: [make]
+      needs: [unit]
+    unit:
+      script: [make]
+  lint:
+    - {line: 1, msg: "compile job: need unit is not defined in current or prior stages"}
+  source: F (the default list .pre, build, test, deploy, .post; a job without stage is in test)
+
+- name: a .pre job is reachable from any stage
+  src: |
+    stages: [build, deploy]
+    setup:
+      stage: .pre
+      script: [make]
+    ship:
+      stage: deploy
+      script: [make]
+      needs: [setup]
+  lint: []
+  source: F (measured once, ADR-0043)
+
+- name: a .pre job needing a job of a later stage is refused
+  src: |
+    stages: [build]
+    setup:
+      stage: .pre
+      script: [make]
+      needs: [build]
+    build:
+      stage: build
+      script: [make]
+  lint:
+    - {line: 2, msg: "setup job: need build is not defined in current or prior stages"}
+  source: F (measured once, ADR-0043)
+
+- name: a job needing a .post job is refused
+  src: |
+    stages: [build]
+    build:
+      stage: build
+      script: [make]
+      needs: [report]
+    report:
+      stage: .post
+      script: [make]
+  lint:
+    - {line: 2, msg: "build job: need report is not defined in current or prior stages"}
+  source: F (.post is the last index of the composed list)
+  oracle_open: not measured - read from the comparison of indices
+
+- name: a target in an undeclared stage is cfg.stages and not a forward need
+  src: |
+    stages: [build]
+    build:
+      stage: build
+      script: [make]
+      needs: [ship]
+    ship:
+      stage: deploy
+      script: [make]
+  lint: []
+  others: [cfg.stages]
+  source: F (ADR-0181 D2 - two refusals of one root are noise)
+
+- name: a rule's need on a job of a later stage is refused
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - needs: [test]
+    test:
+      stage: test
+      script: [make]
+  lint:
+    - {line: 2, msg: "build job: need test is not defined in current or prior stages"}
+  source: F (measured once, ADR-0043 - validate_job_needs! walks the rules with the same validate_job_dependency!)
+
+# --- D: duplicates ---------------------------------------------------------------
+
+- name: a job naming two needs twice is one diagnostic naming both
+  src: |
+    stages: [build, test]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b, b, a]
+  lint:
+    - {line: 8, msg: "test has the following needs duplicated: a, b"}
+  source: D (the names in the order of their first appearance)
+  oracle_open: the text is read from validate_duplicate_needs!, not taken from the oracle
+
+- name: needs repeated through a parallel target are duplicated instances
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs: [build, build]
+  lint:
+    - {line: 6, msg: "test has the following needs duplicated: build 1/2, build 2/2"}
+  source: D, P (the job's needs are compared after the expansion)
+  oracle_open: not measured
+
+- name: the job's needs and each rule's are checked for repeats apart
+  src: |
+    stages: [build, test]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b]
+      rules:
+        - if: $X == "1"
+          needs: [a, a]
+        - needs: [b, a, b]
+  lint:
+    - {line: 8, msg: "test has the following needs duplicated: a"}
+    - {line: 8, msg: "test has the following needs duplicated: b"}
+  source: D, O (the job's list has no repeat; each rule's is its own list)
+  oracle_open: not measured
+
+# --- C: cycles -------------------------------------------------------------------
+
+- name: two jobs needing each other are a cycle
+  src: |
+    a:
+      script: [make]
+      needs: [b]
+    b:
+      script: [make]
+      needs: [a]
+  lint:
+    - {line: 1, msg: "The pipeline has circular dependencies: a -> b -> a"}
+  source: C
+  oracle_open: the tail "a -> b -> a" is glci's form; GitLab's listing of the cycle is not measured
+
+- name: a job needing itself is a self dependency
+  src: |
+    a:
+      script: [make]
+      needs: [a]
+  lint:
+    - {line: 1, msg: "The pipeline has circular dependencies: self-dependency: a"}
+  source: C
+
+- name: a cycle through rules needs alone is not a cycle of the configuration
+  src: |
+    a:
+      script: [make]
+      rules:
+        - needs: [b]
+    b:
+      script: [make]
+      needs: [a]
+  lint: []
+  list:
+    - {line: 1, msg: "The pipeline has circular dependencies: a -> b -> a"}
+  source: C (the static graph is the job's own needs; the graph of a profile, phase 12, is over the effective ones and finds the cycle the matched rule makes)
+  oracle_open: whether GitLab sees a cycle made by rules:needs at all, and in which words, is not measured
+
+# --- O: several findings ---------------------------------------------------------
+
+- name: two bad needs of one job are two diagnostics in the order of the needs
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs: [test, ghost]
+    test:
+      stage: test
+      script: [make]
+  lint:
+    - {line: 2, msg: "build job: need test is not defined in current or prior stages"}
+    - {line: 2, msg: "build job: undefined need: ghost"}
+  source: U, F, O (ADR-0181 D3 - one per bad entry; GitLab stops at the first)
+  oracle_open: one job with both breakages is not measured
+
+- name: findings of two jobs follow the order of the configuration
+  src: |
+    stages: [build, test]
+    test:
+      stage: test
+      script: [make]
+      needs: [ghost]
+    build:
+      stage: build
+      script: [make]
+      needs: [test]
+  lint:
+    - {line: 2, msg: "test job: undefined need: ghost"}
+    - {line: 6, msg: "build job: need test is not defined in current or prior stages"}
+  source: U, F, O
+
+- name: a job's needs are checked one by one, then for repeats, then its rules
+  src: |
+    stages: [build, test]
+    a:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, ghost, a]
+      rules:
+        - needs: [nope]
+  lint:
+    - {line: 5, msg: "test job: undefined need: ghost"}
+    - {line: 5, msg: "test has the following needs duplicated: a"}
+    - {line: 5, msg: "test job: undefined need: nope"}
+  source: U, D, O (validate_needs_specification! - each need, then the repeats - over the job's list, then each rule's)
+  oracle_open: GitLab stops at the first; the order of the rest is glci's reading of the code
+
+- name: the cycle is said after every finding of a job
+  src: |
+    a:
+      script: [make]
+      needs: [b]
+    b:
+      script: [make]
+      needs: [a]
+    c:
+      script: [make]
+      needs: [ghost]
+  lint:
+    - {line: 7, msg: "c job: undefined need: ghost"}
+    - {line: 1, msg: "The pipeline has circular dependencies: a -> b -> a"}
+  source: C, O (check_circular_dependencies runs after validate_job! over every job)
+  oracle_open: GitLab stops at the first; the order is glci's reading of the code

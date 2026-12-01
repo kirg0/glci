@@ -1,0 +1,29 @@
+spec:
+  inputs:
+    image:
+      description: "Container image the jobs run in"
+    stage:
+      default: test
+      description: "Stage of the test job"
+    race:
+      type: boolean
+      default: false
+      description: "Run the tests with the race detector"
+---
+.go:
+  image: $[[ inputs.image ]]
+  before_script:
+    - go version
+
+build:
+  extends: .go
+  stage: build
+  script:
+    - go build ./...
+
+test:
+  extends: .go
+  stage: $[[ inputs.stage ]]
+  needs: [build]
+  script:
+    - go test -race=$[[ inputs.race ]] ./...

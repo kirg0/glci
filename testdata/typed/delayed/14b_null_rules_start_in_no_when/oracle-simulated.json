@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "14b_null_rules_start_in_no_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules: null\n  start_in: 1 day\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a start in must be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  start_in: 1 day\n",
+    "includes": []
+  }
+}

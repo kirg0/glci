@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "28_key_plus",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: \"a+b\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key: a+b\n",
+    "includes": []
+  }
+}

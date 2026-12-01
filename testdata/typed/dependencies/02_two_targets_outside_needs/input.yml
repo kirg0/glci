@@ -1,0 +1,15 @@
+stages: [one, two, three]
+a:
+  stage: one
+  script: [echo]
+b:
+  stage: one
+  script: [echo]
+x:
+  stage: one
+  script: [echo]
+c:
+  stage: two
+  script: [echo]
+  needs: [x]
+  dependencies: [b, a]

@@ -1,0 +1,6 @@
+a:
+  script: [echo]
+  timeout: abc
+  artifacts:
+    paths: [x]
+    expire_in: abc

@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "stages.include_vs_root",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-28T19:37:19Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/stages.include_vs_root/base.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- deploy\n- \".post\"\nlib-job:\n  stage: build\n  script:\n  - echo from-include-lib\nshared-job:\n  stage: deploy\n  image: image-from-root\n  script:\n  - echo from-include-shared\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/stages.include_vs_root/base.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/13a79670f64e42a4ab235657db727b655ab7c414/cases/stages.include_vs_root/base.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/13a79670f64e42a4ab235657db727b655ab7c414/cases/stages.include_vs_root/base.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "13a79670f64e42a4ab235657db727b655ab7c414"
+      }
+    ]
+  }
+}

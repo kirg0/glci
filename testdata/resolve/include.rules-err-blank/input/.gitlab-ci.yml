@@ -1,0 +1,8 @@
+include:
+  - local: cases/include.rules-err-blank/lib.yml
+    rules:
+      - {}
+
+job:
+  script:
+    - echo job

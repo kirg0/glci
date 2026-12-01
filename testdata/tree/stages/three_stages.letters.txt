@@ -1,0 +1,48 @@
+== width 80 ==
++- build ----------+
+| WAIT     compile |
+| WAIT     docs    |
+| WAIT     lint    |
++------------------+
+
++- test -----------+
+| WAIT     unit    |
+| WAIT     e2e     |
++------------------+
+
++- deploy ---------+
+| WAIT     prod    |
++------------------+
+== width 99 ==
++- build ----------+
+| WAIT     compile |
+| WAIT     docs    |
+| WAIT     lint    |
++------------------+
+
++- test -----------+
+| WAIT     unit    |
+| WAIT     e2e     |
++------------------+
+
++- deploy ---------+
+| WAIT     prod    |
++------------------+
+== width 100 ==
++- build ----------+   +- test -----------+   +- deploy ---------+
+| WAIT     compile |-->| WAIT     unit    |-->| WAIT     prod    |
+| WAIT     docs    |   | WAIT     e2e     |   |                  |
+| WAIT     lint    |   |                  |   |                  |
++------------------+   +------------------+   +------------------+
+== width 120 ==
++- build ----------+   +- test -----------+   +- deploy ---------+
+| WAIT     compile |-->| WAIT     unit    |-->| WAIT     prod    |
+| WAIT     docs    |   | WAIT     e2e     |   |                  |
+| WAIT     lint    |   |                  |   |                  |
++------------------+   +------------------+   +------------------+
+== width 200 ==
++- build ----------+   +- test -----------+   +- deploy ---------+
+| WAIT     compile |-->| WAIT     unit    |-->| WAIT     prod    |
+| WAIT     docs    |   | WAIT     e2e     |   |                  |
+| WAIT     lint    |   |                  |   |                  |
++------------------+   +------------------+   +------------------+

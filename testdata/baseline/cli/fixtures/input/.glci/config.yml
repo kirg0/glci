@@ -1,0 +1,5 @@
+template:
+  fixtures:
+    - path: "fx/*.yml"
+    - path: fx/mr.yml
+      source: merge_request_event

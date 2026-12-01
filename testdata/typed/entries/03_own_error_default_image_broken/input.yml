@@ -1,0 +1,5 @@
+default:
+  image: 1
+build:
+  script: [x]
+  when: bogus

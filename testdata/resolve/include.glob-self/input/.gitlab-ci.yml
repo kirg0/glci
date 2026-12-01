@@ -1,0 +1,18 @@
+# Case include.glob-self.
+#
+# Question: does the file performing a `local:` glob include get excluded
+# from its OWN expansion of that glob (SPEC §9.3.1: "iz rezul'tata
+# vybrasyvaetsya sam vklyuchayushchiy fayl")? This root includes a.yml
+# directly (a plain filename, no glob); a.yml in turn includes
+# `cases/include.glob-self/*.yml`, a pattern that also matches a.yml itself
+# and matches b.yml. A green answer with job-b present is the self-exclusion
+# rule confirmed one level down, not only at the top level; an error about
+# recursion, a cycle or the include limit is the rule NOT extending there,
+# and its exact text is the finding this case exists to capture.
+include:
+  - local: cases/include.glob-self/a.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

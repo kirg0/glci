@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "04_true_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "true:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:true name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'true':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

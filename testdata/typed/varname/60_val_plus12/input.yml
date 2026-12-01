@@ -1,0 +1,4 @@
+variables:
+  A: +12
+test:
+  script: [echo]

@@ -1,0 +1,17 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - printf 'V1=x1\nV2=x2\nV3=x3\nV4=x4\nV5=x5\nV6=x6\nV7=x7\nV8=x8\nV9=x9\nV10=x10\nV11=x11\nV12=x12\nV13=x13\nV14=x14\nV15=x15\nV16=x16\nV17=x17\nV18=x18\nV19=x19\nV20=x20\nV21=x21\n' > d.env
+    - wc -l d.env
+  artifacts:
+    reports:
+      dotenv: d.env
+consumer:
+  stage: consume
+  script:
+    - env | grep -E '^V[0-9]+=' | sort || echo 'V absent'

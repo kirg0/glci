@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "30_rule_start_in_abc",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules:\n    - when: delayed\n      start_in: abc\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:rules:rule start in should be a duration",
+      "jobs:a:rules:rule start in should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  - when: delayed\n    start_in: abc\n",
+    "includes": []
+  }
+}

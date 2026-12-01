@@ -1,0 +1,10 @@
+---
+always-job:
+  script:
+  - echo always-job
+nowhen-job:
+  script:
+  - echo nowhen-job
+job:
+  script:
+  - echo job

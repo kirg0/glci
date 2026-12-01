@@ -1,0 +1,21 @@
+---
+root-job:
+  stage: test
+  script:
+  - echo root-job
+conflict:
+  stage: test
+  script:
+  - echo conflict-from-za
+job-a:
+  stage: test
+  script:
+  - echo job-a
+job-b:
+  stage: test
+  script:
+  - echo job-b
+job-za:
+  stage: test
+  script:
+  - echo job-za

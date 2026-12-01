@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15_job_timeout_limit_7",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  timeout: 30 days 10 hours 29 minutes 7 seconds\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:timeout config should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  timeout: 30 days 10 hours 29 minutes 7 seconds\n",
+    "includes": []
+  }
+}

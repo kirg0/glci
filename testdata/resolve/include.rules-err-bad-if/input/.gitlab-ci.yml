@@ -1,0 +1,8 @@
+include:
+  - local: cases/include.rules-err-bad-if/lib.yml
+    rules:
+      - if: $CI_SERVER ==
+
+job:
+  script:
+    - echo job

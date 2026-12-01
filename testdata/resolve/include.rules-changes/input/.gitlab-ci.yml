@@ -1,0 +1,13 @@
+include:
+  - local: cases/include.rules-changes/hit.yml
+    rules:
+      - changes:
+          - cases/include.rules-changes/marker.txt
+  - local: cases/include.rules-changes/miss.yml
+    rules:
+      - changes:
+          - no-such-dir/**/*
+
+job:
+  script:
+    - echo job

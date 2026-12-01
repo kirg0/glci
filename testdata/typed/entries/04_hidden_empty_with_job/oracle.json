@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "04_hidden_empty_with_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".X: {}\nbuild:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:.x config can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".X\": {}\nbuild:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,2 @@
+inc:
+  script: [make inc]

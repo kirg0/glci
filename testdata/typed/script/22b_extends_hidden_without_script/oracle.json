@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "22b_extends_hidden_without_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".base:\n  stage: test\nbuild:\n  extends: .base\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs build config should implement the script:, run:, or trigger: keyword",
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  stage: test\nbuild:\n  stage: test\n  extends: \".base\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,20 @@
+spec:
+  inputs:
+    environment:
+      default: staging
+      description: Deployment environment
+    tags:
+      type: array
+      default: [docker]
+      description: Runner tags
+    retry_count:
+      type: number
+      default: 2
+      description: Retry count on failure
+---
+deploy-$[[ inputs.environment ]]:
+  stage: deploy
+  tags: $[[ inputs.tags ]]
+  retry: $[[ inputs.retry_count ]]
+  script:
+    - echo 'deploy to $[[ inputs.environment ]]'

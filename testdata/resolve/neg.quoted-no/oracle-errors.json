@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "neg.quoted-no",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-17T16:43:14Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "Invalid configuration format"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "Invalid configuration format"
+    ],
+    "warnings": []
+  }
+}

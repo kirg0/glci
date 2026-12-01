@@ -1,0 +1,3 @@
+why: "{a,b} alternation selects two of three siblings"
+tree: [a/f.txt, b/f.txt, c/f.txt]
+paths: ["{a,b}/f.txt"]

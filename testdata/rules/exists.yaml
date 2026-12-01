@@ -1,0 +1,507 @@
+# Table of the rules:exists clause (SPEC §12.3, ROADMAP rules/exists).
+#
+# Read by TestExists in internal/rules/exists_test.go. One row is one exists
+# clause over one scripted tree: the file lists the tree answers for the
+# commit glci stands on, and the decision. The scripted tree is strict: a list
+# no row states fails the row, so a row also pins which list is NOT asked -
+# the top-level list for a clause of top-level globs, the full one otherwise,
+# none at all for an empty clause or a clause of another project.
+#
+# Every list a row states is in git's order - bytewise by full path - because
+# that is the only order a Tree returns, and the exact search of E6 depends on
+# it; TestExists refuses a row whose list is not.
+#
+# The rows follow exists.rb of GitLab v18.11.0-ee
+# (lib/gitlab/ci/build/rules/rule/clause/exists.rb), read by the fact checker;
+# glci's decisions around it are ADR-0171. The labels in `source`:
+#
+#   E1   empty paths -> false, the tree is not asked
+#   E2   globs go through expand_existing first (an unknown variable stays as
+#        written); a leading "/" or "./" is not normalised and never matches
+#   E3   top level = every expanded glob holds neither "/" nor "**" -> the
+#        root's blobs only (no directories); otherwise the full list
+#   E4   the class of a glob: exact = none of * ? [ { (a backslash is not a
+#        metacharacter); extension = the literal prefix "**/*" and a rest that
+#        starts with "." and holds no "/" and no metacharacter; else pattern
+#   E5   exact, then extension, then pattern; the first that matches decides
+#   E6   exact: Ruby Array#bsearch over the list; a glob without a trailing
+#        "/" is find-any with glob <=> path; with a trailing "/" find-minimum
+#        with start_with?, which is not monotonic over the list and so misses
+#        on some layouts (worked by hand in the rows)
+#   E7   extension: end_with?, bytewise, case matters; the first path in list
+#        order is the one reported
+#   E8   pattern: File.fnmatch? with FNM_PATHNAME | FNM_DOTMATCH |
+#        FNM_EXTGLOB; the limit of 50 000 comparisons is a Go test, not a row
+#   E9   project set -> true, unseen, the tree is not asked; ref without
+#        project is ignored
+#   E10  the tree failing, or no tree at all -> true, unseen, with a reason
+#
+# Fields:
+#   name         subtest name, unique
+#   top          what Files(rev, true) answers; absent = the row fails if it
+#                is asked
+#   all          what Files(rev, false) answers; absent likewise
+#   tree_error   both lists answer this error instead
+#   no_tree      true = the Exists is built with a nil Tree
+#   vars         CI variables the clause is expanded with
+#   clause       {paths, project, ref}
+#   want         the decision:
+#     satisfied    required
+#     match        required: none | exact | extension | pattern | unseen
+#                  (limit is decided by TestExistsComparisonLimit)
+#     top_level    checked when present
+#     pattern, path  checked when present; pattern is the expanded glob
+#     reason_has   substrings the reason must hold
+#     asked        the exact lists asked, in order: top | all ([] = the tree
+#                  is not asked at all); checked when present
+#   source       where the expectation comes from
+#   oracle_open  why the row is not measured, when it follows the literal code
+#                and was never observed on the instance
+
+cases:
+  # --- E1: an empty clause asks nothing -------------------------------------
+
+  - name: empty_paths_is_false_without_asking
+    all: [README.md]
+    clause: {paths: []}
+    want: {satisfied: false, match: none, asked: []}
+    source: E1
+
+  - name: absent_paths_is_false_without_asking
+    all: [README.md]
+    clause: {}
+    want: {satisfied: false, match: none, asked: []}
+    source: E1
+
+  # --- E2: expansion and the paths that are never normalised ----------------
+
+  - name: expanded_variable_names_the_path
+    all: [README.md, src/a.go]
+    vars: {DIR: src}
+    clause: {paths: ['$DIR/a.go']}
+    want: {satisfied: true, match: exact, top_level: false, pattern: src/a.go, path: src/a.go, asked: [all]}
+    source: E2, E6
+
+  - name: braced_variable_names_the_path
+    all: [README.md, src/a.go]
+    vars: {DIR: src}
+    clause: {paths: ['${DIR}/a.go']}
+    want: {satisfied: true, match: exact, pattern: src/a.go, asked: [all]}
+    source: E2
+
+  - name: unknown_variable_stays_as_written_and_misses
+    all: [README.md, src/a.go]
+    clause: {paths: ['$NOPE/a.go']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E2
+
+  - name: unknown_variable_stays_as_written_and_matches_that_literal
+    all: [$NOPE/a.go, README.md]
+    clause: {paths: ['$NOPE/a.go']}
+    want: {satisfied: true, match: exact, pattern: $NOPE/a.go, path: $NOPE/a.go, asked: [all]}
+    source: E2 (the kept literal is the path looked for)
+
+  - name: expansion_decides_top_level_after_the_slash_appears
+    all: [README.md, docs/a.md]
+    vars: {F: docs/a.md}
+    clause: {paths: ['$F']}
+    want: {satisfied: true, match: exact, top_level: false, path: docs/a.md, asked: [all]}
+    source: E2, E3 (the expanded glob holds "/")
+
+  - name: expansion_to_a_root_file_stays_top_level
+    top: [README.md]
+    vars: {F: README.md}
+    clause: {paths: ['$F']}
+    want: {satisfied: true, match: exact, top_level: true, path: README.md, asked: [top]}
+    source: E2, E3
+
+  - name: leading_slash_is_not_normalised
+    all: [README.md, a.txt]
+    clause: {paths: [/a.txt]}
+    want: {satisfied: false, match: none, top_level: false, asked: [all]}
+    source: E2
+
+  - name: leading_dot_slash_is_not_normalised
+    all: [README.md, a.txt]
+    clause: {paths: [./a.txt]}
+    want: {satisfied: false, match: none, top_level: false, asked: [all]}
+    source: E2
+
+  - name: leading_dot_slash_pattern_is_not_normalised
+    all: [README.md, a.md]
+    clause: {paths: ['./*.md']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E2, E8
+
+  # --- E3: which list is asked ----------------------------------------------
+
+  - name: top_level_glob_asks_the_root_blobs_only
+    top: [README.md, main.go]
+    clause: {paths: ['*.go']}
+    want: {satisfied: true, match: pattern, top_level: true, pattern: '*.go', path: main.go, asked: [top]}
+    source: E3, E8
+
+  - name: directory_name_is_not_a_blob_of_the_root
+    top: [README.md]
+    clause: {paths: [docs]}
+    want: {satisfied: false, match: none, top_level: true, asked: [top]}
+    source: E3 (the top-level list holds no directories)
+
+  - name: directory_with_trailing_slash_asks_the_full_list
+    all: [README.md, docs/x.md]
+    clause: {paths: [docs/]}
+    want: {satisfied: true, match: exact, top_level: false, pattern: docs/, path: docs/x.md, asked: [all]}
+    source: 'E3, E6 (low=0 high=2: mid=1 docs/x.md true -> high=1; mid=0 README.md false -> low=1; a[1])'
+
+  - name: double_star_alone_is_not_top_level_yet_stays_in_one_segment
+    all: [src/a.go]
+    clause: {paths: ['**']}
+    want: {satisfied: false, match: none, top_level: false, asked: [all]}
+    source: E3, E8 (fnmatch.yaml dstar_alone, measured on the instance)
+
+  - name: one_nested_glob_makes_the_whole_clause_full
+    all: [README.md, src/a.go]
+    clause: {paths: [README.md, none/x.go]}
+    want: {satisfied: true, match: exact, top_level: false, pattern: README.md, path: README.md, asked: [all]}
+    source: E3 (all? over the globs, so one nested glob sends every glob to the full list)
+
+  - name: star_does_not_cross_a_slash_in_the_full_list
+    all: [a/b.js]
+    clause: {paths: ['*.js', none/x.go]}
+    want: {satisfied: false, match: none, top_level: false, asked: [all]}
+    source: E3, E8 (FNM_PATHNAME)
+
+  - name: top_level_miss_does_not_fall_back_to_the_full_list
+    top: [README.md]
+    clause: {paths: [a.go]}
+    want: {satisfied: false, match: none, top_level: true, asked: [top]}
+    source: E3
+
+  # --- E4: the class of a glob ----------------------------------------------
+
+  - name: dot_extension_alone_is_exact
+    top: [.js, README.md]
+    clause: {paths: [.js]}
+    want: {satisfied: true, match: exact, top_level: true, path: .js, asked: [top]}
+    source: E4
+
+  - name: dot_extension_alone_does_not_match_a_suffix
+    top: [README.md, a.js]
+    clause: {paths: [.js]}
+    want: {satisfied: false, match: none, asked: [top]}
+    source: E4 (exact, so a.js is not .js)
+
+  - name: backslash_is_not_a_metacharacter_of_exact
+    top: ['a\b.txt', b.txt]
+    clause: {paths: ['a\b.txt']}
+    want: {satisfied: true, match: exact, path: 'a\b.txt', asked: [top]}
+    source: E4
+
+  - name: star_extension_at_the_root_is_a_pattern
+    top: [README.md, x.js]
+    clause: {paths: ['*.js']}
+    want: {satisfied: true, match: pattern, top_level: true, pattern: '*.js', path: x.js, asked: [top]}
+    source: E4, E8
+
+  - name: double_star_extension_is_extension
+    all: [README.md, src/app.js]
+    clause: {paths: ['**/*.js']}
+    want: {satisfied: true, match: extension, top_level: false, pattern: '**/*.js', path: src/app.js, asked: [all]}
+    source: E4, E7
+
+  - name: double_star_double_extension_is_extension
+    all: [README.md, dist/a.tar.gz]
+    clause: {paths: ['**/*.tar.gz']}
+    want: {satisfied: true, match: extension, pattern: '**/*.tar.gz', path: dist/a.tar.gz, asked: [all]}
+    source: E4, E7
+
+  - name: brace_extension_is_a_pattern
+    all: [README.md, src/a.ts]
+    clause: {paths: ['**/*.{js,ts}']}
+    want: {satisfied: true, match: pattern, pattern: '**/*.{js,ts}', path: src/a.ts, asked: [all]}
+    source: E4, E8 (FNM_EXTGLOB)
+
+  - name: double_star_star_is_a_pattern
+    all: [a]
+    clause: {paths: ['**/*']}
+    want: {satisfied: true, match: pattern, pattern: '**/*', path: a, asked: [all]}
+    source: E4, E8
+
+  - name: extension_prefix_under_a_directory_is_a_pattern
+    all: [README.md, src/a.go]
+    clause: {paths: ['src/**/*.go']}
+    want: {satisfied: true, match: pattern, pattern: 'src/**/*.go', path: src/a.go, asked: [all]}
+    source: E4 (the literal prefix is "**/*", not "src/**/*")
+
+  - name: extension_with_a_slash_in_the_rest_is_a_pattern
+    all: [README.md, src/a.go/x]
+    clause: {paths: ['**/*.go/x']}
+    want: {satisfied: true, match: pattern, pattern: '**/*.go/x', path: src/a.go/x, asked: [all]}
+    source: E4, E8
+
+  - name: question_mark_is_a_pattern
+    top: [README.md, ab.txt]
+    clause: {paths: [a?.txt]}
+    want: {satisfied: true, match: pattern, path: ab.txt, asked: [top]}
+    source: E4, E8
+
+  - name: bracket_range_is_a_pattern
+    top: [README.md, b.txt]
+    clause: {paths: ['[a-z].txt']}
+    want: {satisfied: true, match: pattern, path: b.txt, asked: [top]}
+    source: E4, E8
+
+  - name: brace_alternation_is_a_pattern
+    top: [README.md, b.txt]
+    clause: {paths: ['{a,b}.txt']}
+    want: {satisfied: true, match: pattern, path: b.txt, asked: [top]}
+    source: E4, E8 (FNM_EXTGLOB; unlike include:local, where braces are literal)
+
+  - name: brace_is_not_exact_even_when_the_literal_exists
+    top: ['{a,b}.txt']
+    clause: {paths: ['{a,b}.txt']}
+    want: {satisfied: false, match: none, asked: [top]}
+    source: E4, E8 (a pattern, and the pattern matches a.txt or b.txt, not itself)
+
+  # --- E5: the order of the classes -----------------------------------------
+
+  - name: exact_decides_before_extension
+    all: [README.md, src/a.go]
+    clause: {paths: ['**/*.go', README.md]}
+    want: {satisfied: true, match: exact, pattern: README.md, path: README.md, asked: [all]}
+    source: E5
+
+  - name: extension_decides_before_pattern
+    all: [README.md, src/a.go]
+    clause: {paths: ['src/*.go', '**/*.go']}
+    want: {satisfied: true, match: extension, pattern: '**/*.go', path: src/a.go, asked: [all]}
+    source: E5
+
+  - name: pattern_decides_when_exact_and_extension_miss
+    all: [README.md, src/a.go]
+    clause: {paths: [none.md, '**/*.rb', 'src/*.go']}
+    want: {satisfied: true, match: pattern, pattern: 'src/*.go', path: src/a.go, asked: [all]}
+    source: E5
+
+  - name: nothing_matches_in_any_class
+    all: [README.md, src/a.go]
+    clause: {paths: [none.md, '**/*.rb', 'lib/*.go']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E5
+
+  # --- E6: exact through Array#bsearch --------------------------------------
+
+  - name: exact_find_any_first
+    top: [a.txt, b.txt, c.txt, d.txt]
+    clause: {paths: [a.txt]}
+    want: {satisfied: true, match: exact, path: a.txt, asked: [top]}
+    source: E6
+
+  - name: exact_find_any_last
+    top: [a.txt, b.txt, c.txt, d.txt]
+    clause: {paths: [d.txt]}
+    want: {satisfied: true, match: exact, path: d.txt, asked: [top]}
+    source: E6
+
+  - name: exact_find_any_in_a_sorted_full_list
+    all: [A.txt, a-b, a.b, a/x, a0, z/y]
+    clause: {paths: [a/x]}
+    want: {satisfied: true, match: exact, path: a/x, asked: [all]}
+    source: E6 (bytewise order, "-" < "." < "/" < "0")
+
+  - name: exact_is_case_sensitive
+    top: [README.md]
+    clause: {paths: [readme.md]}
+    want: {satisfied: false, match: none, asked: [top]}
+    source: E6 (String#<=> is bytewise)
+
+  - name: exact_prefix_is_not_a_match
+    all: [docs/x.md]
+    clause: {paths: [docs/x]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E6 (without a trailing "/" it is glob <=> path, equality)
+
+  - name: exact_second_glob_matches
+    top: [b.txt]
+    clause: {paths: [a.txt, b.txt]}
+    want: {satisfied: true, match: exact, pattern: b.txt, path: b.txt, asked: [top]}
+    source: E6 (any? over the exact globs)
+
+  - name: dir_slash_found_middle_of_three
+    all: [a, dir/x, z]
+    clause: {paths: [dir/]}
+    want: {satisfied: true, match: exact, path: dir/x, asked: [all]}
+    source: 'E6 (low=0 high=3: mid=1 dir/x true -> high=1; mid=0 a false -> low=1; a[1])'
+
+  - name: dir_slash_found_at_the_end
+    all: [a, b, dir/x]
+    clause: {paths: [dir/]}
+    want: {satisfied: true, match: exact, path: dir/x, asked: [all]}
+    source: 'E6 (low=0 high=3: mid=1 b false -> low=2; mid=2 dir/x true -> high=2; a[2])'
+
+  - name: dir_slash_found_the_first_of_its_block
+    all: [a, dir/x, dir/y, z]
+    clause: {paths: [dir/]}
+    want: {satisfied: true, match: exact, path: dir/x, asked: [all]}
+    source: 'E6 (low=0 high=4: mid=2 dir/y true -> high=2; mid=1 dir/x true -> high=1; mid=0 a false -> low=1; a[1])'
+
+  - name: dir_slash_found_when_the_list_is_only_the_directory
+    all: [dir/a, dir/b]
+    clause: {paths: [dir/]}
+    want: {satisfied: true, match: exact, path: dir/a, asked: [all]}
+    source: 'E6 (low=0 high=2: mid=1 true -> high=1; mid=0 true -> high=0; a[0])'
+
+  - name: dir_slash_missed_at_the_start
+    all: [dir/x, y, z]
+    clause: {paths: [dir/]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: 'E6 (low=0 high=3: mid=1 y false -> low=2; mid=2 z false -> low=3; not satisfied)'
+    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
+
+  - name: dir_slash_missed_left_of_the_middle
+    all: [a, dir/x, y, z]
+    clause: {paths: [dir/]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: 'E6 (low=0 high=4: mid=2 y false -> low=3; mid=3 z false -> low=4; not satisfied)'
+    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
+
+  - name: dir_slash_missed_between_two_probes
+    all: [a, b, c, dir/x, e]
+    clause: {paths: [dir/]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: 'E6 (low=0 high=5: mid=2 c false -> low=3; mid=4 e false -> low=5; not satisfied - index 3 is never probed)'
+    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
+
+  - name: dir_slash_absent_directory
+    all: [a, b]
+    clause: {paths: [dir/]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E6
+
+  - name: dir_slash_is_not_a_sibling_with_the_same_stem
+    all: [dir.txt, dirx/a]
+    clause: {paths: [dir/]}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E6 (start_with? "dir/")
+
+  # --- E7: extension through end_with? --------------------------------------
+
+  - name: extension_file_named_the_extension_alone
+    all: [.rb]
+    clause: {paths: ['**/*.rb']}
+    want: {satisfied: true, match: extension, path: .rb, asked: [all]}
+    source: E7 (".rb".end_with?(".rb"))
+
+  - name: extension_is_case_sensitive
+    all: [lib/a.RB]
+    clause: {paths: ['**/*.rb']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E7
+
+  - name: extension_reports_the_first_path_in_list_order
+    all: [a/x.rb, b/y.rb, c.rb]
+    clause: {paths: ['**/*.rb']}
+    want: {satisfied: true, match: extension, path: a/x.rb, asked: [all]}
+    source: E7 (paths.any? in list order)
+
+  - name: extension_at_the_root
+    all: [README.md, main.rb]
+    clause: {paths: ['**/*.rb']}
+    want: {satisfied: true, match: extension, path: main.rb, asked: [all]}
+    source: E7
+
+  - name: extension_is_a_suffix_of_the_name_not_of_a_directory
+    all: [lib.rb/a.txt]
+    clause: {paths: ['**/*.rb']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E7
+
+  - name: extension_any_of_several_globs
+    all: [a.go, b.txt]
+    clause: {paths: ['**/*.py', '**/*.go']}
+    want: {satisfied: true, match: extension, pattern: '**/*.go', path: a.go, asked: [all]}
+    source: E7 (one extension of several matches)
+
+  # --- E8: pattern through File.fnmatch? ------------------------------------
+
+  - name: pattern_dotfile_matches_under_dotmatch
+    all: [src/.hidden]
+    clause: {paths: ['src/*']}
+    want: {satisfied: true, match: pattern, path: src/.hidden, asked: [all]}
+    source: E8 (FNM_DOTMATCH)
+
+  - name: pattern_double_star_crosses_directories
+    all: [README.md, a/b/c/d.go]
+    clause: {paths: ['a/**/d.go']}
+    want: {satisfied: true, match: pattern, path: a/b/c/d.go, asked: [all]}
+    source: E8
+
+  - name: pattern_single_star_does_not_cross_a_slash
+    all: [a/b/c.go]
+    clause: {paths: ['a/*.go']}
+    want: {satisfied: false, match: none, asked: [all]}
+    source: E8 (FNM_PATHNAME)
+
+  - name: pattern_any_of_several_globs
+    all: [a/x.go, b/y.txt]
+    clause: {paths: ['c/*.go', 'a/*.go']}
+    want: {satisfied: true, match: pattern, pattern: 'a/*.go', path: a/x.go, asked: [all]}
+    source: E8 (one pattern of several matches)
+
+  # --- E9: another project --------------------------------------------------
+
+  - name: project_is_unseen_without_asking
+    all: [README.md]
+    clause: {paths: [README.md], project: group/other}
+    want: {satisfied: true, match: unseen, asked: []}
+    source: E9
+
+  - name: project_with_ref_is_unseen_without_asking
+    all: [README.md]
+    clause: {paths: [none.md], project: group/other, ref: main}
+    want: {satisfied: true, match: unseen, asked: []}
+    source: E9
+
+  - name: project_with_empty_paths_is_still_false
+    all: [README.md]
+    clause: {paths: [], project: group/other, ref: main}
+    want: {satisfied: false, match: none, asked: []}
+    source: E1, E9 (the empty clause returns before the project is looked at)
+
+  - name: ref_without_project_is_ignored_on_a_hit
+    top: [README.md]
+    clause: {paths: [README.md], ref: other-branch}
+    want: {satisfied: true, match: exact, top_level: true, path: README.md, asked: [top]}
+    source: E9
+
+  - name: ref_without_project_is_ignored_on_a_miss
+    top: [README.md]
+    clause: {paths: [none.md], ref: other-branch}
+    want: {satisfied: false, match: none, asked: [top]}
+    source: E9
+
+  # --- E10: the tree cannot answer ------------------------------------------
+
+  - name: tree_error_on_the_top_level_list
+    tree_error: 'git ls-tree: exit status 128: fatal: not a tree object'
+    clause: {paths: [README.md]}
+    want: {satisfied: true, match: unseen, reason_has: ['not a tree object'], asked: [top]}
+    source: E10
+
+  - name: tree_error_on_the_full_list
+    tree_error: 'git ls-tree: exit status 128: fatal: not a tree object'
+    clause: {paths: ['**/*.go']}
+    want: {satisfied: true, match: unseen, reason_has: ['not a tree object'], asked: [all]}
+    source: E10
+
+  - name: no_tree_is_unseen
+    no_tree: true
+    clause: {paths: [README.md]}
+    want: {satisfied: true, match: unseen}
+    source: E10
+
+  - name: no_tree_with_empty_paths_is_still_false
+    no_tree: true
+    clause: {paths: []}
+    want: {satisfied: false, match: none}
+    source: E1, E10 (E1 returns before the tree is needed)

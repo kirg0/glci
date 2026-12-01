@@ -1,0 +1,8 @@
+---
+workflow:
+  rules:
+  - if: $CI_COMMIT_BRANCH == "branch-that-never-exists"
+only-job:
+  stage: test
+  script:
+  - echo only-job

@@ -1,0 +1,4 @@
+default:
+  timeout: abc
+a:
+  script: [echo]

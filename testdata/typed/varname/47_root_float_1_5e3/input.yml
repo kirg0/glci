@@ -1,0 +1,4 @@
+variables:
+  1.5e3: x
+test:
+  script: [echo]

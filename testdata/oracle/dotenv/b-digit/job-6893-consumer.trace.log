@@ -1,0 +1,23 @@
+2026-11-16T08:49:49.443209Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:49:49.443220Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:49:49.443238Z 00O section_start:1794818989:prepare_executor
+2026-11-16T08:49:49.443239Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:49:49.458895Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:49:50.374427Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:49:50.404735Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:49:50.404745Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:49:50.404750Z 00O section_end:1794818990:prepare_executor
+2026-11-16T08:49:50.404751Z 00O+[0Ksection_start:1794818990:prepare_script
+2026-11-16T08:49:50.404838Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:49:50.421686Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:49:50.711245Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T08:49:50.882968Z 00O section_end:1794818990:prepare_script
+2026-11-16T08:49:50.882975Z 00O+[0Ksection_start:1794818990:get_sources
+2026-11-16T08:49:50.883267Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:49:51.060044Z 01E /bin/bash: line 151: export: `1A=x': not a valid identifier
+2026-11-16T08:49:51.227830Z 00O section_end:1794818991:get_sources
+2026-11-16T08:49:51.227837Z 00O+[0Ksection_start:1794818991:cleanup_file_variables
+2026-11-16T08:49:51.228093Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:49:51.572457Z 00O section_end:1794818991:cleanup_file_variables
+2026-11-16T08:49:51.572464Z 00O+[0K
+2026-11-16T08:49:51.596392Z 00O [31;1mERROR: Job failed: exit code 1[0;m

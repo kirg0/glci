@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "17_key_files_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: {files: []}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:cache:key:files config requires at least 1 item"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key:\n      files: []\n",
+    "includes": []
+  }
+}

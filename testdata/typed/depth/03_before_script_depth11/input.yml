@@ -1,0 +1,4 @@
+build:
+  before_script: [[[[[[[[[[["echo"]]]]]]]]]]]
+  script:
+    - echo

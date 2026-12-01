@@ -1,0 +1,70 @@
+[
+  {
+    "name": "stages_and_needs",
+    "why": "the usual pipeline: .pre and .post empty and skipped, cluster index is the index in stages, a DAG need inside the stage graph, the stage node waits for both stages before it and keeps only the reduced edges",
+    "stages": [".pre", "build", "test", "deploy", ".post"],
+    "nodes": [
+      {"name": "build-a", "stage": 1, "dag": false, "needs": []},
+      {"name": "build-b", "stage": 1, "dag": false, "needs": []},
+      {"name": "unit", "stage": 2, "dag": true, "needs": [0]},
+      {"name": "prod", "stage": 3, "dag": false, "needs": [0, 1, 2]}
+    ]
+  },
+  {
+    "name": "empty_stage_skipped",
+    "why": "a declared stage without nodes gives no cluster; the clusters after it keep their own index",
+    "stages": [".pre", "build", "test", "deploy", ".post"],
+    "nodes": [
+      {"name": "compile", "stage": 1, "dag": false, "needs": []},
+      {"name": "release", "stage": 3, "dag": false, "needs": [0]}
+    ]
+  },
+  {
+    "name": "nodes_in_stage_order",
+    "why": "a node declared before a node of an earlier stage: clusters go by stage, the IDs stay the index in Nodes, edges are sorted by target and then source",
+    "stages": [".pre", "build", "test", ".post"],
+    "nodes": [
+      {"name": "unit", "stage": 2, "dag": true, "needs": [1, 2]},
+      {"name": "compile", "stage": 1, "dag": false, "needs": []},
+      {"name": "lint", "stage": 1, "dag": false, "needs": []}
+    ]
+  },
+  {
+    "name": "unstaged_node",
+    "why": "a node of stage -1 sits outside every cluster, after them, and its edges are drawn like any other",
+    "stages": [".pre", "build", ".post"],
+    "nodes": [
+      {"name": "stray", "stage": -1, "dag": true, "needs": [1]},
+      {"name": "compile", "stage": 1, "dag": false, "needs": []}
+    ]
+  },
+  {
+    "name": "escaped_names",
+    "why": "a double quote and a backslash in a job name and in a stage name: DOT escapes both with a backslash, Mermaid writes the quote as #quot;",
+    "stages": [".pre", "say \"hi\"", ".post"],
+    "nodes": [
+      {"name": "echo \"hi\"", "stage": 1, "dag": false, "needs": []},
+      {"name": "C:\\tmp\\job", "stage": 1, "dag": false, "needs": []}
+    ]
+  },
+  {
+    "name": "duplicate_names",
+    "why": "two nodes of one name are two nodes: the ID is the index, the label repeats",
+    "stages": [".pre", "build", "test", ".post"],
+    "nodes": [
+      {"name": "job", "stage": 1, "dag": false, "needs": []},
+      {"name": "job", "stage": 2, "dag": false, "needs": [0]}
+    ]
+  },
+  {
+    "name": "no_nodes",
+    "why": "a graph of stages without nodes is the empty graph: no cluster at all",
+    "stages": [".pre", "build", ".post"],
+    "nodes": []
+  },
+  {
+    "name": "nil_graph",
+    "why": "no graph at all prints the empty graph, the same as a graph without nodes",
+    "nil": true
+  }
+]

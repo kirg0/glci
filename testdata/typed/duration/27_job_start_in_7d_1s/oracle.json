@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "27_job_start_in_7d_1s",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  when: delayed\n  start_in: 7 days 1 second\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a start in should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  when: delayed\n  start_in: 7 days 1 second\n",
+    "includes": []
+  }
+}

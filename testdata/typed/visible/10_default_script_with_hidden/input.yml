@@ -1,0 +1,4 @@
+default:
+  script: [x]
+.h:
+  script: [x]

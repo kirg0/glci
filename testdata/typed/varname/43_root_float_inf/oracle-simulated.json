@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "43_root_float_inf",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  .inf: x\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:infinity key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  Infinity: x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

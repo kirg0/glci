@@ -1,0 +1,13 @@
+# Case neg.rules-only (negative).
+#
+# Breaks exactly one thing: `rules` and `only` in the same job (SPEC 12.4). Both keys
+# are individually valid and the job is otherwise complete, so the lint answer is about
+# the mix and nothing else.
+mixed:
+  stage: test
+  script:
+    - echo mixed
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  only:
+    - main

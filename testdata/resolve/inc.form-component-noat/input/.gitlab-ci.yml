@@ -1,0 +1,6 @@
+# Case inc.form-component-noat: verbatim server text of an include form error.
+include:
+  - component: gitlab.example.com/g/p/c
+
+job:
+  script: x

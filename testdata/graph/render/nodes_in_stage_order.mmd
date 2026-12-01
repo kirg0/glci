@@ -1,0 +1,10 @@
+flowchart LR
+  subgraph s1["build"]
+    j1["compile"]
+    j2["lint"]
+  end
+  subgraph s2["test"]
+    j0["unit"]
+  end
+  j1 --> j0
+  j2 --> j0

@@ -1,0 +1,445 @@
+# Table of the composition "glci list" reports (SPEC §16.1, pipeline_resolved).
+#
+# Read by TestListReportsTheComposition in internal/app/list_test.go. One row
+# is one configuration resolved through all twelve phases under one profile,
+# and either the payload of the pipeline_resolved event the run emits or the
+# diagnostics that stop it from emitting one.
+#
+# The payload is spelled as the JSON of the event and compared twice: decoded,
+# field by field against what app.List returned, and byte for byte against the
+# marshalled value. The second comparison is what holds the wire form - "[]"
+# and not null for an empty list, the order of the keys, no
+# allow_failure_exit_codes key when the job states none.
+#
+# These are not goldens of GitLab. What GitLab selects is level 2
+# (testdata/jobs); this table is the shape glci gives its own event - which
+# instances it lists, in which order, with which decision - over configurations
+# whose selection the phases' own tables already pin down (testdata/jobrules,
+# testdata/workflow, testdata/graph, testdata/matrix). A row whose GitLab fact
+# is not in one of those says where it comes from in "why".
+#
+# Fields of a row:
+#   name     subtest name, English.
+#   src      the .gitlab-ci.yml, one file, read from the root of a fresh
+#            directory with no git context and an empty environment.
+#   source   CI_PIPELINE_SOURCE of the profile; push when left out.
+#   ref      the branch of the profile; main when left out.
+#   want     the payload of pipeline_resolved as JSON. Left out, the run must
+#            not emit the event at all.
+#   diags    the codes of the blocking diagnostics, in order, when want is
+#            left out; a row with want must have none.
+#   why      what the row is for. Printed on failure.
+
+# --- the pipeline ---
+
+- name: jobs are listed in the order of the configuration with .pre and .post around the stages
+  src: |
+    stages: [build, test]
+    test:
+      stage: test
+      script: [make test]
+    build:
+      stage: build
+      script: [make]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", ".post"],
+     "jobs": [
+       {"name": "test", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "build", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    the jobs follow the configuration (test before build), not the stages:
+    the order of the event is the order of the file. The stages are the
+    composed list of phase 12 with .pre and .post injected at its ends
+    (ADR-0125), the same four lint counts for this file.
+
+- name: a file with no stages key lists the default stages
+  src: |
+    job:
+      script: [make]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "job", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    GitLab's default stages are build, test and deploy between .pre and .post,
+    and a job with no stage: is in test (GitLab docs, stages).
+
+- name: a pipeline workflow rules do not create carries empty lists and not null
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    job:
+      script: [make]
+  want: |
+    {"created": false, "stages": [], "jobs": []}
+  why: >
+    created is false and both lists are empty arrays: a consumer iterating over
+    them must not have to tell [] from null (events.PipelineResolved). The run
+    still succeeds - no pipeline is an answer, not an error.
+
+- name: a pipeline workflow rules create lists its jobs
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    job:
+      script: [make]
+  source: schedule
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "job", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    the same file as the row above under the source its rule names: the
+    source of the profile is what decided created, and the kind of a job
+    writing neither rules: nor only: nor except: stays "default" even when
+    workflow:rules switches GitLab's default only: off.
+
+# --- the rule decision ---
+
+- name: a job its rules exclude stays in the list with when never
+  src: |
+    scheduled:
+      script: [make]
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    plain:
+      script: [make]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "scheduled", "stage": "test", "when": "never", "included": false, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "rules", "matched": false, "index": -1}},
+       {"name": "plain", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    jobs[] holds every instance, the excluded ones with included false; no
+    rule matched, so the index is -1 and the when is never (build/rules.rb,
+    testdata/jobrules).
+
+- name: the index is the position of the rule that matched
+  src: |
+    deploy:
+      script: [make]
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "schedule"'
+          when: never
+        - if: '$CI_COMMIT_BRANCH == "main"'
+          when: manual
+        - when: always
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "deploy", "stage": "test", "when": "manual", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "rules", "matched": true, "index": 1}}]}
+  why: >
+    the second rule matches, so the index is 1 and the when is the rule's.
+    allow_failure stays false: the default true belongs to a job whose own
+    when: is manual, not to one a rule made manual (entry/job.rb, ADR-0177).
+
+- name: a rule that matches with when never names its index and excludes the job
+  src: |
+    job:
+      script: [make]
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "push"'
+          when: never
+        - when: on_success
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "job", "stage": "test", "when": "never", "included": false, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "rules", "matched": true, "index": 0}}]}
+  why: >
+    matched and included are two questions: the first rule matched, and what
+    it matched with excludes the job. A consumer reading only matched would
+    take this job for a selected one.
+
+- name: only and except are their own kind and carry no index
+  src: |
+    on-main:
+      script: [make]
+      only: [main]
+    off-main:
+      script: [make]
+      except: [main]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "on-main", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "only_except", "matched": true, "index": -1}},
+       {"name": "off-main", "stage": "test", "when": "on_success", "included": false, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "only_except", "matched": false, "index": -1}}]}
+  why: >
+    matched is whether only: and except: let the job in. An excluded
+    only/except job keeps its own when: - phase 11 sets never only on the
+    rules: path and on a failed evaluation (resolve/jobrules.go, Run doc) -
+    so included, not when, is what says it is out.
+
+- name: an if that fails to evaluate excludes the job and is not a diagnostic
+  src: |
+    broken:
+      script: [make]
+      rules:
+        - if: '"x" =~ ($B == null)'
+        - when: always
+    fine:
+      script: [make]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "broken", "stage": "test", "when": "never", "included": false, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "rules", "matched": false, "index": -1}},
+       {"name": "fine", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    phase 11 keeps the failure on the job (ResolvedJob.Err) and the run goes
+    on: the job is listed as excluded with when never, and the run emits the
+    event with no diagnostic - the bridge from Err to a diagnostic is not
+    written yet (ADR-0172, testdata/jobrules "an if whose evaluation raises").
+
+# --- the fields of a job ---
+
+- name: needs are names of this pipeline in the order written
+  src: |
+    stages: [build, test]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: test
+      script: [make]
+      needs:
+        - b
+        - job: a
+          artifacts: false
+        - project: group/other
+          job: remote
+          ref: main
+    d:
+      stage: test
+      script: [make]
+      needs: []
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", ".post"],
+     "jobs": [
+       {"name": "a", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "b", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "c", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": ["b", "a"], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "d", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    the names keep the order written (b before a), the mapping form gives its
+    job:, and the cross-project need is left out - it names a job of another
+    pipeline and phase 12 makes no edge of it. No needs and needs: [] are both
+    [] and never null; the difference between them is the graph's, not the
+    listing's (events.ResolvedJob.Needs).
+
+- name: a pipeline need is left out of the names
+  src: |
+    child:
+      script: [make]
+      needs:
+        - pipeline: $PARENT_PIPELINE_ID
+          job: upstream
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "child", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    a needs:pipeline:job names a job of the parent pipeline; like a
+    cross-project need it is not an edge of this graph and not a name of this
+    pipeline (app.needNames).
+
+- name: rules needs replace the needs of the job
+  src: |
+    stages: [build, test]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: test
+      script: [make]
+      needs: [a]
+      rules:
+        - if: '$CI_PIPELINE_SOURCE == "push"'
+          needs: [b]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", ".post"],
+     "jobs": [
+       {"name": "a", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "b", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "c", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": ["b"], "allow_failure": false,
+        "rule_decision": {"kind": "rules", "matched": true, "index": 0}}]}
+  why: >
+    needs is what phase 11 left, the matching rule's needs over the job's
+    (ADR-0178, testdata/jobrules/overrides.yaml) - not the needs: the job
+    wrote.
+
+- name: allow_failure is the effective value and exit codes appear only when stated
+  src: |
+    flaky:
+      script: [make]
+      allow_failure: true
+    codes:
+      script: [make]
+      allow_failure:
+        exit_codes: [137, 255]
+    gate:
+      script: [make]
+      when: manual
+    strict:
+      script: [make]
+      when: manual
+      allow_failure: false
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "flaky", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": true,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "codes", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false, "allow_failure_exit_codes": [137, 255],
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "gate", "stage": "test", "when": "manual", "included": true, "bridge": false,
+        "needs": [], "allow_failure": true,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "strict", "stage": "test", "when": "manual", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    the exit_codes form allows failure with the listed codes only, so the
+    boolean stays false and the codes travel beside it; a manual job with no
+    allow_failure: is allowed to fail (entry/job.rb, testdata/jobrules
+    allow_failure.yaml). A job stating no codes has no
+    allow_failure_exit_codes key at all.
+
+- name: parallel and matrix instances are listed expanded in the order of the configuration
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      parallel: 2
+      script: [make]
+    test:
+      stage: test
+      parallel:
+        matrix:
+          - OS: [linux, windows]
+            ARCH: [amd64]
+      script: [make]
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", ".post"],
+     "jobs": [
+       {"name": "build 1/2", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "build 2/2", "stage": "build", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "test: [linux, amd64]", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}},
+       {"name": "test: [windows, amd64]", "stage": "test", "when": "on_success", "included": true, "bridge": false,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  why: >
+    one entry per instance, never per job. The matrix names are the strings
+    GitLab renders, taken by the level 2 oracle (testdata/jobs/push.stages);
+    "build 1/2" is the parallel: N form (testdata/matrix).
+
+- name: a trigger job is a bridge
+  src: |
+    downstream:
+      trigger:
+        project: group/other
+  want: |
+    {"created": true,
+     "stages": [".pre", "build", "test", "deploy", ".post"],
+     "jobs": [
+       {"name": "downstream", "stage": "test", "when": "on_success", "included": true, "bridge": true,
+        "needs": [], "allow_failure": false,
+        "rule_decision": {"kind": "default", "matched": true, "index": -1},
+        "downstream": {"summary": "multi-project pipeline of group/other: reference only, the configuration of that project is not fetched"}}]}
+  why: >
+    bridge is the one field level 2 compares besides name and stage: a job
+    with trigger: is listed by GitLab under /bridges, not /jobs. The
+    downstream summary rides along since a trigger job resolves its child
+    (SPEC §13.4, §16.1).
+
+# --- a configuration that does not resolve ---
+
+- name: a cycle of needs emits no composition
+  src: |
+    a:
+      script: [make]
+      needs: [b]
+    b:
+      script: [make]
+      needs: [a]
+  diags: [cfg.needs]
+  why: >
+    a blocking diagnostic means GitLab would create no pipeline; a
+    composition computed past it would read as one, so pipeline_resolved is
+    not emitted at all (app.List). The cycle of the jobs' own needs is phase
+    8's (ADR-0194) and phase 12 does not say it again: one diagnostic.
+
+- name: a need on a job that does not exist emits no composition
+  src: |
+    a:
+      script: [make]
+      needs: [ghost]
+  diags: [cfg.needs]
+  why: >
+    the other static half of cfg.needs, phase 8's like the cycle and said
+    once; the same rule as the cycle.

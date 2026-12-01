@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "09_rules_needs_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nb:\n  stage: one\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  rules:\n    - if: $X\n      needs: [b]\n  dependencies: [a]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nb:\n  stage: one\n  script:\n  - echo\nc:\n  stage: two\n  script:\n  - echo\n  rules:\n  - if: \"$X\"\n    needs:\n    - b\n  dependencies:\n  - a\n",
+    "includes": []
+  }
+}

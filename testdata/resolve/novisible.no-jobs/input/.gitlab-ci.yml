@@ -1,0 +1,10 @@
+# Case novisible.no-jobs.
+#
+# Question: SPEC §23 item 24 - does GitLab reject a config that never defines a
+# single job, visible or hidden, structurally and independently of
+# workflow:rules? Only global keys here, no job of any kind.
+variables:
+  FOO: bar
+
+stages:
+  - build

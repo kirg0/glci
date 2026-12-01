@@ -1,0 +1,20 @@
+profiles:
+  parent:
+    source: schedule
+    ref: main
+    unset: [ZZZ_A, ZZZ_B]
+
+  child:
+    extends: parent
+    ref: develop
+    unset: [ZZZ_C, ZZZ_A]
+    variables:
+      ZZZ_B: lifted
+
+  grandchild:
+    extends: child
+    source: web
+
+  default:
+    extends: parent
+    unset: [ZZZ_D]

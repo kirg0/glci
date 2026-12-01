@@ -1,0 +1,80 @@
+JOB              main       mr         nightly    release
+build            OK         OK         OK         OK
+test: [linux]    OK         OK         OK         OK
+test: [windows]  OK         OK         OK         OK
+lint             EXCLUDED   OK WARN    EXCLUDED   EXCLUDED
+soak             EXCLUDED   EXCLUDED   OK         EXCLUDED
+deploy-staging   DELAYED    EXCLUDED   EXCLUDED   EXCLUDED
+release          EXCLUDED   EXCLUDED   EXCLUDED   MANUAL
+cleanup          OK always  OK always  OK always  OK always
+
+Profile main
+Configuration
+  OK    cfg.file                  the configuration file was read
+  OK    cfg.bom                   no file starts with a UTF-8 byte order mark
+  OK    cfg.crlf                  no file has CRLF line endings
+  OK    cfg.yaml                  the YAML syntax is valid
+  OK    cfg.schema                every key is known and every value has the right type
+  OK    cfg.accepted              no key is accepted without a local effect
+  OK    cfg.stages                every stage used by a job is declared, once, and used
+  OK    cfg.extends               every extends target exists, with no cycle and no excess depth
+  OK    cfg.reference             every !reference resolves, with no circular chain
+  SKIP  cfg.inherit               not implemented in this release (not_implemented)
+  OK    cfg.needs                 every need names an existing job of the same or an earlier stage, once, with no cycle
+  OK    cfg.dependencies          every dependency names an existing job of the same or an earlier stage, listed in needs when the job has needs
+  OK    cfg.dupes                 no mapping holds a duplicate key
+  OK    cfg.cachekey              every cache:key is a name with no slash, not . or .., or exactly one list of one or two files
+  OK    cfg.varname               every variable key is a string or an integer
+  OK    cfg.delayed               start_in and when: delayed appear only together, in every job and every rule
+  OK    cfg.duration              every timeout, delayed start_in and expire_in is a duration within its limit
+  OK    cfg.jobs                  the configuration holds at least one visible job
+  OK    cfg.jobname               every visible job is named by a non-blank string of at most 255 characters
+  OK    cfg.script                every job has exactly one of script, run or trigger
+  OK    cfg.rules                 every rules:if expression parses and every rule's when is allowed in its context
+  OK    cfg.spec                  every spec:inputs declaration is valid
+  OK    cfg.interp                every $[[ ]] names a declared input and calls a known function with the right arguments
+  OK    cfg.limits                the paths of rules and the tokens of rules:if stay within GitLab's limits
+  OK    cfg.deprecated            no deprecated keyword is used
+  OK    cfg.version               a target GitLab version was given
+  SKIP  comp.layout               the repository root has no templates/ directory with files in it (not_applicable)
+  SKIP  comp.spec                 the repository root has no templates/ directory with files in it (not_applicable)
+  SKIP  comp.version              the repository root has no templates/ directory with files in it (not_applicable)
+  SKIP  comp.readme               the repository root has no templates/ directory with files in it (not_applicable)
+
+Runnable
+  WARN  job.excluded              3 jobs excluded: lint, soak, release
+  OK    job.needs.excluded        no job needs a job excluded by rules in this profile
+  OK    pipe.empty                the pipeline is created with 5 jobs
+
+  OK 27, WARN 1, SKIP 5
+
+Profile mr
+Runnable
+  WARN  job.excluded              3 jobs excluded: soak, deploy-staging, release
+  OK    job.needs.excluded        no job needs a job excluded by rules in this profile
+  OK    pipe.empty                the pipeline is created with 5 jobs
+
+  OK 2, WARN 1
+
+Profile nightly
+Runnable
+  WARN  job.excluded              3 jobs excluded: lint, deploy-staging, release
+  OK    job.needs.excluded        no job needs a job excluded by rules in this profile
+  OK    pipe.empty                the pipeline is created with 5 jobs
+
+  OK 2, WARN 1
+
+Profile release
+Runnable
+  WARN  job.excluded              3 jobs excluded: lint, soak, deploy-staging
+  OK    job.needs.excluded        no job needs a job excluded by rules in this profile
+  OK    pipe.empty                the pipeline is created with 5 jobs
+
+  OK 2, WARN 1
+
+All profiles
+Configuration
+  OK    cfg.unreachable           every one of 8 jobs is created under at least one of 4 profiles
+
+  OK 1
+glci: success, profiles 4

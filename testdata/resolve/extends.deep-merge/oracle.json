@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.deep-merge",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  variables:\n    A: base-a\n    B: base-b\n    C: base-c\n  cache:\n    key: base-key\n    paths:\n    - base/\n    policy: pull\n\".mid\":\n  variables:\n    A: base-a\n    B: mid-b\n    C: base-c\n    D: mid-d\n  cache:\n    key: mid-key\n    paths:\n    - base/\n    policy: pull\n    untracked: true\n  extends: \".base\"\njob:\n  variables:\n    A: base-a\n    B: mid-b\n    C: job-c\n    D: mid-d\n    E: job-e\n  cache:\n    key: mid-key\n    paths:\n    - job/\n    policy: pull\n    untracked: true\n  extends: \".mid\"\n  script:\n  - echo run\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  variables:\n    A: base-a\n    B: base-b\n    C: base-c\n  cache:\n    key: base-key\n    paths:\n    - base/\n    policy: pull\n\".mid\":\n  variables:\n    A: base-a\n    B: mid-b\n    C: base-c\n    D: mid-d\n  cache:\n    key: mid-key\n    paths:\n    - base/\n    policy: pull\n    untracked: true\n  extends: \".base\"\njob:\n  variables:\n    A: base-a\n    B: mid-b\n    C: job-c\n    D: mid-d\n    E: job-e\n  cache:\n    key: mid-key\n    paths:\n    - job/\n    policy: pull\n    untracked: true\n  extends: \".mid\"\n  script:\n  - echo run\n",
+    "includes": []
+  }
+}

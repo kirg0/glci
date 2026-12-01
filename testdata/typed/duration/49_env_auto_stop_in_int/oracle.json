@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "49_env_auto_stop_in_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  environment:\n    name: e\n    auto_stop_in: 3600\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:environment auto stop in should be a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  environment:\n    name: e\n    auto_stop_in: 3600\n",
+    "includes": []
+  }
+}

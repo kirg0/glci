@@ -1,0 +1,6 @@
+build:
+  run:
+    - name: s
+      script: echo
+  trigger:
+    project: a/b

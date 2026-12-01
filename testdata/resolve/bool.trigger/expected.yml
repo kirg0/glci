@@ -1,0 +1,10 @@
+---
+job:
+  script: echo hi
+downstream:
+  trigger:
+    include:
+    - local: cases/bool.trigger/child.yml
+    forward:
+      yaml_variables: false
+      pipeline_variables: true

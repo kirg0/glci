@@ -1,0 +1,62 @@
+{
+  "signature": {
+    "case": "spec.rules_conditional_default",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-31T19:12:40Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.rules_conditional_default/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob-prod:\n  script:\n  - echo \"big\"\njob-dev:\n  script:\n  - echo \"small\"\nroot-job:\n  script:\n  - echo root\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.rules_conditional_default/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/b571f5525d8595f47e994d16e7fd520752393780/cases/spec.rules_conditional_default/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/b571f5525d8595f47e994d16e7fd520752393780/cases/spec.rules_conditional_default/comp.yml",
+        "extra": {
+          "inputs": {
+            "mode": "prod"
+          }
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "b571f5525d8595f47e994d16e7fd520752393780"
+      },
+      {
+        "type": "local",
+        "location": "cases/spec.rules_conditional_default/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/b571f5525d8595f47e994d16e7fd520752393780/cases/spec.rules_conditional_default/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/b571f5525d8595f47e994d16e7fd520752393780/cases/spec.rules_conditional_default/comp.yml",
+        "extra": {
+          "inputs": {
+            "mode": "dev"
+          }
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "b571f5525d8595f47e994d16e7fd520752393780"
+      }
+    ]
+  }
+}

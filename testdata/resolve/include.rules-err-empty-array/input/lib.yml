@@ -1,0 +1,3 @@
+lib-job:
+  script:
+    - echo lib-job

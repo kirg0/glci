@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "12_siblings_broken",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: 1\n  artifacts: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep",
+      "jobs:build:artifacts config should be a hash",
+      "jobs:build:artifacts config should be a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script: 1\n  artifacts: 1\n",
+    "includes": []
+  }
+}

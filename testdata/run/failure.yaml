@@ -1,0 +1,267 @@
+# Rows of TestRunFailurePolicies (internal/app/runfailure_test.go): one
+# .gitlab-ci.yml, profile push on main, one worker, a scripted job runner.
+# results: per job the outcomes of its attempts in order, the last one repeats;
+# tokens: ok, fail:<code>, timeout, system, env. attempts: runs per job, a job
+# that is absent from the map must not run. warnings: the messages of the error
+# events with an empty code, in order. err: the text Run returns.
+- name: allow_failure true lets the next stage run and keeps on_failure out
+  why: SPEC 13.2 an allowed failure is success in the ancestor aggregate and gives no code 1
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure: true
+    next:
+      stage: two
+      script: [x]
+    cleanup:
+      stage: two
+      script: [x]
+      when: on_failure
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 1, next: 1}
+  failed: 0
+  warnings: ['job "flaky": failed, allowed to fail']
+
+- name: the same pipeline without allow_failure fails and flips both descendants
+  why: control for the row above, one flag apart
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+    next:
+      stage: two
+      script: [x]
+    cleanup:
+      stage: two
+      script: [x]
+      when: on_failure
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 1, cleanup: 1}
+  failed: 1
+
+- name: allow_failure exit_codes hit
+  why: SPEC 13.2 allow_failure exit_codes allows a failure with a listed code only
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure:
+        exit_codes: [137]
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: ["fail:137"]}
+  attempts: {flaky: 1, next: 1}
+  failed: 0
+  warnings: ['job "flaky": failed, allowed to fail']
+
+- name: allow_failure exit_codes miss
+  why: SPEC 13.2 a code outside the list is a plain failure, code 1 of the run
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure:
+        exit_codes: [137]
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 1}
+  failed: 1
+
+- name: allow_failure exit_codes with a timeout
+  why: SPEC 13.2 a job that timed out reports no exit code, so no list matches
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure:
+        exit_codes: [137]
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: [timeout]}
+  attempts: {flaky: 1}
+  failed: 1
+
+- name: retry 2 passes on the third attempt
+  why: SPEC 13.2 max counts retries, so retry 2 is up to three attempts; the job passes if the last does
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 2
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: ["fail:1", "fail:1", ok]}
+  attempts: {flaky: 3, next: 1}
+  failed: 0
+  warnings:
+    - 'job "flaky": attempt 1 failed (script_failure, exit code 1), retrying (1 of 2)'
+    - 'job "flaky": attempt 2 failed (script_failure, exit code 1), retrying (2 of 2)'
+
+- name: retry 2 that never passes stops after three attempts
+  why: SPEC 13.2 the last attempt decides
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 2
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 3}
+  failed: 1
+  warnings:
+    - 'job "flaky": attempt 1 failed (script_failure, exit code 1), retrying (1 of 2)'
+    - 'job "flaky": attempt 2 failed (script_failure, exit code 1), retrying (2 of 2)'
+
+- name: retry when runner_system_failure does not retry a script failure
+  why: SPEC 13.2 the when filter names reasons; a script failure is not listed
+  src: |
+    stages: [one]
+    flaky:
+      stage: one
+      script: [x]
+      retry:
+        max: 2
+        when: runner_system_failure
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 1}
+  failed: 1
+
+- name: retry exit_codes retries on a listed code
+  why: SPEC 13.2 retry exit_codes with the default empty when
+  src: |
+    stages: [one]
+    flaky:
+      stage: one
+      script: [x]
+      retry:
+        max: 2
+        exit_codes: [137]
+  results: {flaky: ["fail:137", ok]}
+  attempts: {flaky: 2}
+  failed: 0
+  warnings: ['job "flaky": attempt 1 failed (script_failure, exit code 137), retrying (1 of 2)']
+
+- name: retry exit_codes does not retry another code
+  why: SPEC 13.2 the default when is empty once exit_codes is set
+  src: |
+    stages: [one]
+    flaky:
+      stage: one
+      script: [x]
+      retry:
+        max: 2
+        exit_codes: [137]
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 1}
+  failed: 1
+
+- name: retry ignores allow_failure and the allowance judges the last attempt
+  why: SPEC 13.2 retry ignores allow_failure; only the last attempt decides the status
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure: true
+      retry: 1
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: ["fail:1"]}
+  attempts: {flaky: 2, next: 1}
+  failed: 0
+  warnings:
+    - 'job "flaky": attempt 1 failed (script_failure, exit code 1), retrying (1 of 1)'
+    - 'job "flaky": failed, allowed to fail'
+
+- name: a timeout is retried by the default filter
+  why: SPEC 13.2 the default when is always, so a job_execution_timeout is retried
+  src: |
+    stages: [one]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 1
+  results: {flaky: [timeout, ok]}
+  attempts: {flaky: 2}
+  failed: 0
+  warnings: ['job "flaky": attempt 1 failed (job_execution_timeout), retrying (1 of 1)']
+
+- name: runner_system_failure that passes on retry is no environment error
+  why: lead decision, an attempt that is retried does not cancel the run
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 2
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: [system, system, ok]}
+  attempts: {flaky: 3, next: 1}
+  failed: 0
+  warnings:
+    - 'job "flaky": attempt 1 failed (runner_system_failure), retrying (1 of 2)'
+    - 'job "flaky": attempt 2 failed (runner_system_failure), retrying (2 of 2)'
+
+- name: a final runner_system_failure is the environment error
+  why: lead decision, the last attempt's runner_system_failure cancels the run and stays code 3
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 1
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: [system]}
+  attempts: {flaky: 2}
+  failed: 1
+  err: 'job "flaky": zzz daemon broke'
+  warnings: ['job "flaky": attempt 1 failed (runner_system_failure), retrying (1 of 1)']
+
+- name: allow_failure does not soften a runner_system_failure
+  why: ADR-0318 D7 a runner system failure stays the environment's whatever allow_failure says
+  src: |
+    stages: [one, two]
+    flaky:
+      stage: one
+      script: [x]
+      allow_failure: true
+    next:
+      stage: two
+      script: [x]
+  results: {flaky: [system]}
+  attempts: {flaky: 1}
+  failed: 1
+  err: 'job "flaky": zzz daemon broke'
+
+- name: an unclassified environment error is never retried
+  why: lead decision, services, a missing image and the like stay the environment's
+  src: |
+    stages: [one]
+    flaky:
+      stage: one
+      script: [x]
+      retry: 2
+  results: {flaky: [env, ok]}
+  attempts: {flaky: 1}
+  failed: 1
+  err: 'job "flaky": zzz environment broke'

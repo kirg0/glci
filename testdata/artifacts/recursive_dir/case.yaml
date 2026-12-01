@@ -1,0 +1,3 @@
+why: a matched directory is walked recursively and an empty subdirectory is an entry of its own
+tree: [a/b.txt, a/c/d.txt, a/empty/, other.txt]
+paths: [a]

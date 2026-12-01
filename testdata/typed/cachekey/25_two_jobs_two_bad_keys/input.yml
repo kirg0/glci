@@ -1,0 +1,8 @@
+one:
+  script: [echo]
+  cache:
+    key: "a/b"
+two:
+  script: [echo]
+  cache:
+    key: "."

@@ -1,0 +1,25 @@
+---
+j1:
+  script:
+  - echo $CI_PROJECT_NAME == "glci-oracle"
+j2:
+  script:
+  - echo $CI_COMMIT_REF_NAME == "oracle"
+j3:
+  script:
+  - echo $CI_COMMIT_BRANCH == "oracle"
+j4:
+  script:
+  - echo $CI_COMMIT_SHA
+j5:
+  script:
+  - echo $CI_PROJECT_PATH
+j6:
+  script:
+  - echo $CI_SERVER_HOST == "localhost"
+j7:
+  script:
+  - echo $CI_COMMIT_REF_NAME
+job:
+  script:
+  - echo job

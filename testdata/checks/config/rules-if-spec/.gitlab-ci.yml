@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    stage:
+      rules:
+        - if: '%MODE% == "a"'
+          default: build
+        - default: test
+---
+job:
+  stage: $[[ inputs.stage ]]
+  script: [make]

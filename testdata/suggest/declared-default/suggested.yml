@@ -1,0 +1,40 @@
+profiles:
+  suggested-1:
+    description: "covers: build rule 2, deploy no rule"
+    source: push
+    ref: main
+    protected: true
+    base_ref: develop
+    changes: []
+    variables:
+      REGION: eu
+    unset:
+    - GITLAB_USER_LOGIN
+    manual:
+    - deploy
+  suggested-2:
+    description: "covers: build rule 1"
+    source: push
+    ref: main
+    protected: true
+    base_ref: develop
+    changes: []
+    variables:
+      REGION: us
+    unset:
+    - GITLAB_USER_LOGIN
+    manual:
+    - deploy
+  suggested-3:
+    description: "covers: deploy rule 1"
+    source: web
+    ref: main
+    protected: true
+    base_ref: develop
+    changes: []
+    variables:
+      REGION: eu
+    unset:
+    - GITLAB_USER_LOGIN
+    manual:
+    - deploy

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "31_root_On_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "On:\n  value: x\n  foo: y\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs true config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n'true':\n  value: x\n  foo: \"y\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "32_job_var_no_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  variables:\n    no:\n      value: x\n      description: d\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:variables:complex variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  variables:\n    'false':\n      value: x\n      description: d\n",
+    "includes": []
+  }
+}

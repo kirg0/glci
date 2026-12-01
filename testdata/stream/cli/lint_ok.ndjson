@@ -1,0 +1,2 @@
+{"schema":"glci.v1","event":"run_started","ts":"2026-07-27T10:00:00Z","data":{"version":"VERSION","command":"lint","profile":"default","config_hash":"052c0007bdd82534f4a0a2e3fceb4d7e09567f1369f5c8960e219dad85f8c706"}}
+{"schema":"glci.v1","event":"pipeline_finished","ts":"2026-07-27T10:00:00Z","data":{"status":"success","exit_code":0,"duration_ms":0,"counters":{"errors":0,"warnings":0}}}

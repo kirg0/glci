@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "12_body_date_after_spec",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    d:\n      default: x\n---\ntest:\n  script: [echo]\n  variables:\n    A: 2024-01-01\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Tried to load unspecified class: Date"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

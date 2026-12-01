@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "34_root_float_1_0e_plus15",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  1.0e+15: x\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:1.0e+15 key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '1.0e+15': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

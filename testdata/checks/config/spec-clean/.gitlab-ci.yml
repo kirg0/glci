@@ -1,0 +1,18 @@
+spec:
+  inputs:
+    name:
+      default: myjob
+    sha:
+      default: 0123456789abcdef
+    arg:
+      default: "a b;c$d"
+    short:
+      default: abc
+---
+$[[ inputs.name ]]:
+  script:
+    - "sha is $[[ inputs.sha | truncate(0, 8) ]]"
+    - "arg is $[[ inputs.arg | posix_escape ]]"
+    - "past end is [$[[ inputs.short | truncate(1, 99) ]]]"
+    - "offset past end is [$[[ inputs.short | truncate(99, 2) ]]]"
+    - "chained is $[[ inputs.sha | truncate(0, 4) | expand_vars | posix_escape ]]"

@@ -1,0 +1,6 @@
+# Case inc.local-txt: verbatim server text of an include form error.
+include:
+  - local: cases/inc.local-txt/a.txt
+
+job:
+  script: x

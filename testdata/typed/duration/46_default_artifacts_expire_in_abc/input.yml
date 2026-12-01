@@ -1,0 +1,6 @@
+default:
+  artifacts:
+    paths: [x]
+    expire_in: abc
+a:
+  script: [echo]

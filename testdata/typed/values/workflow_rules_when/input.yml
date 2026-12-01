@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      when: bogus
+build:
+  script: [make]

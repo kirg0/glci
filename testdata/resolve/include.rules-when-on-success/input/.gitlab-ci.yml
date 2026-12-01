@@ -1,0 +1,9 @@
+include:
+  - local: cases/include.rules-when-on-success/lib.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+        when: on_success
+
+job:
+  script:
+    - echo job

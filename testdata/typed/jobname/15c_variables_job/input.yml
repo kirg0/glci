@@ -1,0 +1,4 @@
+variables:
+  script: [echo]
+ok:
+  script: [echo]

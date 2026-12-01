@@ -1,0 +1,9 @@
+---
+mixed:
+  stage: test
+  script:
+  - echo mixed
+  rules:
+  - if: "$CI_COMMIT_BRANCH"
+  only:
+  - main

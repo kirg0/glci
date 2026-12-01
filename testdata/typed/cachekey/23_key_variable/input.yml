@@ -1,0 +1,4 @@
+test:
+  script: [echo]
+  cache:
+    key: "$CI_COMMIT_REF_NAME"

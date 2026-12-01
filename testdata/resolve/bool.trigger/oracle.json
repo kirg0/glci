@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "bool.trigger",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-18T18:11:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script: echo hi\ndownstream:\n  trigger:\n    include:\n    - local: cases/bool.trigger/child.yml\n    forward:\n      yaml_variables: false\n      pipeline_variables: true\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script: echo hi\ndownstream:\n  trigger:\n    include:\n    - local: cases/bool.trigger/child.yml\n    forward:\n      yaml_variables: false\n      pipeline_variables: true\n",
+    "includes": []
+  }
+}

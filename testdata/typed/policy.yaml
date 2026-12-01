@@ -1,0 +1,568 @@
+# Table of phase 8 (SPEC §9.8, §12.4) for the legacy only: and except: of a
+# job: the forms Entry::Policy accepts, the refusal to mix them with rules:,
+# and glci's own note that they are legacy (ADR-0173).
+#
+# Read by TestTypedPolicyDiagnostics in internal/resolve/policy_test.go. One
+# row is one body, run through resolve.Parse and resolve.Typed, exactly as the
+# rows of cases.yaml are; every diagnostic of the run must be listed, in
+# order - a row lists nothing where the answer is silence.
+#
+# Kept apart from cases.yaml because that table admits a text only from
+# SPEC §9.8 or the oracle, and most texts here are read from the source of
+# v18.11.9-ee (ADR-0173 F1, F2) and not yet measured: such a row says so in
+# oracle_open, and the day the oracle answers it the row moves - or its text
+# changes - by one edit.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the body, one YAML document; lines count from 1.
+#   errors       diagnostics returned as errors, in order: {code, line, msg}.
+#   warnings     TypedResult.Warnings, in order: {code, line, msg}.
+#   source       where the expectation comes from.
+#   oracle_open  why the row is not measured on the instance, when it is not.
+#
+# The texts:
+#   cfg.schema      `<job> config key may not be used with \`rules\`: <keys>`
+#                   (processable.rb disallowed_keys, ignore_nil: true, the keys
+#                   in the order only, except, start_in; if: has_rules_value?)
+#                   - measured: testdata/resolve/neg.rules-only;
+#                   the Entry::Policy sentences of ADR-0173 F2, lowercased the
+#                   way Validator#messages does.
+#   cfg.delayed     `<job> start in must be blank` - Entry::Job beside the
+#                   cfg.schema sentence whenever start_in meets rules:;
+#                   measured: testdata/typed/delayed/09a, 09b.
+#   cfg.deprecated  `<job>:only is legacy syntax, superseded by rules:` -
+#                   glci's own (ADR-0173 F9: the server says nothing).
+
+# --- mixing with rules: (cfg.schema) -----------------------------------------
+
+- name: rules and only
+  src: |
+    mixed:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      only:
+        - main
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:mixed config key may not be used with `rules`: only"}
+  source: oracle (testdata/resolve/neg.rules-only, GitLab 18.11.9)
+
+- name: rules and only as a hash
+  src: |
+    mixed:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      only:
+        refs: [main]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:mixed config key may not be used with `rules`: only"}
+  source: ADR-0173 F1 (the validator looks at the key, not at its form)
+  oracle_open: the oracle measured the array form only
+
+- name: rules written after only
+  src: |
+    mixed:
+      script: [make]
+      only: [main]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:mixed config key may not be used with `rules`: only"}
+  source: ADR-0173 F1 (a validation of the whole entry, not of the order of its keys)
+  oracle_open: the oracle measured rules written first only
+
+- name: rules and except
+  src: |
+    mixed:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      except: [main]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:mixed config key may not be used with `rules`: except"}
+  source: ADR-0173 F1
+  oracle_open: the oracle measured only alone
+
+- name: rules and start_in
+  src: |
+    mixed:
+      script: [make]
+      when: delayed
+      start_in: 1 hour
+      rules:
+        - if: $CI_COMMIT_BRANCH
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:mixed config key may not be used with `rules`: start_in"}
+    - {code: cfg.delayed, line: 4, msg: "jobs:mixed start in must be blank"}
+  source: >-
+    oracle (testdata/typed/delayed/09a_rules_job_start_in, 09b_rules_job_delayed_start_in, GitLab 18.11.9):
+    Entry::Job asks start_in to be absent whenever the job has rules:, when: delayed or not
+
+- name: rules and all three name them in the order of the list
+  src: |
+    mixed:
+      script: [make]
+      when: delayed
+      only: [main]
+      except: [tags]
+      start_in: 1 hour
+      rules:
+        - if: $CI_COMMIT_BRANCH
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:mixed config key may not be used with `rules`: only, except, start_in"}
+    - {code: cfg.delayed, line: 6, msg: "jobs:mixed start in must be blank"}
+  source: >-
+    ADR-0173 F1 (present_keys in the order of in:, joined with ", "); the cfg.delayed sentence after it is the
+    oracle's (testdata/typed/delayed/09a, 09b)
+  oracle_open: the text with several keys at once (ADR-0173); the start_in sentence is measured
+
+- name: the keys are named in the order of the list and not as written
+  src: |
+    mixed:
+      script: [make]
+      except: [tags]
+      only: [main]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:mixed config key may not be used with `rules`: only, except"}
+  source: ADR-0173 F1 (present_keys in the order of in:); the line is glci's - the first key the sentence names
+  oracle_open: the text with several keys at once (ADR-0173)
+
+- name: an empty rules list still refuses only
+  src: |
+    mixed:
+      script: [make]
+      rules: []
+      only: [main]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:mixed config key may not be used with `rules`: only"}
+  source: ADR-0173 F1 (has_rules_value? - the key is there and not nil)
+  oracle_open: "rules: [] together with only (ADR-0173)"
+
+- name: a null rules is no rules and only is legacy
+  src: |
+    mixed:
+      script: [make]
+      rules:
+      only: [main]
+  warnings:
+    - {code: cfg.deprecated, line: 4, msg: "jobs:mixed:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F1 (has_rules_value? is false for nil), F9
+  oracle_open: a null rules beside only is not measured
+
+- name: a null only beside rules is not written
+  src: |
+    mixed:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      only:
+  source: ADR-0173 F1 (DisallowedKeysValidator with ignore_nil compacts the hash)
+  oracle_open: a null only beside rules is not measured
+
+- name: a null only and an except beside rules name the except
+  src: |
+    mixed:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      only:
+      except: [main]
+  errors:
+    - {code: cfg.schema, line: 6, msg: "jobs:mixed config key may not be used with `rules`: except"}
+  source: ADR-0173 F1 (ignore_nil)
+  oracle_open: a null only beside rules is not measured
+
+- name: mixing is reported per job
+  src: |
+    one:
+      script: [make]
+      rules:
+        - if: $A
+      only: [main]
+    two:
+      script: [make]
+      only: [main]
+    three:
+      script: [make]
+      rules:
+        - if: $A
+      except: [main]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:one config key may not be used with `rules`: only"}
+    - {code: cfg.schema, line: 13, msg: "jobs:three config key may not be used with `rules`: except"}
+  warnings:
+    - {code: cfg.deprecated, line: 8, msg: "jobs:two:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F1, F9
+  oracle_open: except beside rules is not measured
+
+- name: a trigger job is refused the same way
+  src: |
+    bridge:
+      trigger: other/project
+      only: [main]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:bridge config key may not be used with `rules`: only"}
+  source: ADR-0173 F1 (the validator is Processable's, which Bridge includes as Job does)
+  oracle_open: a trigger job beside rules is not measured
+
+- name: a hidden job is not validated as a job
+  src: |
+    .template:
+      rules:
+        - if: $CI_COMMIT_BRANCH
+      only: [main]
+    build:
+      script: [make]
+  source: ADR-0173 F1 (a hidden key is Entry::Hidden, not Processable); the job that extends it is validated after extends
+  oracle_open: a hidden job with rules and only is not measured
+
+# --- legacy without rules: (cfg.deprecated, glci's own) ----------------------
+
+- name: only without rules is legacy
+  src: |
+    build:
+      script: [make]
+      only: [main]
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: SPEC §5.4 (glci's text), ADR-0173 F9
+
+- name: except without rules is legacy
+  src: |
+    build:
+      script: [make]
+      except:
+        refs: [tags]
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: SPEC §5.4, ADR-0173 F9
+
+- name: only and except are each legacy
+  src: |
+    build:
+      script: [make]
+      only: [main]
+      except: [tags]
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+    - {code: cfg.deprecated, line: 4, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: SPEC §5.4, ADR-0173 F9
+
+- name: a null only without rules says nothing
+  src: |
+    build:
+      script: [make]
+      only:
+  source: ADR-0173 (a null only is the key not written)
+  oracle_open: "only: null without rules (ADR-0173)"
+
+- name: every sub-key in its form is accepted
+  src: |
+    build:
+      script: [make]
+      only:
+        refs: [main, tags, merge_requests, '/^release-.*$/i', 'main@group/project']
+        variables: ['$A == "x"', '$B =~ /^y/ && $C']
+        changes: ['src/**/*', Dockerfile]
+        kubernetes: active
+      except:
+        refs: [schedules]
+        variables: ['$SKIP']
+        changes: [docs/*]
+        kubernetes: active
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+    - {code: cfg.deprecated, line: 8, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (ComplexPolicy's four keys)
+
+- name: null sub-keys are allowed
+  src: |
+    build:
+      script: [make]
+      only:
+        refs:
+        variables:
+        changes:
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: 'ADR-0173 F2 (with_options allow_nil: true)'
+  oracle_open: null sub-keys are not measured
+
+# --- the forms of only: and except: (cfg.schema) -----------------------------
+
+- name: only as a scalar
+  src: |
+    build:
+      script: [make]
+      only: main
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only has to be either an array of conditions or a hash"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (Policy::UnknownStrategy)
+  oracle_open: the text is read from the source, not measured
+
+- name: except as a scalar
+  src: |
+    build:
+      script: [make]
+      except: true
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:except has to be either an array of conditions or a hash"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (Policy::UnknownStrategy)
+  oracle_open: the text is read from the source, not measured
+
+- name: only as an empty mapping
+  src: |
+    build:
+      script: [make]
+      only: {}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only config can't be blank"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: 'ADR-0173 F2 (ComplexPolicy validates :config, presence: true)'
+  oracle_open: the text is read from the source, not measured
+
+- name: except as an empty mapping
+  src: |
+    build:
+      script: [make]
+      except: {}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:except config can't be blank"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2
+  oracle_open: the text is read from the source, not measured
+
+- name: only as an array with a regexp re2 refuses
+  src: |
+    build:
+      script: [make]
+      only: [main, '/(/']
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only config should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (RefsPolicy validates :config, array_of_strings_or_regexps)
+  oracle_open: the text is read from the source, not measured
+
+- name: only as an array with a lookahead re2 refuses
+  src: |
+    build:
+      script: [make]
+      only: ['/a(?=b)/']
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only config should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (re2 syntax)
+  oracle_open: the text is read from the source, not measured
+
+- name: only as an array with a number in it
+  src: |
+    build:
+      script: [make]
+      only: [main, 1]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only config should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (a number is neither a string nor a regexp)
+  oracle_open: the text is read from the source, not measured
+
+- name: except as an array with a regexp re2 refuses
+  src: |
+    build:
+      script: [make]
+      except:
+        - '/[/'
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:except config should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2
+  oracle_open: the text is read from the source, not measured
+
+- name: refs with a regexp re2 refuses
+  src: |
+    build:
+      script: [make]
+      only:
+        refs: [main, '/(/']
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only refs should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (ComplexPolicy validates :refs, array_of_strings_or_regexps)
+  oracle_open: the text is read from the source, not measured
+
+- name: refs as a scalar
+  src: |
+    build:
+      script: [make]
+      except:
+        refs: main
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:except refs should be an array of strings or regular expressions using re2 syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2
+  oracle_open: the text is read from the source, not measured
+
+- name: variables as a scalar
+  src: |
+    build:
+      script: [make]
+      only:
+        variables: $A
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only variables should be an array of strings"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (array_of_strings; the syntax check returns unless variables is an Array)
+  oracle_open: the text is read from the source, not measured
+
+- name: variables with an expression that does not parse
+  src: |
+    build:
+      script: [make]
+      only:
+        variables: ['$A ==']
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only variables invalid expression syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (variables_expressions_syntax, Statement#valid?)
+  oracle_open: the text is read from the source, not measured
+
+- name: variables say the sentence once per expression refused
+  src: |
+    build:
+      script: [make]
+      except:
+        variables: ['$A ==', '$B', '"unterminated']
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:except variables invalid expression syntax"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:except variables invalid expression syntax"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (errors.add once per statement)
+  oracle_open: whether the server deduplicates the "invalid expression syntax" lines (ADR-0173)
+
+- name: changes as a scalar
+  src: |
+    build:
+      script: [make]
+      only:
+        changes: src/a.go
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only changes should be an array of strings"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (array_of_strings)
+  oracle_open: the text is read from the source, not measured
+
+- name: changes with a number in it
+  src: |
+    build:
+      script: [make]
+      except:
+        changes: [src/a.go, 1]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:except changes should be an array of strings"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (array_of_strings)
+  oracle_open: the text is read from the source, not measured
+
+- name: kubernetes other than active
+  src: |
+    build:
+      script: [make]
+      only:
+        kubernetes: inactive
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only kubernetes unknown value: inactive"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (allowed_values %w[active]); ADR-0136 (the unknown_value style)
+  oracle_open: the text is read from the source, not measured
+
+- name: kubernetes other than active in except
+  src: |
+    build:
+      script: [make]
+      except:
+        kubernetes: always
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:except kubernetes unknown value: always"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2; ADR-0136
+  oracle_open: the text is read from the source, not measured
+
+- name: kubernetes active is supported and says nothing of its own
+  src: |
+    build:
+      script: [make]
+      only:
+        kubernetes: active
+      except:
+        kubernetes: active
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:build:only is legacy syntax, superseded by rules:"}
+    - {code: cfg.deprecated, line: 5, msg: "jobs:build:except is legacy syntax, superseded by rules:"}
+  source: 'keys.yaml job.only.kubernetes, job.except.kubernetes (state: supported - DecidePolicy reads KubernetesActive, so no cfg.accepted)'
+
+# --- the case of the location ----------------------------------------------
+#
+# Validator#messages lowercases the whole sentence, the job's name and the
+# value included; Policy::UnknownStrategy#errors builds its sentence itself and
+# keeps the location as written (fact-checked, v18.11.9-ee).
+
+- name: the scalar form keeps the case of the job name
+  src: |
+    Build:
+      script: [make]
+      only: main
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:Build:only has to be either an array of conditions or a hash"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:Build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (UnknownStrategy#errors, not through Validator#messages)
+  oracle_open: the case of the location is read from the source, not measured
+
+- name: a blank hash lowercases the job name
+  src: |
+    Build:
+      script: [make]
+      only: {}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:only config can't be blank"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:Build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (Validator#messages downcases)
+  oracle_open: the case of the location is read from the source, not measured
+
+- name: an unknown kubernetes value lowercases the job name and the value
+  src: |
+    Build:
+      script: [make]
+      only:
+        kubernetes: X
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:only kubernetes unknown value: x"}
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "jobs:Build:only is legacy syntax, superseded by rules:"}
+  source: ADR-0173 F2 (Validator#messages downcases); ADR-0136
+  oracle_open: the case of the location and of the value is read from the source, not measured

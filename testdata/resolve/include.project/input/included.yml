@@ -1,0 +1,4 @@
+project_job:
+  stage: test
+  script:
+    - echo project

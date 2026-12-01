@@ -1,0 +1,5 @@
+.h:
+  script: [echo]
+  timeout: abc
+a:
+  script: [echo]

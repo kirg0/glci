@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "resources": {
+    "url:https://example.com/ci.yml": {
+      "resource": "url:https://example.com/ci.yml",
+      "status": "pass",
+      "detail": "200, 4.2 KB",
+      "etag": "W/\"a1b2c3\"",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15m"
+    }
+  }
+}

@@ -1,0 +1,308 @@
+# Table of internal/transfer TestParseJUnit: one row is one JUnit XML file read
+# through ParseJUnit.
+#
+# No row comes from the oracle yet: every row is oracle_open and its `why`
+# names the decision or the fact of ADR-0237 it states. The count of rows is
+# printed by the test.
+#
+# Fields: name, why, oracle_open, in, bom (prefix the UTF-8 byte order mark),
+# want (cases in order; every field of a case is stated, status included),
+# err (the parse refuses), err_has (a substring of the refusal, checked apart).
+
+- name: root-testsuites
+  why: 'ADR-0332 D3: the root is testsuites, the cases of every testsuite under it are read'
+  oracle_open: true
+  in: |
+    <testsuites>
+      <testsuite name="s1">
+        <testcase classname="C1" name="n1" time="0.5" file="a/b.rb"/>
+      </testsuite>
+      <testsuite name="s2">
+        <testcase classname="C2" name="n2" time="1.25"/>
+      </testsuite>
+    </testsuites>
+  want:
+    - {classname: C1, name: n1, file: a/b.rb, time: "0.5", status: success}
+    - {classname: C2, name: n2, time: "1.25", status: success}
+
+- name: bare-testsuite
+  why: 'ADR-0332 D3: the root may be a bare testsuite'
+  oracle_open: true
+  in: |
+    <testsuite name="s"><testcase classname="C" name="n" time="2"/></testsuite>
+  want:
+    - {classname: C, name: n, time: "2", status: success}
+
+- name: xml-declaration-utf8
+  why: 'oracle_open: the declaration of UTF-8 must not refuse the file'
+  oracle_open: true
+  in: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <testsuite><testcase classname="C" name="n"/></testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: xml-declaration-utf8-lowercase
+  why: 'oracle_open: the name of the encoding is read case-blind'
+  oracle_open: true
+  in: |
+    <?xml version="1.0" encoding="utf-8"?>
+    <testsuite><testcase classname="C" name="n"/></testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: nested-suites-in-document-order
+  why: 'ADR-0332 D3: nested testsuite is read recursively'
+  oracle_open: true
+  in: |
+    <testsuites>
+      <testsuite name="outer">
+        <testsuite name="mid">
+          <testsuite name="inner">
+            <testcase classname="C" name="deep"/>
+          </testsuite>
+        </testsuite>
+      </testsuite>
+    </testsuites>
+  want:
+    - {classname: C, name: deep, status: success}
+
+- name: nested-suite-after-own-cases
+  why: the builder reads junit.rb all_cases as grouping children by element name (Hash.from_xml), so own testcases precede nested testsuites; not confirmed by the oracle
+  oracle_open: true
+  in: |
+    <testsuite name="outer">
+      <testsuite name="inner"><testcase classname="C" name="nested"/></testsuite>
+      <testcase classname="C" name="own"/>
+    </testsuite>
+  want:
+    - {classname: C, name: own, status: success}
+    - {classname: C, name: nested, status: success}
+
+- name: sibling-suites-keep-order
+  why: 'ADR-0332 D3: sibling testsuites keep the order of the document'
+  oracle_open: true
+  in: |
+    <testsuites>
+      <testsuite><testcase classname="C" name="z"/></testsuite>
+      <testsuite><testcase classname="C" name="a"/></testsuite>
+    </testsuites>
+  want:
+    - {classname: C, name: z, status: success}
+    - {classname: C, name: a, status: success}
+
+- name: status-failure
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><failure message="boom">trace</failure></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed, message: boom, text: trace}
+
+- name: status-error
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><error message="crash">stack</error></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: error, message: crash, text: stack}
+
+- name: status-skipped
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><skipped message="later"/></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: skipped, message: later}
+
+- name: status-success-without-a-child
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped; none of the three is success'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: priority-failure-over-error-and-skipped
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped, whatever the order of the children'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n">
+      <skipped message="s"/>
+      <error message="e"/>
+      <failure message="f"/>
+    </testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed, message: f}
+
+- name: priority-error-over-skipped
+  why: 'ADR-0237 facts: junit.rb create_test_case picks the status by the presence of the key, failure over error over skipped, whatever the order of the children'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n">
+      <skipped message="s"/>
+      <error message="e"/>
+    </testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: error, message: e}
+
+- name: empty-failure-element
+  why: 'ADR-0332 D3: an empty failure element is failed'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><failure/></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed}
+
+- name: failure-message-and-text-both-kept
+  why: 'ADR-0332 D3: the message attribute and the text of the status element are both kept; which of them the Tests tab shows is open (ADR-0237 fact 306)'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><failure message="short">long
+    second line</failure></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed, message: short, text: "long\nsecond line"}
+
+- name: failure-text-in-cdata
+  why: 'oracle_open: the content of a CDATA section is element text'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"><failure><![CDATA[a < b && c]]></failure></testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed, text: a < b && c}
+
+- name: entities-are-decoded
+  why: 'oracle_open: entities of attributes and text are decoded'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="a&amp;b" name="&lt;n&gt;"><failure message="&quot;q&quot;"/></testcase></testsuite>
+  want:
+    - {classname: a&b, name: <n>, status: failed, message: '"q"'}
+
+- name: system-out-and-err
+  why: 'ADR-0332 D3: system-out and system-err of the testcase are kept'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n">
+      <system-out>out text</system-out>
+      <system-err>err text</system-err>
+    </testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: success, system_out: out text, system_err: err text}
+
+- name: system-out-beside-a-failure
+  why: 'ADR-0332 D3: system-out is kept beside a status element'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n">
+      <failure message="f"/>
+      <system-out>log</system-out>
+    </testcase></testsuite>
+  want:
+    - {classname: C, name: n, status: failed, message: f, system_out: log}
+
+- name: system-out-of-the-suite-is-not-a-case-field
+  why: 'oracle_open: only the system-out of a testcase is carried to a case'
+  oracle_open: true
+  in: |
+    <testsuite>
+      <system-out>suite log</system-out>
+      <testcase classname="C" name="n"/>
+    </testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: attributes-absent
+  why: 'oracle_open: absent attributes are empty strings'
+  oracle_open: true
+  in: |
+    <testsuite><testcase/></testsuite>
+  want:
+    - {status: success}
+
+- name: byte-order-mark
+  why: 'ADR-0332 D1: the UTF-8 byte order mark is stripped (ADR-0237 open fact 307)'
+  oracle_open: true
+  bom: true
+  in: |
+    <testsuite><testcase classname="C" name="n"/></testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: byte-order-mark-before-the-declaration
+  why: 'ADR-0332 D1: the UTF-8 byte order mark is stripped before the XML declaration (ADR-0237 open fact 307)'
+  oracle_open: true
+  bom: true
+  in: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <testsuite><testcase classname="C" name="n"/></testsuite>
+  want:
+    - {classname: C, name: n, status: success}
+
+- name: crlf-line-ends
+  why: 'oracle_open: CRLF between elements is not content'
+  oracle_open: true
+  in: "<testsuite>\r\n  <testcase classname=\"C\" name=\"n\">\r\n    <failure message=\"f\"/>\r\n  </testcase>\r\n</testsuite>\r\n"
+  want:
+    - {classname: C, name: n, status: failed, message: f}
+
+- name: suite-without-cases
+  why: 'oracle_open: a suite without testcase gives no case and no error'
+  oracle_open: true
+  in: |
+    <testsuite name="s" tests="0"/>
+  want: []
+
+- name: unknown-root-gives-no-cases
+  why: 'oracle_open: the builder''s choice, a root other than testsuites and testsuite gives no case and no error'
+  oracle_open: true
+  in: |
+    <report><testcase classname="C" name="n"/></report>
+  want: []
+
+- name: invalid-truncated
+  why: 'ADR-0332 D1: a file that does not parse is a refusal that becomes the suite error'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"
+  err: true
+  err_has: "XML syntax error"
+
+- name: invalid-mismatched-tags
+  why: 'ADR-0332 D1: a file that does not parse is a refusal that becomes the suite error'
+  oracle_open: true
+  in: |
+    <testsuite><testcase classname="C" name="n"></testsuite>
+  err: true
+  err_has: "element <testcase> closed by </testsuite>"
+
+- name: invalid-not-xml
+  why: 'ADR-0332 D1: a file that is not XML is a refusal that becomes the suite error'
+  oracle_open: true
+  in: |
+    this is not xml
+  err: true
+  err_has: "EOF"
+
+- name: empty-file
+  why: 'ADR-0332 D1: an empty file is a refusal that becomes the suite error'
+  oracle_open: true
+  in: ""
+  err: true
+  err_has: "EOF"
+
+- name: blank-file
+  why: 'ADR-0332 D1: a file of whitespace only is a refusal that becomes the suite error'
+  oracle_open: true
+  in: "  \n\n"
+  err: true
+  err_has: "EOF"
+
+- name: encoding-latin1-declared
+  why: 'ADR-0332 D1: an encoding other than UTF-8 is a refusal that becomes the suite error (ADR-0237 open fact 307)'
+  oracle_open: true
+  in: |
+    <?xml version="1.0" encoding="ISO-8859-1"?>
+    <testsuite><testcase classname="C" name="n"/></testsuite>
+  err: true
+  err_has: "ISO-8859-1"

@@ -1,0 +1,3 @@
+absent-job:
+  script:
+    - echo absent-job

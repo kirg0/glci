@@ -1,0 +1,682 @@
+# Table of phase 9 (SPEC §12.5): workflow:rules, the variables of the rule
+# that matched, and workflow:name.
+#
+# Read by TestWorkflowPhase in internal/resolve/workflow_test.go. One row is
+# one document run through the phases internal/app assembles (1 to 8, with
+# origins) and then phase 9 under the options of the row. Phases 1 to 8 must
+# report no error on a row: the claim of a row is about phase 9, and an input
+# phase 8 refuses would make it a claim about something else.
+#
+# The rows follow the norms of SPEC §12.5 and the facts read in GitLab
+# v18.11.9-ee for the checkbox (evaluate_workflow_rules.rb default_when:
+# 'always'; seed.rb and helpers.rb for the variables; ExpandVariables.expand
+# for workflow:name, ADR-0163), named in `source`:
+#
+#   W1  no workflow: or no workflow:rules creates the pipeline, and nothing
+#       is evaluated - Evaluated false, the decision the zero record
+#   W2  the first rule that matches decides; a rule without when: is
+#       when: always; a match with when: never and no match at all leave no
+#       pipeline; the decision records the rules up to the matching one
+#   W3  if: reads the global variables: and the levels outside the YAML,
+#       never the variables: of a workflow rule, its own or an earlier one's
+#   W4  the variables: of the matching rule go on the pipeline over the
+#       global ones and to the jobs as the global ones do: the job's own
+#       wins, inherit:variables filters them; nothing when not created
+#   W5  workflow:name is expanded against the global and the matching rule's
+#       variables, an unknown name is empty, stripped before and after; empty
+#       is no name and no error; an uncreated pipeline has no name
+#   W6  an evaluation that fails leaves no pipeline, says nothing and does
+#       not halt
+#   W7  --strict-vars makes an unknown name in workflow:name var.undefined
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the document; lines count from 1.
+#   vars         variables outside the YAML, at the --var level:
+#                [{name, value}].
+#   changed      the paths of --changed; absent means phase 9 is given no
+#                evaluator of changes:.
+#   strict       --strict-vars.
+#   want:
+#     evaluated, created   WorkflowResult.Evaluated / Created; required.
+#     when                 WorkflowResult.When ("" when nothing matched).
+#     index                Decision.Index; required when evaluated.
+#     evaluations          len(Decision.Evaluations); required when evaluated.
+#     last_clauses         the kinds of the clause verdicts of the last
+#                          evaluation, in order; absent means not checked.
+#     err                  WorkflowResult.Err is set.
+#     name                 WorkflowResult.Name; HasName is name != "";
+#                          absent means not checked.
+#     rule_variables       WorkflowResult.Variables, name -> value.
+#     pipeline_variables   State.Typed.Variables, name -> value; absent means
+#                          not checked.
+#     pipeline_order       State.Typed.Variables.Order; absent: not checked.
+#     jobs                 job -> its variables, name -> value; absent: not
+#                          checked.
+#     job_order            job -> the order of its variables.
+#     diags                diagnostics of phase 9: {code, line}.
+#   source       where the expectation comes from; required.
+#   oracle_open  why the row is not measured on the instance, when it is not.
+#   pending      reason to skip the row: the fact is not settled, and a
+#                guessed answer would freeze it.
+
+# --- W1: no rules, a pipeline ------------------------------------------------
+
+- name: no workflow creates the pipeline and evaluates nothing
+  src: |
+    build:
+      script: [make]
+  want: {evaluated: false, created: true}
+  source: SPEC §12.5 (no workflow:, the pipeline is always created)
+
+- name: workflow without rules creates the pipeline and evaluates nothing
+  src: |
+    workflow:
+      name: release
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: release}
+  source: SPEC §12.5; model.WorkflowResult (Evaluated false without rules:)
+
+- name: workflow with auto_cancel only creates the pipeline
+  src: |
+    workflow:
+      auto_cancel:
+        on_new_commit: interruptible
+    build:
+      script: [make]
+  want: {evaluated: false, created: true}
+  source: SPEC §12.5 (auto_cancel accepted and ignored)
+
+- name: an empty rules list
+  src: |
+    workflow:
+      rules: []
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, index: -1, evaluations: 0}
+  source: typedrules.go keeps rules [] apart from absent
+  pending: "TODO: oracle - whether GitLab creates a pipeline for workflow:rules: [] is not measured"
+
+# --- W2: the first match decides ---------------------------------------------
+
+- name: the first matching rule decides and the rules after it are not evaluated
+  src: |
+    workflow:
+      rules:
+        - if: $UNSET
+          when: never
+        - if: $A == "x"
+        - when: never
+    build:
+      script: [make]
+  vars: [{name: A, value: x}]
+  want: {evaluated: true, created: true, when: always, index: 1, evaluations: 2}
+  source: W2; SPEC §12.3 (Rules#match_rule is find)
+
+- name: a rule without when is when always
+  src: |
+    workflow:
+      rules:
+        - if: $A
+    build:
+      script: [make]
+  vars: [{name: A, value: "1"}]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W2 (evaluate_workflow_rules.rb default_when 'always', not on_success)
+
+- name: an explicit when always creates the pipeline
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          when: always
+    build:
+      script: [make]
+  vars: [{name: A, value: "1"}]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W2; SPEC §12.5
+
+- name: a rule without clauses matches
+  src: |
+    workflow:
+      rules:
+        - when: always
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W2; decide.yaml F3 (a rule with no clauses always matches)
+
+- name: a match with when never leaves no pipeline
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          when: never
+        - when: always
+    build:
+      script: [make]
+  vars: [{name: A, value: "1"}]
+  want: {evaluated: true, created: false, when: never, index: 0, evaluations: 1}
+  source: W2; SPEC §12.5 (a matched when never means no pipeline at all)
+
+- name: no rule matching leaves no pipeline
+  src: |
+    workflow:
+      rules:
+        - if: $A
+        - if: $B == "y"
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 2}
+  source: W2; SPEC §12.5 (no rule matched, no pipeline)
+
+# --- W3: what if: sees -------------------------------------------------------
+
+- name: if reads the global variables
+  src: |
+    variables:
+      G: "yes"
+    workflow:
+      rules:
+        - if: $G == "yes"
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W3; SPEC §11.1 (global variables at config time)
+
+- name: if reads a global variable written in the object form
+  src: |
+    variables:
+      G:
+        value: "yes"
+        description: shown in the run form
+    workflow:
+      rules:
+        - if: $G == "yes"
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W3; SPEC §11.1 (the value of the object form is the variable's value)
+
+- name: if reads a variable from outside the YAML
+  src: |
+    workflow:
+      rules:
+        - if: $CLI == "on"
+    build:
+      script: [make]
+  vars: [{name: CLI, value: "on"}]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W3; SPEC §11.1
+
+- name: a variable from outside the YAML wins over the global one in if
+  src: |
+    variables:
+      A: yaml
+    workflow:
+      rules:
+        - if: $A == "cli"
+    build:
+      script: [make]
+  vars: [{name: A, value: cli}]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1}
+  source: W3; SPEC §11.1 (--var is the highest level, the global variables below it)
+
+- name: if does not read the variables of its own rule
+  src: |
+    workflow:
+      rules:
+        - if: $W == "1"
+          variables:
+            W: "1"
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 1, rule_variables: {}}
+  source: W3 (the rule's variables are applied after it matched)
+
+- name: if does not read the variables of an earlier rule
+  src: |
+    workflow:
+      rules:
+        - if: $UNSET
+          variables:
+            W: "1"
+        - if: $W == "1"
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 2}
+  source: W3
+
+- name: if reads the raw value of a global variable
+  src: |
+    variables:
+      B: x
+      A: $B
+    workflow:
+      rules:
+        - if: $A == "x"
+        - if: $A == "$B"
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 1, evaluations: 2}
+  source: SPEC §11.2; decide.yaml F6 (if reads the raw variables)
+  oracle_open: the raw reading is measured for job rules, not for the global context of workflow:rules
+
+# --- W4: the variables of the matching rule -----------------------------------
+
+- name: the matching rule's variables override the global ones and reach the jobs
+  src: |
+    variables:
+      A: g
+      B: b
+    workflow:
+      rules:
+        - if: $UNSET
+          variables:
+            A: early
+        - variables:
+            A: w
+            C: c
+    build:
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 1
+    evaluations: 2
+    rule_variables: {A: w, C: c}
+    pipeline_variables: {A: w, B: b, C: c}
+    jobs:
+      build: {A: w, B: b, C: c}
+  source: W4; SPEC §12.5 (workflow:rules:variables are global, before they are handed to the jobs)
+
+- name: an overridden name keeps its place and a new one is appended
+  src: |
+    variables:
+      A: g
+      B: b
+    workflow:
+      rules:
+        - variables:
+            C: c
+            A: w
+    build:
+      variables:
+        J: j
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 0
+    evaluations: 1
+    rule_variables: {C: c, A: w}
+    pipeline_order: [A, B, C]
+    jobs:
+      build: {J: j, A: w, B: b, C: c}
+    job_order:
+      build: [J, A, B, C]
+  source: W4; applyWorkflowVariables (a held name keeps its place, a new one is appended)
+  oracle_open: the order of the merged variables is not measured on the instance
+
+- name: a job's own variable wins over the workflow variable
+  src: |
+    variables:
+      A: g
+    workflow:
+      rules:
+        - variables:
+            A: w
+    build:
+      variables:
+        A: own
+      script: [make]
+    test:
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 0
+    evaluations: 1
+    pipeline_variables: {A: w}
+    jobs:
+      build: {A: own}
+      test: {A: w}
+  source: W4 (seed.rb, the job's variables over the workflow ones)
+
+- name: inherit variables false keeps the workflow variables out of the job
+  src: |
+    variables:
+      A: g
+    workflow:
+      rules:
+        - variables:
+            A: w
+            C: c
+    build:
+      inherit:
+        variables: false
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 0
+    evaluations: 1
+    jobs:
+      build: {}
+  source: W4 (inherit:variables filters the workflow variables as it filters the global ones)
+
+- name: inherit variables as a list filters the workflow variables by name
+  src: |
+    variables:
+      A: g
+      B: b
+    workflow:
+      rules:
+        - variables:
+            A: w
+            C: c
+    first:
+      inherit:
+        variables: [A]
+      script: [make]
+    second:
+      inherit:
+        variables: [C]
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 0
+    evaluations: 1
+    jobs:
+      first: {A: w}
+      second: {C: c}
+  source: W4 (inherit:variables filters the workflow variables as it filters the global ones)
+
+- name: a match with when never applies no variables
+  src: |
+    variables:
+      A: g
+    workflow:
+      rules:
+        - when: never
+          variables:
+            A: w
+            C: c
+    build:
+      script: [make]
+  want:
+    evaluated: true
+    created: false
+    when: never
+    index: 0
+    evaluations: 1
+    rule_variables: {}
+    pipeline_variables: {A: g}
+    jobs:
+      build: {A: g}
+  source: W4; model.WorkflowResult (Variables empty when the pipeline is not created)
+
+# --- W5: workflow:name ----------------------------------------------------------
+
+- name: name reads the global and the matching rule's variables in both forms
+  src: |
+    variables:
+      G: g
+    workflow:
+      name: $G-${W}
+      rules:
+        - variables:
+            W: w
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, name: g-w}
+  source: W5; ADR-0163 (workflow:name is ExpandVariables.expand)
+
+- name: a workflow variable overrides the global one in the name
+  src: |
+    variables:
+      G: g
+    workflow:
+      name: pipe $G
+      rules:
+        - variables:
+            G: w
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, name: pipe w}
+  source: W4, W5
+
+- name: name reads a variable from outside the YAML
+  src: |
+    workflow:
+      name: run ${CLI}
+    build:
+      script: [make]
+  vars: [{name: CLI, value: nightly}]
+  want: {evaluated: false, created: true, name: run nightly}
+  source: W5; ADR-0163
+
+- name: an unknown variable in the name is empty
+  src: |
+    workflow:
+      name: pre-$UNSET-post
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: pre--post}
+  source: W5; ADR-0163
+
+- name: a name that is only an unknown variable is no name and no error
+  src: |
+    workflow:
+      name: $UNSET
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: ""}
+  source: W5; ADR-0163
+
+- name: a name that expands to blanks is no name
+  src: |
+    variables:
+      EMPTY: ""
+      PAD: "   "
+    workflow:
+      name: $EMPTY${PAD}
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: ""}
+  source: W5 (stripped after the expansion; empty is no name)
+
+- name: the name is stripped before and after the expansion
+  src: |
+    variables:
+      PAD: "  "
+    workflow:
+      name: "  ${PAD}build $PAD  "
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: build}
+  source: W5 (strip before and after the expansion)
+
+- name: NUL is stripped from the ends of the name
+  src: |
+    workflow:
+      name: "\0build\0"
+    build:
+      script: [make]
+  want: {evaluated: false, created: true, name: build}
+  source: W5; Ruby String#strip removes leading and trailing null
+  oracle_open: the NUL around workflow:name is not measured on the instance
+
+- name: the variables of a rule that did not match do not reach the name
+  src: |
+    workflow:
+      name: x${W}
+      rules:
+        - if: $UNSET
+          variables:
+            W: early
+        - when: always
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 1, evaluations: 2, name: x}
+  source: W5 (the matching rule's variables, and only those)
+
+- name: a workflow variable is expanded in the name and kept raw on the pipeline
+  src: |
+    variables:
+      G: g
+    workflow:
+      name: $W
+      rules:
+        - variables:
+            W: $G-x
+    build:
+      script: [make]
+  want:
+    evaluated: true
+    created: true
+    when: always
+    index: 0
+    evaluations: 1
+    name: g-x
+    rule_variables: {W: $G-x}
+    pipeline_variables: {G: g, W: $G-x}
+    jobs:
+      build: {G: g, W: $G-x}
+  source: W5; ADR-0163 (the name is expanded against the expanded collection; variables reach the jobs raw, SPEC §11.2)
+  oracle_open: the expansion of $VAR inside the values of workflow:rules:variables is not measured on the instance
+
+- name: a pipeline that is not created has no name
+  src: |
+    workflow:
+      name: release
+      rules:
+        - when: never
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, when: never, index: 0, evaluations: 1, name: ""}
+  source: W5
+
+# --- W7: --strict-vars over the name -------------------------------------------
+
+- name: strict vars makes an unknown name in the name an error
+  src: |
+    workflow:
+      name: pre-$UNSET
+    build:
+      script: [make]
+  strict: true
+  want:
+    evaluated: false
+    created: true
+    diags:
+      - {code: var.undefined, line: 1}
+  source: W7; SPEC §11.2 (--strict-vars)
+
+- name: strict vars knows the variables of the matching rule
+  src: |
+    workflow:
+      name: pre-$W
+      rules:
+        - variables:
+            W: w
+    build:
+      script: [make]
+  strict: true
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, name: pre-w}
+  source: W5, W7
+
+- name: strict vars says nothing about a known name
+  src: |
+    variables:
+      G: g
+    workflow:
+      name: pre-$G
+    build:
+      script: [make]
+  strict: true
+  want: {evaluated: false, created: true, name: pre-g}
+  source: W7
+
+# --- changes:, exists: and the order of the clauses -----------------------------
+
+- name: changes matches against the changed paths
+  src: |
+    workflow:
+      rules:
+        - changes: [src/**/*]
+    build:
+      script: [make]
+  changed: [src/a.go]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, last_clauses: [changes]}
+  source: SPEC §12.5 (the same evaluator as the job rules)
+
+- name: changes in the paths form matches as the list form does
+  src: |
+    workflow:
+      rules:
+        - changes:
+            paths: [src/**/*]
+    build:
+      script: [make]
+  changed: [src/a.go]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, last_clauses: [changes]}
+  source: SPEC §12.3 (changes [a] is changes paths [a])
+
+- name: the clauses are evaluated in the order the rule wrote them
+  src: |
+    workflow:
+      rules:
+        - changes: [docs/*]
+          if: $A == "x"
+    build:
+      script: [make]
+  vars: [{name: A, value: x}]
+  changed: [src/a.go]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 1, last_clauses: [changes]}
+  source: decide.yaml F2, F3 (the clauses in the order of the keys, the first false one stops)
+
+- name: if written first is evaluated first
+  src: |
+    workflow:
+      rules:
+        - if: $A == "x"
+          changes: [docs/*]
+    build:
+      script: [make]
+  vars: [{name: A, value: x}]
+  changed: [src/a.go]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 1, last_clauses: [if, changes]}
+  source: decide.yaml F2, F3
+
+- name: exists without a tree is true
+  src: |
+    workflow:
+      rules:
+        - exists: [Dockerfile]
+    build:
+      script: [make]
+  want: {evaluated: true, created: true, when: always, index: 0, evaluations: 1, last_clauses: [exists]}
+  source: WorkflowOptions.Exists (nil is an evaluator without a tree, every exists true)
+
+# --- W6: an evaluation that fails ----------------------------------------------
+
+- name: changes without an evaluator fails the evaluation
+  src: |
+    workflow:
+      name: release
+      rules:
+        - if: $UNSET
+        - changes: [src/*]
+        - when: always
+    build:
+      script: [make]
+  want: {evaluated: true, created: false, when: "", index: -1, evaluations: 2, err: true, name: ""}
+  source: W6; model.WorkflowResult.Err (no pipeline, the evaluations up to the failing rule)

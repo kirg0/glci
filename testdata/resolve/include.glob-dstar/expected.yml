@@ -1,0 +1,13 @@
+---
+job-fa:
+  stage: test
+  script:
+  - echo job-fa
+job-fsb:
+  stage: test
+  script:
+  - echo job-fsb
+root-job:
+  stage: test
+  script:
+  - echo root-job

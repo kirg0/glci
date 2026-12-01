@@ -1,0 +1,18 @@
+# First include. Sets every contested key; whatever survives here was not overridden.
+stages:
+  - a-only
+  - common
+
+variables:
+  WINNER: a
+  FROM_A: a
+
+merged:
+  stage: common
+  image: image-from-a
+  script:
+    - echo from-a-1
+    - echo from-a-2
+  variables:
+    JOB_WINNER: a
+    JOB_FROM_A: a

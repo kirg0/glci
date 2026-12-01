@@ -1,0 +1,816 @@
+# Table of the resolve invariance detector (SPEC §5.9.2, §23 item 1).
+#
+# Read by TestResolveProfilesCountsTheResolves in internal/app/profileset_test.go.
+# One row is one repository and a set of named profiles of its
+# .glci/config.yml, handed together to app.ResolveProfiles. Phases 1-8 run once
+# for the set when the include tree read nothing the profiles tell apart, and
+# once per profile otherwise.
+#
+# These are not goldens of GitLab: which file an include takes is pinned by the
+# include tables of internal/resolve. This table pins how many times glci
+# resolves, and that a profile resolved once still gets the composition its
+# own run would give.
+#
+# Fields of a row:
+#   name        subtest name, English.
+#   files       the repository, path -> content; .glci/config.yml defines the
+#               profiles. Read with no git context and an empty environment.
+#   file        the file the run starts from; .gitlab-ci.yml when left out.
+#   as_template the run treats file as a template (--as-template).
+#   profiles    the names of the profiles, in the order they are handed over.
+#   resolves    how many times phases 1-8 run.
+#   invariant   whether the set was found invariant; stated on every row.
+#   diags       profile -> the codes of its blocking diagnostics, in order;
+#               a profile left out must have none.
+#   jobs        profile -> the names of its jobs after phase 8, sorted, for
+#               every profile without diags: the
+#               order is the merge tables' business, not this one's. Always
+#               what GitLab includes, never what glci happens to give.
+#   pending     why glci does not give the jobs yet. The jobs of such a row
+#               must differ from what the run gives; a row whose jobs come
+#               out right fails until the marker is dropped.
+#   why         what the row is for. Printed on failure.
+
+# --- nothing read ---
+
+- name: an include that reads no variable is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          variables:
+            WHICH: a
+        second:
+          source: web
+          ref: develop
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [job_a]
+    second: [job_a]
+  why: >
+    SPEC §5.9.2: the include tree reads no profile input, so source, ref and
+    variables differing between the profiles cannot change phases 1-8.
+
+- name: a configuration with no include is resolved once
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: echo $WHICH
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [build]
+    second: [build]
+  why: >
+    SPEC §5.9.2: a variable in a script is read by phases 9-12, not by the
+    include tree; it does not make the resolve profile-dependent.
+
+- name: one profile is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+  profiles: [first]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [job_a]
+  why: >
+    SPEC §5.9.2: with nothing to tell apart a set of one is invariant, even
+    when its include reads a variable.
+
+# --- include:local ---
+
+- name: include:local reading a variable the profiles set apart is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [job_a]
+    second: [job_b]
+  why: >
+    SPEC §5.9.2: the include path expands $WHICH, which differs, so each
+    profile includes its own file.
+
+- name: one profile apart among three resolves every profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: a
+        third:
+          variables:
+            WHICH: b
+  profiles: [first, second, third]
+  resolves: 3
+  invariant: false
+  jobs:
+    first: [job_a]
+    second: [job_a]
+    third: [job_b]
+  why: >
+    SPEC §5.9.2: once the set is not invariant, phases 1-8 run per profile;
+    the third profile differing from the first is caught though the second
+    agrees with it.
+
+- name: include:local reading a variable with one value in every profile is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          variables:
+            WHICH: a
+            OTHER: one
+        second:
+          source: web
+          ref: develop
+          variables:
+            WHICH: a
+            OTHER: two
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [job_a]
+    second: [job_a]
+  why: >
+    SPEC §5.9.2: the threshold is a read name the profiles set apart, not the
+    presence of $VAR; OTHER, source and ref differ but are not read.
+
+- name: the braced and percent forms are read like $VAR
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: ${DIR}/%WHICH%.yml
+    ci/a.yml: |
+      job_a:
+        script: echo a
+    ci/b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            DIR: ci
+            WHICH: a
+        second:
+          variables:
+            DIR: ci
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [job_a]
+    second: [job_b]
+  why: >
+    SPEC §11.2: include expands ${VAR} and %VAR% too; the name read is the
+    same whatever the form.
+
+# --- include:rules ---
+
+- name: include:rules:if over a variable the profiles set apart is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $WHICH == "a"
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build]
+  why: >
+    SPEC §5.9.2: the rule includes a.yml for one profile and not the other.
+
+- name: include:rules:if over a variable one profile lacks is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $WHICH
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            OTHER: a
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build]
+  why: >
+    SPEC §5.9.2: presence is part of what a read name compares; a variable
+    defined in one profile only sets them apart.
+
+- name: include:rules:if over a variable with one value in every profile is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $SAME == "x"
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            SAME: x
+            WHICH: a
+        second:
+          variables:
+            SAME: x
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: the rule reads SAME only; WHICH differs and is not read.
+
+- name: include:rules:if over the ref of the profile is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $CI_COMMIT_BRANCH == "main"
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+        second:
+          source: push
+          ref: develop
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build]
+  why: >
+    SPEC §5.9.2: a predefined variable the profile's ref defines is a
+    profile input like a variable of the profile.
+
+- name: include:rules:if over the source of the profile is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $CI_PIPELINE_SOURCE == "push"
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+        second:
+          source: web
+          ref: main
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build]
+  why: >
+    SPEC §5.9.2: CI_PIPELINE_SOURCE comes from the source of the profile.
+
+- name: include:rules:exists with refs apart is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - exists: [a.yml]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+        second:
+          source: push
+          ref: develop
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: exists asks the commit of the profile (ADR-0171); a ref
+    apart may be another commit, so the set is resolved per profile even
+    where the files agree.
+
+- name: include:rules:exists with the same commit in every profile is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - exists: [a.yml]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          variables:
+            WHICH: a
+        second:
+          source: push
+          ref: main
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: source and ref agree, so the commit and the diff agree;
+    WHICH differs and is not read.
+
+- name: include:rules:exists with sources apart is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - exists: [a.yml]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+        second:
+          source: web
+          ref: main
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: the source decides whether changes has a diff at all
+    (ADR-0170); a rule asking the commit sets sources apart.
+
+- name: include:rules:exists over a variable path is resolved per profile even with one commit
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - exists: [$WHICH.yml]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          variables:
+            WHICH: a
+        second:
+          source: push
+          ref: main
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: the path of exists expands variables; WHICH is read there
+    and differs. Both files exist, so the jobs agree whatever the tree
+    answers: the rows read without git, where exists holds.
+
+- name: include:rules:changes with changes apart is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - changes: [src/**]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          changes: [src/a.go]
+        second:
+          source: push
+          ref: main
+          changes: [docs/a.md]
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [build, job_a]
+    second: [build]
+  why: >
+    SPEC §5.9.2: changes asks the diff, and the changes of the profiles
+    differ.
+
+- name: include:rules:changes with the same diff in every profile is resolved once
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - changes: [src/**]
+      build:
+        script: echo build
+    a.yml: |
+      job_a:
+        script: echo a
+    .glci/config.yml: |
+      profiles:
+        first:
+          source: push
+          ref: main
+          changes: [src/a.go]
+          variables:
+            WHICH: a
+        second:
+          source: push
+          ref: main
+          changes: [src/a.go]
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [build, job_a]
+    second: [build, job_a]
+  why: >
+    SPEC §5.9.2: the diff agrees; the control is the row above, the same
+    configuration with changes apart.
+
+# --- include:inputs ---
+
+- name: an input whose value names a variable is resolved once without expand_vars
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: t.yml
+          inputs:
+            name: $WHICH
+    t.yml: |
+      spec:
+        inputs:
+          name:
+      ---
+      "job-$[[ inputs.name ]]":
+        script: echo t
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [job-$WHICH]
+    second: [job-$WHICH]
+  why: >
+    SPEC §9.3.6: inputs pass the text, $WHICH is not expanded on the way in,
+    so the body is the same text in every profile.
+
+- name: an input expanded with expand_vars is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: t.yml
+          inputs:
+            name: $WHICH
+    t.yml: |
+      spec:
+        inputs:
+          name:
+      ---
+      "job-$[[ inputs.name | expand_vars ]]":
+        script: echo t
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [job-a]
+    second: [job-b]
+  why: >
+    SPEC §9.3.5: expand_vars expands the value with the variables of the
+    run; the control is the row above, the same input without it.
+
+# --- nesting ---
+
+- name: a profile-dependent include inside an included file is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: inner.yml
+    inner.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [job_a]
+    second: [job_b]
+  why: >
+    SPEC §5.9.2: the reads are collected at every level of the include tree,
+    not only in the root file.
+
+- name: an include no profile enters reads nothing behind it
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: inner.yml
+          rules:
+            - if: $GATE == "on"
+      build:
+        script: echo build
+    inner.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            GATE: "off"
+            WHICH: a
+        second:
+          variables:
+            GATE: "off"
+            WHICH: b
+  profiles: [first, second]
+  resolves: 1
+  invariant: true
+  jobs:
+    first: [build]
+    second: [build]
+  why: >
+    SPEC §5.9.2: a profile agreeing with the first on what the first read
+    takes the same path. GATE closes inner.yml for both, so WHICH behind it
+    is never read and the set is resolved once (ADR-0252 D5). The control is
+    the row above, where inner.yml is entered.
+
+# --- --as-template ---
+
+- name: a profile-dependent include of a template is resolved per profile
+  file: templates/t.yml
+  as_template: true
+  files:
+    templates/t.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: echo a
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  jobs:
+    first: [job_a]
+    second: [job_b]
+  why: >
+    SPEC §5.9.2, §4.4: the synthetic root of --as-template goes through the
+    same include tree, and its reads count the same.
+
+# --- a first profile that fails ---
+
+- name: a configuration failing in every profile is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: missing.yml
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  diags:
+    first: [inc.local, cfg.jobs]
+    second: [inc.local, cfg.jobs]
+  jobs: {}
+  why: >
+    a first run that failed may have stopped before the include tree read
+    all it reads; its reads decide nothing, every profile runs on its own.
+
+- name: a first profile failing alone is resolved per profile
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    b.yml: |
+      job_b:
+        script: echo b
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  profiles: [first, second]
+  resolves: 2
+  invariant: false
+  diags:
+    first: [inc.local, cfg.jobs]
+  jobs:
+    second: [job_b]
+  why: >
+    the first profile includes a file that does not exist, the second one
+    that does; the second gets its own composition, not the failure of the
+    first.

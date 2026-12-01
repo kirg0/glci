@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "02_job_is_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build: 3\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs build config should implement the script:, run:, or trigger: keyword",
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild: 3\n",
+    "includes": []
+  }
+}

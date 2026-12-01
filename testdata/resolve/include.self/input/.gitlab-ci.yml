@@ -1,0 +1,11 @@
+# Case include.self.
+#
+# Question: ADR-0219 D3. a.yml includes itself by an explicit path. Does GitLab say "includes
+# itself", hit ci_max_includes, or accept it? Capture the exact error text.
+include:
+  - local: cases/include.self/a.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

@@ -1,0 +1,5 @@
+JOB             main                      release
+deploy-staging  DELAYED rules #1          EXCLUDED no rule matched
+release         EXCLUDED no rule matched  MANUAL rules #1
+
+glci: success, profiles 2

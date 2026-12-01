@@ -1,0 +1,217 @@
+# glci
+
+A validator for GitLab CI/CD configuration. `glci` resolves `.gitlab-ci.yml` the way GitLab
+does — `include`, `spec:inputs`, `$[[ inputs.* ]]`, `extends`, `!reference`, `rules` — and runs
+a checklist over the result, offline and without pushing anything. The merged configuration is
+compared against GitLab's own `ci/lint` output in the project's CI.
+
+It has two audiences:
+
+- a project that wants its pipeline checked before it reaches GitLab;
+- the author of a template or a CI/CD component, whose file is not a pipeline on its own and
+  has to be checked as a fragment and at every consumer.
+
+## Install
+
+From a checkout of this repository, with the Go toolchain pinned in `go.mod`:
+
+```sh
+go install ./cmd/glci
+```
+
+Or build the CI image from the [Dockerfile](Dockerfile): alpine with `git` and a static
+binary at `/usr/local/bin/glci`, no `ENTRYPOINT`, so it works as a plain `image:` of a job.
+
+```sh
+docker build -t registry.example.com/tools/glci:0.1 .
+docker push registry.example.com/tools/glci:0.1
+```
+
+No public image is published yet: push it to a registry your runners can pull from, and use
+that name in `image:` below.
+
+## Usage
+
+```sh
+glci check                      # the checklist for .gitlab-ci.yml
+glci check -f ci/main.yml       # another file
+glci lint                       # resolve and validate only
+glci dump                       # print the resolved configuration
+glci list                       # the jobs of the pipeline
+glci tree                       # the stages and jobs as a tree
+```
+
+`--output plain` prints the checklist as text, `--output json` prints the `glci.v1` event
+stream. `--json PATH` and `--junit PATH` write the same report to files while stdout stays
+human-readable.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | success |
+| 2 | the configuration does not resolve or does not validate |
+| 3 | usage or environment error: bad flag, missing file, unreadable `.glci/config.yml` |
+| 4 | the configuration resolved, but checks failed at the `--fail-on` level |
+| 5 | internal error or a broken secrets store; the result cannot be trusted |
+| 6 | the pipeline composition differs from the `--check-baseline` baseline |
+
+When several apply, the first in `5 → 3 → 2 → 1 → 4 → 6 → 0` wins. Code 1 belongs to
+`glci run`, which is not part of this release.
+
+## Checking a component
+
+A template or a component is a fragment: hidden jobs are its product, stages and `needs`
+targets live at the consumer. A plain `glci check` on it fails by construction.
+`--as-template` checks the file the way a consumer would see it — as an
+`include: [{ local: <file> }]` — so `spec:inputs`, `$[[ inputs.* ]]` and relative paths behave
+exactly as they do after inclusion. Hidden jobs are kept in the output, and the checks that
+only make sense for a whole pipeline (`pipe.empty`, `cfg.jobs`, `job.needs.excluded`, and
+`cfg.stages`, `cfg.needs`, `cfg.dependencies` unless the resolver reported something for them)
+are skipped with the reason `template_mode`.
+
+A typical layout:
+
+```
+templates/
+  build.yml           the component: a spec: header, then the jobs
+fixtures/
+  minimal.yml         includes the component with only the required inputs
+  custom-stage.yml    sets every input, including the optional ones
+.glci/
+  config.yml          committed: target GitLab version, inputs for the template itself
+ci-baseline.json      committed: the expected composition at every fixture
+README.md
+```
+
+A fixture is an ordinary `.gitlab-ci.yml` of a consumer:
+
+```yaml
+# fixtures/minimal.yml
+stages: [test]
+include:
+  - local: templates/build.yml
+    inputs:
+      image: golang:1.26
+```
+
+The template on its own has no consumer to pass its required inputs, so they come from
+`--input KEY=VAL`, `--input-file` or `template.inputs`. Without them the template section
+fails `inc.inputs` with code 2.
+
+```yaml
+# .glci/config.yml
+version: 1
+gitlab:
+  version: "18.4"        # the target instance; without it glci checks against the latest it knows
+template:
+  inputs:
+    image: alpine:3.24
+```
+
+Check the component on its own, then at every consumer, in one call:
+
+```sh
+glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml'
+```
+
+Quote the globs: `glci` expands them itself, `**` included. The report has one section per
+template and per fixture, and the exit code is the worst of them. A fixture can also pin the
+pipeline it is resolved for — `source`, `ref`, `tag`, `protected`, `base_ref`, `changes`,
+`variables` — under `template.fixtures` in `.glci/config.yml`; those fields win over the
+matching flags.
+
+### Composition baseline
+
+Validity does not catch a renamed job or a lost `needs` edge: both are valid. The baseline
+records which jobs every fixture gets, with their stages, `needs`, `when` and `allow_failure`, and a later run
+compares against it.
+
+```sh
+glci baseline write --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml' --to ci-baseline.json
+glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml' --check-baseline ci-baseline.json
+```
+
+Write the baseline with the same `--as-template`, `-f` and `--fixtures` that the check uses:
+the baseline is keyed by section, and a section the baseline does not hold is a difference —
+code 6. Commit `ci-baseline.json` and rewrite it deliberately whenever a change of composition
+is intended.
+
+### Repository hygiene
+
+`env.gitignore` warns while glci's local files are not ignored by git, and the CI job below
+fails on warnings. Two lines in `.gitignore` cover them and keep the configuration committed:
+
+```gitignore
+.glci/*
+!.glci/config.yml
+```
+
+The CI/CD catalog requires a `README.md` at the root of a component project, and `comp.readme`
+warns without one.
+
+## Using in CI
+
+One job, one `glci check` call: `--fixtures` aggregates the report itself, so there is no
+second step to be cut off by `set -e` and no second event stream appended to `report.json`.
+
+```yaml
+validate-template:
+  image: registry.example.com/tools/glci:0.1   # your build of the Dockerfile, see Install
+  variables:
+    GLCI_CACHE_DIR: "$CI_PROJECT_DIR/.cache/glci"
+    GIT_DEPTH: 0                      # depth > 0: runner fetches only the pipeline's branch, no default branch to merge-base
+  script:
+    # -f is required: without it --as-template wraps the .gitlab-ci.yml of the component
+    # repository itself, not the templates under templates/
+    - glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml'
+        --check-baseline ci-baseline.json
+        --non-interactive --fail-on warn
+        --output plain --json report.json --junit glci-checks.xml
+  cache:
+    key: glci-$CI_COMMIT_REF_SLUG
+    paths: [".cache/glci"]
+  artifacts:
+    when: always
+    paths: ["report.json"]
+    reports:
+      junit: glci-checks.xml
+```
+
+What each piece is for:
+
+- `--output plain` keeps the job log readable; `--json report.json` keeps the machine-readable
+  stream as an artifact, and `--junit` puts one test case per check into the Tests tab.
+- `--fail-on warn` fails the job on warnings as well as on blocking failures. Drop it to fail
+  only on blocking ones.
+- `--non-interactive` never waits for input; a check that would ask counts at its own
+  severity.
+- `GLCI_CACHE_DIR` moves glci's cache out of `.glci/` so that GitLab's `cache:` carries it
+  between runs; the workspace of a job is fresh every time, so without it the cache is always
+  cold. The directory sits inside `CI_PROJECT_DIR`, so jobs that use `artifacts:untracked` or
+  `git clean` see it too; point it outside the working tree if that gets in the way — then the
+  runner, not `cache:`, has to keep it.
+- `GIT_DEPTH: 0` matters only when the configuration uses `rules:changes` or `only:changes`.
+  At a depth above zero the runner fetches only the branch of the pipeline, so the default
+  branch is missing from the clone, the merge base is not found and `env.git.shallow` warns.
+  `--base-ref` is the alternative to a full clone.
+
+For a project that checks its own pipeline rather than a component, drop `--as-template`,
+`-f`, `--fixtures` and `--check-baseline`: `glci check` reads `.gitlab-ci.yml`.
+
+### Known limitation: owner of the checkout
+
+`git` refuses a repository owned by another uid ("detected dubious ownership"), even for root.
+The image runs as root and does not disable this protection. Whether the checkout of a real
+job belongs to the uid the job runs as has not been verified yet. If it does not, `env.git`
+fails, every `env.git.*` check is skipped as `depends_failed`, and `glci check` exits with 4.
+The workaround is to trust the checkout in the job, not in the image:
+
+```yaml
+  before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+```
+
+## Documentation
+
+The layout of the code is described in [ARCHITECTURE.md](ARCHITECTURE.md) (in Russian).

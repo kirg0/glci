@@ -1,0 +1,4 @@
+-- archive --
+file d/f.txt
+link dl -> d
+-- warnings --

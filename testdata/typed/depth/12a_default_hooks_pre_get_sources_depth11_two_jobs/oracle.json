@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "12a_default_hooks_pre_get_sources_depth11_two_jobs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  hooks:\n    pre_get_sources_script: [[[[[[[[[[[\"echo\"]]]]]]]]]]]\n\nbuild:\n  script:\n    - echo\n\ntest:\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:hooks:pre_get_sources_script config should be a string or a nested array of strings up to 10 levels deep",
+      "default:hooks:pre_get_sources_script config should be a string or a nested array of strings up to 10 levels deep",
+      "default:hooks:pre_get_sources_script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  hooks:\n    pre_get_sources_script:\n    - - - - - - - - - - - echo\nbuild:\n  script:\n  - echo\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,4 @@
+variables:
+  A: 0x1F
+test:
+  script: [echo]

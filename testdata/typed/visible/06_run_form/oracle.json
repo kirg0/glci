@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "06_run_form",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  run:\n    - name: hi\n      script: echo hi\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  run:\n  - name: hi\n    script: echo hi\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,1229 @@
+# Table of the component checks comp.layout, comp.spec, comp.readme and
+# comp.version (SPEC §5.4).
+#
+# Read by TestComponentCheckTable in internal/check/component_test.go. A row
+# lays its files out under a fresh temporary repository root, runs one check
+# alone and outside the scheduler on a fresh check.Env, and runs it twice: the
+# two results must be equal.
+#
+# These are not goldens of GitLab. The norms of each row are the decisions of
+# the comp.* item (ROADMAP, SPEC §5.4); a row whose expectation comes from
+# GitLab's documentation rather than from an oracle names its source in why.
+#
+# Fields of a row:
+#   name      subtest name, English.
+#   check     the ID of the check to run.
+#   files     path -> content, relative to the root, written byte for byte. A
+#             path ending in / is an empty directory.
+#   no_root   check.EnvOptions.Root left empty.
+#   no_git    --no-git.
+#   git       replies of the scripted git, by question: tags (git tag --list) or a
+#             name of the context questions of envchecks_test.go (remote, git-dir,
+#             ...); the rest answer as baseline(), origin being
+#             https://gitlab.example.invalid/group/components.git. A reply is
+#             {out, exit, stderr} or
+#             {broken: true}.
+#   asked     the tag questions git was asked; absent means none.
+#   context   git was asked about the repository (origin, HEAD) even when no
+#             tag question follows; implied by asked.
+#   target    the target GitLab version, MAJOR.MINOR[.PATCH]; absent leaves the
+#             target unset, which stands for the latest version known.
+#   want      status (pass, warn, fail, skip); reason, for a skip; detail and long,
+#             substrings each must hold; detail_lacks, substrings Detail may
+#             not hold;
+#             findings, every line of Long in order, for comp.layout, comp.spec
+#             and comp.version: at is the path before the position; key, the
+#             text the position points to in the row's file (a column) or that
+#             the line holds (a line only), absent when the finding has no
+#             position; has, a substring of the finding's message.
+#             note, the exact last line of Long that is no finding and has no
+#             place; absent means Long holds findings only.
+#   why       what the row is for. Printed on failure.
+
+# --- comp.layout ---
+
+- name: layout passes on one flat component
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: pass
+    detail: ["1 component: build"]
+  why: templates/<name>.yml is the first of the two component paths (SPEC §5.4 comp.layout).
+
+- name: layout passes on a directory component with helpers beside it
+  check: comp.layout
+  files:
+    templates/deploy/template.yml: |
+      deploy:
+        script: [make deploy]
+    templates/deploy/helper.yml: |
+      .helper:
+        script: [echo helper]
+    templates/deploy/scripts/steps.yml: |
+      .steps:
+        script: [echo steps]
+    templates/deploy/notes.md: |
+      Notes on the deploy component.
+  want:
+    status: pass
+    detail: ["1 component: deploy"]
+  why: >-
+    files next to template.yml, nested directories included, are the component's
+    own helpers and not rival components.
+
+- name: layout lists both forms in path order
+  check: comp.layout
+  files:
+    templates/zeta.yml: |
+      zeta:
+        script: [make]
+    templates/alpha/template.yml: |
+      alpha:
+        script: [make]
+  want:
+    status: pass
+    detail: ["2 components: alpha, zeta"]
+  why: findings and components are ordered by path, templates/alpha/template.yml before templates/zeta.yml.
+
+- name: layout ignores a flat file that is not YAML
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/README.md: |
+      How to use the components.
+  want:
+    status: pass
+    detail: ["1 component: build"]
+  why: only .yml and .yaml files make a claim to be a component.
+
+- name: layout ignores a directory without YAML
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/docs/usage.md: |
+      Usage.
+  want:
+    status: pass
+    detail: ["1 component: build"]
+  why: a directory with no YAML file in it makes no claim to be a component.
+
+- name: layout fails on a flat .yaml file
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/lint.yaml: |
+      lint:
+        script: [make lint]
+  want:
+    status: fail
+    detail: [templates/lint.yaml]
+    findings:
+      - {at: templates/lint.yaml, has: .yml file only}
+  why: GitLab takes templates/<name>.yml, not .yaml (SPEC §5.4 comp.layout).
+
+- name: layout fails on template.yaml in a directory
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/deploy/template.yaml: |
+      deploy:
+        script: [make deploy]
+  want:
+    status: fail
+    detail: [templates/deploy/template.yaml]
+    findings:
+      - {at: templates/deploy/template.yaml, has: .yml file only}
+  why: the directory form is templates/<name>/template.yml exactly.
+
+- name: layout warns on a directory with YAML but no template.yml
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/deploy/deploy.yml: |
+      deploy:
+        script: [make deploy]
+  want:
+    status: warn
+    detail: [templates/deploy/]
+    findings:
+      - {at: templates/deploy/, has: no template.yml}
+  why: a directory whose YAML is not named template.yml holds no component.
+
+- name: layout warns on a directory with only a .yaml helper
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/deploy/main.yaml: |
+      deploy:
+        script: [make deploy]
+  want:
+    status: warn
+    findings:
+      - {at: templates/deploy/, has: no template.yml}
+  why: a .yaml file is YAML too; the directory claims a component and has none.
+
+- name: layout fails when a warning finding sits beside a failing one
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/deploy/deploy.yml: |
+      deploy:
+        script: [make deploy]
+    templates/lint.yaml: |
+      lint:
+        script: [make lint]
+  want:
+    status: fail
+    findings:
+      - {at: templates/deploy/, has: no template.yml}
+      - {at: templates/lint.yaml, has: .yaml}
+  why: the directory without template.yml only warns, the .yaml file fails, and one failing finding makes the status Fail.
+
+- name: layout fails on a dotted flat name before the release that takes it
+  check: comp.layout
+  target: 18.11.9
+  files:
+    templates/a.b.yml: |
+      ab:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/, has: holds no component}
+      - {at: templates/a.b.yml, has: "the component name \"a.b\": "}
+  why: gitlab-org/gitlab v18.11.9 components_project.rb:10 TEMPLATE_PATH_REGEX takes [\w-]+ only (feature.go FeatComponentNameDot).
+
+- name: layout fails on a dotted directory name before the release that takes it
+  check: comp.layout
+  target: 18.11.9
+  files:
+    templates/a.b/template.yml: |
+      ab:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/, has: holds no component}
+      - {at: templates/a.b/template.yml, has: "the component name \"a.b\": "}
+  why: the directory form has the same name alphabet as the flat form.
+
+- name: layout passes a dotted flat name from 19.2.0
+  check: comp.layout
+  target: 19.2.0
+  files:
+    templates/a.b.yml: |
+      ab:
+        script: [make]
+  want:
+    status: pass
+    detail: ["1 component: a.b"]
+  why: the control of the two rows above - the same tree with a target that takes a dot in the name.
+
+- name: layout passes a dotted directory name from 19.2.0
+  check: comp.layout
+  target: 19.2.0
+  files:
+    templates/a.b/template.yml: |
+      ab:
+        script: [make]
+  want:
+    status: pass
+    detail: ["1 component: a.b"]
+  why: the control of the dotted directory row.
+
+- name: layout takes a dotted name when no target is given
+  check: comp.layout
+  files:
+    templates/a.b.yml: |
+      ab:
+        script: [make]
+  want:
+    status: pass
+    detail: ["1 component: a.b"]
+  why: no target stands for the latest version known to glci (SPEC §5.4 comp.layout).
+
+- name: layout keeps a name with a space refused under every target
+  check: comp.layout
+  target: 19.2.0
+  files:
+    templates/a b.yml: |
+      ab:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/, has: holds no component}
+      - {at: templates/a b.yml, has: not made of letters}
+  why: the dot is the only character a target changes; the gate does not widen the alphabet.
+
+- name: layout fails on a flat file and a directory of the same name
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/build/template.yml: |
+      build-dir:
+        script: [make]
+  want:
+    status: fail
+    detail: [templates/build/template.yml]
+    detail_lacks: [and 1 more]
+    findings:
+      - {at: templates/build/template.yml, has: wins}
+  why: two files claim the name build; the rival is reported, the flat one stays the component.
+
+- name: layout fails on a flat name outside the alphabet
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/my build.yml: |
+      other:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/my build.yml, has: '"my build"'}
+  why: a component name is made of letters, digits, _, . and - (decision of the comp.* item).
+
+- name: layout fails on a directory name outside the alphabet
+  check: comp.layout
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/my+deploy/template.yml: |
+      deploy:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/my+deploy/template.yml, has: '"my+deploy"'}
+  why: the directory form takes its name from the directory.
+
+- name: layout fails when templates holds no component
+  check: comp.layout
+  files:
+    templates/notes.md: |
+      Nothing here yet.
+  want:
+    status: fail
+    detail: [templates/]
+    findings:
+      - {at: templates/, has: holds no component}
+  why: a templates/ directory with files and no component at either path is a broken project.
+
+- name: layout reports a rival and the missing component together
+  check: comp.layout
+  files:
+    templates/build.yaml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [and 1 more]
+    findings:
+      - {at: templates/, has: holds no component}
+      - {at: templates/build.yaml, has: .yml file only}
+  why: a .yaml file is not a component, so nothing is left; both are said.
+
+- name: layout orders several findings by path
+  check: comp.layout
+  files:
+    templates/zz.yaml: |
+      zz:
+        script: [make]
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/mm/other.yml: |
+      mm:
+        script: [make]
+    templates/aa.yaml: |
+      aa:
+        script: [make]
+  want:
+    status: fail
+    detail: [templates/aa.yaml, and 2 more]
+    findings:
+      - {at: templates/aa.yaml, has: .yml file only}
+      - {at: templates/mm/, has: no template.yml}
+      - {at: templates/zz.yaml, has: .yml file only}
+  why: the order of findings is the order of their paths, not of the walk.
+
+- name: layout is not applicable without templates
+  check: comp.layout
+  files:
+    README.md: |
+      A project, not a component.
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [templates/]
+  why: a repository without templates/ is not a component project.
+
+- name: layout is not applicable on an empty templates
+  check: comp.layout
+  files:
+    templates/: ""
+  want:
+    status: skip
+    reason: not_applicable
+  why: templates/ with no file in it is not a component project.
+
+- name: layout is not applicable when templates is a file
+  check: comp.layout
+  files:
+    templates: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+  why: a file named templates is not the templates/ directory.
+
+- name: layout is not applicable without a root
+  check: comp.layout
+  no_root: true
+  want:
+    status: skip
+    reason: not_applicable
+  why: nothing to look at.
+
+# --- comp.spec ---
+
+- name: spec passes when every input is described
+  check: comp.spec
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            description: the stage the job runs in
+            default: test
+      ---
+      build:
+        stage: $[[ inputs.stage ]]
+        script: [make]
+    templates/deploy/template.yml: |
+      spec:
+        inputs:
+          environment:
+            description: where to deploy
+      ---
+      deploy:
+        environment: $[[ inputs.environment ]]
+        script: [make deploy]
+  want:
+    status: pass
+    detail: [every component has a spec]
+  why: SPEC §5.4 comp.spec, both forms.
+
+- name: spec fails without a spec header
+  check: comp.spec
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [templates/build.yml]
+    findings:
+      - {at: templates/build.yml, has: "no spec: header"}
+  why: a component without a spec document declares no input to its consumer (SPEC §5.4 comp.spec).
+
+- name: spec fails on inputs without a description, each at its key
+  check: comp.spec
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            default: test
+          image:
+            description: the image of the job
+          tag:
+            description: ""
+      ---
+      build:
+        stage: $[[ inputs.stage ]]
+        image: $[[ inputs.image ]]:$[[ inputs.tag ]]
+        script: [make]
+  want:
+    status: fail
+    detail: [templates/build.yml, '"stage"', and 1 more]
+    findings:
+      - {at: templates/build.yml, key: "stage:", has: '"stage" has no description'}
+      - {at: templates/build.yml, key: "tag:", has: '"tag" has no description'}
+  why: an absent description and an empty one are the same gap; the described input is silent.
+
+- name: spec fails on a blank description
+  check: comp.spec
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            description: "   "
+      ---
+      build:
+        stage: $[[ inputs.stage ]]
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/build.yml, key: "stage:", has: '"stage" has no description'}
+  why: a description of spaces tells the consumer nothing.
+
+- name: spec fails on a directory component at its template.yml
+  check: comp.spec
+  files:
+    templates/deploy/template.yml: |
+      spec:
+        inputs:
+          environment: {}
+      ---
+      deploy:
+        environment: $[[ inputs.environment ]]
+        script: [make deploy]
+    templates/deploy/helper.yml: |
+      .helper:
+        script: [echo helper]
+  want:
+    status: fail
+    findings:
+      - {at: templates/deploy/template.yml, key: "environment:", has: '"environment" has no description'}
+  why: the helper has no spec header and is not a component, so it is not reported.
+
+- name: spec orders findings of several components by path
+  check: comp.spec
+  files:
+    templates/zeta.yml: |
+      spec:
+        inputs:
+          z_input:
+            default: z
+      ---
+      zeta:
+        script:
+          - echo $[[ inputs.z_input ]]
+    templates/alpha/template.yml: |
+      alpha:
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/alpha/template.yml, has: "no spec: header"}
+      - {at: templates/zeta.yml, key: "z_input:", has: '"z_input" has no description'}
+  why: findings follow the path order of the components.
+
+- name: spec skips a component that is not YAML and checks the rest
+  check: comp.spec
+  files:
+    templates/broken.yml: |
+      build: [unclosed
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            description: the stage
+      ---
+      build:
+        stage: $[[ inputs.stage ]]
+        script: [make]
+  want:
+    status: pass
+    detail: [1 component file not readable as YAML]
+  why: a file that does not parse is cfg.yaml's to report; comp.spec says it left one out.
+
+- name: spec reports the readable component next to an unreadable one
+  check: comp.spec
+  files:
+    templates/broken.yml: |
+      build: [unclosed
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage: {}
+      ---
+      build:
+        stage: $[[ inputs.stage ]]
+        script: [make]
+  want:
+    status: fail
+    findings:
+      - {at: templates/build.yml, key: "stage:", has: '"stage" has no description'}
+    note: 1 component file not readable as YAML left to cfg.*
+  why: >-
+    the unreadable file adds no finding and hides none; that it was left out is
+    the last line of Long, without a place, so the failure does not lose it.
+
+- name: spec is not applicable when no component reads as YAML
+  check: comp.spec
+  files:
+    templates/broken.yml: |
+      build: [unclosed
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [YAML]
+  why: nothing was read, so nothing was checked.
+
+- name: spec is not applicable without a component
+  check: comp.spec
+  files:
+    templates/build.yaml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+  why: comp.layout reports the missing component; comp.spec has nothing to read.
+
+- name: spec is not applicable without templates
+  check: comp.spec
+  files:
+    README.md: |
+      A project.
+  want:
+    status: skip
+    reason: not_applicable
+  why: not a component project.
+
+# --- comp.readme ---
+
+- name: readme passes on README.md in the root
+  check: comp.readme
+  files:
+    README.md: |
+      The build component.
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: pass
+    detail: [README.md]
+  why: the CI/CD catalog requires README.md in the root (SPEC §5.4 comp.readme).
+
+- name: readme fails on readme.md in lower case
+  check: comp.readme
+  files:
+    readme.md: |
+      The build component.
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [no README.md]
+    long: [case-sensitive]
+  why: the name is case-sensitive; on a case-insensitive file system a stat of README.md would find this file.
+
+- name: readme fails on README.MD in upper case
+  check: comp.readme
+  files:
+    README.MD: |
+      The build component.
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [no README.md]
+  why: the extension is part of the name.
+
+- name: readme fails on README.md outside the root
+  check: comp.readme
+  files:
+    docs/README.md: |
+      The build component.
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [no README.md]
+  why: only the root README.md counts.
+
+- name: readme fails without any README
+  check: comp.readme
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [no README.md]
+  why: the catalog does not list a component project without it.
+
+- name: readme is not applicable without templates
+  check: comp.readme
+  files:
+    README.md: |
+      A project.
+  want:
+    status: skip
+    reason: not_applicable
+  why: a project without templates/ is not a component project, README or not.
+
+- name: readme is not applicable when templates is a file
+  check: comp.readme
+  files:
+    templates: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+  why: a file named templates is not the templates/ directory, so the project is no component project.
+
+# --- comp.version ---
+
+- name: version is not applicable under no-git
+  check: comp.version
+  no_git: true
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [--no-git]
+  why: --no-git forbids asking git, and git holds the tags.
+
+- name: version is not applicable without an origin
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    remote: {exit: 2, stderr: "error: No such remote 'origin'"}
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [no origin remote]
+  why: without origin there is no project path to tell the references to this project from others (ADR-0210 D10).
+
+- name: version is not applicable when the URL of origin names no project
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    remote: {out: "/srv/git/components.git\n"}
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [the URL of origin names no project, so references to this project cannot be told from others]
+  why: a local path carries no project path, so no reference can be attributed to this project.
+
+- name: version is not applicable without a README
+  check: comp.version
+  files:
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [no README.md]
+  why: the README is where versions are referenced; comp.readme reports its absence. Git is not asked.
+
+- name: version is not applicable when the README names no component version
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/other@main to build.
+      Write to dev@example.invalid with questions.
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [references no version]
+  why: other is not a component of this project, so its version is not this project's to check.
+
+- name: version is not applicable without templates
+  check: comp.version
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/build@main
+  want:
+    status: skip
+    reason: not_applicable
+  why: not a component project; git is not asked.
+
+- name: version does not judge a reference to another project with the name of a component
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      Use gitlab.example.invalid/other/group/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [references no version of a component of group/components]
+  why: the tags are this project's; a reference whose project path is not the path of origin byte for byte names someone else's tags.
+
+- name: version does not judge a reference to the same project path on another host
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      Use other.example.invalid/group/components/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: skip
+    reason: not_applicable
+    detail: [references no version of a component of group/components]
+  why: the same path on another instance is another project, whose tags are not the local ones.
+
+- name: version judges a reference whose host differs from origin only in case
+  check: comp.version
+  context: true
+  git:
+    tags: {out: "1.0.0\n"}
+  asked: [tags]
+  files:
+    README.md: |
+      Use GitLab.Example.Invalid/group/components/build@9.9.9
+    templates/build.yml: |
+      build:
+        script: [make]
+  want:
+    status: fail
+    detail: [build@9.9.9 names no local git tag]
+    findings:
+      - {at: README.md, key: build@9.9.9, has: names no local git tag}
+  why: a host name is case-insensitive, so this is the host of origin and the reference is this project's.
+
+- name: version judges only the reference to this project when another shares the component name
+  check: comp.version
+  files:
+    README.md: |
+      Use gitlab.example.invalid/other/group/build@9.9.9
+      and gitlab.example.invalid/group/components/build@1.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "1.0.0\n"}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [1 component reference to group/components]
+  why: the control of the row above - 9.9.9 is no tag here, and the run passes because that reference is not judged.
+
+- name: version judges a reference written with CI_SERVER_FQDN in both spellings
+  check: comp.version
+  files:
+    README.md: |
+      $CI_SERVER_FQDN/group/components/build@2.0.0
+      ${CI_SERVER_FQDN}/group/components/build@3.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "1.0.0\n"}
+  asked: [tags]
+  want:
+    status: fail
+    detail: [README.md:1, and 1 more]
+    findings:
+      - {at: README.md, key: build@2.0.0, has: names no local git tag}
+      - {at: README.md, key: build@3.0.0, has: names no local git tag}
+  why: both spellings of the variable stand for the host of the instance, so both are references to this project.
+
+- name: version passes on latest and leaves variables unjudged
+  check: comp.version
+  files:
+    README.md: |
+      Use gitlab.example.invalid/group/components/build@~latest
+      or $CI_SERVER_FQDN/group/components/build@$COMPONENT_VERSION
+      or $CI_SERVER_FQDN/group/components/build@${COMPONENT_VERSION}
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: ""}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [1 component reference to group/components, 2 references to a branch, a commit or another ref not judged]
+  why: ~latest needs no particular tag and a variable is resolved by the consumer; the pass counts the two kinds apart.
+
+- name: version leaves a branch and a commit sha unjudged
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@main
+      gitlab.example.invalid/group/components/build@0123456789abcdef0123456789abcdef01234567
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: ""}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [0 component references to group/components, 2 references to a branch, a commit or another ref not judged]
+  why: a branch or a commit is a ref the instance resolves without a tag, so a local tag list cannot judge it.
+
+- name: version fails a bare latest without a tag and hints at the tilde
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@latest
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "main\n"}
+  asked: [tags]
+  want:
+    status: fail
+    detail: [build@latest names no local git tag]
+    findings:
+      - {at: README.md, key: build@latest, has: "write ~latest for the newest version; @latest is a ref named latest"}
+  why: without a tag named latest the consumer meant ~latest.
+
+- name: version passes a bare latest when a tag named latest exists
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@latest
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "latest\n"}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [1 component reference to group/components]
+  why: the control of the row above - @latest is a ref named latest, and here that ref is a tag.
+
+- name: version passes on full versions that are local tags
+  check: comp.version
+  files:
+    README.md: |
+      Pin gitlab.example.invalid/group/components/build@1.4.0 or
+      gitlab.example.invalid/group/components/deploy@v1.2.3 in your pipeline.
+    templates/build.yml: |
+      build:
+        script: [make]
+    templates/deploy/template.yml: |
+      deploy:
+        script: [make deploy]
+  git:
+    tags: {out: "1.4.0\nv1.2.3\n"}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [2 component references]
+  why: a full version names its tag exactly; the directory form is a component too.
+
+- name: version passes on partial versions with a matching tag
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1
+      gitlab.example.invalid/group/components/build@1.4
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "v1.4.2\n2.0.1\n"}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [2 component references]
+  why: a partial version needs a local semantic-version tag whose core starts with it; a v on the tag is allowed.
+
+- name: version passes a partial major when the tag carries the prefix v
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "v1.3.0\n"}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [1 component reference]
+  why: tail 247 - the tag v1.3.0 is a semantic version whose core starts with 1.
+
+- name: version fails a partial version when only a pre-release tag has the prefix
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1.2
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "1.2.0-rc1\n"}
+  asked: [tags]
+  want:
+    status: fail
+    findings:
+      - {at: README.md, key: build@1.2, has: matches no local semantic-version tag}
+  why: tail 248 - a partial version takes the newest release, which a pre-release is not.
+
+- name: version leaves v1 unjudged
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@v1
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: ""}
+  asked: [tags]
+  want:
+    status: pass
+    detail: [0 component references, 1 reference to a branch, a commit or another ref not judged]
+  why: v1 is neither a full nor a partial version, so it is a ref name the instance resolves as it is.
+
+- name: version drops the full stop that ends a sentence
+  check: comp.version
+  files:
+    README.md: |
+      Pin it to gitlab.example.invalid/group/components/build@1.2.3.
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "1.2.3\n"}
+  asked: [tags]
+  want:
+    status: pass
+  why: the dot after the version belongs to the prose, not to the tag name.
+
+- name: version fails on a full version that is no tag
+  check: comp.version
+  files:
+    README.md: |
+      # build
+
+      Use gitlab.example.invalid/group/components/build@2.0.0 in your pipeline.
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "1.0.0\n1.1.0\n"}
+  asked: [tags]
+  want:
+    status: fail
+    detail: [README.md:3, build@2.0.0]
+    findings:
+      - {at: README.md, key: build@2.0.0, has: names no local git tag}
+  why: the version a consumer copies from the README must exist (SPEC §5.4 comp.version).
+
+- name: version takes the prefix v as part of the tag name
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1.2.3
+      gitlab.example.invalid/group/components/build@v2.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "v1.2.3\n2.0.0\n"}
+  asked: [tags]
+  want:
+    status: fail
+    findings:
+      - {at: README.md, key: build@1.2.3, has: "the catalog takes the tag name exactly: tag v1.2.3 exists"}
+      - {at: README.md, key: build@v2.0.0, has: names no local git tag}
+  why: a full version names one tag exactly; the first finding says that the tag exists with a v, the second has no such hint (decision of the comp.* item; GitLab's own handling of v is not snapped by the oracle).
+
+- name: version fails on partial versions without a matching tag
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@2
+      gitlab.example.invalid/group/components/build@1.2
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {out: "v1.0.0\n20.0.0\n1.20.0\nrelease-2\n"}
+  asked: [tags]
+  want:
+    status: fail
+    findings:
+      - {at: README.md, key: build@2, has: matches no local semantic-version tag}
+      - {at: README.md, key: build@1.2, has: matches no local semantic-version tag}
+  why: 2 is not a prefix of 20.0.0 and 1.2 not of 1.20.0; release-2 is no semantic version.
+
+- name: version ignores references to names that are not components
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/helper@3.0.0
+      gitlab.example.invalid/group/components/build@2.0.0
+    templates/build/template.yml: |
+      build:
+        script: [make]
+    templates/build/helper.yml: |
+      .helper:
+        script: [make]
+  git:
+    tags: {out: ""}
+  asked: [tags]
+  want:
+    status: fail
+    detail_lacks: [helper]
+    findings:
+      - {at: README.md, key: build@2.0.0, has: names no local git tag}
+  why: helper.yml sits next to template.yml and is no component; only build is checked.
+
+- name: version fails when git has no answer about the repository
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    git-dir: {broken: true}
+  want:
+    status: fail
+    detail: [git]
+  why: git that did not answer is a failure, not a missing origin.
+
+- name: version fails when git does not say whether origin exists
+  check: comp.version
+  context: true
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    remote: {exit: 128, stderr: "fatal: detected dubious ownership in repository"}
+  want:
+    status: fail
+    detail: [git did not say whether origin exists]
+  why: an error other than a missing remote must not read as no origin, which would skip the check.
+
+- name: version fails when git does not list the tags
+  check: comp.version
+  files:
+    README.md: |
+      gitlab.example.invalid/group/components/build@1.0.0
+    templates/build.yml: |
+      build:
+        script: [make]
+  git:
+    tags: {exit: 128, stderr: "fatal: not a git repository (or any of the parent directories): .git"}
+  asked: [tags]
+  want:
+    status: fail
+    detail: [tags]
+  why: tags that git did not list are a failure, not an empty list.
+
+- name: spec reports an undescribed rules input under a target that refuses rules
+  check: comp.spec
+  target: 18.6.0
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            rules:
+              - default: test
+      ---
+      build:
+        script: ["make $[[ inputs.stage ]]"]
+  want:
+    status: fail
+    findings:
+      - {at: templates/build.yml, key: stage, has: has no description}
+  why: rules on an input are refused before 18.7 (feature.go FeatInputsRules); cfg.spec owns that refusal and the declaration stays in the spec, so comp.spec still sees the missing description - the row pins that the target does not change comp.spec's findings.
+
+- name: spec fails from the release that takes rules on an input
+  check: comp.spec
+  target: 18.11.9
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            rules:
+              - default: test
+      ---
+      build:
+        script: ["make $[[ inputs.stage ]]"]
+  want:
+    status: fail
+    findings:
+      - {at: templates/build.yml, key: stage, has: has no description}
+  why: the same file under a target that takes rules gives the same finding as the row above.
+
+- name: spec reads the latest version known when no target is given
+  check: comp.spec
+  files:
+    templates/build.yml: |
+      spec:
+        inputs:
+          stage:
+            rules:
+              - default: test
+      ---
+      build:
+        script: ["make $[[ inputs.stage ]]"]
+  want:
+    status: fail
+    findings:
+      - {at: templates/build.yml, key: stage, has: has no description}
+  why: no target stands for the latest version known to glci, where the spec resolves.

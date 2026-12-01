@@ -1,0 +1,6 @@
+no:
+  script: echo one
+On:
+  script: echo two
+job:
+  script: echo three

@@ -1,0 +1,46 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+.rules-template:
+  rules:
+    - if: $DOCS == "full"
+
+.unused:
+  script: [unused]
+  rules:
+    - if: $UNUSED == "never-a-dimension"
+
+build:
+  script: [make]
+  rules:
+    - if: $DEPLOY_ENV == "prod"
+    - if: $CI_COMMIT_REF_NAME =~ /^release-[0-9]+$/
+
+deploy:
+  script: [deploy]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "nightly"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: manual
+
+docs:
+  extends: .rules-template
+  script: [docs]
+
+test:
+  script: [test]
+  parallel:
+    matrix:
+      - OS: [linux, windows]
+  rules:
+    - if: $RUN_TESTS == "all"
+
+legacy:
+  script: [legacy]
+  only: [main]
+
+lint:
+  script: [lint]

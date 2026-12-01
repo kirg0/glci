@@ -1,0 +1,7 @@
+spec:
+  inputs:
+    a:
+      default: x
+---
+job:
+  script: $[[ inputs.nosuch ]]

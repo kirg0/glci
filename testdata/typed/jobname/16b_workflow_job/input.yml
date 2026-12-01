@@ -1,0 +1,4 @@
+workflow:
+  script: [echo]
+ok:
+  script: [echo]

@@ -1,0 +1,18 @@
+---
+stages:
+- ".pre"
+- common
+- ".post"
+variables:
+  WINNER: b
+  FROM_A: a
+  FROM_ROOT: root
+merged:
+  stage: common
+  image: image-from-root
+  script:
+  - echo from-a-1
+  - echo from-a-2
+  variables:
+    JOB_WINNER: b
+    JOB_FROM_A: a

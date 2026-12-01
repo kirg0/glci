@@ -1,0 +1,831 @@
+# Table of the variable checks var.undefined, var.empty, var.file, var.shadow
+# and var.protected (SPEC §5.6). Read by TestVarCheckTable in
+# internal/check/vars_test.go.
+#
+# Fields of a row:
+#   name      subtest name.
+#   check     the ID of the check to run.
+#   ci        .gitlab-ci.yml, resolved through phases 1 to 8. Absent: no pipeline.
+#   no_vars   check.EnvOptions.Vars left nil.
+#   profile   source, ref, tag, protected of the profile; source push and
+#             ref main when absent.
+#   project_dir  a value of CI_PROJECT_DIR put into the predefined variables.
+#   chain     variables of the configuration chain: name, value, level
+#             (--var, --var-file, profile, config, host, predefined), origin.
+#   declared  variables of config.yml: name, secret, file, protected.
+#   ignore    ignore_vars patterns.
+#   status    pass, fail or skip. reason: not_applicable for a skip, none else.
+#   detail    the exact Detail; <pos> stands for the position of the first
+#             line of long.
+#   long      every line of Long in order: at, the text the position points
+#             to in ci, empty for a line without position; text, the message
+#             after the position.
+#   why       what the row is for. Printed on failure.
+
+# --- var.undefined ---
+
+- name: undefined use in a script
+  check: var.undefined
+  why: SPEC §5.6, a variable used in script and defined nowhere is a finding at its first use
+  ci: |
+    build:
+      script: echo $NOPE
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NOPE"
+  long:
+    - at: "build:"
+      text: NOPE is used but defined nowhere, in jobs:build:script
+
+- name: undefined findings fold by name and sort by name
+  check: var.undefined
+  why: decision of the item, findings fold by name, the position is the first use, the order is by name
+  ci: |
+    first:
+      script: echo $ZED
+    second:
+      image: $ALPHA
+      script: echo $ZED $ALPHA
+  status: fail
+  reason: none
+  detail: "2 variables used but defined nowhere: ALPHA, ZED"
+  long:
+    - at: "second:"
+      text: ALPHA is used but defined nowhere, in jobs:second:script, jobs:second:image
+    - at: "first:"
+      text: ZED is used but defined nowhere, in jobs:first:script, jobs:second:script
+
+- name: undefined without a default is a finding
+  check: var.undefined
+  why: control of the row with a shell default, the same fixture without the default
+  ci: |
+    build:
+      script: echo $OPTIONAL
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: OPTIONAL"
+  long:
+    - at: "build:"
+      text: OPTIONAL is used but defined nowhere, in jobs:build:script
+
+- name: undefined with a shell default is no candidate
+  check: var.undefined
+  why: SPEC §5.6 and ADR-0188, a default in ${VAR:-default} lifts the finding
+  ci: |
+    build:
+      script: echo ${OPTIONAL:-fallback}
+  status: pass
+  reason: none
+  detail: every variable used is defined
+  long: []
+
+- name: undefined ignore_vars patterns
+  check: var.undefined
+  why: SPEC §5.6 ignore_vars, * matches any run of characters at either end and inside, a name is matched whole
+  ignore: ["BASH_*", "npm_config_*", "EXACT", "PRE*MID*SUF"]
+  ci: |
+    build:
+      script: echo $BASH_VERSION $npm_config_cache $EXACT $PRE_a_MID_b_SUF $MYBASH_X $EXACTLY $PRE_SUF_MID
+  status: fail
+  reason: none
+  detail: "3 variables used but defined nowhere: EXACTLY, MYBASH_X, PRE_SUF_MID"
+  long:
+    - at: "build:"
+      text: EXACTLY is used but defined nowhere, in jobs:build:script
+    - at: "build:"
+      text: MYBASH_X is used but defined nowhere, in jobs:build:script
+    - at: "build:"
+      text: PRE_SUF_MID is used but defined nowhere, in jobs:build:script
+
+- name: undefined every place of definition and the scope of a job
+  check: var.undefined
+  why: >-
+    decision of the item, a name is defined by the chain, a declared secret, global variables,
+    workflow:rules variables, and for its own job by variables, rules variables, parallel:matrix keys,
+    id_tokens and secrets; a config variable with no value defines nothing; job names stay in their job
+  chain:
+    - {name: A_CHAIN, value: set, level: profile}
+  declared:
+    - {name: A_SECRET, secret: true}
+    - {name: A_DECLARED}
+  ci: |
+    workflow:
+      rules:
+        - when: always
+          variables:
+            A_WORKFLOW: set
+    variables:
+      A_GLOBAL: set
+    owner:
+      variables:
+        A_JOB: set
+      rules:
+        - when: on_success
+          variables:
+            A_RULE: set
+      parallel:
+        matrix:
+          - A_MATRIX: [one, two]
+      id_tokens:
+        A_TOKEN:
+          aud: https://gitlab.example.com
+      secrets:
+        A_JOBSECRET:
+          vault: production/db/password@ops
+      script: echo $A_CHAIN $A_SECRET $A_GLOBAL $A_WORKFLOW $A_JOB $A_RULE $A_MATRIX $A_TOKEN $A_JOBSECRET $A_DECLARED
+    other:
+      script: echo $A_CHAIN $A_SECRET $A_GLOBAL $A_WORKFLOW $A_JOB $A_RULE $A_MATRIX $A_TOKEN $A_JOBSECRET
+  status: fail
+  reason: none
+  detail: "6 variables used but defined nowhere: A_DECLARED, A_JOB, A_JOBSECRET, A_MATRIX, A_RULE and 1 more"
+  long:
+    - at: "owner:"
+      text: A_DECLARED is used but defined nowhere, in jobs:owner:script
+    - at: "other:"
+      text: A_JOB is used but defined nowhere, in jobs:other:script
+    - at: "other:"
+      text: A_JOBSECRET is used but defined nowhere, in jobs:other:script
+    - at: "other:"
+      text: A_MATRIX is used but defined nowhere, in jobs:other:script
+    - at: "other:"
+      text: A_RULE is used but defined nowhere, in jobs:other:script
+    - at: "other:"
+      text: A_TOKEN is used but defined nowhere, in jobs:other:script
+
+- name: undefined predefined by the moment of the use
+  check: var.undefined
+  why: >-
+    SPEC §11.4, CI_JOB_ID is there at job time and not while rules are evaluated, a merge request
+    variable is not there in a push pipeline, CI_COMMIT_BRANCH is
+  ci: |
+    build:
+      rules:
+        - if: $CI_JOB_ID
+      script: echo $CI_JOB_ID $CI_COMMIT_BRANCH $CI_MERGE_REQUEST_IID
+  status: fail
+  reason: none
+  detail: "2 variables used but defined nowhere: CI_JOB_ID, CI_MERGE_REQUEST_IID"
+  long:
+    - at: "if:"
+      text: CI_JOB_ID is used but defined nowhere, in jobs:build:rules:if
+    - at: "build:"
+      text: CI_MERGE_REQUEST_IID is used but defined nowhere, in jobs:build:script
+
+- name: undefined merge request variable in a merge request pipeline
+  check: var.undefined
+  why: control of the row above, the same use in a merge_request_event profile is defined
+  profile: {source: merge_request_event, ref: feature}
+  ci: |
+    build:
+      script: echo $CI_MERGE_REQUEST_IID
+  status: pass
+  reason: none
+  detail: every variable used is defined
+  long: []
+
+- name: undefined source outside the oracle is not judged
+  check: var.undefined
+  why: ROADMAP §23 item 9, a source outside the matrices of the oracle does not judge predefined presence
+  profile: {source: chat, ref: main}
+  ci: |
+    build:
+      script: echo $CI_COMMIT_BRANCH
+  status: skip
+  reason: not_applicable
+  detail: pipeline source chat is not covered by the reference instance, so the presence of CI_COMMIT_BRANCH is not judged
+  long:
+    - at: ""
+      text: pipeline source chat is not covered by the reference instance, so the presence of CI_COMMIT_BRANCH is not judged
+
+- name: undefined source outside the oracle still judges names of no source
+  check: var.undefined
+  why: ROADMAP §23 item 9 covers predefined names only, a name no source defines stays a finding
+  profile: {source: chat, ref: main}
+  ci: |
+    build:
+      script: echo $CI_COMMIT_BRANCH $NOPE
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NOPE"
+  long:
+    - at: "build:"
+      text: NOPE is used but defined nowhere, in jobs:build:script
+    - at: ""
+      text: pipeline source chat is not covered by the reference instance, so the presence of CI_COMMIT_BRANCH is not judged
+
+- name: a source the oracle measured on a branch is judged
+  check: var.undefined
+  why: control of the two rows above, testdata/presence/web.json measures web on a branch, so presence is judged and CI_COMMIT_BRANCH is defined
+  profile: {source: web, ref: main}
+  ci: |
+    build:
+      script: echo $CI_COMMIT_BRANCH
+  status: pass
+  reason: none
+  detail: every variable used is defined
+  long: []
+
+- name: undefined dotenv of an earlier stage is a note
+  check: var.undefined
+  why: decision of the item, a job of an earlier stage with a dotenv report may define the name
+  ci: |
+    stages: [build, test]
+    make:
+      stage: build
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      script: echo $FROM_DOTENV
+  status: pass
+  reason: none
+  detail: every variable used is defined; 1 variable may come from dotenv reports
+  long:
+    - at: "use:"
+      text: FROM_DOTENV may come from the dotenv report of make, used in jobs:use:script
+
+- name: undefined dotenv through needs is a note
+  check: var.undefined
+  why: decision of the item, a job named in needs with a dotenv report may define the name
+  ci: |
+    make:
+      stage: test
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      needs: [make]
+      script: echo $FROM_DOTENV
+  status: pass
+  reason: none
+  detail: every variable used is defined; 1 variable may come from dotenv reports
+  long:
+    - at: "use:"
+      text: FROM_DOTENV may come from the dotenv report of make, used in jobs:use:script
+
+- name: undefined dotenv of the same stage is no source
+  check: var.undefined
+  why: control of the earlier-stage row, a job of the same stage passes no artifacts by default
+  ci: |
+    make:
+      stage: test
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      script: echo $FROM_DOTENV
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: FROM_DOTENV"
+  long:
+    - at: "use:"
+      text: FROM_DOTENV is used but defined nowhere, in jobs:use:script
+
+- name: undefined dotenv cut by empty dependencies
+  check: var.undefined
+  why: GitLab docs job artifacts, dependencies [] downloads no artifacts, so no dotenv report reaches the job
+  ci: |
+    stages: [build, test]
+    make:
+      stage: build
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      dependencies: []
+      script: echo $FROM_DOTENV
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: FROM_DOTENV"
+  long:
+    - at: "use:"
+      text: FROM_DOTENV is used but defined nowhere, in jobs:use:script
+
+- name: undefined dotenv cut by empty needs
+  check: var.undefined
+  why: >-
+    GitLab docs needs, a job with needs downloads artifacts only from the jobs listed in needs,
+    and needs [] lists none
+  ci: |
+    stages: [build, test]
+    make:
+      stage: build
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      needs: []
+      script: echo $FROM_DOTENV
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: FROM_DOTENV"
+  long:
+    - at: "use:"
+      text: FROM_DOTENV is used but defined nowhere, in jobs:use:script
+
+- name: undefined dotenv cut by needs without artifacts
+  check: var.undefined
+  why: GitLab docs needs:artifacts, artifacts false downloads nothing from that job
+  ci: |
+    make:
+      stage: test
+      script: echo FROM_DOTENV=1 > build.env
+      artifacts:
+        reports:
+          dotenv: build.env
+    use:
+      stage: test
+      needs:
+        - job: make
+          artifacts: false
+      script: echo $FROM_DOTENV
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: FROM_DOTENV"
+  long:
+    - at: "use:"
+      text: FROM_DOTENV is used but defined nowhere, in jobs:use:script
+
+- name: undefined with no pipeline
+  check: var.undefined
+  why: decision of the item, nothing resolved means nothing to scan
+  no_pipeline: true
+  status: skip
+  reason: not_applicable
+  detail: there is no resolved configuration to scan for variables
+  long: []
+
+# --- var.empty ---
+
+- name: empty value on the chain
+  check: var.empty
+  why: decision of the item, DefinedEmpty on the configuration chain
+  chain:
+    - {name: EMPTY_PROFILE, value: "", level: profile, origin: ci}
+    - {name: FULL_PROFILE, value: set, level: profile, origin: ci}
+  status: fail
+  reason: none
+  detail: EMPTY_PROFILE is defined but empty, in profile ci
+  long:
+    - at: ""
+      text: EMPTY_PROFILE is defined but empty, in profile ci
+
+- name: empty value on the chain overridden by a higher level
+  check: var.empty
+  why: SPEC §11.1, --var beats the profile, so the winning value is not empty
+  chain:
+    - {name: OVERRIDDEN, value: "", level: profile}
+    - {name: OVERRIDDEN, value: set, level: --var}
+  status: pass
+  reason: none
+  detail: no variable is defined empty
+  long: []
+
+- name: empty host and predefined values do not count
+  check: var.empty
+  why: decision of the item, host and predefined levels are not the configuration chain
+  chain:
+    - {name: EMPTY_HOST, value: "", level: host}
+    - {name: EMPTY_PREDEFINED, value: "", level: predefined}
+  status: pass
+  reason: none
+  detail: no variable is defined empty
+  long: []
+
+- name: empty job variable
+  check: var.empty
+  why: decision of the item, an empty variable of a job is a finding at its key
+  ci: |
+    build:
+      variables:
+        EMPTY_JOB: ""
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: EMPTY_JOB is defined but empty, in jobs:build:variables"
+  long:
+    - at: "EMPTY_JOB:"
+      text: EMPTY_JOB is defined but empty, in jobs:build:variables
+
+- name: empty job variable overridden by the chain
+  check: var.empty
+  why: control of the row above, a chain value covers the empty job variable
+  chain:
+    - {name: EMPTY_JOB, value: set, level: --var}
+  ci: |
+    build:
+      variables:
+        EMPTY_JOB: ""
+      script: echo
+  status: pass
+  reason: none
+  detail: no variable is defined empty
+  long: []
+
+- name: empty global variable no job overrides
+  check: var.empty
+  why: decision of the item, an empty global reaching jobs is one finding at the global key
+  ci: |
+    variables:
+      EMPTY_GLOBAL: ""
+    build:
+      script: echo
+    test:
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: EMPTY_GLOBAL is defined but empty, in variables"
+  long:
+    - at: "EMPTY_GLOBAL:"
+      text: EMPTY_GLOBAL is defined but empty, in variables
+
+- name: empty global variable one job overrides
+  check: var.empty
+  why: decision of the item, an empty global that not every visible job overrides is a finding
+  ci: |
+    variables:
+      EMPTY_GLOBAL: ""
+    build:
+      script: echo
+    test:
+      variables:
+        EMPTY_GLOBAL: set
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: EMPTY_GLOBAL is defined but empty, in variables"
+  long:
+    - at: "EMPTY_GLOBAL:"
+      text: EMPTY_GLOBAL is defined but empty, in variables
+
+- name: empty global variable every visible job overrides
+  check: var.empty
+  why: control of the row above, a hidden job is no job and does not need to override
+  ci: |
+    variables:
+      EMPTY_GLOBAL: ""
+    .template:
+      script: echo
+    build:
+      variables:
+        EMPTY_GLOBAL: set
+      script: echo
+    test:
+      variables:
+        EMPTY_GLOBAL: set
+      script: echo
+  status: pass
+  reason: none
+  detail: no variable is defined empty
+  long: []
+
+# --- var.shadow ---
+
+- name: shadow global variable
+  check: var.shadow
+  why: SPEC §11.1 and §5.6, a global variable named after a predefined one is one finding at the global key
+  ci: |
+    variables:
+      CI_COMMIT_SHA: fixed
+    build:
+      script: echo
+    test:
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: CI_COMMIT_SHA shadows the predefined variable, in variables"
+  long:
+    - at: "CI_COMMIT_SHA:"
+      text: CI_COMMIT_SHA shadows the predefined variable, in variables
+
+- name: shadow global variable inherited by a job with variables of its own
+  check: var.shadow
+  why: >-
+    the row above with a job that writes a name of its own; phase 7 sets the inherited copy into
+    the job's variables mapping, and the copy is still no definition of the job
+  ci: |
+    variables:
+      CI_COMMIT_SHA: fixed
+    build:
+      variables:
+        DEPLOY_TARGET: staging
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: CI_COMMIT_SHA shadows the predefined variable, in variables"
+  long:
+    - at: "CI_COMMIT_SHA:"
+      text: CI_COMMIT_SHA shadows the predefined variable, in variables
+
+- name: empty global variable inherited by a job with variables of its own
+  check: var.empty
+  why: >-
+    the row with no job overriding, with a job that writes another name; the inherited copy is
+    the global's, so the finding stays one at the global key
+  ci: |
+    variables:
+      EMPTY_GLOBAL: ""
+    build:
+      variables:
+        DEPLOY_TARGET: staging
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: EMPTY_GLOBAL is defined but empty, in variables"
+  long:
+    - at: "EMPTY_GLOBAL:"
+      text: EMPTY_GLOBAL is defined but empty, in variables
+
+- name: shadow job, rules and workflow variables
+  check: var.shadow
+  why: SPEC §5.6, every block of YAML variables counts, each at its own key
+  ci: |
+    workflow:
+      rules:
+        - when: always
+          variables:
+            CI_PIPELINE_NAME: mine
+    build:
+      variables:
+        CI_JOB_NAME: mine
+      rules:
+        - when: on_success
+          variables:
+            CI_COMMIT_REF_NAME: mine
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: CI_COMMIT_REF_NAME shadows the predefined variable, in jobs:build:rules[0]:variables and 2 more"
+  long:
+    - at: "CI_COMMIT_REF_NAME:"
+      text: CI_COMMIT_REF_NAME shadows the predefined variable, in jobs:build:rules[0]:variables
+    - at: "CI_JOB_NAME:"
+      text: CI_JOB_NAME shadows the predefined variable, in jobs:build:variables
+    - at: "CI_PIPELINE_NAME:"
+      text: CI_PIPELINE_NAME shadows the predefined variable, in workflow:rules[0]:variables
+
+- name: shadow on the chain
+  check: var.shadow
+  why: SPEC §11.1, --var may set a predefined name and var.shadow warns
+  chain:
+    - {name: CI_COMMIT_REF_NAME, value: mine, level: --var}
+  status: fail
+  reason: none
+  detail: CI_COMMIT_REF_NAME shadows the predefined variable, in --var
+  long:
+    - at: ""
+      text: CI_COMMIT_REF_NAME shadows the predefined variable, in --var
+
+- name: shadow names the runner sets after the job variables
+  check: var.shadow
+  why: decision of the item, the runner writes these names after the job variables, so a definition has no effect
+  ci: |
+    build:
+      variables:
+        CI_DISPOSABLE_ENVIRONMENT: mine
+        CI_RUNNER_EXECUTABLE_ARCH: mine
+        CI_RUNNER_REVISION: mine
+        CI_RUNNER_VERSION: mine
+        CI_SHARED_ENVIRONMENT: mine
+        RUNNER_TEMP_PROJECT_DIR: mine
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: CI_DISPOSABLE_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect and 5 more"
+  long:
+    - at: "CI_DISPOSABLE_ENVIRONMENT:"
+      text: CI_DISPOSABLE_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+    - at: "CI_RUNNER_EXECUTABLE_ARCH:"
+      text: CI_RUNNER_EXECUTABLE_ARCH is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+    - at: "CI_RUNNER_REVISION:"
+      text: CI_RUNNER_REVISION is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+    - at: "CI_RUNNER_VERSION:"
+      text: CI_RUNNER_VERSION is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+    - at: "CI_SHARED_ENVIRONMENT:"
+      text: CI_SHARED_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+    - at: "RUNNER_TEMP_PROJECT_DIR:"
+      text: RUNNER_TEMP_PROJECT_DIR is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+
+- name: shadow lines come before runner lines
+  check: var.shadow
+  why: decision of the item, the shadow lines by name, then the runner lines by name
+  ci: |
+    build:
+      variables:
+        CI_RUNNER_VERSION: mine
+        CI_JOB_NAME: mine
+      script: echo
+  status: fail
+  reason: none
+  detail: "<pos>: CI_JOB_NAME shadows the predefined variable, in jobs:build:variables and 1 more"
+  long:
+    - at: "CI_JOB_NAME:"
+      text: CI_JOB_NAME shadows the predefined variable, in jobs:build:variables
+    - at: "CI_RUNNER_VERSION:"
+      text: CI_RUNNER_VERSION is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
+
+- name: shadow feature flags and own names are no finding
+  check: var.shadow
+  why: decision of the item, FF_ names are no predefined variable, nor is a name of the user
+  chain:
+    - {name: FF_USE_FASTZIP, value: "true", level: --var}
+  ci: |
+    build:
+      variables:
+        FF_USE_FASTZIP: "true"
+        DEPLOY_TARGET: staging
+      script: echo
+  status: pass
+  reason: none
+  detail: no user variable shadows a predefined one
+  long: []
+
+# --- var.file ---
+
+- name: file paths without CI_PROJECT_DIR
+  check: var.file
+  why: SPEC §14.6, the job gets the path <CI_PROJECT_DIR>.tmp/<NAME>
+  declared:
+    - {name: SSH_PRIVATE_KEY, secret: true, file: true}
+    - {name: API_TOKEN, secret: true}
+    - {name: KUBECONFIG, secret: true, file: true}
+  status: fail
+  reason: none
+  detail: KUBECONFIG holds the path $CI_PROJECT_DIR.tmp/KUBECONFIG, not the value and 1 more
+  long:
+    - at: ""
+      text: KUBECONFIG holds the path $CI_PROJECT_DIR.tmp/KUBECONFIG, not the value
+    - at: ""
+      text: SSH_PRIVATE_KEY holds the path $CI_PROJECT_DIR.tmp/SSH_PRIVATE_KEY, not the value
+
+- name: file paths with CI_PROJECT_DIR
+  check: var.file
+  why: SPEC §14.6, a known CI_PROJECT_DIR is written out, a trailing slash dropped before .tmp
+  project_dir: /builds/group/app/
+  declared:
+    - {name: SSH_PRIVATE_KEY, secret: true, file: true}
+  status: fail
+  reason: none
+  detail: SSH_PRIVATE_KEY holds the path /builds/group/app.tmp/SSH_PRIVATE_KEY, not the value
+  long:
+    - at: ""
+      text: SSH_PRIVATE_KEY holds the path /builds/group/app.tmp/SSH_PRIVATE_KEY, not the value
+
+- name: file none declared
+  check: var.file
+  why: control of the rows above, a secret that is no file and a plain variable list nothing
+  declared:
+    - {name: API_TOKEN, secret: true}
+    - {name: DEPLOY_TARGET}
+  status: pass
+  reason: none
+  detail: "no type: file variable is declared"
+  long: []
+
+# --- var.protected ---
+
+- name: protected marks on an unprotected ref
+  check: var.protected
+  why: SPEC §5.6 and the profile table, protected false lists every variable and secret marked protected
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: TOKEN_SECRET, secret: true, protected: true}
+    - {name: DEPLOY_TARGET, protected: true}
+    - {name: PLAIN}
+  status: fail
+  reason: none
+  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not and 1 more
+  long:
+    - at: ""
+      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+    - at: ""
+      text: TOKEN_SECRET is marked protected, while the ref of the profile is not
+
+- name: protected marks with no protected in the profile
+  check: var.protected
+  why: SPEC §7.1 profile fields, protected without a fixture is false
+  profile: {source: push, ref: feature}
+  declared:
+    - {name: DEPLOY_TARGET, protected: true}
+  status: fail
+  reason: none
+  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+  long:
+    - at: ""
+      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+
+- name: protected marks on a protected ref
+  check: var.protected
+  why: control of the rows above, a protected ref passes the same declarations
+  profile: {source: push, ref: main, protected: true}
+  declared:
+    - {name: TOKEN_SECRET, secret: true, protected: true}
+    - {name: DEPLOY_TARGET, protected: true}
+  status: pass
+  reason: none
+  detail: the ref of the profile is protected
+  long: []
+
+- name: protected merge request with both branches protected
+  check: var.protected
+  why: ADR-0183, protected of a merge request pipeline is protected_for_merge_request?, both branches protected
+  profile: {source: merge_request_event, ref: feature, protected: true}
+  declared:
+    - {name: DEPLOY_TARGET, protected: true}
+  status: pass
+  reason: none
+  detail: the ref of the profile is protected
+  long: []
+
+- name: protected merge request not protected
+  check: var.protected
+  why: ADR-0183, control of the row above
+  profile: {source: merge_request_event, ref: feature, protected: false}
+  declared:
+    - {name: DEPLOY_TARGET, protected: true}
+  status: fail
+  reason: none
+  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+  long:
+    - at: ""
+      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+
+- name: protected nothing marked
+  check: var.protected
+  why: decision of the item, nothing marked passes on an unprotected ref
+  declared:
+    - {name: DEPLOY_TARGET}
+  status: pass
+  reason: none
+  detail: no variable is marked protected
+  long: []
+
+# --- every check without the variables of the profile ---
+
+- name: undefined without variables
+  check: var.undefined
+  no_vars: true
+  why: decision of the item, a run that gathered no variables judges none
+  ci: |
+    build:
+      script: echo $NOPE
+  status: skip
+  reason: not_applicable
+  detail: the variables of the profile were not gathered in this run
+  long: []
+
+- name: empty without variables
+  check: var.empty
+  no_vars: true
+  why: decision of the item, a run that gathered no variables judges none
+  ci: |
+    build:
+      variables:
+        EMPTY_JOB: ""
+      script: echo
+  status: skip
+  reason: not_applicable
+  detail: the variables of the profile were not gathered in this run
+  long: []
+
+- name: shadow without variables
+  check: var.shadow
+  no_vars: true
+  why: decision of the item, a run that gathered no variables judges none
+  ci: |
+    build:
+      variables:
+        CI_JOB_NAME: mine
+      script: echo
+  status: skip
+  reason: not_applicable
+  detail: the variables of the profile were not gathered in this run
+  long: []
+
+- name: file without variables
+  check: var.file
+  no_vars: true
+  why: decision of the item, a run that gathered no variables judges none
+  status: skip
+  reason: not_applicable
+  detail: the variables of the profile were not gathered in this run
+  long: []
+
+- name: protected without variables
+  check: var.protected
+  no_vars: true
+  why: decision of the item, a run that gathered no variables judges none
+  status: skip
+  reason: not_applicable
+  detail: the variables of the profile were not gathered in this run
+  long: []

@@ -1,0 +1,19 @@
+stages: [build, test]
+setup:
+  stage: .pre
+  script: [make]
+build:
+  stage: build
+  script: [make]
+  parallel: 2
+  needs: [setup]
+lint:
+  stage: build
+  script: [make]
+  needs:
+    - job: ghost
+      optional: true
+test:
+  stage: test
+  script: [make]
+  needs: [build, lint]

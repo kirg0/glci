@@ -1,0 +1,4 @@
+b:
+  needs: [a]
+a:
+  script: [x]

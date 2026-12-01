@@ -1,0 +1,5 @@
+a:
+  script: [echo]
+  artifacts:
+    paths: [x]
+    expire_in: 300 years

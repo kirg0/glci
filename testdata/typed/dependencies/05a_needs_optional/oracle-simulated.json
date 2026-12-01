@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "05a_needs_optional",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  needs:\n    - job: a\n      optional: true\n  dependencies: [a]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nc:\n  stage: two\n  script:\n  - echo\n  needs:\n  - job: a\n    optional: true\n  dependencies:\n  - a\n",
+    "includes": []
+  }
+}

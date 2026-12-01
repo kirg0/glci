@@ -1,0 +1,373 @@
+package resolve
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/kiril/glci/internal/errs"
+	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kiril/glci/internal/model"
+	"github.com/kiril/glci/internal/rules"
+	"github.com/kiril/glci/internal/schema"
+	"github.com/kiril/glci/internal/vars"
+	"github.com/kiril/glci/internal/yamlutil"
+)
+
+const checkRules = "cfg.rules"
+
+// The joined text is derived, not measured (oracle-open)
+const textInvalidExpression = "invalid expression syntax"
+
+func ruleParents() []string {
+	return []string{
+		schema.SectionJob + "." + rulesKey,
+		schema.SectionTop + "." + workflowKey + "." + rulesKey,
+		schema.SectionTop + ".include." + rulesKey,
+		schema.SectionJob + ".trigger.include." + rulesKey,
+	}
+}
+
+func ruleClause(k *schema.Key) bool {
+	i := strings.LastIndexByte(k.Path, '.')
+	if i < 0 {
+		return false
+	}
+
+	return slices.Contains(ruleParents(), k.Path[:i])
+}
+
+func valuesCheck(k *schema.Key) string {
+	if ruleClause(k) {
+		return checkRules
+	}
+
+	return checkSchema
+}
+
+// An EvalError is not refused: on the server it is a NoMethodError Statement#valid? does not rescue
+func expressionDefect(n yamlutil.Node, target gitlabver.Target) (string, exprVerdict) {
+	v, ok := yamlutil.Value(n)
+	if !ok || v == nil {
+		return "", exprValid
+	}
+
+	expr, isString := v.(string)
+	if !isString {
+		return "rules:if takes a string and this value is " + kindOfValue(v) + "; quote it", exprInvalid
+	}
+
+	if target.Version.IsZero() {
+		target, _ = gitlabver.Resolve(gitlabver.Sources{})
+	}
+	tree, err := rules.ParseExpr(expr, target)
+	if err == nil {
+		_, err = rules.Eval(tree, rules.MapEnv{})
+	}
+	if err == nil {
+		return "", exprValid
+	}
+
+	if rules.IsTooManyTokens(err) {
+		return err.Error(), exprTooManyTokens
+	}
+	if _, isEval := errors.AsType[*rules.EvalError](err); isEval {
+		return "", exprValid
+	}
+
+	return err.Error(), exprInvalid
+}
+
+type exprVerdict int
+
+const (
+	exprValid exprVerdict = iota
+	exprInvalid
+	exprTooManyTokens
+)
+
+func tokensDiag(loc string, at errs.Position, hint string) errs.Error {
+	text := fmt.Sprintf("%s %s has more than %d tokens; GitLab refuses an expression of %d tokens or more with %s",
+		strings.ToLower(loc), ifKey, rules.MaxTokens-1, rules.MaxTokens, textInvalidExpression)
+
+	return errs.New(checkLimits, at, text).WithHint(hint)
+}
+
+const textTooManyEntries = "has too many entries (maximum %d)"
+
+func rulePaths(file string, value yamlutil.Node, limit int, simple bool) (string, yamlutil.Node, bool) {
+	if items, isSequence := yamlutil.Sequence(value); isSequence {
+		return "config", value, simple && len(items) > limit
+	}
+
+	fields, isMapping := yamlutil.Mapping(file, value)
+	if !isMapping {
+		return "", nil, false
+	}
+	for _, field := range fields {
+		if field.Key != pathsKey {
+			continue
+		}
+		items, isSequence := yamlutil.Sequence(field.Value)
+
+		return pathsKey, field.Value, isSequence && len(items) > limit
+	}
+
+	return "", nil, false
+}
+
+// The joined text is derived, not measured (oracle-open)
+func pathsDiag(loc, clause, attr string, at errs.Position, limit int) errs.Error {
+	return errs.New(checkLimits, at, entryText(locate(loc, clause), attr, fmt.Sprintf(textTooManyEntries, limit)))
+}
+
+func pathsClause(k *schema.Key) bool {
+	if !ruleClause(k) {
+		return false
+	}
+	name := leaf(k)
+
+	return name == existsKey || name == changesKey
+}
+
+func includeRuleKind(k *schema.Key) bool {
+	parent := k.Path[:strings.LastIndexByte(k.Path, '.')]
+
+	return strings.HasSuffix(parent, ".include."+rulesKey)
+}
+
+func kindOfValue(v any) string {
+	switch v.(type) {
+	case bool:
+		return "a boolean"
+	case []any:
+		return "a sequence"
+	case map[string]any:
+		return "a mapping"
+	case int, int64, uint64, float64:
+		return "a number"
+	default:
+		return "not a string"
+	}
+}
+
+func expressionDiag(loc string, at errs.Position, hint string) errs.Error {
+	d := errs.New(checkRules, at, entryText(loc, ifKey, textInvalidExpression))
+	if hint != "" {
+		d = d.WithHint(hint)
+	}
+
+	return d
+}
+
+const (
+	includeRuleLoc  = "include:rule"
+	includeRulesLoc = "include:rules"
+)
+
+const textArray = "config should be an array"
+
+type includeRule struct {
+	model.Rule
+	fields []yamlutil.Entry
+}
+
+// Phase 3a, not 8: phase 3d merges every document without its include:
+func (f *fetcher) includeRules(file string, entries []yamlutil.Entry) (list []includeRule, written, valid bool) {
+	e, written := writes(entries, rulesKey)
+	if !written || isNull(e.Value) {
+		return nil, false, true
+	}
+	if f.dict == nil {
+		f.dict = schema.New()
+	}
+	seqKey, known := f.dict.Lookup(schema.SectionTop + ".include." + rulesKey)
+	if !known {
+		return nil, false, true
+	}
+	items, isSequence := yamlutil.Sequence(e.Value)
+	switch {
+	case !isSequence:
+		f.diags.Add(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textArray)))
+
+		return nil, true, false
+	case len(items) == 0:
+		f.diags.Add(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textBlank)))
+
+		return nil, true, false
+	}
+
+	before := f.diags.Len()
+	fileOf := func(yamlutil.Node) string { return file }
+	for _, item := range items {
+		at := yamlutil.NodePos(file, item)
+		fields, isMapping := yamlutil.Mapping(file, item)
+		switch {
+		case !isMapping:
+			f.diags.Add(errs.New(checkRules, position(at), serverText(includeRuleLoc, textHash)))
+
+			continue
+		case len(fields) == 0:
+			f.diags.Add(errs.New(checkRules, position(at), serverText(includeRuleLoc, textBlank)))
+
+			continue
+		}
+		f.includeRule(file, fields, seqKey)
+		list = append(list, includeRule{Rule: ruleOf(fields, at, fileOf), fields: fields})
+	}
+
+	return list, true, f.diags.Len() == before
+}
+
+func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *schema.Key) {
+	when, _ := f.dict.Lookup(seqKey.Path + "." + whenKey)
+	var unknown []string
+	var unknownAt yamlutil.Pos
+	for _, field := range fields {
+		switch field.Key {
+		case ifKey:
+			at := position(yamlutil.NodePos(file, field.Value))
+			switch hint, verdict := expressionDefect(field.Value, f.target); verdict {
+			case exprInvalid:
+				f.diags.Add(expressionDiag(includeRuleLoc, at, hint))
+			case exprTooManyTokens:
+				f.warns.Add(tokensDiag(includeRuleLoc, at, hint))
+			case exprValid:
+			}
+		case existsKey, changesKey:
+			// disable_simple_exists_paths_limit: an include: rule's exists: array has no limit
+			simple := field.Key == changesKey
+			limit := f.target.RulePathsLimit()
+			if attr, list, over := rulePaths(file, field.Value, limit, simple); over {
+				f.warns.Add(pathsDiag(includeRuleLoc, field.Key, attr, position(yamlutil.NodePos(file, list)), limit))
+			}
+		case whenKey:
+			f.includeWhen(field, when)
+		default:
+			if _, known := f.dict.Lookup(seqKey.Path + "." + field.Key); known && !strings.Contains(field.Key, ".") {
+				continue
+			}
+			if unknown == nil {
+				unknownAt = field.Pos
+			}
+			unknown = append(unknown, field.Key)
+		}
+	}
+	if unknown != nil {
+		f.diags.Add(errs.New(checkRules, position(unknownAt), serverText(includeRuleLoc, textUnknownKeys+strings.Join(unknown, ", "))))
+	}
+}
+
+func (f *fetcher) includeWhen(field yamlutil.Entry, when *schema.Key) {
+	if when == nil || len(when.Values) == 0 {
+		return
+	}
+	v, ok := yamlutil.Value(field.Value)
+	if !ok || v == nil {
+		return
+	}
+	text, isScalar := scalarText(field.Value)
+	if !isScalar || when.AllowsValue(text) {
+		return
+	}
+	f.diags.Add(errs.New(checkRules, position(field.Pos), entryText(includeRuleLoc, whenKey, textUnknownValue+text)))
+}
+
+func (f *fetcher) admitted(file string, entries []yamlutil.Entry, env ConfigVariables) bool {
+	list, written, valid := f.includeRules(file, entries)
+	if !written || !valid {
+		return true
+	}
+
+	decisive := make([]model.Rule, len(list))
+	var exists *rules.Exists
+	var changes *rules.Changes
+	for i := range list {
+		decisive[i] = list[i].Rule
+		if decisive[i].Exists != nil && f.within == nil && exists == nil {
+			exists = f.ruleExists()
+		}
+		if decisive[i].Changes != nil && changes == nil {
+			changes = f.ruleChanges()
+		}
+	}
+	c := env.get()
+	expanded := ConfigVariables(func() vars.Collection {
+		out, _ := c.ExpandAll(vars.Options{})
+
+		return out
+	}).once()
+
+	d, err := rules.Decide(decisive, ruleContext(c, expanded, f.target, changes, exists))
+	f.noteDecision(file, list, d, env)
+	if err != nil {
+		at := list[d.Evaluations[len(d.Evaluations)-1].Index].fields[0].Pos
+		f.diags.Add(errs.New(checkRules, position(at), c.Mask(includeRuleError(err))))
+
+		return false
+	}
+	if !d.Matched {
+		return false
+	}
+
+	return d.Rule.When == nil || *d.Rule.When != model.WhenNever
+}
+
+func includeRuleError(err error) string {
+	if _, isCompareTo := errors.AsType[*rules.CompareToError](err); isCompareTo {
+		return "include:" + err.Error()
+	}
+
+	return includeRuleLoc + " " + err.Error()
+}
+
+func (f *fetcher) noteDecision(file string, list []includeRule, d model.RuleDecision, env ConfigVariables) {
+	for _, ev := range d.Evaluations {
+		r := list[ev.Index]
+		for _, c := range ev.Clauses {
+			switch c.Kind {
+			case model.ClauseIf:
+				if env == nil {
+					continue
+				}
+				for _, v := range ev.Variables {
+					if !v.Input {
+						f.note(v.Name)
+					}
+				}
+			case model.ClauseChanges, model.ClauseExists:
+				f.commit = true
+				key := changesKey
+				if c.Kind == model.ClauseExists {
+					key = existsKey
+				}
+				clause, _ := writes(r.fields, key)
+				if env != nil {
+					f.noteRefs(file, clause.Value, vars.SidePattern)
+				}
+			}
+		}
+	}
+}
+
+func (t *typer) expression(entry yamlutil.Entry, loc string) {
+	at := position(t.files.NodePos(t.file, entry.Value))
+	switch hint, verdict := expressionDefect(entry.Value, t.target); verdict {
+	case exprInvalid:
+		t.diags.Add(expressionDiag(loc, at, hint))
+	case exprTooManyTokens:
+		t.warns.Add(tokensDiag(loc, at, hint))
+	case exprValid:
+	}
+}
+
+func (t *typer) paths(entry yamlutil.Entry, k *schema.Key, loc string) {
+	simple := leaf(k) == changesKey || !includeRuleKind(k)
+	limit := t.target.RulePathsLimit()
+	attr, list, over := rulePaths(t.fileOf(entry.Value), entry.Value, limit, simple)
+	if !over {
+		return
+	}
+	t.warns.Add(pathsDiag(loc, entry.Key, attr, position(t.files.NodePos(t.file, list)), limit))
+}

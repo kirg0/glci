@@ -1,0 +1,23 @@
+---
+".inner":
+  script:
+  - echo inner-1
+  - echo inner-2
+".outer":
+  script:
+  - - echo inner-1
+    - echo inner-2
+  - echo outer
+job:
+  before_script:
+  - - echo inner-1
+    - echo inner-2
+  - - - echo inner-1
+      - echo inner-2
+    - echo outer
+  script:
+  - echo first
+  - - - echo inner-1
+      - echo inner-2
+    - echo outer
+  - echo last

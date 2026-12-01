@@ -1,0 +1,21 @@
+# Case include.glob-pair-bz.
+#
+# Question: between b.yml and z/a.yml alone, which wins the shared
+# `conflict:` job (SPEC §9.3.1)? This root includes
+# `cases/include.glob-pair-bz/**.yml`, matching only b.yml and z/a.yml -
+# this case's tree has no top-level a.yml, so a three-way match is not
+# possible here. Read together with include.glob-order,
+# include.glob-pair-ab and include.glob-pair-az, this pairwise result
+# isolates the b-vs-z/a half of the three-way order.
+#
+# As in include.glob-order, the same glob also matches this file,
+# .gitlab-ci.yml, uploaded by tools/oracle into the same case directory; it
+# is not excluded from its own match and contributes a second root-job,
+# which does not touch `conflict`.
+include:
+  - local: cases/include.glob-pair-bz/**.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

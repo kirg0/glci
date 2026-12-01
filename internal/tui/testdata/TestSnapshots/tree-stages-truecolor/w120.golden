@@ -1,0 +1,5 @@
+ Checks  Input [7m [m[1;7mTree[m[7m [m Job  Profiles  Run 
+┌─ build ────────────────────────┐   ┌─ test ─────────────────────────┐   ┌─ deploy ───────────────────────┐
+│ [38;2;138;138;138m○[0m zzz-compile-everything-twice │──▶│ [38;2;138;138;138m○[0m zzz-unit-tests-of-the-core   │──▶│ [38;2;0;175;215m⏸[0m zzz-ship-to-production       │
+└────────────────────────────────┘   └────────────────────────────────┘   └────────────────────────────────┘
+[2mv toggle view · ↑/k scroll up · ↓/j scroll down · tab next screen · shift+tab previous screen · i input · ? help · q quit[m

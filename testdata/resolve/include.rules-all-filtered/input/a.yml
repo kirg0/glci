@@ -1,0 +1,3 @@
+a-job:
+  script:
+    - echo a-job

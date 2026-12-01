@@ -1,0 +1,3 @@
+never-job:
+  script:
+    - echo never-job

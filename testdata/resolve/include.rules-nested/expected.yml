@@ -1,0 +1,13 @@
+---
+leaf-predefined-job:
+  script:
+  - echo leaf-predefined-job
+variables:
+  MIDV: '1'
+  ROOTV: '1'
+mid-job:
+  script:
+  - echo mid
+job:
+  script:
+  - echo job

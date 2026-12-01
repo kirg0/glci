@@ -1,0 +1,51 @@
+---
+".a":
+  image: image-a
+  variables:
+    WHO: a
+    ONLY_A: a
+  script:
+  - echo a
+".b":
+  image: image-b
+  variables:
+    WHO: b
+    ONLY_B: b
+  script:
+  - echo b
+first:
+  image: image-b
+  variables:
+    WHO: b
+    ONLY_A: a
+    ONLY_B: b
+  script:
+  - echo b
+  extends:
+  - ".a"
+  - ".b"
+  stage: test
+second:
+  image: image-a
+  variables:
+    WHO: a
+    ONLY_B: b
+    ONLY_A: a
+  script:
+  - echo a
+  extends:
+  - ".b"
+  - ".a"
+  stage: test
+third:
+  image: image-b
+  variables:
+    WHO: own
+    ONLY_A: a
+    ONLY_B: b
+  script:
+  - echo b
+  extends:
+  - ".a"
+  - ".b"
+  stage: test

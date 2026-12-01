@@ -1,0 +1,4 @@
+variables:
+  .inf: x
+test:
+  script: [echo]

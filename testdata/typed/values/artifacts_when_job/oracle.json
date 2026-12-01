@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "artifacts_when_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  artifacts:\n    paths: [out]\n    when: bogus\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:artifacts when should be one of: on_success, on_failure, always"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  artifacts:\n    paths:\n    - out\n    when: bogus\n",
+    "includes": []
+  }
+}

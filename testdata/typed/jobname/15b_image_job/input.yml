@@ -1,0 +1,4 @@
+image:
+  script: [echo]
+ok:
+  script: [echo]

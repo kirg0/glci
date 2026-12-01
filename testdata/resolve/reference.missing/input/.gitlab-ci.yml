@@ -1,0 +1,7 @@
+.snippets:
+  script:
+    - echo snippet
+
+job:
+  script:
+    - !reference [.snippets, before_script]

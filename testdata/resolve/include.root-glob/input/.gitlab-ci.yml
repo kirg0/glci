@@ -1,0 +1,13 @@
+# Case include.root-glob.
+#
+# Question: ADR-0219 D3 (ii), the ci/lint `content` side of push.include-root-glob. The same
+# config (a glob matching the root file and b.yml) is sent as `content`, which is not a
+# repository file and is not in expandset. The harness also pushes this text as
+# cases/include.root-glob/.gitlab-ci.yml, so the glob matches that copy as an ordinary file.
+include:
+  - local: cases/include.root-glob/*.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

@@ -1,0 +1,8 @@
+stages: [one, two, three]
+a:
+  stage: one
+  script: [echo]
+c:
+  stage: two
+  script: [echo]
+  dependencies: [nope]

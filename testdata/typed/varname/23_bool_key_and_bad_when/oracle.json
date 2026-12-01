@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "23_bool_key_and_bad_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  when: bogus\n  variables:\n    no: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  when: bogus\n  variables:\n    'false': x\n",
+    "includes": []
+  }
+}

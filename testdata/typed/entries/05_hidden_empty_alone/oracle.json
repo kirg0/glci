@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "05_hidden_empty_alone",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".X: {}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".X\": {}\n",
+    "includes": []
+  }
+}

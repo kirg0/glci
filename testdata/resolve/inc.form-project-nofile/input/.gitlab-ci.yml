@@ -1,0 +1,6 @@
+# Case inc.form-project-nofile: verbatim server text of an include form error.
+include:
+  - project: g/p
+
+job:
+  script: x

@@ -1,0 +1,14 @@
+---
+stages:
+- ".pre"
+- alpha
+- beta
+- ".post"
+".a":
+  stage: alpha
+  image: image_from_a
+job:
+  stage: alpha
+  image: image_from_a
+  script:
+  - echo hi

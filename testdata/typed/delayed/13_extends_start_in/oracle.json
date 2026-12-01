@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "13_extends_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".tpl:\n  start_in: 1 day\na:\n  script: [echo]\n  extends: .tpl\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a start in must be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".tpl\":\n  start_in: 1 day\na:\n  start_in: 1 day\n  script:\n  - echo\n  extends: \".tpl\"\n",
+    "includes": []
+  }
+}

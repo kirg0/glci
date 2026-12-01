@@ -1,0 +1,439 @@
+# Table of the variable-usage scanner (SPEC §5.6, §11.2; ADR-0188).
+#
+# Read by TestScanText and TestShellDeclared in internal/vars/scan_test.go, and
+# used as the seed corpus of FuzzScanText. Nothing here is a fact about GitLab
+# taken from memory: the shell side follows the filter of SPEC §5.6 as the
+# decisions D1-D4 of ADR-0188 spell it out; the runner side is os.Expand as
+# SPEC §11.2 names it ($$ folds - ADR-0156, gitlab-runner source); the GitLab
+# side is vars.Refs, which TestScanTextOnTheGitLabSideIsRefs also pins.
+#
+# What a row does NOT pin, on purpose, because ADR-0188 has not decided it and
+# a row would freeze a guess: a backslash-escaped backslash before $ (\\$X),
+# bare names inside $(( )), an unclosed ${A followed by more text, quotes
+# inside a ${V:-...} word, multiple assignments after one export, a
+# FOO=bar prefix before a command, the runner side of ${V:-d}.
+#
+# Fields of a scan row:
+#   name    subtest name, English, no spaces; unique.
+#   form    the form of ADR-0188 D2/D3 the row is about. Every form listed in
+#           requiredForms of scan_test.go must have a row that finds no use and
+#           a row that finds one; every operator form op:<op> must have a row.
+#   side    shell | runner | gitlab.
+#   value   the string scanned.
+#   uses    the uses found, in offset order. text is the source slice
+#           value[start:start+len(text)], so end is start+len(text) - the
+#           runner checks the slice against value before comparing.
+#           default is HasDefault, false when left out.
+#   none    true when the row finds no use at all. A row states exactly one
+#           of uses and none.
+#
+# Spans: a $NAME use covers $NAME; a ${...} use covers everything up to its
+# own closing brace, operator and word included; %NAME% covers both percents.
+# A reference nested in the word of an operator is a use of its own, with its
+# own span inside the outer one.
+cases:
+  # --- plain references -------------------------------------------------
+  - name: shell_dollar
+    form: plain
+    side: shell
+    value: 'echo $A'
+    uses:
+      - {name: A, text: '$A', start: 5}
+  - name: shell_brace
+    form: plain
+    side: shell
+    value: 'echo ${A}'
+    uses:
+      - {name: A, text: '${A}', start: 5}
+  - name: shell_name_stops_at_dash
+    form: plain
+    side: shell
+    value: '$A-b'
+    uses:
+      - {name: A, text: '$A', start: 0}
+  - name: shell_name_digits_and_underscore
+    form: plain
+    side: shell
+    value: '$_A1 $B_2'
+    uses:
+      - {name: _A1, text: '$_A1', start: 0}
+      - {name: B_2, text: '$B_2', start: 5}
+  - name: shell_every_occurrence_is_a_use
+    form: plain
+    side: shell
+    value: '$A $A'
+    uses:
+      - {name: A, text: '$A', start: 0}
+      - {name: A, text: '$A', start: 3}
+  - name: shell_lone_dollar
+    form: plain
+    side: shell
+    value: 'cost 5$ and $'
+    none: true
+
+  # --- positional parameters $0-$9 ---------------------------------------
+  - name: shell_positional_digits
+    form: positional
+    side: shell
+    value: 'echo $0 $1 $9'
+    none: true
+  - name: shell_positional_braced
+    form: positional
+    side: shell
+    value: 'echo ${1}'
+    none: true
+  - name: shell_name_ending_in_digit
+    form: positional
+    side: shell
+    value: 'echo $A0'
+    uses:
+      - {name: A0, text: '$A0', start: 5}
+
+  # --- positional followed by literal text ($1A: A is not a reference) ---
+  - name: shell_positional_then_letters
+    form: positional_literal
+    side: shell
+    value: 'echo $1A'
+    none: true
+  - name: shell_positional_then_letters_then_ref
+    form: positional_literal
+    side: shell
+    value: 'echo $1A $B'
+    uses:
+      - {name: B, text: '$B', start: 9}
+
+  # --- special parameters $@ $* $# $? $$ $! $- ---------------------------
+  - name: shell_special_parameters
+    form: special
+    side: shell
+    value: 'echo $@ $* $# $? $$ $! $-'
+    none: true
+  - name: shell_special_parameter_then_ref
+    form: special
+    side: shell
+    value: 'echo $? $A'
+    uses:
+      - {name: A, text: '$A', start: 8}
+
+  # --- $$X: the pid, then literal X ---------------------------------------
+  - name: shell_pid_then_letters
+    form: pid
+    side: shell
+    value: 'echo $$X'
+    none: true
+  - name: shell_pid_then_ref
+    form: pid
+    side: shell
+    value: 'echo $$ $X'
+    uses:
+      - {name: X, text: '$X', start: 8}
+  - name: shell_three_dollars
+    form: pid
+    side: shell
+    value: 'echo $$$X'
+    uses:
+      - {name: X, text: '$X', start: 7}
+
+  # --- $( ) and $(( )) are not references themselves ----------------------
+  - name: shell_command_substitution
+    form: substitution
+    side: shell
+    value: 'echo $(date)'
+    none: true
+  - name: shell_arithmetic
+    form: substitution
+    side: shell
+    value: 'echo $((1+2))'
+    none: true
+  - name: shell_ref_inside_command_substitution
+    form: substitution
+    side: shell
+    value: 'echo $(printf $A)'
+    uses:
+      - {name: A, text: '$A', start: 14}
+  - name: shell_ref_inside_arithmetic
+    form: substitution
+    side: shell
+    value: 'echo $(( $N + 1 ))'
+    uses:
+      - {name: N, text: '$N', start: 9}
+  - name: shell_brace_in_quotes_inside_command_substitution
+    form: substitution
+    side: shell
+    value: 'x=$(echo "${A}")'
+    uses:
+      - {name: A, text: '${A}', start: 10}
+
+  # --- \$X ---------------------------------------------------------------
+  - name: shell_backslash_dollar
+    form: backslash
+    side: shell
+    value: 'echo \$X'
+    none: true
+  - name: shell_backslash_dollar_then_ref
+    form: backslash
+    side: shell
+    value: 'echo \$X $Y'
+    uses:
+      - {name: Y, text: '$Y', start: 9}
+
+  # --- single quotes hide, double quotes do not ---------------------------
+  - name: shell_single_quotes
+    form: single_quote
+    side: shell
+    value: 'echo ''$A ${B}'''
+    none: true
+  - name: shell_double_quotes_inside_single
+    form: single_quote
+    side: shell
+    value: 'echo ''"$A"'''
+    none: true
+  - name: shell_single_quotes_then_ref
+    form: single_quote
+    side: shell
+    value: 'echo ''$A'' $B'
+    uses:
+      - {name: B, text: '$B', start: 10}
+  - name: shell_double_quotes
+    form: double_quote
+    side: shell
+    value: 'echo "$A ${B}"'
+    uses:
+      - {name: A, text: '$A', start: 6}
+      - {name: B, text: '${B}', start: 9}
+  - name: shell_apostrophe_inside_double_quotes
+    form: double_quote
+    side: shell
+    value: "echo \"it's $X\""
+    uses:
+      - {name: X, text: '$X', start: 11}
+  - name: shell_double_quotes_hold_no_escape_of_single
+    form: double_quote
+    side: shell
+    value: "echo \"'$A'\""
+    uses:
+      - {name: A, text: '$A', start: 7}
+
+  # --- ${} and an unclosed ${A -----------------------------------------------
+  - name: shell_empty_braces
+    form: brace_malformed
+    side: shell
+    value: 'echo ${}'
+    none: true
+  - name: shell_unclosed_brace
+    form: brace_malformed
+    side: shell
+    value: 'echo ${A'
+    none: true
+  # An unclosed opener does not swallow the rest of the value: the reference
+  # after it is still a use (ADR-0188). Only nesting past the ceiling of 64
+  # drops the value whole - TestScanTextNestingCeiling, generated in Go.
+  - name: shell_unclosed_brace_then_ref
+    form: brace_malformed
+    side: shell
+    value: '${a $B'
+    uses:
+      - {name: B, text: '$B', start: 4}
+  - name: shell_unclosed_operator_then_ref
+    form: brace_malformed
+    side: shell
+    value: '${a:- $B'
+    uses:
+      - {name: B, text: '$B', start: 6}
+  - name: shell_unclosed_operator_in_double_quotes_then_ref
+    form: brace_malformed
+    side: shell
+    value: '"${a:- $B'
+    uses:
+      - {name: B, text: '$B', start: 7}
+  - name: shell_unclosed_command_substitution_then_ref
+    form: substitution
+    side: shell
+    value: '$( $B'
+    uses:
+      - {name: B, text: '$B', start: 3}
+  - name: shell_empty_braces_then_ref
+    form: brace_malformed
+    side: shell
+    value: 'echo ${} $B'
+    uses:
+      - {name: B, text: '$B', start: 9}
+
+  # --- %VAR% is text to a shell ---------------------------------------------
+  - name: shell_percent
+    form: percent
+    side: shell
+    value: 'echo %A%'
+    none: true
+  - name: gitlab_percent
+    form: percent
+    side: gitlab
+    value: 'echo %A%'
+    uses:
+      - {name: A, text: '%A%', start: 5}
+
+  # --- ${V<op>word}: a use of V; HasDefault only for :- - := = -------------
+  - {name: shell_op_colon_dash, form: 'op::-', side: shell, value: '${V:-d}', uses: [{name: V, text: '${V:-d}', start: 0, default: true}]}
+  - {name: shell_op_dash, form: 'op:-', side: shell, value: '${V-d}', uses: [{name: V, text: '${V-d}', start: 0, default: true}]}
+  - {name: shell_op_colon_equals, form: 'op::=', side: shell, value: '${V:=d}', uses: [{name: V, text: '${V:=d}', start: 0, default: true}]}
+  - {name: shell_op_equals, form: 'op:=', side: shell, value: '${V=d}', uses: [{name: V, text: '${V=d}', start: 0, default: true}]}
+  - {name: shell_op_colon_plus, form: 'op::+', side: shell, value: '${V:+d}', uses: [{name: V, text: '${V:+d}', start: 0}]}
+  - {name: shell_op_plus, form: 'op:+', side: shell, value: '${V+d}', uses: [{name: V, text: '${V+d}', start: 0}]}
+  - {name: shell_op_colon_question, form: 'op::?', side: shell, value: '${V:?d}', uses: [{name: V, text: '${V:?d}', start: 0}]}
+  - {name: shell_op_question, form: 'op:?', side: shell, value: '${V?d}', uses: [{name: V, text: '${V?d}', start: 0}]}
+  - {name: shell_op_hash, form: 'op:#', side: shell, value: '${V#d}', uses: [{name: V, text: '${V#d}', start: 0}]}
+  - {name: shell_op_double_hash, form: 'op:##', side: shell, value: '${V##d}', uses: [{name: V, text: '${V##d}', start: 0}]}
+  - {name: shell_op_percent, form: 'op:%', side: shell, value: '${V%d}', uses: [{name: V, text: '${V%d}', start: 0}]}
+  - {name: shell_op_double_percent, form: 'op:%%', side: shell, value: '${V%%d}', uses: [{name: V, text: '${V%%d}', start: 0}]}
+  - {name: shell_op_slash, form: 'op:/', side: shell, value: '${V/a/b}', uses: [{name: V, text: '${V/a/b}', start: 0}]}
+  - {name: shell_op_double_slash, form: 'op://', side: shell, value: '${V//a/b}', uses: [{name: V, text: '${V//a/b}', start: 0}]}
+  - {name: shell_op_caret, form: 'op:^', side: shell, value: '${V^}', uses: [{name: V, text: '${V^}', start: 0}]}
+  - {name: shell_op_double_caret, form: 'op:^^', side: shell, value: '${V^^}', uses: [{name: V, text: '${V^^}', start: 0}]}
+  - {name: shell_op_comma, form: 'op:,', side: shell, value: '${V,}', uses: [{name: V, text: '${V,}', start: 0}]}
+  - {name: shell_op_double_comma, form: 'op:,,', side: shell, value: '${V,,}', uses: [{name: V, text: '${V,,}', start: 0}]}
+  - {name: shell_op_colon_substring, form: 'op::', side: shell, value: '${V:1:2}', uses: [{name: V, text: '${V:1:2}', start: 0}]}
+  - name: shell_default_belongs_to_its_occurrence
+    form: default_scope
+    side: shell
+    value: '${A:-x} $A'
+    uses:
+      - {name: A, text: '${A:-x}', start: 0, default: true}
+      - {name: A, text: '$A', start: 8}
+
+  # --- ${#V}: the length of V ------------------------------------------------
+  - name: shell_length
+    form: length
+    side: shell
+    value: '${#V}'
+    uses:
+      - {name: V, text: '${#V}', start: 0}
+  - name: shell_length_of_nothing
+    form: length
+    side: shell
+    value: 'echo ${#}'
+    none: true
+
+  # --- a reference in the word of an operator ---------------------------------
+  - name: shell_ref_in_default_word
+    form: nested
+    side: shell
+    value: '${A:-$B}'
+    uses:
+      - {name: A, text: '${A:-$B}', start: 0, default: true}
+      - {name: B, text: '$B', start: 5}
+  - name: shell_brace_ref_in_default_word
+    form: nested
+    side: shell
+    value: '${A:-${B}}'
+    uses:
+      - {name: A, text: '${A:-${B}}', start: 0, default: true}
+      - {name: B, text: '${B}', start: 5}
+  - name: shell_three_nested_defaults_then_ref
+    form: nested
+    side: shell
+    value: '${A:-${B:-${C:-x}}} $D'
+    uses:
+      - {name: A, text: '${A:-${B:-${C:-x}}}', start: 0, default: true}
+      - {name: B, text: '${B:-${C:-x}}', start: 5, default: true}
+      - {name: C, text: '${C:-x}', start: 10, default: true}
+      - {name: D, text: '$D', start: 20}
+  - name: shell_ref_in_alternative_word
+    form: nested
+    side: shell
+    value: '${A:+$B}'
+    uses:
+      - {name: A, text: '${A:+$B}', start: 0}
+      - {name: B, text: '$B', start: 5}
+
+  # --- the runner side (D3): os.Expand, no quotes, no backslash -----------------
+  - name: runner_plain
+    form: runner
+    side: runner
+    value: '$A ${B}'
+    uses:
+      - {name: A, text: '$A', start: 0}
+      - {name: B, text: '${B}', start: 3}
+  - name: runner_special_and_positional
+    form: runner
+    side: runner
+    value: '$1 $9 $@ $* $# $? $! $0'
+    none: true
+  - name: runner_doubled_dollar_folds
+    form: runner
+    side: runner
+    value: '$$A'
+    none: true
+  - name: runner_percent_is_text
+    form: runner
+    side: runner
+    value: '%A%'
+    none: true
+  - name: runner_single_quotes_are_text
+    form: runner
+    side: runner
+    value: '''$A'''
+    uses:
+      - {name: A, text: '$A', start: 1}
+  - name: runner_backslash_is_text
+    form: runner
+    side: runner
+    value: '\$A'
+    uses:
+      - {name: A, text: '$A', start: 1}
+
+  # --- the GitLab side (D3): vars.Refs ---------------------------------------
+  - name: gitlab_three_forms
+    form: gitlab
+    side: gitlab
+    value: '%A% $B ${C}'
+    uses:
+      - {name: A, text: '%A%', start: 0}
+      - {name: B, text: '$B', start: 4}
+      - {name: C, text: '${C}', start: 7}
+  - name: gitlab_doubled_dollar_is_escape
+    form: gitlab
+    side: gitlab
+    value: '$$A'
+    none: true
+  - name: gitlab_single_quotes_are_text
+    form: gitlab
+    side: gitlab
+    value: '''$A'''
+    uses:
+      - {name: A, text: '$A', start: 1}
+  - name: gitlab_digit_is_no_name
+    form: gitlab
+    side: gitlab
+    value: '$1'
+    none: true
+
+# Fields of a declared row:
+#   name   subtest name; unique.
+#   lines  the script lines handed to ShellDeclared, in order.
+#   want   the names declared, first seen first; [] for none.
+declared:
+  - {name: export_assignment, lines: ['export X=1'], want: [X]}
+  - {name: export_without_assignment, lines: ['export X'], want: []}
+  - {name: assignment_at_line_start, lines: ['X=1'], want: [X]}
+  - {name: assignment_indented, lines: ['  X=1'], want: [X]}
+  - {name: assignment_after_semicolon, lines: ['echo $X; X=1'], want: [X]}
+  - {name: assignment_after_and, lines: ['true && X=1'], want: [X]}
+  - {name: assignment_after_or, lines: ['false || X=1'], want: [X]}
+  - {name: assignment_after_pipe, lines: ['echo a | X=1'], want: [X]}
+  - {name: assignment_after_then, lines: ['if true; then X=1; fi'], want: [X]}
+  - {name: assignment_after_do, lines: ['while false; do X=1; done'], want: [X]}
+  - {name: assignment_on_inner_line, lines: ["if true; then\n  X=1\nfi"], want: [X]}
+  - {name: assignment_not_first_word, lines: ['echo X=1'], want: []}
+  - {name: assignment_in_quotes, lines: ['echo "X=1"'], want: []}
+  - {name: assignment_to_no_name, lines: ['1X=2'], want: []}
+  - {name: local, lines: ['local X=1'], want: [X]}
+  - {name: declare, lines: ['declare X=1'], want: [X]}
+  - {name: readonly, lines: ['readonly X=1'], want: [X]}
+  - {name: typeset, lines: ['typeset X=1'], want: [X]}
+  - {name: for_in, lines: ['for X in a b; do echo; done'], want: [X]}
+  - {name: read, lines: ['read X'], want: [X]}
+  - {name: read_flag_and_names, lines: ['read -r X Y'], want: [X, Y]}
+  - {name: read_combined_flags, lines: ['read -rs X'], want: [X]}
+  - {name: first_seen_order, lines: ['Y=1', 'export X=2', 'Y=3'], want: [Y, X]}
+  - {name: order_is_not_sorted, lines: ['export B=1', 'A=2'], want: [B, A]}
+  - {name: no_lines, lines: [], want: []}

@@ -1,0 +1,15 @@
+# .glci/local.yml with all three keys, each carrying a marker that appears
+# nowhere else in the repository.
+#
+# The markers are what makes "a tracked local.yml is not read at all" provable:
+# the test renders the whole load result and looks for them. A test that only
+# checked LocalStatus would stay green if the file were read and then discarded,
+# and SPEC §24.1 refuses the file rather than its effects.
+default_branch: local-marker-default-branch
+password_command: "printf local-marker-password"
+allow_secret_hosts:
+  GITLAB_TOKEN:
+    - gitlab.local-marker-host
+  DOCKER_AUTH_CONFIG:
+    - registry.local-marker-host
+    - mirror.local-marker-host

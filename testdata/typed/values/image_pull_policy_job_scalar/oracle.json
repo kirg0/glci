@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "image_pull_policy_job_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  image:\n    name: golang\n    pull_policy: bogus\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:image:pull_policy config is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  image:\n    name: golang\n    pull_policy: bogus\n",
+    "includes": []
+  }
+}

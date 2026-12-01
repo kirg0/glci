@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "22_two_bool_keys",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  variables:\n    no: x\n    On: y\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:variables:simple variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  variables:\n    'false': x\n    'true': \"y\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,32 @@
+profiles:
+  push-main:
+    source: push
+    ref: main
+  push-develop:
+    source: push
+    ref: develop
+  push-feature:
+    source: push
+    ref: feature/login
+  mr-main:
+    source: merge_request_event
+    ref: feature/login
+  mr-release:
+    source: merge_request_event
+    ref: release/1.4
+  nightly:
+    source: schedule
+    ref: main
+  web:
+    source: web
+    ref: main
+  api:
+    source: api
+    ref: develop
+  trigger:
+    source: trigger
+    ref: main
+  tag:
+    source: push
+    ref: v1.4.0
+    tag: true

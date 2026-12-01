@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "23_key_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: \"$CI_COMMIT_REF_NAME\"\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key: \"$CI_COMMIT_REF_NAME\"\n",
+    "includes": []
+  }
+}

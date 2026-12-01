@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "15c_variables_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  script: [echo]\nok:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variable definition must be either a string or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

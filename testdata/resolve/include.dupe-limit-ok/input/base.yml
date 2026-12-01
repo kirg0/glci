@@ -1,0 +1,6 @@
+# The one file every entry of the root include: block names. It is included 151 times,
+# and it is deliberately trivial: the question is about counting, not about merging.
+included-job:
+  stage: test
+  script:
+    - echo from-base

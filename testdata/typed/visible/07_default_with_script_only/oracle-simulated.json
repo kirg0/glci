@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_default_with_script_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

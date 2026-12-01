@@ -1,0 +1,31 @@
+default:
+  interruptible: yes
+  artifacts:
+    public: Yes
+    untracked: YES
+  cache:
+    key: k
+    paths:
+      - x
+    unprotect: on
+job:
+  script: echo hi
+  allow_failure: On
+  interruptible: ON
+  inherit:
+    default: yes
+    variables: on
+  variables:
+    A:
+      value: v
+      expand: yes
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      allow_failure: Yes
+      interruptible: on
+other:
+  script: echo bye
+  needs:
+    - job: job
+      artifacts: yes
+      optional: On

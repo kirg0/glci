@@ -1,0 +1,3 @@
+build:
+  script: [x]
+  rules: 1

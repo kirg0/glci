@@ -1,0 +1,8 @@
+# Case include.component: a component of root/glci-oracle-component at tag 1.0.0 (docs/oracle-setup.md); glci reads the same bytes from a local copy.
+include:
+  - component: localhost:8929/root/glci-oracle-component/hello@1.0.0
+    inputs:
+      greeting: hi
+
+root_job:
+  script: echo root

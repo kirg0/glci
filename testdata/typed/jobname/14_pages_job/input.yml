@@ -1,0 +1,4 @@
+pages:
+  script: [echo]
+ok:
+  script: [echo]

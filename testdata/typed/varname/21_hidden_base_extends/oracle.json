@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "21_hidden_base_extends",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".base:\n  variables:\n    no: x\ntest:\n  extends: .base\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:variables:simple variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  variables:\n    'false': x\ntest:\n  variables:\n    'false': x\n  extends: \".base\"\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

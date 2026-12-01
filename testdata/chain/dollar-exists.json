@@ -1,0 +1,54 @@
+{
+  "signature": {
+    "case": "dollar-exists",
+    "branch": "oracle-push",
+    "ci_source": "push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "chain": [
+    {
+      "name": "X",
+      "value": "hello"
+    },
+    {
+      "name": "D",
+      "value": "a$$X"
+    }
+  ],
+  "measured": "D",
+  "seen_by": "rules:exists",
+  "value": "a$$X",
+  "candidates": [
+    {
+      "value": "a$$X",
+      "variants": [
+        "raw"
+      ],
+      "survived": true
+    },
+    {
+      "value": "a$$hello",
+      "variants": [
+        "expanded"
+      ],
+      "survived": false
+    },
+    {
+      "value": "a$hello",
+      "variants": [
+        "glued"
+      ],
+      "survived": false
+    },
+    {
+      "value": "ahello",
+      "variants": [
+        "eaten"
+      ],
+      "survived": false
+    }
+  ]
+}

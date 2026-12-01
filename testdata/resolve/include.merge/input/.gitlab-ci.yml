@@ -1,0 +1,26 @@
+# Case include.merge.
+#
+# Question: what exactly wins when several includes and the root file set intersecting
+# keys (SPEC 9.3.1, 9.3.2)? Every intersection below is built so that merged_yaml names
+# a single winner:
+#
+#   variables.WINNER      a.yml vs b.yml   -> order of includes at the top level
+#   stages                a.yml vs b.yml   -> sequences are replaced, not concatenated
+#                                             (a: [a-only, common], b: [common])
+#   merged.image          a.yml vs root    -> the root file overrides by key
+#   merged.script         set only in a    -> b and root must NOT wipe it (deep merge,
+#                                             not wholesale replacement of the job)
+#   merged.variables      a.yml vs b.yml   -> deep merge one level down: JOB_WINNER=b,
+#                                             JOB_FROM_A survives
+#
+# The root file deliberately does not declare `stages`, otherwise the answer about
+# include order for sequences would be hidden by the root override.
+include:
+  - local: cases/include.merge/a.yml
+  - local: cases/include.merge/b.yml
+
+variables:
+  FROM_ROOT: root
+
+merged:
+  image: image-from-root

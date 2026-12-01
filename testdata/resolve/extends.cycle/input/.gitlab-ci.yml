@@ -1,0 +1,14 @@
+a:
+  extends: b
+  script:
+    - echo a
+
+b:
+  extends: c
+  script:
+    - echo b
+
+c:
+  extends: a
+  script:
+    - echo c

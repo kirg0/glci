@@ -1,0 +1,47 @@
+== width 80 ==
++- test -----------+
+| WAIT     unit    |
+| WAIT     notify  |
+| WAIT     cleanup |
++------------------+
+
++- deploy ---------+
+| MANUAL   prod    |
+| DELAYED  canary  |
+| EXCLUDED staging |
+| EXCLUDED release |
++------------------+
+== width 99 ==
++- test -----------+
+| WAIT     unit    |
+| WAIT     notify  |
+| WAIT     cleanup |
++------------------+
+
++- deploy ---------+
+| MANUAL   prod    |
+| DELAYED  canary  |
+| EXCLUDED staging |
+| EXCLUDED release |
++------------------+
+== width 100 ==
++- test -----------+   +- deploy ---------+
+| WAIT     unit    |-->| MANUAL   prod    |
+| WAIT     notify  |   | DELAYED  canary  |
+| WAIT     cleanup |   | EXCLUDED staging |
+|                  |   | EXCLUDED release |
++------------------+   +------------------+
+== width 120 ==
++- test -----------+   +- deploy ---------+
+| WAIT     unit    |-->| MANUAL   prod    |
+| WAIT     notify  |   | DELAYED  canary  |
+| WAIT     cleanup |   | EXCLUDED staging |
+|                  |   | EXCLUDED release |
++------------------+   +------------------+
+== width 200 ==
++- test -----------+   +- deploy ---------+
+| WAIT     unit    |-->| MANUAL   prod    |
+| WAIT     notify  |   | DELAYED  canary  |
+| WAIT     cleanup |   | EXCLUDED staging |
+|                  |   | EXCLUDED release |
++------------------+   +------------------+

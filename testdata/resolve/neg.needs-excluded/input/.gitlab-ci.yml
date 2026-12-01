@@ -1,0 +1,27 @@
+# Case neg.needs-excluded (negative, Scope=Profile).
+#
+# Breaks exactly one thing: `test` needs `build`, and `build` is filtered out of this
+# pipeline by its own rules (glci check job.needs.excluded, SPEC 5.7). The config is
+# valid statically - the fault belongs to the pair "config + profile", so only the
+# simulated request (ref: oracle, dry_run: true) can produce the verdict.
+#
+# The rule is written against a branch name that does not exist on the oracle instance,
+# so `build` is excluded under any pipeline source the lint may pick: on a push to
+# `oracle` CI_COMMIT_BRANCH is "oracle", and under a source where CI_COMMIT_BRANCH is
+# unset the comparison is false as well.
+#
+# `test` carries no rules at all, so it is always created; and it sits in a later stage,
+# so a stage-order verdict cannot mask the intended one.
+build:
+  stage: build
+  script:
+    - echo build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "branch-that-never-exists"'
+
+test:
+  stage: test
+  needs:
+    - build
+  script:
+    - echo test

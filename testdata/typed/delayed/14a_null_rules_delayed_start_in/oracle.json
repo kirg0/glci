@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "14a_null_rules_delayed_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules: null\n  when: delayed\n  start_in: 1 day\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a start in must be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  when: delayed\n  start_in: 1 day\n",
+    "includes": []
+  }
+}

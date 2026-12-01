@@ -1,0 +1,487 @@
+# Rows of TestDownstreamResolve: the child pipeline of trigger:include resolved from the parent, SPEC §13.4.
+# command check reads job.trigger (lines) after phase 12; command lint stops at phase 8 and reads the diagnostics.
+# Summary lines and diagnostics of glci itself have no oracle: oracle_open, written from SPEC §13.4 and ADR-0195.
+
+- name: a local child that resolves
+  why: SPEC §13.4 trigger:include resolves in full and the trigger job lists the composition of the child
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one, two]
+      a:
+        stage: one
+        script: [x]
+      b:
+        stage: two
+        script: [y]
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 2 stages, not run"
+  diags: []
+
+- name: a child that has one job in one stage
+  why: the count wording is singular for one
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: strategy depend resolves like any trigger
+  why: SPEC §13.4 strategy depend blocks nothing, the child is resolved all the same
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+          strategy: depend
+    child.yml: |
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: an error of the child file reaches the parent
+  why: SPEC §13.4 errors in the child file are seen; the position is that of the child file, the message names the trigger job
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        stage: test
+        extends: .zzz-missing
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: the child configuration does not resolve, see its errors"
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: inner: "
+      msg_has: ".zzz-missing"
+      file: child.yml
+      key: extends
+
+- name: the same error under lint
+  why: lint ends at phase 8 and is the verdict, so it resolves the child configurations there
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        stage: test
+        extends: .zzz-missing
+        script: [x]
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: inner: "
+      msg_has: ".zzz-missing"
+      file: child.yml
+      key: extends
+
+- name: a clean child under lint
+  why: control of the row above, no diagnostic without the broken extends
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        script: [x]
+  diags: []
+
+- name: lint resolves a trigger job that rules would exclude
+  why: at phase 8 there is no profile decision, every visible trigger job counts
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "zzz-no-such-branch"
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: inner: "
+      msg_has: ".zzz-missing"
+      file: child.yml
+      key: extends
+
+- name: lint skips a hidden trigger job
+  why: a hidden job is a template, not a trigger job of the pipeline
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      .tpl:
+        trigger:
+          include: child.yml
+      real:
+        script: [x]
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  diags: []
+
+- name: a grandchild error carries the whole chain
+  why: SPEC §13.4 nested child pipelines resolve; every level adds its own prefix
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      c1:
+        script: [x]
+      nested:
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      g1:
+        extends: .zzz-missing
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+    - "  nested: child pipeline of local grand.yml: the child configuration does not resolve, see its errors"
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: jobs:nested:trigger:include: g1: "
+      msg_has: ".zzz-missing"
+      file: grand.yml
+      key: extends
+
+- name: the third level of nesting is not resolved
+  why: MAX_NESTED_CHILDREN of create_downstream_pipeline_service.rb, the third trigger job fails in GitLab with reached_max_descendant_pipelines_depth
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      nested:
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      deep:
+        trigger:
+          include: great.yml
+    great.yml: |
+      z:
+        extends: .zzz-missing
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+    - "  nested: child pipeline of local grand.yml: 1 job in 1 stage, not run"
+    - "    deep: child pipeline of local great.yml: not resolved: GitLab fails a trigger job nesting child pipelines deeper than 2 levels (reached_max_descendant_pipelines_depth)"
+  diags: []
+
+- name: workflow of the child creates a pipeline for parent_pipeline
+  why: the child profile has CI_PIPELINE_SOURCE parent_pipeline, so workflow:rules on it see the source
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: workflow of the child creates no pipeline for another source
+  why: control of the row above, the same workflow with the comparison turned
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE != "parent_pipeline"
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: workflow:rules create no child pipeline in this profile"
+  diags: []
+
+- name: a child where every job is excluded
+  why: GitLab fails the trigger job of a child pipeline with no jobs; glci reports it in the summary and keeps the code
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+        rules:
+          - when: never
+  lines:
+    - "down: child pipeline of local child.yml: the child pipeline has no jobs in this profile, GitLab fails the trigger job"
+  diags: []
+
+- name: a dynamic child pipeline from an artifact
+  why: SPEC §13.4 the configuration of the child does not exist before the generating job runs; no error
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      generate:
+        script: [x]
+      down:
+        trigger:
+          include:
+            - artifact: generated.yml
+              job: generate
+  lines:
+    - "down: child pipeline of artifact generated.yml of job generate: dynamic child pipeline, not resolved: its configuration is an artifact of a job of this pipeline"
+  diags: []
+
+- name: a multi-project trigger in the short form
+  why: SPEC §13.4 trigger:project is a reference only, nothing is fetched
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger: zzz-group/zzz-project
+  lines:
+    - "down: multi-project pipeline of zzz-group/zzz-project: reference only, the configuration of that project is not fetched"
+  diags: []
+
+- name: a multi-project trigger with a branch
+  why: SPEC §13.4 trigger:project with branch is the same reference only
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          project: zzz-group/zzz-project
+          branch: stable
+  lines:
+    - "down: multi-project pipeline of zzz-group/zzz-project on stable: reference only, the configuration of that project is not fetched"
+  diags: []
+
+- name: a bridge excluded by rules does not resolve its child
+  why: only the jobs that phase 11 includes are resolved in the profile; the child file below holds an error
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "zzz-no-such-branch"
+      other:
+        script: [x]
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  lines: []
+  diags: []
+
+- name: a bridge included by rules resolves its child
+  why: control of the row above, the same files with the rule satisfied
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "main"
+      other:
+        script: [x]
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: the child configuration does not resolve, see its errors"
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: inner: "
+      msg_has: ".zzz-missing"
+      file: child.yml
+      key: extends
+
+- name: trigger include rules with exists hold without a git tree
+  why: ADR-0195 trigger:include:rules works as include:rules, and SPEC §9.3.2 says exists with no git tree has nothing to ask and holds
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include:
+            - local: child.yml
+              rules:
+                - exists: [zzz-marker.txt]
+    child.yml: |
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: trigger include rules with exists include the file of the git tree
+  why: ADR-0195 trigger:include:rules works as include:rules; exists asks the git tree and the marker is in it
+  command: check
+  git: true
+  files:
+    zzz-marker.txt: |
+      zzz
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include:
+            - local: child.yml
+              rules:
+                - exists: [zzz-marker.txt]
+    child.yml: |
+      a:
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: trigger include rules with exists leave the file out of the git tree
+  why: control of the row above, the marker is not in the tree, so the include is dropped, the child holds no file and has no visible job; the broken file is never read
+  command: check
+  git: true
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include:
+            - local: child.yml
+              rules:
+                - exists: [zzz-marker.txt]
+    child.yml: |
+      a:
+        extends: .zzz-missing
+        script: [x]
+  lines:
+    - "down: child pipeline of local child.yml: the child configuration does not resolve, see its errors"
+  diags:
+    - code: cfg.jobs
+      msg_prefix: "jobs:down:trigger:include: "
+      msg_has: "at least one visible job"
+      file: .gitlab-ci.yml
+      key: "- local"
+
+- name: a child rule reads a default of config.yml
+  why: tail 297, the downstream collection holds the saved level, so variables.DEPLOY.default satisfies the rule of the child job
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+        rules:
+          - if: $DEPLOY == "yes"
+    .glci/config.yml: |
+      variables:
+        DEPLOY:
+          default: "yes"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: a child rule without the default of config.yml
+  why: control of the row above, the same child with no config.yml has no job
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+        rules:
+          - if: $DEPLOY == "yes"
+  lines:
+    - "down: child pipeline of local child.yml: the child pipeline has no jobs in this profile, GitLab fails the trigger job"
+  diags: []
+
+- name: a forwarded --var over the default of config.yml in a child rule
+  why: SPEC §11.1, --var is above the saved level and reaches the child with forward:pipeline_variables true
+  command: check
+  vars: ["DEPLOY=no"]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+          forward:
+            pipeline_variables: true
+    child.yml: |
+      a:
+        script: [x]
+        rules:
+          - if: $DEPLOY == "yes"
+    .glci/config.yml: |
+      variables:
+        DEPLOY:
+          default: "yes"
+  lines:
+    - "down: child pipeline of local child.yml: the child pipeline has no jobs in this profile, GitLab fails the trigger job"
+  diags: []
+
+- name: a --var that is not forwarded leaves the default of config.yml in a child rule
+  why: control of the row above, without forward:pipeline_variables the saved default is all the child sees
+  command: check
+  vars: ["DEPLOY=no"]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+        rules:
+          - if: $DEPLOY == "yes"
+    .glci/config.yml: |
+      variables:
+        DEPLOY:
+          default: "yes"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []

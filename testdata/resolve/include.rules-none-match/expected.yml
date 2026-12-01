@@ -1,0 +1,9 @@
+---
+include:
+- local: cases/include.rules-none-match/lib.yml
+  rules:
+  - if: $GITLAB_CI == "false"
+  - if: $CI_COMMIT_TAG == "never-a-tag"
+job:
+  script:
+  - echo job

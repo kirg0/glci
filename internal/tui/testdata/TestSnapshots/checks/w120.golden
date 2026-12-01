@@ -1,0 +1,19 @@
+[7m [m[1;7mChecks[m[7m [m Input  Tree  Job  Profiles  Run 
+Environment
+  ✓ zzz.a1                    zzz detail of zzz.a1
+  ✗ zzz.a2                    zzz detail of zzz.a2
+
+Configuration
+  ⚠ zzz.b1                    zzz detail of zzz.b1
+
+Connections
+  ○ zzz.c1                    zzz detail of zzz.c1
+
+Data
+  ? zzz.d1                    zzz detail of zzz.d1
+
+Runnable
+  ✓ zzz.e1                    zzz detail of zzz.e1
+
+  ✓ 2 · ✗ 1 · ⚠ 1 · ○ 1 · ? 1
+[2mtab next screen · shift+tab previous screen · i input · ? help · q quit[m

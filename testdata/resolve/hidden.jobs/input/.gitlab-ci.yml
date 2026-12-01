@@ -1,0 +1,21 @@
+# Case hidden.jobs.
+#
+# Question: do hidden jobs (leading dot) survive in merged_yaml or are they stripped
+# (SPEC 23 item 5)? The answer decides the shape of Ф8 and of `--as-template`.
+#
+# Two hidden jobs on purpose: one is still needed after Ф5 resolution (.referenced),
+# one is needed by nobody (.orphan). If GitLab strips hidden jobs it must strip both;
+# if it keeps them, keeping the orphan proves the rule is "hidden jobs are kept",
+# not "jobs reachable from a visible one are kept".
+.referenced:
+  script:
+    - echo referenced
+
+.orphan:
+  script:
+    - echo orphan
+
+visible:
+  stage: test
+  script:
+    - !reference [.referenced, script]

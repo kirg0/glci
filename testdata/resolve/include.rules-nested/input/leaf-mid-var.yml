@@ -1,0 +1,3 @@
+leaf-mid-var-job:
+  script:
+    - echo leaf-mid-var-job

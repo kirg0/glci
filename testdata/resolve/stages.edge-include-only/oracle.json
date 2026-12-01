@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "stages.edge-include-only",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T14:07:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/stages.edge-include-only/base.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nlib-job:\n  stage: build\n  script:\n  - echo lib\nfirst:\n  stage: \".pre\"\n  script:\n  - echo first\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/stages.edge-include-only/base.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/stages.edge-include-only/base.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/stages.edge-include-only/base.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      }
+    ]
+  }
+}

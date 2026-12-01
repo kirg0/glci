@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "05_needs_only_alone",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "b:\n  needs: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nb:\n  needs:\n  - a\n",
+    "includes": []
+  }
+}

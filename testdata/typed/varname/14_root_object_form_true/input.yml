@@ -1,0 +1,6 @@
+variables:
+  true:
+    value: x
+    description: d
+test:
+  script: [echo]

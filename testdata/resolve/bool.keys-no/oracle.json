@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "bool.keys-no",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-18T18:11:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  interruptible: false\n  artifacts:\n    public: false\n    untracked: false\n  cache:\n    key: k\n    paths:\n    - x\n    unprotect: false\njob:\n  script: echo hi\n  allow_failure: false\n  interruptible: false\n  inherit:\n    default: false\n    variables: false\n  variables:\n    A:\n      value: v\n      expand: false\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    allow_failure: false\n    interruptible: false\nother:\n  script: echo bye\n  needs:\n  - job: job\n    artifacts: false\n    optional: false\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  interruptible: false\n  artifacts:\n    public: false\n    untracked: false\n  cache:\n    key: k\n    paths:\n    - x\n    unprotect: false\njob:\n  script: echo hi\n  allow_failure: false\n  interruptible: false\n  inherit:\n    default: false\n    variables: false\n  variables:\n    A:\n      value: v\n      expand: false\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    allow_failure: false\n    interruptible: false\nother:\n  script: echo bye\n  needs:\n  - job: job\n    artifacts: false\n    optional: false\n",
+    "includes": []
+  }
+}

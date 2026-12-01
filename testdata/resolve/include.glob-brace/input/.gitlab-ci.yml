@@ -1,0 +1,25 @@
+# Case include.glob-brace.
+#
+# Question: does GitLab treat `{a,b}` as a brace-expansion metacharacter in
+# local: (bash-style, matching a.yml and b.yml separately), or does it escape
+# it and match it literally, same as every character include:local does not
+# translate to regexp (SPEC §9.3.1, ADR-0107)? This root includes
+# `cases/include.glob-brace/{a,b}.yml`, a target that contains no `*` at
+# all. Per the same paragraph, GitLab's expansion is gated on the presence
+# of `*` in the target string, so a literal-treatment answer is doubly
+# predicted here: no `*` to trigger expansion at all, and `{`/`}`/`,`
+# escaped and matched literally even where expansion is triggered. A green
+# merge carrying both job-a and job-b would mean brace expansion is a real
+# GitLab feature that runs independently of the `*` gate; the error
+# "Local file `cases/include.glob-brace/{a,b}.yml` does not exist!" - from
+# BOTH modes, since no file of that literal name exists on either branch -
+# is the literal-treatment answer confirmed, symmetric rather than the
+# asymmetric static/simulated split of include.layout, because here nothing
+# resolves the literal path on either branch.
+include:
+  - local: 'cases/include.glob-brace/{a,b}.yml'
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

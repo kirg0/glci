@@ -1,0 +1,46 @@
+# Case extends.nesting-open.
+#
+# ADR-0119 / SPEC 23 item 17: is the ceiling of the extends inheritance chain
+# symmetric? One graph of 12 nodes, n0 extends n1, n1 extends n2, ..., n10
+# extends n11. The only difference from the sibling case (extends.nesting-empty)
+# is the tail: here n11 has no extends: key at all.
+#
+# Expectation per the source reading (entry.rb): 12 nodes / 11 hops with a
+# plain leaf (no extends: key) is valid - the too-deep gate never fires
+# because n11 is not `extensible?`.
+n0:
+  extends: n1
+
+n1:
+  extends: n2
+
+n2:
+  extends: n3
+
+n3:
+  extends: n4
+
+n4:
+  extends: n5
+
+n5:
+  extends: n6
+
+n6:
+  extends: n7
+
+n7:
+  extends: n8
+
+n8:
+  extends: n9
+
+n9:
+  extends: n10
+
+n10:
+  extends: n11
+
+n11:
+  script:
+    - echo leaf

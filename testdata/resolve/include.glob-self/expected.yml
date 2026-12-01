@@ -1,0 +1,13 @@
+---
+job-a:
+  stage: test
+  script:
+  - echo job-a
+root-job:
+  stage: test
+  script:
+  - echo root-job
+job-b:
+  stage: test
+  script:
+  - echo job-b

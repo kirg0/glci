@@ -1,0 +1,4 @@
+== stdout
+glci: failed, errors 1
+== stderr
+glci: .gitlab-ci.yml:2:1: cfg.yaml: YAML syntax error: ',' or ']' must be specified

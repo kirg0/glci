@@ -1,0 +1,315 @@
+# Table of yamlutil.TextMapping: a flat mapping of settings read as written.
+#
+# Read by TestTextMapping in internal/yamlutil/text_test.go. One row is one
+# source and the entries TextMapping returns for it, in order.
+#
+# The expectations are the YAML specification and the contract written on
+# TextMapping, not GitLab: this reader is the door for glci's own settings
+# (variables: of a fixture, ADR-0183), where 010 is "010" and on is "on", and
+# deliberately not the loader of a pipeline, which resolves YAML 1.1 booleans
+# the way Psych does (psychbool.yaml). So a plain scalar is its token text, a
+# quoted one its unescaped content, a block scalar its content without the
+# header, chomped as its indicator says, and a null - empty, ~ or null - the
+# empty text.
+#
+# Fields of a row:
+#   name     subtest name, English.
+#   src      the source handed to TextMapping, byte for byte (`|-` where the
+#            row is about a source without a final line break).
+#   parses   "false" when TextMapping must answer ok=false; absent is "true".
+#   want     the entries, in order. Each is {key, value, scalar}; value
+#            defaults to "" and scalar to "true".
+#   why      what the row is for. Printed on failure.
+#
+# Every key and value of `want` is quoted on purpose. This fixture is read by
+# the parser of pipelines, which resolves a plain OFF to the boolean false; an
+# unquoted expectation would be read through the very mechanism the rows keep
+# TextMapping out of.
+
+# --- plain scalars are their token text ---
+
+- name: yaml 1.1 booleans as keys and values
+  src: |
+    OFF: on
+    No: yes
+    on: OFF
+    yes: No
+    True: TRUE
+    n: y
+  want:
+    - {key: "OFF", value: "on"}
+    - {key: "No", value: "yes"}
+    - {key: "on", value: "OFF"}
+    - {key: "yes", value: "No"}
+    - {key: "True", value: "TRUE"}
+    - {key: "n", value: "y"}
+  why: a settings file is read as text; Psych resolution is the pipeline's, not glci's
+
+- name: numbers as written
+  src: |
+    LEADING_ZERO: 010
+    HEX: 0x1F
+    EXPONENT: 1e3
+    DECIMAL: 1.0
+    OCTAL: 0o17
+    INF: .inf
+    NEGATIVE: -0
+  want:
+    - {key: "LEADING_ZERO", value: "010"}
+    - {key: "HEX", value: "0x1F"}
+    - {key: "EXPONENT", value: "1e3"}
+    - {key: "DECIMAL", value: "1.0"}
+    - {key: "OCTAL", value: "0o17"}
+    - {key: "INF", value: ".inf"}
+    - {key: "NEGATIVE", value: "-0"}
+  why: a number decoded and printed back is not what the user wrote
+
+- name: numeric keys as written
+  src: |
+    010: a
+    1.0: b
+  want:
+    - {key: "010", value: "a"}
+    - {key: "1.0", value: "b"}
+  why: a key is a name, never a number
+
+- name: a trailing comment is not part of the value
+  src: |
+    A: x # note
+    B: "y" # note
+  want:
+    - {key: "A", value: "x"}
+    - {key: "B", value: "y"}
+  why: comments are source, not value
+
+# --- quoted scalars are their unescaped content ---
+
+- name: quotes are taken off
+  src: |
+    A: "010"
+    B: 'on'
+    C: "a\tb"
+    D: 'it''s'
+    E: "\u00e9"
+    "F G": x
+    'H': y
+  want:
+    - {key: "A", value: "010"}
+    - {key: "B", value: "on"}
+    - {key: "C", value: "a\tb"}
+    - {key: "D", value: "it's"}
+    - {key: "E", value: "é"}
+    - {key: "F G", value: "x"}
+    - {key: "H", value: "y"}
+  why: the quotes are syntax; escapes of a double-quoted scalar are decoded
+
+- name: quoted empty string
+  src: |
+    A: ""
+    B: ''
+  want:
+    - {key: "A", value: ""}
+    - {key: "B", value: ""}
+  why: the empty string is a value like any other
+
+# --- block scalars are their content without the header ---
+
+- name: literal clip
+  src: |
+    A: |
+      x
+      y
+    B: z
+  want:
+    - {key: "A", value: "x\ny\n"}
+    - {key: "B", value: "z"}
+  why: the indicator | keeps one final line break, and the header is not part of the value
+
+- name: literal strip
+  src: |
+    A: |-
+      x
+      y
+    B: z
+  want:
+    - {key: "A", value: "x\ny"}
+    - {key: "B", value: "z"}
+  why: the indicator |- drops the final line break
+
+- name: literal keep
+  src: |
+    A: |+
+      x
+
+    B: z
+  want:
+    - {key: "A", value: "x\n\n"}
+    - {key: "B", value: "z"}
+  why: the indicator |+ keeps every trailing line break
+
+- name: literal at the end of a source without a final line break
+  src: |-
+    A: |
+      x
+      y
+  want:
+    - {key: "A", value: "x\ny"}
+  why: clip keeps the final line break only when there is one to keep
+
+- name: literal keeps inner indentation
+  src: |
+    A: |
+      if x:
+        y
+  want:
+    - {key: "A", value: "if x:\n  y\n"}
+  why: indentation beyond the block's own is content
+
+- name: folded clip and strip
+  src: |
+    A: >
+      x
+      y
+    B: >-
+      x
+      y
+  want:
+    - {key: "A", value: "x y\n"}
+    - {key: "B", value: "x y"}
+  why: the indicator > folds line breaks into spaces, and the header is not part of the value
+
+# --- null spellings are the empty text ---
+
+- name: null spellings
+  src: |
+    A:
+    B: ~
+    C: null
+    D: x
+  want:
+    - {key: "A", value: ""}
+    - {key: "B", value: ""}
+    - {key: "C", value: ""}
+    - {key: "D", value: "x"}
+  why: a null is the empty text and still a scalar, as in yamlutil.Scalar
+
+# --- what is not a scalar ---
+
+- name: nested values are not scalars
+  src: |
+    A:
+      B: c
+    D: [1, 2]
+    E: {f: g}
+    G:
+      - h
+    I: x
+  want:
+    - {key: "A", scalar: "false"}
+    - {key: "D", scalar: "false"}
+    - {key: "E", scalar: "false"}
+    - {key: "G", scalar: "false"}
+    - {key: "I", value: "x"}
+  why: the caller reports a nested value; the scalars around it still come through
+
+- name: an alias is not a scalar, an anchored value is
+  src: |
+    A: &x v
+    B: *x
+  want:
+    - {key: "A", value: "v"}
+    - {key: "B", scalar: "false"}
+  why: TextMapping does not resolve aliases; the anchor is packaging around the scalar
+
+- name: a tagged value is its text
+  src: |
+    A: !!str 010
+    B: !!str on
+  want:
+    - {key: "A", value: "010"}
+    - {key: "B", value: "on"}
+  why: the tag is packaging around the scalar
+
+# --- duplicates are kept, each where it was written ---
+
+- name: a repeated key is two entries
+  src: |
+    A: 1
+    B: 2
+    A: 3
+  want:
+    - {key: "A", value: "1"}
+    - {key: "B", value: "2"}
+    - {key: "A", value: "3"}
+  why: whether a repeated name is an error is the caller's to say
+
+- name: OFF and No stay two keys
+  src: |
+    OFF: a
+    No: b
+  want:
+    - {key: "OFF", value: "a"}
+    - {key: "No", value: "b"}
+  why: under Psych resolution both are the key false and one of them is lost
+
+# --- the shape of the document ---
+
+- name: flow mapping
+  src: |
+    {A: on, B: 010, C: "x"}
+  want:
+    - {key: "A", value: "on"}
+    - {key: "B", value: "010"}
+    - {key: "C", value: "x"}
+  why: a flow mapping is a mapping
+
+- name: a single entry
+  src: |-
+    A: 1
+  want:
+    - {key: "A", value: "1"}
+  why: one entry is a mapping of one, not a value of its own
+
+- name: empty source
+  src: ""
+  want: []
+  why: an empty document is a mapping with no entries
+
+- name: null document
+  src: |
+    ~
+  want: []
+  why: a null document is a mapping with no entries
+
+- name: only a comment
+  src: |
+    # nothing
+  want: []
+  why: a document of comments is empty
+
+- name: a sequence
+  src: |
+    - A=1
+    - B=2
+  parses: "false"
+  why: not a mapping
+
+- name: a scalar document
+  src: |
+    just text
+  parses: "false"
+  why: not a mapping
+
+- name: a syntax error
+  src: |
+    A: [1
+  parses: "false"
+  why: a source that does not parse has no entries
+
+- name: two documents
+  src: |
+    A: 1
+    ---
+    B: 2
+  parses: "false"
+  why: a settings value is one document

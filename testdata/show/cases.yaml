@@ -1,0 +1,324 @@
+# Table of "glci show <job>" runs pinned as goldens (SPEC §4.1, §16.1, ADR-0227).
+#
+# Read by TestShowMatchesTheGolden in internal/cli/show_test.go. One row is one
+# .gitlab-ci.yml written into the root of a fresh directory and one name asked
+# for under the profile --no-git --source push --ref main. Every row runs three
+# ways through the cobra tree: plain, --output json (twice, the runs compared
+# with each other), and plain with --json PATH. Goldens are written by the test:
+#
+#   go test ./internal/cli -run TestShowMatchesTheGolden -update
+#
+#   cli/<name>.txt     stdout and stderr of the plain run
+#   cli/<name>.ndjson  the stream of --output json, ts, duration_ms and the
+#                      version of glci normalised as in testdata/stream
+#
+# These are not goldens of GitLab. Which instances exist and which rule decides
+# is pinned by the tables of the phases (testdata/jobrules, testdata/matrix,
+# testdata/workflow, testdata/rules); a golden here holds how show prints it.
+#
+# Fields of a row:
+#   name    subtest name and the file name of both goldens.
+#   job     the one positional argument.
+#   src     the .gitlab-ci.yml.
+#   code    the exit code.
+#   events  every event of the json stream, in order.
+#   shown   the name of every job_shown event, in order; [] when none. The
+#           "job: " lines of the plain run must name the same list.
+#   errors  every error event of the stream, in order: the check ID and the
+#           text of src the position points at. at is "" for an event that
+#           carries no pos; code is "" for the refusal of a name.
+#   why     what the row is for. Printed on failure.
+
+# --- rules ---
+
+- name: rules_evaluated
+  job: build
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH == "dev"
+        - if: $NOT_SET_ANYWHERE && $CI_PIPELINE_SOURCE
+        - if: $CI_COMMIT_BRANCH == "main"
+          when: manual
+          allow_failure: true
+        - when: always
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [build]
+  errors: []
+  why: >
+    every verdict of a rule in one job - false with a defined variable, false
+    with an undefined one, matched with its when and allow_failure in the
+    header, and a rule after the match that is not evaluated and has no
+    condition (ADR-0227 D7, SPEC §12.3)
+
+- name: rules_when_never
+  job: cleanup
+  src: |
+    cleanup:
+      script: [make clean]
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "push"
+          when: never
+        - when: on_success
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [cleanup]
+  errors: []
+  why: >
+    a matched rule with when never: the job is shown not created, the matched
+    line carries the (when: never) suffix and the code stays 0 (ADR-0227 D3, D7)
+
+- name: rules_none_matched
+  job: nightly
+  src: |
+    nightly:
+      script: [make]
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "schedule"
+        - if: $CI_COMMIT_TAG
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [nightly]
+  errors: []
+  why: >
+    no rule matched: both are false, the closing line says the job is not
+    created (ADR-0227 D7)
+
+# --- only, except, default ---
+
+- name: only_except
+  job: deploy
+  src: |
+    deploy:
+      script: [make deploy]
+      only:
+        refs: [main]
+        variables: [$CI_PIPELINE_SOURCE == "push"]
+      except:
+        refs: [tags]
+  code: 0
+  events: [run_started, error, error, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [deploy]
+  errors:
+    - {code: cfg.deprecated, at: only}
+    - {code: cfg.deprecated, at: except}
+  why: >
+    the only/except verdicts, each side in the order of the policy, with the
+    variables an expression reads; the cfg.deprecated warnings do not change
+    the code (ADR-0227 D7)
+
+- name: default_policy
+  job: build
+  src: |
+    build:
+      script: [make]
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [build]
+  errors: []
+  why: a job with neither rules nor only/except says the default policy decides
+
+# --- header fields ---
+
+- name: header_fields
+  job: deploy
+  src: |
+    stages: [build, deploy]
+    build:
+      stage: build
+      script: [make]
+    deploy:
+      stage: deploy
+      script: [make deploy]
+      needs: [build]
+      when: delayed
+      start_in: 30 minutes
+      interruptible: true
+      allow_failure:
+        exit_codes: [3, 4]
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [deploy]
+  errors: []
+  why: >
+    the optional lines of the header - needs, start_in, interruptible and the
+    exit codes of allow_failure - present on one job (ADR-0227 D5, D7)
+
+# --- instances ---
+
+- name: parallel_by_job_name
+  job: unit
+  src: |
+    unit:
+      script: [make test]
+      parallel: 2
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, job_shown, pipeline_finished]
+  shown: [unit 1/2, unit 2/2]
+  errors: []
+  why: >
+    the name of a job that phase 10 expands shows every instance, in the order
+    of the pipeline, blocks parted by an empty line (ADR-0227 D2)
+
+- name: parallel_one_instance
+  job: unit 1/2
+  src: |
+    unit:
+      script: [make test]
+      parallel: 2
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [unit 1/2]
+  errors: []
+  why: the exact name of an instance shows that instance alone (ADR-0227 D2)
+
+- name: matrix_instance
+  job: "build: [mac, amd64]"
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+            ARCH: amd64
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: ["build: [mac, amd64]"]
+  errors: []
+  why: >
+    the exact name of a matrix instance, the second of two, shows that
+    instance alone (ADR-0227 D2, ADR-0179)
+
+# --- origins ---
+
+- name: origins_layers
+  job: build
+  src: |
+    default:
+      image: alpine:3.20
+    variables:
+      GLOBAL: "1"
+    .base:
+      before_script: [echo base]
+    .tools:
+      script: [make]
+    build:
+      extends: .base
+      stage: build
+      script:
+        - !reference [.tools, script]
+      variables:
+        MODE: "off"
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [build]
+  errors: []
+  why: >
+    every layer a key can come from in one job - default, extends, global
+    variables, a !reference that stands as a whole script entry - each with
+    the label of model.OriginKind.String and a line of the config text
+    (ADR-0285 D2)
+
+- name: origins_nested_reference
+  job: build
+  src: |
+    .tools:
+      script: [make]
+    build:
+      stage: build
+      script:
+        - echo start
+        - !reference [.tools, script]
+        - echo end
+      variables:
+        A: "1"
+  code: 0
+  events: [run_started, pipeline_resolved, job_shown, pipeline_finished]
+  shown: [build]
+  errors: []
+  why: >
+    a !reference between plain script lines: the spliced entries sit at
+    indexes the config text may not map back to a line, pinned as it prints
+    (ADR-0285 D2, ADR-0230 D4)
+
+# --- no job to show ---
+
+- name: not_created
+  job: nosuch
+  src: |
+    workflow:
+      rules:
+        - when: never
+    job:
+      script: [make]
+  code: 0
+  events: [run_started, pipeline_resolved, pipeline_finished]
+  shown: []
+  errors: []
+  why: >
+    workflow:rules create no pipeline: the not-created line and code 0, the
+    name is not looked for, so a name no job carries is no error (ADR-0227 D4)
+
+- name: job_not_in_pipeline
+  job: ghost
+  src: |
+    build:
+      script: [make]
+  code: 3
+  events: [run_started, pipeline_resolved, error, pipeline_finished]
+  shown: []
+  errors:
+    - {code: "", at: ""}
+  why: >
+    a name no job carries: an error event with an empty code after
+    pipeline_resolved and code 3 - the configuration is valid, the call is
+    wrong (ADR-0227 D2)
+
+- name: hidden_job
+  job: .base
+  src: |
+    .base:
+      script: [make]
+    build:
+      extends: .base
+  code: 3
+  events: [run_started, pipeline_resolved, error, pipeline_finished]
+  shown: []
+  errors:
+    - {code: "", at: ""}
+  why: >
+    a hidden job is no job (ADR-0205): the same refusal as a name nothing
+    carries, though a job extends it (ADR-0227 D2)
+
+- name: unparsed
+  job: build
+  src: |
+    stages: [build
+    build:
+  code: 2
+  events: [run_started, error, pipeline_finished]
+  shown: []
+  errors:
+    - {code: cfg.yaml, at: "build:"}
+  why: a configuration that does not parse shows nothing and ends with 2
+
+- name: needs_cycle
+  job: a
+  src: |
+    a:
+      script: [make]
+      needs: [b]
+    b:
+      script: [make]
+      needs: [a]
+  code: 2
+  events: [run_started, error, pipeline_finished]
+  shown: []
+  errors:
+    - {code: cfg.needs, at: "a:"}
+  why: >
+    a blocking diagnostic of phase 12: no pipeline_resolved and no job_shown,
+    though the job asked for is there; the contrast is the run that resolves

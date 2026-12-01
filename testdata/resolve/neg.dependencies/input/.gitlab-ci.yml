@@ -1,0 +1,27 @@
+# Case neg.dependencies (negative).
+#
+# Breaks exactly one thing: `test` declares `needs: [build]` and `dependencies: [other]`,
+# so a job outside its needs is used as an artifact source (glci check cfg.dependencies,
+# SPEC 5.4). GitLab rejects that.
+#
+# Three jobs are the minimum for this exact breakage: `other` must exist (a missing job
+# would be a different verdict, "dependencies job does not exist"), and `needs` must be
+# non-empty and not contain it.
+build:
+  stage: build
+  script:
+    - echo build
+
+other:
+  stage: build
+  script:
+    - echo other
+
+test:
+  stage: test
+  needs:
+    - build
+  dependencies:
+    - other
+  script:
+    - echo test

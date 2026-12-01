@@ -1,0 +1,32 @@
+# Build output
+/glci
+/glci.exe
+/bin/
+/dist/
+# Binary built by `task metrics` only to be weighed. Not .glci/:
+# that is glci's own project directory and part of it is committed.
+/.metrics/
+
+# Go test and profiling artifacts
+*.test
+*.prof
+coverage.out
+coverage.html
+
+# glci's own project directory. config.yml is committed; everything else is
+# per-machine or secret. A local.yml tracked by git is refused outright, so it
+# must never reach the index in the first place: it carries secret host
+# allowlists and password_command.
+.glci/*
+!.glci/config.yml
+/local.yml
+
+# Scratch files of a working session. Nothing here is an input of the build.
+/tmp/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

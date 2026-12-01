@@ -1,0 +1,7 @@
+-- archive --
+file keep.txt
+dir sub
+dir sub/.git
+file sub/.git/x
+-- warnings --
+.git: .git is not archived

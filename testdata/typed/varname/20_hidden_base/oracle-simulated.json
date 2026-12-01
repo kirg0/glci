@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "20_hidden_base",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".base:\n  variables:\n    no: x\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  variables:\n    'false': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,5 @@
+build:
+  script:
+    - echo
+  hooks:
+    pre_get_sources_script: []

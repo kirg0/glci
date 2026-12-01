@@ -1,0 +1,42 @@
+2026-11-16T08:56:41.237929Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:56:41.237939Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:56:41.237955Z 00O section_start:1794819401:prepare_executor
+2026-11-16T08:56:41.237956Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:56:41.252873Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:56:42.130104Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:56:42.160971Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:56:42.160979Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:56:42.160983Z 00O section_end:1794819402:prepare_executor
+2026-11-16T08:56:42.160984Z 00O+[0Ksection_start:1794819402:prepare_script
+2026-11-16T08:56:42.161070Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:56:42.176566Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:56:42.459130Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T08:56:42.627767Z 00O section_end:1794819402:prepare_script
+2026-11-16T08:56:42.627776Z 00O+[0Ksection_start:1794819402:get_sources
+2026-11-16T08:56:42.628008Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:56:42.807787Z 01O [32;1mGitaly correlation ID: 01M7HS59D48EVHRY43X1XNCWSG[0;m
+2026-11-16T08:56:42.811622Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T08:56:42.812865Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T08:56:42.814127Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T08:56:42.928085Z 01O [32;1mChecking out 6c736d82 as detached HEAD (ref is dotenv/e2-fail-when-always)...[0;m
+2026-11-16T08:56:42.952704Z 01O 
+2026-11-16T08:56:42.952708Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T08:56:43.111615Z 00O section_end:1794819403:get_sources
+2026-11-16T08:56:43.111622Z 00O+[0Ksection_start:1794819403:step_script
+2026-11-16T08:56:43.111865Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T08:56:43.111879Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:56:43.142123Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:56:43.413793Z 01O [32;1m$ printf 'K=written\n' > d.env[0;m
+2026-11-16T08:56:43.413812Z 01O [32;1m$ exit 1[0;m
+2026-11-16T08:56:43.585617Z 00O section_end:1794819403:step_script
+2026-11-16T08:56:43.585624Z 00O+[0Ksection_start:1794819403:upload_artifacts_on_failure
+2026-11-16T08:56:43.585856Z 00O+[0K[0K[36;1mUploading artifacts for failed job[0;m[0;m
+2026-11-16T08:56:43.779416Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T08:56:43.805029Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T08:56:43.873305Z 01E Uploading artifacts as "dotenv" to coordinator... 201 Created[0;m  correlation_id[0;m=01M7HS5C0Z8AYAFC1XBWBXGGY9 id[0;m=6933 responseStatus[0;m=201 Created token[0;m=64_LxWx5T
+2026-11-16T08:56:44.055170Z 00O section_end:1794819404:upload_artifacts_on_failure
+2026-11-16T08:56:44.055178Z 00O+[0Ksection_start:1794819404:cleanup_file_variables
+2026-11-16T08:56:44.055246Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:56:44.410660Z 00O section_end:1794819404:cleanup_file_variables
+2026-11-16T08:56:44.410667Z 00O+[0K
+2026-11-16T08:56:44.447095Z 00O [31;1mERROR: Job failed: exit code 1[0;m

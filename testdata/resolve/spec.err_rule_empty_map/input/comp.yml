@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    m:
+      default: v
+    a:
+      rules:
+        - {}
+---
+job:
+  script:
+    - echo ok

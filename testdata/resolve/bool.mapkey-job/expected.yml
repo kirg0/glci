@@ -1,0 +1,7 @@
+---
+job:
+  script: echo three
+'false':
+  script: echo one
+'true':
+  script: echo two

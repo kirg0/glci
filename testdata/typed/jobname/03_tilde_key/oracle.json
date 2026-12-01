@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "03_tilde_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "~:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

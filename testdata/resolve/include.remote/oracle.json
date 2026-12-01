@@ -1,0 +1,53 @@
+{
+  "signature": {
+    "case": "include.remote",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-22T10:04:16Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nremote_job:\n  stage: test\n  script:\n  - echo remote\nroot_job:\n  script: echo root\n",
+    "includes": [
+      {
+        "type": "remote",
+        "location": "http://host.docker.internal:18080/remote/ci.yml",
+        "blob": null,
+        "raw": "http://host.docker.internal:18080/remote/ci.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "95f2af94f7e189154c6801ae2506e713d9bae709"
+      }
+    ]
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nremote_job:\n  stage: test\n  script:\n  - echo remote\nroot_job:\n  script: echo root\n",
+    "includes": [
+      {
+        "type": "remote",
+        "location": "http://host.docker.internal:18080/remote/ci.yml",
+        "blob": null,
+        "raw": "http://host.docker.internal:18080/remote/ci.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "eea0d3217c7b2628797adbf26ec1a1ec18476afd"
+      }
+    ]
+  }
+}

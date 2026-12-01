@@ -1,0 +1,4 @@
+job-a:
+  stage: test
+  script:
+    - echo job-a

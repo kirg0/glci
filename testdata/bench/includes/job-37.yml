@@ -1,0 +1,24 @@
+included-37-0:
+  stage: test
+  extends: .template-7
+  variables:
+    INCLUDE_ID: "37"
+  script:
+    - echo 'included 37.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod37/**/*
+
+included-37-1:
+  stage: test
+  extends: .template-8
+  variables:
+    INCLUDE_ID: "37"
+  script:
+    - echo 'included 37.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod37/**/*
+

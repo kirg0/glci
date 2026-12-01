@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.needs-forward-optional",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-20T20:22:16Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "build job: need test is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  needs:\n  - job: test\n    optional: true\n  script:\n  - echo build\ntest:\n  stage: test\n  script:\n  - echo test\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "build job: need test is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  needs:\n  - job: test\n    optional: true\n  script:\n  - echo build\ntest:\n  stage: test\n  script:\n  - echo test\n",
+    "includes": []
+  }
+}

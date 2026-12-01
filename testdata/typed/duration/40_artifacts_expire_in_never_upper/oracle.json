@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "40_artifacts_expire_in_never_upper",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  artifacts:\n    paths: [x]\n    expire_in: NEVER\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - x\n    expire_in: NEVER\n",
+    "includes": []
+  }
+}

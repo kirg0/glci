@@ -1,0 +1,6 @@
+pages:
+  script: [echo]
+  pages:
+    expire_in: "1h $X"
+a:
+  script: [echo]

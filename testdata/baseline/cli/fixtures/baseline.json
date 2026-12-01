@@ -1,0 +1,53 @@
+{
+  "schema": "glci.v1",
+  "kind": "baseline",
+  "generated_by": "glci <version>",
+  "entries": [
+    {
+      "fixture": "fx/mr.yml",
+      "profile": "src=merge_request_event,ref=main",
+      "stages": [
+        "deploy"
+      ],
+      "jobs": [
+        {
+          "name": "review",
+          "stage": "deploy",
+          "when": "manual",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        }
+      ]
+    },
+    {
+      "fixture": "fx/never.yml",
+      "profile": "src=push,ref=main",
+      "stages": [],
+      "jobs": []
+    },
+    {
+      "fixture": "fx/pre-only.yml",
+      "profile": "src=push,ref=main",
+      "stages": [],
+      "jobs": []
+    },
+    {
+      "fixture": "fx/push.yml",
+      "profile": "src=push,ref=main",
+      "stages": [
+        "test"
+      ],
+      "jobs": [
+        {
+          "name": "build",
+          "stage": "test",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        }
+      ]
+    }
+  ]
+}

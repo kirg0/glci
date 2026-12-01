@@ -1,0 +1,8 @@
+---
+myjob:
+  script:
+  - sha is 01234567
+  - arg is a\ b\;c\$d
+  - past end is [bc]
+  - offset past end is []
+  - chained is 0123

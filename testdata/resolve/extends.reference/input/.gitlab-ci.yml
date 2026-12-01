@@ -1,0 +1,38 @@
+# Case extends.reference.
+#
+# Question: how do phases 4 (extends) and 5 (!reference) interact, and in which shape
+# does the result reach merged_yaml (SPEC 9.4, 9.5)?
+#
+#   build.image, build.before_script   inherited from .base    -> extends deep merge
+#   build.script                       own, replaces .base     -> sequences are replaced
+#   build.script[0]                    !reference into a list  -> stays NESTED here
+#   build.after_script                 !reference as a value   -> whole node substituted
+#
+# The reference targets a different hidden job, so the answer also shows that Ф5 runs
+# after Ф4 and can see a node that only inheritance could have produced.
+#
+# Measured on 18.11.9: the third line above was written the other way round and the
+# oracle refuted it. A !reference inside a sequence reaches merged_yaml as a nested
+# sequence; flattening happens later than the parity point, so the resolver must
+# reproduce the nesting at phase 5 and not helpfully undo it.
+.base:
+  image: image-from-base
+  before_script:
+    - echo base-before
+  script:
+    - echo base-script
+
+.snippets:
+  script:
+    - echo snippet-1
+    - echo snippet-2
+  after_script:
+    - echo snippet-after
+
+build:
+  extends: .base
+  stage: build
+  script:
+    - !reference [.snippets, script]
+    - echo build-own
+  after_script: !reference [.snippets, after_script]

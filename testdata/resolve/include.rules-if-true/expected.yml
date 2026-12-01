@@ -1,0 +1,7 @@
+---
+lib-job:
+  script:
+  - echo lib-job
+job:
+  script:
+  - echo job

@@ -1,0 +1,64 @@
+package app
+
+import (
+	"github.com/kiril/glci/internal/check"
+	"github.com/kiril/glci/internal/config"
+	"github.com/kiril/glci/internal/errs"
+	"github.com/kiril/glci/internal/gitlabver"
+	"github.com/kiril/glci/internal/vars"
+)
+
+const ciServerVersionVar = "CI_SERVER_VERSION"
+
+func targetOf(opts LintOptions, gitlab config.GitLab) (gitlabver.Target, []*gitlabver.SourceError) {
+	env := vars.LookupIn(opts.Environ)
+	var ciServer string
+	if vars.InsideCI(env) {
+		ciServer, _ = env(ciServerVersionVar)
+	}
+
+	return gitlabver.Resolve(gitlabver.Sources{
+		Flag:            opts.GitLabVersion,
+		Config:          gitlab.Version,
+		CIServerVersion: ciServer,
+		Limits:          limitsOf(gitlab.Limits),
+	})
+}
+
+func limitsOf(l config.Limits) gitlabver.Limits {
+	return gitlabver.Limits{
+		CIMaxIncludes:           l.CIMaxIncludes,
+		CINeedsSizeLimit:        l.CINeedsSizeLimit,
+		CIMaxTotalYAMLSizeBytes: l.CIMaxTotalYAMLSizeBytes,
+		DotenvVariables:         l.DotenvVariables,
+		DotenvSize:              l.DotenvSize,
+		MaxArtifactsSize:        l.MaxArtifactsSize,
+	}
+}
+
+func stoppingFailure(failures []*gitlabver.SourceError) *gitlabver.SourceError {
+	for _, f := range failures {
+		if f.Source != gitlabver.SourceCIServerVersion {
+			return f
+		}
+	}
+
+	return nil
+}
+
+func versionNote(target gitlabver.Target, failures []*gitlabver.SourceError) (errs.Error, bool) {
+	if target.Stated() {
+		return errs.Error{}, false
+	}
+
+	msg := "no target GitLab version was given, so the configuration is checked against " +
+		target.Version.String() + ", the latest version known to glci"
+	for _, f := range failures {
+		if f.Source == gitlabver.SourceCIServerVersion {
+			msg += "; skipped " + f.Error()
+		}
+	}
+
+	return errs.New(check.CfgVersion.String(), errs.Position{}, msg).
+		WithHint("name the target version with --gitlab-version or gitlab.version in .glci/config.yml"), true
+}

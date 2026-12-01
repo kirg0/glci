@@ -1,0 +1,3 @@
+# Case spec.err_rule_default_not_option: verbatim server text of a spec:inputs error.
+include:
+  - local: cases/spec.err_rule_default_not_option/comp.yml

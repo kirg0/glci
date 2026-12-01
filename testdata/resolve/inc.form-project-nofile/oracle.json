@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "inc.form-project-nofile",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-13T16:05:15Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "include:include config must specify the file where to fetch the config from"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- project: g/p\njob:\n  script: x\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "include:include config must specify the file where to fetch the config from"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- project: g/p\njob:\n  script: x\n",
+    "includes": []
+  }
+}

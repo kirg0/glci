@@ -1,0 +1,456 @@
+# Rows of TestRunSelectionFlags (internal/app/runselect_test.go): one
+# .gitlab-ci.yml, profile push on main, one worker, a fake job runner.
+# config: .glci/config.yml, when a row needs a profile. names, stage, no_needs,
+# manual: the arguments and flags of run. fail: instances whose runner returns
+# exec.ErrJobFailed. ran is compared as a set; before lists "a<b" pairs that
+# must hold in the order of the runner calls. errors: the messages of the error
+# events in order; err of Run is their join by a newline. warnings: the
+# messages of the error events with no failure behind them, before the errors.
+- name: no-needs with a name takes the named job and no ancestor
+  why: ADR-0317 D3 --no-needs drops the closure over graph.Node.Needs
+  src: &chain |
+    stages: [one, two, three]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      needs: [a]
+      script: [x]
+    c:
+      stage: three
+      needs: [b]
+      script: [x]
+  names: [c]
+  no_needs: true
+  ran: [c]
+
+- name: the same name without no-needs takes the chain
+  why: control for the row above, one flag apart
+  src: *chain
+  names: [c]
+  ran: [a, b, c]
+  before: ["a<b", "b<c"]
+
+- name: no-needs without names changes nothing
+  why: ADR-0317 D3 the flag acts on the closure of a name; with no name the whole pipeline is selected
+  src: *chain
+  no_needs: true
+  ran: [a, b, c]
+  before: ["a<b", "b<c"]
+
+- name: no-needs keeps the order between two named jobs
+  why: ADR-0317 D3 an edge between selected jobs survives; the edge to the cut ancestor goes
+  src: *chain
+  names: [b, c]
+  no_needs: true
+  ran: [b, c]
+  before: ["b<c"]
+
+- name: no-needs with the base name of a matrix job takes the instances only
+  why: ADR-0227 the rule of the name is that of show; no-needs drops the setup stage before it
+  src: |
+    stages: [one, two]
+    setup:
+      stage: one
+      script: [x]
+    build:
+      stage: two
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+  names: [build]
+  no_needs: true
+  ran: ["build: [p]", "build: [q]"]
+
+- name: no-needs with a stage-only job takes no job of the stage before
+  why: graph.Node.Needs carries the stage edges of a job without needs, and no-needs drops those too
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      script: [x]
+  names: [b]
+  no_needs: true
+  ran: [b]
+
+- name: stage takes every job of that stage
+  why: ADR-0317 D4 the stage keeps the jobs of the stage among the selected ones
+  src: &stages |
+    stages: [one, two, three]
+    a:
+      stage: one
+      script: [x]
+    z:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      needs: [a]
+      script: [x]
+    c:
+      stage: three
+      needs: [b]
+      script: [x]
+  stage: one
+  ran: [a, z]
+
+- name: stage in the middle starts its job as one without ancestors
+  why: ADR-0317 D4 an edge to a job outside the selection is dropped; the lookup of the absent index once gave 0
+  src: *stages
+  stage: two
+  ran: [b]
+
+- name: stage at the end starts its job as one without ancestors
+  why: ADR-0317 D4 the dropped edge of a job whose ancestor is cut; the job once waited on itself
+  src: *stages
+  stage: three
+  ran: [c]
+
+- name: stage after a name keeps the stage of the closure only
+  why: ADR-0317 D4 the stage filter acts after the choice by names
+  src: *stages
+  names: [c]
+  stage: two
+  ran: [b]
+
+- name: stage with a name keeps both selected jobs of the stage in their order
+  why: ADR-0317 D4 an edge between two selected jobs is kept
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: two
+      needs: [a]
+      script: [x]
+    c:
+      stage: two
+      needs: [b]
+      script: [x]
+  names: [c]
+  stage: two
+  ran: [b, c]
+  before: ["b<c"]
+
+- name: stage and no-needs together
+  why: ADR-0317 D3 and D4 compose
+  src: *stages
+  names: [c]
+  no_needs: true
+  stage: three
+  ran: [c]
+
+- name: stage that is not defined starts nothing
+  why: ADR-0317 D4 a stage name is checked against the stages of the pipeline
+  src: *stages
+  stage: zzz
+  errors: ['stage "zzz" is not defined in the pipeline']
+
+- name: stage with no selected job starts nothing
+  why: ADR-0317 D4 a stage of the pipeline with no selected job is an error
+  src: *stages
+  names: [a]
+  stage: two
+  errors: ['no selected jobs in stage "two"']
+
+- name: stage with no job at all starts nothing
+  why: ADR-0317 D4 a declared stage that holds no job
+  src: |
+    stages: [one, two]
+    a:
+      stage: one
+      script: [x]
+  stage: two
+  warnings: ['stages: stage two is declared but no job uses it']
+  errors: ['no selected jobs in stage "two"']
+
+- name: a missing name wins over the stage
+  why: ADR-0317 D4 the stage filter is applied after the names are resolved
+  src: *stages
+  names: [nosuch]
+  stage: one
+  errors: ['job "nosuch" is not in the pipeline']
+
+- name: the pre stage is a valid stage
+  why: ADR-0317 D4 .pre and .post are stages of the pipeline
+  src: &prepost |
+    stages: [one]
+    p:
+      stage: .pre
+      script: [x]
+    a:
+      stage: one
+      script: [x]
+    q:
+      stage: .post
+      script: [x]
+  stage: .pre
+  ran: [p]
+
+- name: the post stage is a valid stage
+  why: ADR-0317 D4 .pre and .post are stages of the pipeline
+  src: *prepost
+  stage: .post
+  ran: [q]
+
+- name: a manual job nobody played blocks its descendant
+  why: ADR-0316 D3 an unplayed manual without allow_failure is incomplete, and the stage after it is never started
+  src: &manual |
+    stages: [one, two]
+    m:
+      stage: one
+      when: manual
+      allow_failure: false
+      script: [x]
+    d:
+      stage: two
+      script: [x]
+  ran: []
+
+- name: a played manual job runs and its descendant starts
+  why: ADR-0317 D6 a played manual is decided as on_success
+  src: *manual
+  manual: [m]
+  ran: [m, d]
+  before: ["m<d"]
+
+- name: a manual job named by the profile is played
+  why: ADR-0250 D2 the profile lists manual jobs
+  src: *manual
+  config: |
+    profiles:
+      default:
+        manual: [m]
+  ran: [m, d]
+  before: ["m<d"]
+
+- name: the flag adds to the profile list
+  why: ADR-0317 D6 the union of --manual and manual of the profile, without duplicates
+  src: |
+    stages: [one, two]
+    m:
+      stage: one
+      when: manual
+      script: [x]
+    n:
+      stage: one
+      when: manual
+      script: [x]
+    d:
+      stage: two
+      script: [x]
+  config: |
+    profiles:
+      default:
+        manual: [m]
+  manual: [n, m]
+  ran: [m, n, d]
+  before: ["m<d", "n<d"]
+
+- name: a played job outside the selection is checked and not added
+  why: ADR-0317 D6 the names are checked against the whole pipeline, and they do not widen the selection
+  src: |
+    stages: [one]
+    a:
+      stage: one
+      script: [x]
+    m:
+      stage: one
+      when: manual
+      script: [x]
+  names: [a]
+  manual: [m]
+  ran: [a]
+
+- name: a played ancestor of a named job is run
+  why: ADR-0317 D6 the closure of the name reaches the played manual job
+  src: *manual
+  names: [d]
+  manual: [m]
+  ran: [m, d]
+  before: ["m<d"]
+
+- name: a name without the play leaves the manual ancestor and its descendant out
+  why: ADR-0316 a descendant of a manual job nobody played does not start
+  src: *manual
+  names: [d]
+  ran: []
+
+- name: a played manual job cut off by stage leaves its descendant without ancestors
+  why: ADR-0317 D4 and D6 the played job is outside the selection, and the descendant starts as one without ancestors
+  src: *manual
+  stage: two
+  manual: [m]
+  ran: [d]
+
+- name: a manual job nobody played with the default allow_failure lets the next stage run
+  why: ADR-0316 D3 an unplayed manual with allow_failure is ignored, and the aggregate of the stage edge is success
+  src: &lenient |
+    stages: [one, two]
+    m:
+      stage: one
+      when: manual
+      script: [x]
+    d:
+      stage: two
+      script: [x]
+  ran: [d]
+
+- name: a manual ancestor in needs of the default allow_failure skips the descendant
+  why: ADR-0316 D4 a DAG descendant of an ignored ancestor is skipped
+  src: |
+    stages: [one, two]
+    m:
+      stage: one
+      when: manual
+      script: [x]
+    d:
+      stage: two
+      needs: [m]
+      script: [x]
+  ran: []
+
+- name: a played manual job that fails is not a failure of the run
+  why: SPEC 13.2 allow_failure is true by default for when manual
+  src: *lenient
+  manual: [m]
+  fail: [m]
+  ran: [m, d]
+  failed: 0
+  warnings: ['job "m": failed, allowed to fail']
+
+- name: a played manual job that fails with allow_failure false counts
+  why: SPEC 13.2 the explicit allow_failure false makes the failure count
+  src: *manual
+  manual: [m]
+  fail: [m]
+  ran: [m]
+  failed: 1
+
+- name: the base name of a matrix job plays every manual instance
+  why: ADR-0317 D6 the rule of the name is that of show
+  src: &matrix |
+    stages: [one]
+    build:
+      stage: one
+      when: manual
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+  manual: [build]
+  ran: ["build: [p]", "build: [q]"]
+
+- name: the label of one instance plays that instance
+  why: ADR-0317 D6 the exact instance name wins over the base name
+  src: *matrix
+  manual: ["build: [q]"]
+  ran: ["build: [q]"]
+
+- name: the matrix without a play starts no instance
+  why: control for the two rows above
+  src: *matrix
+  ran: []
+
+- name: a matrix with one manual instance plays it and is no error
+  why: ADR-0317 D6 only the manual instances are marked played; the error needs none of them manual
+  src: &mixed |
+    stages: [one]
+    build:
+      stage: one
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+      rules:
+        - if: $V == "p"
+          when: manual
+        - when: on_success
+  manual: [build]
+  ran: ["build: [p]", "build: [q]"]
+
+- name: the same matrix without a play leaves the manual instance
+  why: control for the row above, the effect of the play only
+  src: *mixed
+  ran: ["build: [q]"]
+
+- name: a manual name that is no job names itself and nothing starts
+  why: ADR-0317 D6 a name checked against the whole pipeline
+  src: *manual
+  manual: [nosuch]
+  errors: ['--manual job "nosuch" is not in the pipeline']
+
+- name: missing manual names in one error, the excluded one marked
+  why: ADR-0317 D6 one error for all names; an instance excluded by rules is not a mistyped name
+  src: |
+    stages: [one]
+    a:
+      stage: one
+      script: [x]
+    excl:
+      stage: one
+      script: [x]
+      rules:
+        - if: $CI_COMMIT_BRANCH == "zzz"
+  manual: [nosuch, excl]
+  errors: ['--manual jobs "nosuch", "excl" (excluded by rules) are not in the pipeline']
+
+- name: a manual name of a job that is not manual
+  why: ADR-0317 D6 the job is in the pipeline and its when is not manual
+  src: *manual
+  manual: [d]
+  errors: ['--manual job "d" is not when: manual']
+
+- name: manual names of jobs that are not manual in one error
+  why: ADR-0317 D6 one error for all names; the manual job among them breaks nothing
+  src: |
+    stages: [one]
+    a:
+      stage: one
+      script: [x]
+    b:
+      stage: one
+      script: [x]
+    m:
+      stage: one
+      when: manual
+      script: [x]
+  manual: [a, m, b]
+  errors: ['--manual jobs "a", "b" are not when: manual']
+
+- name: a matrix with no manual instance is not when manual
+  why: ADR-0317 D6 the error comes only when no instance is manual
+  src: |
+    stages: [one]
+    build:
+      stage: one
+      script: [x]
+      parallel:
+        matrix:
+          - V: [p, q]
+    other:
+      stage: one
+      script: [x]
+  manual: [build, other]
+  errors: ['--manual jobs "build", "other" are not when: manual']
+
+- name: both kinds of manual errors are two events and nothing starts
+  why: ADR-0317 D6 the not manual name comes first in the flag; the missing names are reported first
+  src: *manual
+  manual: [d, nosuch]
+  errors:
+    - '--manual job "nosuch" is not in the pipeline'
+    - '--manual job "d" is not when: manual'
+
+- name: the missing name of the names wins over the manual names
+  why: ADR-0317 D6 the manual names are checked after the selection
+  src: *manual
+  names: [nosuch]
+  manual: [nosuch2]
+  errors: ['job "nosuch" is not in the pipeline']

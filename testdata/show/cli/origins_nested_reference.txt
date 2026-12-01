@@ -1,0 +1,21 @@
+== stdout
+job: build
+stage: build
+status: created
+when: on_success
+allow_failure: false
+needs: -
+
+config:
+  stage: build
+  script:
+  - echo start
+  - make
+  - echo end
+  variables:
+    A: "1"
+
+rules:
+  no rules, only or except: default policy
+glci: success, jobs 1, stages 5
+== stderr

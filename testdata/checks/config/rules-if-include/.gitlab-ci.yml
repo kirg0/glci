@@ -1,0 +1,6 @@
+include:
+  - local: inc.yml
+    rules:
+      - if: '${INCLUDE_IT} == "yes"'
+job:
+  script: [make]

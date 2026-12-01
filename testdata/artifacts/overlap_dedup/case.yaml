@@ -1,0 +1,3 @@
+why: overlapping patterns name one file several times and the archive holds it once
+tree: [a/b.txt, a/c.txt, a/sub/d.bin]
+paths: [a, a/b.txt, "a/*.txt"]

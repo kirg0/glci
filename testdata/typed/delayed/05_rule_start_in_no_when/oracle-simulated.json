@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "05_rule_start_in_no_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules:\n    - if: $CI_COMMIT_REF_NAME\n      start_in: 1 hour\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:rules:rule config contains disallowed keys: start_in"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_REF_NAME\"\n    start_in: 1 hour\n",
+    "includes": []
+  }
+}

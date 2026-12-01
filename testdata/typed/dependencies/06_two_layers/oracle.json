@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "06_two_layers",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nz:\n  stage: three\n  script: [echo]\nj:\n  stage: two\n  script: [echo]\n  needs: [a]\n  dependencies: [z]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j dependencies the z should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nz:\n  stage: three\n  script:\n  - echo\nj:\n  stage: two\n  script:\n  - echo\n  needs:\n  - a\n  dependencies:\n  - z\n",
+    "includes": []
+  }
+}

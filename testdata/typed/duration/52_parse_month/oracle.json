@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "52_parse_month",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  timeout: 1 month\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  timeout: 1 month\n",
+    "includes": []
+  }
+}

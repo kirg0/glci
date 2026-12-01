@@ -1,0 +1,22 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  variables:
+    OTHER: fromproducer
+  script:
+    - printf 'V=$OTHER\nW=${OTHER}\nU=$CI_JOB_NAME\nX=a$$b\n' > d.env
+    - cat d.env
+  artifacts:
+    reports:
+      dotenv: d.env
+
+consumer:
+  stage: consume
+  variables:
+    OTHER: fromconsumer
+  script:
+    - env | grep -E '^(V|W|U|X|OTHER)=' | sort

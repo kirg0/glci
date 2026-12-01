@@ -1,0 +1,18 @@
+profiles:
+  main:
+    description: push to the default branch
+    source: push
+    ref: main
+  mr:
+    description: a merge request into main
+    source: merge_request_event
+    ref: feature/login
+  nightly:
+    description: the nightly schedule
+    source: schedule
+    ref: main
+  release:
+    description: a release tag
+    source: push
+    ref: v1.4.0
+    tag: true

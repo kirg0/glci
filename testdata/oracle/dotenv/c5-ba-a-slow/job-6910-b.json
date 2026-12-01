@@ -1,0 +1,127 @@
+{
+  "id": 6910,
+  "status": "success",
+  "stage": "produce",
+  "name": "b",
+  "ref": "dotenv/c5-ba-a-slow",
+  "tag": false,
+  "coverage": null,
+  "allow_failure": false,
+  "created_at": "2026-11-16T08:52:56.703Z",
+  "started_at": "2026-11-16T08:52:57.890Z",
+  "finished_at": "2026-11-16T08:53:01.993Z",
+  "erased_at": null,
+  "duration": 4.103085,
+  "queued_duration": 0.997079,
+  "user": {
+    "id": 1,
+    "username": "root",
+    "public_email": null,
+    "name": "Administrator",
+    "state": "active",
+    "locked": false,
+    "avatar_url": "https://www.gravatar.com/avatar/3aef0f768e3c97be6302b339510b0ef56886495a3e8326e70196c31b22b8d5d3?s=80&d=identicon",
+    "web_url": "http://localhost:8929/root",
+    "created_at": "2026-08-06T18:25:40.571Z",
+    "bio": "",
+    "location": "",
+    "linkedin": "",
+    "twitter": "",
+    "discord": "",
+    "website_url": "",
+    "github": "",
+    "job_title": "",
+    "pronouns": null,
+    "organization": "",
+    "bot": false,
+    "work_information": null,
+    "followers": 0,
+    "following": 0,
+    "local_time": null
+  },
+  "commit": {
+    "id": "60e3b43676b7a7b40539379c95882bfdf5c54802",
+    "short_id": "60e3b436",
+    "created_at": "2026-11-16T08:52:56.000+00:00",
+    "parent_ids": [
+      "879eb9fd7a6ee53658cced1e50075dc9c9a8e11d"
+    ],
+    "title": "dotenv experiment c5-ba-a-slow",
+    "message": "dotenv experiment c5-ba-a-slow",
+    "author_name": "Administrator",
+    "author_email": "gitlab_admin_789754@example.com",
+    "authored_date": "2026-11-16T08:52:56.000+00:00",
+    "committer_name": "Administrator",
+    "committer_email": "gitlab_admin_789754@example.com",
+    "committed_date": "2026-11-16T08:52:56.000+00:00",
+    "trailers": {},
+    "extended_trailers": {},
+    "web_url": "http://localhost:8929/root/glci-acceptance/-/commit/60e3b43676b7a7b40539379c95882bfdf5c54802"
+  },
+  "pipeline": {
+    "id": 125,
+    "iid": 28,
+    "project_id": 2,
+    "sha": "60e3b43676b7a7b40539379c95882bfdf5c54802",
+    "ref": "dotenv/c5-ba-a-slow",
+    "status": "success",
+    "source": "push",
+    "created_at": "2026-11-16T08:52:56.700Z",
+    "updated_at": "2026-11-16T08:53:32.203Z",
+    "web_url": "http://localhost:8929/root/glci-acceptance/-/pipelines/125"
+  },
+  "web_url": "http://localhost:8929/root/glci-acceptance/-/jobs/6910",
+  "project": {
+    "ci_job_token_scope_enabled": false
+  },
+  "artifacts": [
+    {
+      "file_type": "dotenv",
+      "size": 51,
+      "filename": ".env.gz",
+      "file_format": "gzip"
+    }
+  ],
+  "runner": {
+    "id": 1,
+    "description": "glci-acceptance",
+    "ip_address": null,
+    "active": true,
+    "paused": false,
+    "is_shared": false,
+    "runner_type": "project_type",
+    "name": null,
+    "online": true,
+    "created_by": {
+      "id": 1,
+      "username": "root",
+      "public_email": null,
+      "name": "Administrator",
+      "state": "active",
+      "locked": false,
+      "avatar_url": "https://www.gravatar.com/avatar/3aef0f768e3c97be6302b339510b0ef56886495a3e8326e70196c31b22b8d5d3?s=80&d=identicon",
+      "web_url": "http://localhost:8929/root"
+    },
+    "created_at": "2026-10-23T15:56:19.638Z",
+    "status": "online",
+    "job_execution_status": "idle"
+  },
+  "runner_manager": {
+    "id": 1,
+    "system_id": "r_ihuapXlAmxSr",
+    "version": "18.11.0",
+    "revision": "249f0215",
+    "platform": "linux",
+    "architecture": "amd64",
+    "created_at": "2026-10-23T15:56:37.025Z",
+    "contacted_at": "2026-11-16T08:53:32.087Z",
+    "ip_address": "172.17.0.1",
+    "status": "online",
+    "job_execution_status": "idle"
+  },
+  "artifacts_expire_at": "2026-12-16T08:53:01.277Z",
+  "archived": false,
+  "tag_list": [
+    "glci-acceptance"
+  ]
+}

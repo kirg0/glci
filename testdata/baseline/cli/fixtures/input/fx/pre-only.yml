@@ -1,0 +1,3 @@
+prepare:
+  stage: .pre
+  script: [make]

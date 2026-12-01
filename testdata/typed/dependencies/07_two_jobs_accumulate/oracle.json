@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "07_two_jobs_accumulate",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nb:\n  stage: one\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  dependencies: [a]\n  needs: [b]\nd:\n  stage: two\n  script: [echo]\n  dependencies: [b]\n  needs: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:c dependencies the a should be part of needs",
+      "jobs:d dependencies the b should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nb:\n  stage: one\n  script:\n  - echo\nc:\n  stage: two\n  script:\n  - echo\n  dependencies:\n  - a\n  needs:\n  - b\nd:\n  stage: two\n  script:\n  - echo\n  dependencies:\n  - b\n  needs:\n  - a\n",
+    "includes": []
+  }
+}

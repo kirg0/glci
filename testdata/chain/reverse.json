@@ -1,0 +1,52 @@
+{
+  "signature": {
+    "case": "reverse",
+    "branch": "oracle-push",
+    "ci_source": "push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "chain": [
+    {
+      "name": "C",
+      "value": "$B"
+    },
+    {
+      "name": "B",
+      "value": "$A"
+    },
+    {
+      "name": "A",
+      "value": "hello"
+    }
+  ],
+  "measured": "C",
+  "seen_by": "rules:if",
+  "value": "$B",
+  "candidates": [
+    {
+      "value": "",
+      "variants": [
+        "one-pass-empty"
+      ],
+      "survived": false
+    },
+    {
+      "value": "$B",
+      "variants": [
+        "no-expand",
+        "one-pass-literal"
+      ],
+      "survived": true
+    },
+    {
+      "value": "hello",
+      "variants": [
+        "graph"
+      ],
+      "survived": false
+    }
+  ]
+}

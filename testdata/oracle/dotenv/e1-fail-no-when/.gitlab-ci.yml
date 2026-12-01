@@ -1,0 +1,19 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - printf 'K=written\n' > d.env
+    - exit 1
+  artifacts:
+    reports:
+      dotenv: d.env
+
+consumer:
+  stage: consume
+  when: always
+  script:
+    - 'echo "K=[$K]"'

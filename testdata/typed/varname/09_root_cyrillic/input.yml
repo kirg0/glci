@@ -1,0 +1,4 @@
+variables:
+  "Ключ": x
+test:
+  script: [echo]

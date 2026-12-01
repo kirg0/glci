@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "14_folded_date",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: >-\n    2024-01-01\ntest:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: '2024-01-01'\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,11 @@
+---
+include:
+- local: cases/include.rules-all-filtered/a.yml
+  rules:
+  - if: $GITLAB_CI == "false"
+- local: cases/include.rules-all-filtered/b.yml
+  rules:
+  - when: never
+job:
+  script:
+  - echo job

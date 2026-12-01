@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_workflow_bogus_rules_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  bogus: 1\n  rules: 1\nbuild:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  bogus: 1\n  rules: 1\nbuild:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,10 @@
+ Checks  Input  Tree [7m [m[1;7mJob[m[7m [m Profiles  Run 
+zzz-build  stage: build  status: created  instance 1/1
+[7m [m[1;7mConfig[m[7m [m  Rules   Log 
+> stage: build
+  image:
+    name: alpine:3.20  ← default
+  script:
+  - make               ← extends
+  - test
+[2m←/h previous tab · →/l next tab · o log · ↑/k up · ↓/j down · x explain key · tab next screen · shift+tab previous screen · i input · ? help · q quit[m

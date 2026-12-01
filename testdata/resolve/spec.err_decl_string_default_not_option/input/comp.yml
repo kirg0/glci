@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    a:
+      options: [a, b]
+      default: c
+---
+job:
+  script:
+    - echo ok

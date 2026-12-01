@@ -1,0 +1,46 @@
+# Case neg.needs-forward (negative).
+#
+# Breaks exactly one thing: `build` sits in stage `build` and declares `needs: [test]`,
+# where `test` sits in the later stage `test` - a needs edge pointing forward across
+# stages (SPEC 23 item 8, ADR-0043). The oracle has answered, and the answer is a refusal
+# that belongs to the config rather than to the pair "config + profile": the verdict comes
+# back identically from the static lint request and from the simulated one, so cfg.needs is
+# Block for this sub-case and not Warn (SPEC 5.4). The wording of the refusal is not quoted
+# here - it lives in oracle-errors.json next to this file, so that a change in it shows up
+# as a diff in the golden and in one place only.
+#
+# Two jobs are the minimum for this exact breakage, and each of them has to be sound in
+# every other way, or a neighbouring verdict takes the golden and the fixture ends up
+# standing for something else:
+#
+#   - `test` exists, so the answer is about stage order and not about `cfg.needs` failing
+#     to find the target;
+#   - the edge is one-way - `test` declares no `needs` at all - so there is no cycle for
+#     `cfg.needs` to report instead;
+#   - `stages:` is declared explicitly, so the order of the two stages is stated by the
+#     config and does not depend on the default stage list;
+#   - no `rules` anywhere, so both jobs are created in every pipeline and neither
+#     `job.needs.excluded` (neg.needs-excluded) nor `pipe.empty` has anything to say;
+#   - no `include`, so both lint requests see one and the same tree and the static
+#     response cannot differ from the simulated one for the reason of ADR-0075.
+#
+# `optional: true` on the edge is deliberately not part of this fixture. Whether it saves
+# the config is a second fact about a second config, and a fixture carrying it would have one
+# golden standing for two claims. That fact has a fixture of its own now -
+# neg.needs-forward-optional, which differs from this one by that key alone - and the two are
+# read as a pair: the same refusal on both sides is what "optional does not save it" means.
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  needs:
+    - test
+  script:
+    - echo build
+
+test:
+  stage: test
+  script:
+    - echo test

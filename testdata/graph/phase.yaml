@@ -1,0 +1,822 @@
+# Table of phase 12 (SPEC §13.1, §5.4, §5.7, §9.9): the job graph of one
+# profile and the diagnostics about needs.
+#
+# Read by TestGraphPhase in internal/resolve/graph_test.go. One row is one
+# document run through phases 1 to 8, phase 9 when the row says so, phase 10
+# and phase 11 (all of which must report nothing but the row's upstream: the
+# claim of a row is about phase 12), then phase 12 alone; and once more as one
+# pipeline of phases 1 to 12, which must agree.
+#
+# U, F and C below are the static half of cfg.needs, which phase 8 says since
+# ADR-0194 (the full table of it: testdata/needs/cases.yaml). Their rows stay
+# here for the graph they build and for the claim that phase 12 does not say
+# them again: what phase 8 says stands under upstream, and want.diags holds
+# what phase 12 adds - nothing, for those rows.
+#
+# The facts, GitLab 18.11 (lib/gitlab/ci/yaml_processor.rb validate_job_needs!
+# and the cycle check over the needs, Ci::Pipeline::Seed::Build, the needs
+# limit of Plan::Limits), as the checkbox states them and named in `source`:
+#
+#   G1  the graph is built over the effective needs - after phase 11, with
+#       rules:needs (SPEC 13.1); a rule that rewrites the needs rewrites the
+#       edges and the order
+#   G2  without stages: the list is .pre, build, test, deploy, .post; with
+#       one, .pre is first and .post last
+#   G3  a pipeline workflow:rules does not create has no graph
+#   U   "<instance> job: undefined need: <name>" (cfg.needs) for every job
+#       need that is not optional and names no job of the configuration -
+#       on every instance phase 10 made, included or not; and for every job
+#       need of any rule of the job, matched or not. rules:needs is not
+#       expanded onto the instances of a parallel job, so a rule's need on
+#       the base name of one is undefined (read from the code, oracle-open)
+#   F   "<instance> job: need <name> is not defined in current or prior
+#       stages" (cfg.needs) for every job need, and every need of any rule,
+#       whose target exists and stands in a later stage of the composed list
+#       than the job (validate_job_dependency!, ADR-0043). The comparison is
+#       not strict - the same stage is no refusal - and .pre/.post obey it by
+#       their own indices. optional: true does not lift it: it only covers a
+#       missing target, which is decided first and answers as U does. The
+#       forward edge is no edge of the graph. Goldens: neg.needs-forward,
+#       neg.needs-forward-optional, needs.same-stage (TestNeedsForwardAgainstTheOracle);
+#       the other rows rest on the one-off measurement of ADR-0043 and say so
+#   C   a cycle of the jobs' own needs, on the whole configuration: "The
+#       pipeline has circular dependencies: a -> b -> a" (the tail is glci's
+#       form, oracle-open), a self need "... self-dependency: a"; a cycle
+#       through rules:needs alone gives the same text (oracle-open)
+#   L   "<name>: one job can only need <N> others, but you have listed <M>.
+#       See needs keyword documentation for more details" (cfg.needs) for an
+#       included job whose own job needs - not a rule's (ADR-0178 F4) - are
+#       more than the limit of the target (gitlab.limits, default 50)
+#   X   a need on a job the rules exclude, not optional: job.needs.excluded,
+#       the text of testdata/resolve/neg.needs-excluded/oracle-errors.json;
+#       with optional: true nothing, and no edge
+#   P   a need on a parallel job is an edge to every instance; a need with
+#       parallel:matrix to the instances it names (phase 10, P5 of
+#       testdata/matrix/cases.yaml)
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the document.
+#   vars         [{name, value}] at the --var level, seen by phases 9 and 11.
+#   phase9       run phase 9 before phase 10.
+#   limit        ci_needs_size_limit of the target; absent: the default.
+#   upstream     every diagnostic phases 1 to 8 report, {code, msg}, in
+#                order; absent: none.
+#   want:
+#     graph_nil  State.Graph is nil after phase 12.
+#     stages     Graph.Stages; absent: not checked.
+#     nodes      the names on Graph.Nodes, in order; absent: not checked.
+#     preds      node name -> the names of its predecessors, ascending; only
+#                the listed nodes are checked.
+#     order      Graph.Order as node names; absent: only checked to be a
+#                topological order when there is no cycle.
+#     cycle      Graph.Order is nil and Graph.Cycle is not.
+#     diags      every diagnostic phase 12 returns, {code, msg}, in any
+#                order; required ([] for none).
+#   source       the facts the row holds.
+#   oracle_open  what in the row GitLab has not been asked about yet.
+
+# --- G1: rules:needs rewrites the graph ------------------------------------
+
+- name: a rule's needs replace the edge and move the job in the order
+  src: |
+    stages: [build]
+    c:
+      stage: build
+      script: [make]
+      needs: [a]
+      rules:
+        - needs: [b]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+  want:
+    stages: [.pre, build, .post]
+    nodes: [c, a, b]
+    preds: {c: [b], a: [], b: []}
+    order: [a, b, c]
+    diags: []
+  source: G1 (the readiness criterion of the checkbox; the next row is the same document without the rule)
+
+- name: without the rule the job follows its own need
+  src: |
+    stages: [build]
+    c:
+      stage: build
+      script: [make]
+      needs: [a]
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+  want:
+    preds: {c: [a]}
+    order: [a, c, b]
+    diags: []
+  source: G1 (the control of the row above - its order differs only by the rule)
+
+- name: a rule's needs across stages leave the barrier for the rest
+  src: |
+    lint:
+      stage: build
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [compile]
+      rules:
+        - needs: [lint]
+    deploy:
+      stage: deploy
+      script: [make]
+  want:
+    preds: {test: [lint], deploy: [lint, compile, test]}
+    order: [lint, compile, test, deploy]
+    diags: []
+  source: G1, SPEC 13.1 (a job with needs leaves the stage barrier for itself only)
+
+# --- G2: the stage list ------------------------------------------------------
+
+- name: without stages the default list orders the jobs
+  src: |
+    ship:
+      stage: deploy
+      script: [make]
+    unit:
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+  want:
+    stages: [.pre, build, test, deploy, .post]
+    preds: {ship: [unit, compile], unit: [compile], compile: []}
+    order: [compile, unit, ship]
+    diags: []
+  source: G2 (a job that states no stage is in test)
+
+- name: declared stages get the edge stages around them
+  src: |
+    stages: [build, test]
+    last:
+      stage: .post
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+    first:
+      stage: .pre
+      script: [make]
+  want:
+    stages: [.pre, build, test, .post]
+    preds: {last: [compile, first], compile: [first], first: []}
+    order: [first, compile, last]
+    diags: []
+  source: G2
+
+# --- G3: no pipeline, no graph -------------------------------------------------
+
+- name: a pipeline workflow rules do not create has no graph
+  src: |
+    workflow:
+      rules:
+        - if: $NEVER_SET
+    build:
+      script: [make]
+      needs: [ghost]
+  phase9: true
+  upstream:
+    - {code: cfg.needs, msg: "build job: undefined need: ghost"}
+  want:
+    graph_nil: true
+    diags: []
+  source: G3 (phase 12 reports nothing about a pipeline that is not created; the undefined need is phase 8's, which reads the configuration and not the profile - ADR-0181 D4 lifted)
+
+# --- U: undefined needs --------------------------------------------------------
+
+- name: a need on a job missing from the configuration is undefined
+  src: |
+    test:
+      script: [make]
+      needs: [ghost]
+  upstream:
+    - {code: cfg.needs, msg: "test job: undefined need: ghost"}
+  want:
+    preds: {test: []}
+    diags: []
+  source: U
+
+- name: an optional need on a missing job is silent
+  src: |
+    test:
+      script: [make]
+      needs:
+        - job: ghost
+          optional: true
+  want:
+    preds: {test: []}
+    diags: []
+  source: U
+
+- name: an undefined need is reported on a job the rules exclude
+  src: |
+    test:
+      script: [make]
+      needs: [ghost]
+      rules:
+        - if: $NEVER_SET
+  upstream:
+    - {code: cfg.needs, msg: "test job: undefined need: ghost"}
+  want:
+    nodes: []
+    diags: []
+  source: U (the whole configuration, not the profile)
+
+- name: an undefined need of a rule is reported whether or not the rule matches
+  src: |
+    lint:
+      stage: build
+      script: [make]
+    test:
+      script: [make]
+      rules:
+        - if: $NEVER_SET
+          needs: [ghost]
+        - needs: [lint]
+  upstream:
+    - {code: cfg.needs, msg: "test job: undefined need: ghost"}
+  want:
+    preds: {test: [lint]}
+    diags: []
+  source: U (any rule)
+
+- name: an undefined need of a parallel job is reported on every instance
+  src: |
+    test:
+      script: [make]
+      parallel: 2
+      needs: [ghost]
+  upstream:
+    - {code: cfg.needs, msg: "test 1/2 job: undefined need: ghost"}
+    - {code: cfg.needs, msg: "test 2/2 job: undefined need: ghost"}
+  want:
+    nodes: [test 1/2, test 2/2]
+    diags: []
+  source: U (every instance phase 10 made)
+
+- name: a need matrix in another order of names names no instance
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux]
+            ARCH: [amd64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - ARCH: amd64
+                OS: linux
+  upstream:
+    - {code: cfg.needs, msg: "test job: undefined need: build: [amd64, linux]"}
+  want:
+    preds: {test: []}
+    diags: []
+  source: U, P (P5 of testdata/matrix/cases.yaml - "such a need names no instance and is the graph's to reject")
+  oracle_open: the need is named by the same naming function over the need's own order of names, read from Normalizer and not measured
+
+- name: a rule's need on the base name of a parallel job is undefined
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      rules:
+        - needs: [build]
+  upstream:
+    - {code: cfg.needs, msg: "test job: undefined need: build"}
+  want:
+    preds: {test: []}
+    diags: []
+  source: U (rules:needs is not expanded onto instances - testdata/jobrules/matrix.yaml)
+  oracle_open: rules:needs on a parallel job is read from the code (Normalizer leaves rules alone), not measured on the instance
+
+# --- F: needs forward across stages -------------------------------------------------
+
+- name: a need on a job of the same stage is no forward need
+  src: |
+    stages: [build]
+    b:
+      stage: build
+      script: [make]
+      needs: [a]
+    a:
+      stage: build
+      script: [make]
+  want:
+    preds: {b: [a], a: []}
+    order: [a, b]
+    diags: []
+  source: F (testdata/resolve/needs.same-stage, instance 18.11.9 - the order of the jobs in the file plays no part)
+
+- name: a need on a job of a later stage is refused
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs: [test]
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: [], test: [build]}
+    order: [build, test]
+    diags: []
+  source: F (testdata/resolve/neg.needs-forward/oracle-errors.json, instance 18.11.9)
+
+- name: an optional need on a job of a later stage is refused the same way
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs:
+        - job: test
+          optional: true
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: [], test: [build]}
+    order: [build, test]
+    diags: []
+  source: F (testdata/resolve/neg.needs-forward-optional/oracle-errors.json, instance 18.11.9)
+
+- name: the long form of a forward need is refused
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs:
+        - job: test
+          artifacts: false
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: [], test: [build]}
+    diags: []
+  source: "F (measured once, ADR-0043 - the long form {job: test, artifacts: false}, the same error)"
+  oracle_open: measured once on 18.11.9, no golden holds it; an instance upgrade would move it silently
+
+- name: a rule's need on a job of a later stage is refused
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - needs: [test]
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: [], test: [build]}
+    diags: []
+  source: F (measured once, ADR-0043 - validate_job_needs! walks job[:rules] with the same validate_job_dependency!)
+  oracle_open: measured once on 18.11.9 with an if:-rule, no golden holds it; the text is "the same error" of the measurement
+
+- name: a forward need on a parallel job is refused for every instance
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs: [test]
+    test:
+      stage: test
+      script: [make]
+      parallel: 2
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test 1/2 is not defined in current or prior stages"}
+    - {code: cfg.needs, msg: "build job: need test 2/2 is not defined in current or prior stages"}
+  want:
+    nodes: [build, test 1/2, test 2/2]
+    preds: {build: []}
+    diags: []
+  source: F, P (the need is expanded onto the instances before validate_job_dependency! sees it, as U reports it on them)
+  oracle_open: not measured; the instance names in the text and one refusal per instance (rather than the first alone) are glci's reading, as in the parallel row of U
+
+- name: a missing target is undefined and an existing later one is forward - never the other way
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs: [ghost, test]
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: undefined need: ghost"}
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: []}
+    diags: []
+  source: U, F (validate_job_dependency! - the missing target is decided first and its stage is never compared; ADR-0043 measured the undefined need as another error)
+  oracle_open: one job with both breakages is not measured; glci reports each need on its own
+
+- name: optional lifts a missing target but not a forward one
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      needs:
+        - job: ghost
+          optional: true
+        - job: test
+          optional: true
+    test:
+      stage: test
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
+  want:
+    preds: {build: []}
+    diags: []
+  source: U, F (validate_job_dependency! - return if optional stands in the missing-target branch alone; neg.needs-forward-optional)
+  oracle_open: the pair in one job is not measured; each half is (the U row above and neg.needs-forward-optional)
+
+- name: a .pre job needing a job of a later stage is refused
+  src: |
+    stages: [build]
+    setup:
+      stage: .pre
+      script: [make]
+      needs: [build]
+    build:
+      stage: build
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "setup job: need build is not defined in current or prior stages"}
+  want:
+    stages: [.pre, build, .post]
+    preds: {setup: [], build: [setup]}
+    diags: []
+  source: F (measured once, ADR-0043 - stage .pre with needs on a job of build)
+  oracle_open: measured once on 18.11.9, no golden holds it; the job name in the text follows the golden's form
+
+- name: a job needing a .pre job is no forward need
+  src: |
+    stages: [build]
+    setup:
+      stage: .pre
+      script: [make]
+    build:
+      stage: build
+      script: [make]
+      needs: [setup]
+  want:
+    preds: {setup: [], build: [setup]}
+    order: [setup, build]
+    diags: []
+  source: F (measured once, ADR-0043 - valid=true)
+  oracle_open: measured once on 18.11.9, no golden holds it
+
+- name: a .post job needing a job of an earlier stage is no forward need
+  src: |
+    stages: [build]
+    build:
+      stage: build
+      script: [make]
+    report:
+      stage: .post
+      script: [make]
+      needs: [build]
+  want:
+    preds: {build: [], report: [build]}
+    order: [build, report]
+    diags: []
+  source: F (measured once, ADR-0043 - valid=true)
+  oracle_open: measured once on 18.11.9, no golden holds it
+
+- name: a job needing a .post job is refused
+  src: |
+    stages: [build]
+    build:
+      stage: build
+      script: [make]
+      needs: [report]
+    report:
+      stage: .post
+      script: [make]
+  upstream:
+    - {code: cfg.needs, msg: "build job: need report is not defined in current or prior stages"}
+  want:
+    preds: {build: [], report: [build]}
+    diags: []
+  source: F (validate_job_dependency! - .post is the last index of the composed list; ADR-0043 "not strict, .pre/.post by their own indices")
+  oracle_open: not measured - the measurement took .pre -> build and .post -> build, not build -> .post; read from the comparison of indices
+
+# --- C: cycles -----------------------------------------------------------------
+
+- name: two jobs needing each other are a cycle
+  src: |
+    a:
+      stage: build
+      script: [make]
+      needs: [b]
+    b:
+      stage: build
+      script: [make]
+      needs: [a]
+  upstream:
+    - {code: cfg.needs, msg: "The pipeline has circular dependencies: a -> b -> a"}
+  want:
+    cycle: true
+    diags: []
+  source: C
+  oracle_open: the tail "a -> b -> a" is glci's form; GitLab's listing of the cycle is not measured
+
+- name: a job needing itself is a self dependency
+  src: |
+    a:
+      stage: build
+      script: [make]
+      needs: [a]
+  upstream:
+    - {code: cfg.needs, msg: "The pipeline has circular dependencies: self-dependency: a"}
+  want:
+    cycle: true
+    diags: []
+  source: C
+
+- name: a cycle through rules needs alone is reported the same way
+  src: |
+    a:
+      stage: build
+      script: [make]
+      rules:
+        - needs: [b]
+    b:
+      stage: build
+      script: [make]
+      rules:
+        - needs: [a]
+  want:
+    cycle: true
+    diags:
+      - {code: cfg.needs, msg: "The pipeline has circular dependencies: a -> b -> a"}
+  source: C
+  oracle_open: whether GitLab sees a cycle made by rules:needs at all, and in which words, is not measured
+
+# --- L: the needs limit ----------------------------------------------------------
+
+- name: more job needs than the target's limit is an error
+  src: |
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b, c]
+  limit: 2
+  want:
+    preds: {test: [a, b, c]}
+    diags:
+      - {code: cfg.needs, msg: "test: one job can only need 2 others, but you have listed 3. See needs keyword documentation for more details"}
+  source: L (the limit comes from the target, not a constant)
+
+- name: needs at the limit are not an error
+  src: |
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b]
+  limit: 2
+  want:
+    diags: []
+  source: L (more than, not as many as)
+
+- name: a rule's needs do not count against the limit
+  src: |
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a]
+      rules:
+        - needs: [a, b, c]
+  limit: 2
+  want:
+    preds: {test: [a, b, c]}
+    diags: []
+  source: L (ADR-0178 F4 - the count is of the job's own needs)
+
+- name: an excluded job is not held to the limit
+  src: |
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b, c]
+      rules:
+        - if: $NEVER_SET
+  limit: 2
+  want:
+    nodes: [a, b, c]
+    diags: []
+  source: L (by the profile, included jobs only)
+
+- name: the default limit is fifty
+  src: |
+    a:
+      stage: build
+      script: [make]
+    b:
+      stage: build
+      script: [make]
+    c:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs: [a, b, c]
+  want:
+    diags: []
+  source: L (internal/gitlabver/limits.go defaultCINeedsSizeLimit)
+
+# --- X: needs on excluded jobs ----------------------------------------------------
+
+- name: a need on a job the rules exclude stops the pipeline
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: $NEVER_SET
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    nodes: [test]
+    preds: {test: []}
+    # The oracle's text word for word, its full stop included, although
+    # errs.Error.Msg otherwise carries none (ADR-0385, tail 569).
+    diags:
+      - {code: job.needs.excluded, msg: "'test' job needs 'build' job, but 'build' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."}
+  source: X (testdata/resolve/neg.needs-excluded/oracle-errors.json, instance 18.11.9)
+
+- name: an optional need on a job the rules exclude is silent and no edge
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: $NEVER_SET
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          optional: true
+  want:
+    nodes: [test]
+    preds: {test: []}
+    diags: []
+  source: X
+
+- name: a rule's need on a job the rules exclude is not checked and no edge
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: $NEVER_SET
+    test:
+      stage: test
+      script: [make]
+      rules:
+        - needs: [build]
+  want:
+    nodes: [test]
+    preds: {test: []}
+    diags: []
+  source: X (ADR-0178 F4; lib/gitlab/ci/pipeline/seed/build.rb 18-11-stable-ee - @needs_attributes is the job's needs, taken in initialize before the rules, and needs_errors sees nothing else; a rule's needs reach attributes through rules_attributes unchecked)
+
+- name: a job the rules exclude is not asked about its own needs
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: $NEVER_SET
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+      rules:
+        - if: $NEVER_SET
+  want:
+    nodes: []
+    diags: []
+  source: X (by the profile, included jobs only)
+
+# --- P: needs on parallel jobs -------------------------------------------------------
+
+- name: a need on a parallel job is an edge to every instance
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    nodes: [build 1/2, build 2/2, test]
+    preds: {test: [build 1/2, build 2/2]}
+    order: [build 1/2, build 2/2, test]
+    diags: []
+  source: P
+
+- name: a need with parallel matrix is an edge to the instances it names
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+            ARCH: [amd64, arm64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - OS: linux
+                ARCH: [amd64, arm64]
+  want:
+    preds: {test: ["build: [linux, amd64]", "build: [linux, arm64]"]}
+    diags: []
+  source: P (P5 of testdata/matrix/cases.yaml)

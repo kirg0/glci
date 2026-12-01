@@ -1,0 +1,236 @@
+# Table of the forms of expansion, side by side (SPEC §11.2, ADR-0020).
+#
+# Read by TestExpandFormsBySide in internal/vars/expand_test.go. One row is one
+# value; the test expands it once on each of the four sides of SPEC §11.2 and
+# every side is a subtest of its own, so that a row that holds on one side and
+# breaks on another names the side:
+#
+#   gitlab   the server building the expanded collection
+#            (Gitlab::Ci::Variables::Collection::Item::VARIABLES_REGEXP: $$ and
+#            %% recognised first and kept as written, then $VAR, ${VAR}, %VAR%);
+#   pattern  the server expanding a rules:exists pattern
+#            (ExpandVariables::VARIABLES_REGEXP via expand_existing: no $$
+#            alternative, an unknown name kept as written);
+#   include  the server expanding an include: value (and workflow:name)
+#            (the same ExpandVariables::VARIABLES_REGEXP via expand: no $$
+#            alternative, an unknown name becomes the empty string - ADR-0163,
+#            v18.11.0-ee). It differs from pattern exactly where a name is
+#            unknown, and nowhere else;
+#   runner   the runner: $VAR and ${VAR} only, %VAR% is text.
+#
+# Where the expectations come from, and nothing here is a guess:
+#
+#   - the forms each side knows and the two regular expressions: SPEC §11.2,
+#     quoted verbatim there from v18.11.0-ee;
+#   - the two rows marked "collection_spec" are the examples of
+#     spec/lib/gitlab/ci/variables/collection_spec.rb that SPEC §11.2 cites,
+#     with its `variable` renamed to A;
+#   - the GitLab side of a$$X is not written here at all: gitlab_from names the
+#     golden it is read from (testdata/chain/dollar-exists.json, measured on the
+#     pinned instance), so that this file cannot freeze a guess about it;
+#   - the runner side of every row holding $$ is stated by ADR-0156 (SPEC
+#     §11.2), settled by reading the source of gitlab-runner, not by the
+#     oracle: common/variables.go:69-74 @ v17.11.0, value() called through
+#     os.Expand, `case "$": return key` - the pair $$ becomes one literal $
+#     and the text after it is not read as the start of a new reference.
+#     Not oracle-verified: the oracle project has no runners (SPEC §18.1.2);
+#   - the runner side of a malformed reference ($1A, ${}, ${A) is open:
+#     SPEC §11.2 says nothing about it. An open side is an explicit t.Skip
+#     with the reason below, not a silent pass.
+#
+# Fields of a row:
+#   name         subtest name, English, no spaces.
+#   value        the value as declared.
+#   gitlab, pattern, include, runner
+#                the value after one expansion on that side. Every side is
+#                either stated, open, or (gitlab only) read from a golden; a
+#                row that says nothing about a side is a failure of the table.
+#   gitlab_from  the chain golden the GitLab side is read from, by case name.
+#   open         side -> why it is not asserted.
+#
+# collection_spec_password is where include and pattern part on a row that
+# looks like it holds no unknown name: with no $$ alternative, the second
+# dollar of "$$_" starts $_, a reference to the variable named "_", which
+# pattern keeps as written and include drops.
+#
+# The variables every row expands against. EMPTY is defined and empty, which
+# is not the same as NOPE, which is not defined at all (SPEC §12.2). P holds a
+# reference as its value, to show a substituted value is not scanned again.
+vars:
+  A: value
+  HOME: home
+  X: hello
+  EMPTY: ""
+  P: "$A"
+
+cases:
+  - name: dollar
+    value: "$A"
+    gitlab: value
+    pattern: value
+    include: value
+    runner: value
+
+  - name: brace
+    value: "${A}"
+    gitlab: value
+    pattern: value
+    include: value
+    runner: value
+
+  - name: percent
+    value: "%A%"
+    gitlab: value
+    pattern: value
+    include: value
+    runner: "%A%"
+
+  - name: embedded
+    value: "x-$A-y"
+    gitlab: x-value-y
+    pattern: x-value-y
+    include: x-value-y
+    runner: x-value-y
+
+  - name: brace_glued_to_text
+    value: "${A}B"
+    gitlab: valueB
+    pattern: valueB
+    include: valueB
+    runner: valueB
+
+  - name: dollar_name_is_greedy
+    value: "$AB"
+    gitlab: ""
+    pattern: "$AB"
+    include: ""
+    runner: ""
+
+  - name: undefined_dollar
+    value: "[$NOPE]"
+    gitlab: "[]"
+    pattern: "[$NOPE]"
+    include: "[]"
+    runner: "[]"
+
+  - name: undefined_brace
+    value: "[${NOPE}]"
+    gitlab: "[]"
+    pattern: "[${NOPE}]"
+    include: "[]"
+    runner: "[]"
+
+  - name: undefined_percent
+    value: "[%NOPE%]"
+    gitlab: "[]"
+    pattern: "[%NOPE%]"
+    include: "[]"
+    runner: "[%NOPE%]"
+
+  - name: defined_empty_is_not_undefined
+    value: "[$EMPTY][${EMPTY}][%EMPTY%]"
+    gitlab: "[][][]"
+    pattern: "[][][]"
+    include: "[][][]"
+    runner: "[][][%EMPTY%]"
+
+  - name: name_cannot_start_with_a_digit
+    value: "$1A"
+    gitlab: "$1A"
+    pattern: "$1A"
+    include: "$1A"
+    open:
+      runner: &runner-malformed "SPEC §11.2 states $VAR and ${VAR} for the runner and nothing about a malformed reference; what the runner makes of one is not recorded in the spec"
+
+  - name: lone_dollar_at_end
+    value: "a$"
+    gitlab: "a$"
+    pattern: "a$"
+    include: "a$"
+    runner: "a$"
+
+  - name: empty_braces
+    value: "${}"
+    gitlab: "${}"
+    pattern: "${}"
+    include: "${}"
+    open:
+      runner: *runner-malformed
+
+  - name: unclosed_brace
+    value: "${A"
+    gitlab: "${A"
+    pattern: "${A"
+    include: "${A"
+    open:
+      runner: *runner-malformed
+
+  - name: unclosed_percent
+    value: "%A"
+    gitlab: "%A"
+    pattern: "%A"
+    include: "%A"
+    runner: "%A"
+
+  - name: percent_around_a_space
+    value: "%A B%"
+    gitlab: "%A B%"
+    pattern: "%A B%"
+    include: "%A B%"
+    runner: "%A B%"
+
+  - name: substituted_value_is_not_scanned_again
+    value: "$P"
+    gitlab: "$A"
+    pattern: "$A"
+    include: "$A"
+    runner: "$A"
+
+  - name: doubled_dollar_before_a_name
+    value: "a$$X"
+    gitlab_from: dollar-exists
+    pattern: "a$hello"
+    include: "a$hello"
+    runner: "a$X"
+
+  - name: doubled_dollar_before_braces
+    value: "$${HOME}"
+    gitlab: "$${HOME}"
+    pattern: "$home"
+    include: "$home"
+    runner: "${HOME}"
+
+  - name: doubled_percent
+    value: "%%A%%"
+    gitlab: "%%A%%"
+    pattern: "%value%"
+    include: "%value%"
+    runner: "%%A%%"
+
+  - name: percent_then_doubled_dollar
+    value: "%$$A"
+    gitlab: "%$$A"
+    pattern: "%$value"
+    include: "%$value"
+    runner: "%$A"
+
+  - name: doubled_percent_then_dollar
+    value: "%%$A"
+    gitlab: "%%value"
+    pattern: "%%value"
+    include: "%%value"
+    runner: "%%value"
+
+  - name: collection_spec_home
+    value: "key_${A}_$${HOME}_%%HOME%%"
+    gitlab: "key_value_$${HOME}_%%HOME%%"
+    pattern: "key_value_$home_%home%"
+    include: "key_value_$home_%home%"
+    runner: "key_value_${HOME}_%%HOME%%"
+
+  - name: collection_spec_password
+    value: "my_password$$_%%_$A"
+    gitlab: "my_password$$_%%_value"
+    pattern: "my_password$$_%%_value"
+    include: "my_password$%%_value"
+    runner: "my_password$_%%_value"

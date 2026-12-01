@@ -1,0 +1,29 @@
+.a:
+  image: image-a
+  variables:
+    WHO: a
+    ONLY_A: a
+  script:
+    - echo a
+
+.b:
+  image: image-b
+  variables:
+    WHO: b
+    ONLY_B: b
+  script:
+    - echo b
+
+first:
+  extends: [.a, .b]
+  stage: test
+
+second:
+  extends: [.b, .a]
+  stage: test
+
+third:
+  extends: [.a, .b]
+  stage: test
+  variables:
+    WHO: own

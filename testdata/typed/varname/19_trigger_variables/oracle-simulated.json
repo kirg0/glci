@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "19_trigger_variables",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "bridge:\n  trigger:\n    project: a/b\n  variables:\n    no: x\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:bridge:variables:simple variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbridge:\n  trigger:\n    project: a/b\n  variables:\n    'false': x\n",
+    "includes": []
+  }
+}

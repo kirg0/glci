@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "services_pull_policy_top_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "services:\n  - name: postgres\n    pull_policy: bogus\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "services:service:pull_policy config is not included in the list",
+      "services:service:pull_policy config is not included in the list",
+      "services:service:pull_policy config is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nservices:\n- name: postgres\n  pull_policy: bogus\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

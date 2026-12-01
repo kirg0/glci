@@ -1,0 +1,18 @@
+# Case include.glob-dstar-slash.
+#
+# Question: does a double-star-then-slash local: glob (`f/**/*.yml`) require
+# at least one intermediate directory to match, or does the group GitLab's
+# glob-to-regex translation uses for `**/` also match zero directories,
+# letting it reach files placed directly under f/ too (SPEC §9.3.1)? This
+# root includes `cases/include.glob-dstar-slash/f/**/*.yml`. A reading of
+# "**/*.yml" as "one or more directories, then a file" predicts only
+# f/s/b.yml; job-fa appearing as well means the directory group is optional
+# and the form reaches f/a.yml too, same reach as include.glob-dstar's
+# `f/**.yml`.
+include:
+  - local: cases/include.glob-dstar-slash/f/**/*.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

@@ -1,0 +1,16 @@
+build:
+  stage: build
+  image: image-build
+  variables:
+    FROM: build
+  script:
+    - echo build
+  artifacts:
+    paths:
+      - out/
+
+deploy:
+  extends: build
+  stage: deploy
+  variables:
+    TARGET: prod

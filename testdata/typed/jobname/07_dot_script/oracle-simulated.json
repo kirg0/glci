@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_dot_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".:\n  script: [echo]\nok:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".\":\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+# Five keys this release has no field for, spread over three nesting levels and
+# one sequence element, plus a duplicate key at the end.
+#
+# The point of the fixture is that one run reports all five: a user who mistyped
+# three keys must not be sent through three runs (ARCHITECTURE §6).
+version: 1
+gitlbe: https://gitlab.example.com
+gitlab:
+  url: https://gitlab.example.com
+  tokensecret: GITLAB_TOKEN
+  limits:
+    ci_max_include: 150
+includes:
+  - match: "https://corp.local/ci.yml"
+    startegy: local_file
+checks:
+  fail_on: warn
+  fail_on: block
+timeout: 30

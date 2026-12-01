@@ -1,0 +1,4 @@
+includes:
+  - match: Jobs/Test.gitlab-ci.yml
+    strategy: local_file
+    path: cases/include.template/template/Jobs-Test.gitlab-ci.yml

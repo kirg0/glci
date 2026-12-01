@@ -1,0 +1,16 @@
+---
+".from-include":
+  image: image-from-include
+  stage: build
+  variables:
+    FROM: include
+  script:
+  - echo from-include
+job:
+  image: image-from-include
+  stage: build
+  variables:
+    FROM: include
+  script:
+  - echo own
+  extends: ".from-include"

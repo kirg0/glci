@@ -1,0 +1,24 @@
+== stdout
+job: cleanup
+stage: test
+status: not created
+when: never
+allow_failure: false
+needs: -
+
+config:
+  stage: test
+  script:
+  - make clean
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "push"
+    when: never
+  - when: on_success
+
+rules:
+* #1 matched $CI_PIPELINE_SOURCE == "push" (when: never)
+      if: true
+      vars: CI_PIPELINE_SOURCE="push"
+  #2 not evaluated -
+glci: success, stages 5
+== stderr

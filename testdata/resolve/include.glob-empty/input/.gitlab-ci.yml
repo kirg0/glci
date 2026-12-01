@@ -1,0 +1,15 @@
+# Case include.glob-empty.
+#
+# Question: what does GitLab do when a `local:` glob matches zero files? SPEC
+# §9.3.1 claims a pattern that yields no file is an error (glci's own
+# `inc.local`), not a silent zero-file include - this case exists to capture
+# the EXACT GitLab error text for that claim, since GitLab's own wording for
+# it is not known without asking. The directory `nothing/` intentionally does
+# not exist anywhere in this case's tree in branch `oracle`.
+include:
+  - local: cases/include.glob-empty/nothing/*.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

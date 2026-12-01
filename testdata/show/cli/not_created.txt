@@ -1,0 +1,4 @@
+== stdout
+glci: workflow:rules created no pipeline for this profile
+glci: success
+== stderr

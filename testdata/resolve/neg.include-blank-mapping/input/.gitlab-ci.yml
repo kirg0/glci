@@ -1,0 +1,5 @@
+include:
+  - local: cases/neg.include-blank-mapping/blank.yml
+
+job:
+  script: x

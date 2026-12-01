@@ -1,0 +1,340 @@
+# Table of the phase 8 checks asked once the whole document is typed
+# (SPEC §5.4, §9.8): cfg.stages and the parallel: count below 1.
+#
+# Read by TestTypedStagesAndParallel in internal/resolve/typedstages_test.go.
+# One row is one document run through phases 1 to 8 as internal/app
+# assembles them (phase 5 wraps stages: in .pre and .post before phase 8
+# reads it). Every diagnostic of the run is listed, errors and warnings
+# apart, in order: a row that lists nothing asserts silence.
+#
+# The facts, read from GitLab v18.11 by the builder of the checkbox and not
+# measured on the oracle instance:
+#
+#   S1  Gitlab::Ci::YamlProcessor#validate_job_stage!: a job whose stage is
+#       not in the list is refused with "<job> job: chosen stage <stage> does
+#       not exist; available stages are <list>", the list joined by ", ".
+#   S2  the list is Config::Stages after inject_edge_stages!: .pre first,
+#       .post last; a job without stage: is in "test" (Entry::Job default).
+#   S3  hidden jobs never reach the processor.
+#   S4  a stage written twice: the list keeps the first (Array#uniq), no
+#       error. The table of SPEC §5.4 still calls a repeat "an error of
+#       GitLab"; the two disagree until the oracle measures it.
+#   P0  Entry::Product::Parallel: parallel: below 1 is "jobs:<job>:parallel
+#       config must be greater than or equal to 1". glci reports it at the
+#       parallel: key, wherever it was written (extends included).
+#
+# glci's own observations - a stage declared twice, a stage no visible job
+# uses - are glci's wording: rows state them by msg_has (the stage name and
+# the kind), never by exact msg.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the document; lines count from 1 at its first line.
+#   as_template  --as-template.
+#   errors       State.Diag after phase 8, each {code, line, col, msg,
+#                msg_has}; col, msg and msg_has are compared only when
+#                stated; msg is exact, msg_has a substring.
+#   warnings     State.Warnings after phase 8, as errors.
+#   source       the facts above the row rests on; required.
+#   oracle_open  why the row is not measured; required on a row that states
+#                an exact msg, since no text of this table is measured yet.
+#   pending      reason to skip the row.
+
+# --- cfg.stages: the stage of a visible job is declared ---
+
+- name: a stage the list does not hold is refused at the stage key with the composed list
+  src: |
+    stages:
+      - build
+      - test
+    compile:
+      stage: build
+      script: [make]
+    ship:
+      script: [make]
+      stage: deploy
+    unit:
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 9, col: 3, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"}
+  source: S1, S2
+  oracle_open: "the text of validate_job_stage! is read from the code, not measured on ci/lint"
+
+- name: a job without stage is in test, which a list without test refuses at the job
+  src: |
+    stages: [build, deploy]
+    compile:
+      stage: build
+      script: [make]
+    ship:
+      stage: deploy
+      script: [make]
+    unit:
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 8, col: 1, msg: "unit job: chosen stage test does not exist; available stages are .pre, build, deploy, .post"}
+  source: S1, S2
+  oracle_open: "the text of validate_job_stage! is read from the code, not measured on ci/lint"
+
+- name: the available list is without repeats and edges written anywhere are moved to the ends
+  src: |
+    stages: [.post, build, .pre, build]
+    compile:
+      stage: build
+      script: [make]
+    ship:
+      stage: deploy
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 6, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, .post"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared more than once"}
+  source: S1, S2, S4
+  oracle_open: "the text and the uniq of the list are read from the code, not measured on ci/lint"
+
+- name: undeclared stages are refused in the order of the document
+  src: |
+    stages: [build]
+    zeta:
+      stage: one
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+    alpha:
+      stage: two
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 3, msg_has: "zeta job: chosen stage one does not exist"}
+    - {code: cfg.stages, line: 9, msg_has: "alpha job: chosen stage two does not exist"}
+  source: S1
+
+- name: pre and post jobs are valid under any stages list
+  src: |
+    stages: [build]
+    first:
+      stage: .pre
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+    last:
+      stage: .post
+      script: [make]
+  source: S2
+
+- name: a trigger job is asked too
+  src: |
+    stages: [build]
+    compile:
+      stage: build
+      script: [make]
+    downstream:
+      stage: deploy
+      trigger:
+        project: group/project
+  errors:
+    - {code: cfg.stages, line: 6, col: 3, msg_has: "downstream job: chosen stage deploy does not exist"}
+  source: S1
+
+- name: a hidden job is not asked
+  src: |
+    stages: [build]
+    .template:
+      stage: nowhere
+      script: [make]
+    compile:
+      stage: build
+      script: [make]
+  source: S3
+
+- name: a stage inherited through extends is asked of the visible job
+  src: |
+    stages: [build]
+    .template:
+      stage: nowhere
+      script: [make]
+    compile:
+      extends: .template
+  errors:
+    - {code: cfg.stages, line: 3, msg_has: "compile job: chosen stage nowhere does not exist"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+  source: S1, S3
+
+- name: without stages the default list is asked
+  src: |
+    compile:
+      stage: build
+      script: [make]
+    unit:
+      script: [make]
+    ship:
+      stage: deploy
+      script: [make]
+    lint:
+      stage: lint
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 10, msg: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"}
+  source: S1, S2
+  oracle_open: "the default list and the text are read from the code, not measured on ci/lint"
+
+# GitLab: Config::Stages of "stages: []" is the empty list, without the edges
+# and without the default (ADR-0180 D2, oracle-open). glci measures it against
+# the default list, the way phase 12 composes it. The row pins glci's current
+# behaviour, not the server's: when the oracle measures it, the expectation
+# changes with the code.
+- name: an empty stages list is measured against the default list
+  src: |
+    stages: []
+    compile:
+      stage: build
+      script: [make]
+    lint:
+      stage: lint
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 6, msg: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"}
+  source: S1 (glci's reading, ADR-0180 D2)
+  oracle_open: "the server's list for stages: [] is not measured; this row pins glci's current behaviour"
+
+- name: as template does not refuse an undeclared stage and still notes the list
+  as_template: true
+  src: |
+    stages:
+      - build
+      - lint
+      - build
+    ship:
+      stage: deploy
+      script: [make]
+  warnings:
+    - {code: cfg.stages, line: 2, msg_has: "stage build is declared but no job uses it"}
+    - {code: cfg.stages, line: 3, msg_has: "stage lint is declared but no job uses it"}
+    - {code: cfg.stages, line: 4, msg_has: "stage build is declared more than once"}
+  source: "S1, S4 (SPEC §4.4 - a fragment's stages are declared by whoever includes it)"
+
+- name: a stages key that is not a sequence says nothing of cfg.stages
+  src: |
+    stages: build
+    compile:
+      stage: deploy
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1}
+  source: S1 (no list to measure by; the walk refuses the key)
+
+# --- cfg.stages: glci's notes on the list ---
+
+- name: a stage written twice is noted once at its second occurrence
+  src: |
+    stages:
+      - build
+      - test
+      - build
+      - build
+    compile:
+      stage: build
+      script: [make]
+    unit:
+      script: [make]
+  warnings:
+    - {code: cfg.stages, line: 4, col: 5, msg_has: "stage build is declared more than once"}
+  source: S4
+
+- name: a stage no visible job uses is noted at its first occurrence
+  src: |
+    stages:
+      - build
+      - test
+      - deploy
+      - test
+    compile:
+      stage: build
+      script: [make]
+    .hidden:
+      stage: deploy
+      script: [make]
+  warnings:
+    - {code: cfg.stages, line: 3, col: 5, msg_has: "stage test is declared but no job uses it"}
+    - {code: cfg.stages, line: 4, col: 5, msg_has: "stage deploy is declared but no job uses it"}
+    - {code: cfg.stages, line: 5, col: 5, msg_has: "stage test is declared more than once"}
+  source: S3, S4
+
+- name: pre and post are neither unused nor repeated
+  src: |
+    stages: [.pre, .pre, build, .post, .post]
+    compile:
+      stage: build
+      script: [make]
+  source: S2
+
+- name: a refusal and a note stand apart
+  src: |
+    stages:
+      - build
+    ship:
+      stage: deploy
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 4, msg_has: "ship job: chosen stage deploy does not exist"}
+  warnings:
+    - {code: cfg.stages, line: 2, msg_has: "stage build is declared but no job uses it"}
+  source: S1
+
+# --- parallel: below 1 (cfg.schema, phase 8, once per job) ---
+
+- name: parallel 0 is refused once at the parallel key
+  src: |
+    build:
+      script: [make]
+      parallel: 0
+  errors:
+    - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be greater than or equal to 1"}
+  source: P0
+  oracle_open: "the text is read from entry/product/parallel.rb, not measured on ci/lint"
+
+- name: parallel -1 is refused with the same text
+  src: |
+    build:
+      script: [make]
+      parallel: -1
+  errors:
+    - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be greater than or equal to 1"}
+  source: P0
+  oracle_open: "the text is read from entry/product/parallel.rb, not measured on ci/lint"
+
+- name: each job below 1 is refused once in the order of the document
+  src: |
+    zeta:
+      script: [make]
+      parallel: 0
+    ok:
+      script: [make]
+      parallel: 2
+    alpha:
+      script: [make]
+      parallel: 0
+  errors:
+    - {code: cfg.schema, line: 3, msg_has: "jobs:zeta:parallel "}
+    - {code: cfg.schema, line: 9, msg_has: "jobs:alpha:parallel "}
+  source: P0
+
+- name: parallel 0 inherited through extends is refused at the key that wrote it
+  src: |
+    .template:
+      parallel: 0
+    build:
+      extends: .template
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, col: 3, msg_has: "jobs:build:parallel "}
+  source: P0
+
+- name: parallel 1 is clean
+  src: |
+    build:
+      script: [make]
+      parallel: 1
+  source: P0

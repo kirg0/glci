@@ -1,0 +1,4 @@
+build:
+  script: [make]
+  cache:
+    when: true

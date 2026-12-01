@@ -1,0 +1,9 @@
+---
+job:
+  script:
+  - make build
+  - make test
+  tags:
+  - make build
+  - make test
+  image: alpine:v1

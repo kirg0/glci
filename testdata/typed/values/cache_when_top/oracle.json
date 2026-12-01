@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "cache_when_top",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "cache:\n  when: bogus\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "cache when should be one of: on_success, on_failure, always",
+      "cache when should be one of: on_success, on_failure, always",
+      "cache when should be one of: on_success, on_failure, always"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ncache:\n  when: bogus\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

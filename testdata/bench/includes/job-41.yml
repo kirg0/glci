@@ -1,0 +1,24 @@
+included-41-0:
+  stage: test
+  extends: .template-1
+  variables:
+    INCLUDE_ID: "41"
+  script:
+    - echo 'included 41.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod41/**/*
+
+included-41-1:
+  stage: test
+  extends: .template-2
+  variables:
+    INCLUDE_ID: "41"
+  script:
+    - echo 'included 41.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod41/**/*
+

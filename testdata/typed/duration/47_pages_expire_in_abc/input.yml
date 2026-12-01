@@ -1,0 +1,6 @@
+pages:
+  script: [echo]
+  pages:
+    expire_in: abc
+a:
+  script: [echo]

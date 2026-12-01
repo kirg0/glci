@@ -1,0 +1,14 @@
+variables:
+  FLAG: "on"
+
+include:
+  - local: cases/include.rules-global-var/seen.yml
+    rules:
+      - if: $FLAG == "on"
+  - local: cases/include.rules-global-var/unset.yml
+    rules:
+      - if: $FLAG != "on"
+
+job:
+  script:
+    - echo job

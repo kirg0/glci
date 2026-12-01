@@ -1,0 +1,149 @@
+package gitlabver
+
+const (
+	defaultCIMaxIncludes           = 150
+	defaultCINeedsSizeLimit        = 50
+	defaultCIMaxTotalYAMLSizeBytes = 314_572_800
+	defaultDotenvVariables         = 20
+	defaultDotenvSize              = 5120
+	defaultMaxArtifactsSize        = 100
+)
+
+const matrixCombinationLimit = 200
+
+const rulePathsLimit = 50
+
+type Limits struct {
+	CIMaxIncludes           int
+	CINeedsSizeLimit        int
+	CIMaxTotalYAMLSizeBytes int64
+	DotenvVariables         int
+	DotenvSize              int64
+	MaxArtifactsSize        int
+}
+
+func DefaultLimits() Limits {
+	return Limits{
+		CIMaxIncludes:           defaultCIMaxIncludes,
+		CINeedsSizeLimit:        defaultCINeedsSizeLimit,
+		CIMaxTotalYAMLSizeBytes: defaultCIMaxTotalYAMLSizeBytes,
+		DotenvVariables:         defaultDotenvVariables,
+		DotenvSize:              defaultDotenvSize,
+		MaxArtifactsSize:        defaultMaxArtifactsSize,
+	}
+}
+
+func (l Limits) WithDefaults() Limits {
+	out := DefaultLimits()
+	if l.CIMaxIncludes > 0 {
+		out.CIMaxIncludes = l.CIMaxIncludes
+	}
+	if l.CINeedsSizeLimit > 0 {
+		out.CINeedsSizeLimit = l.CINeedsSizeLimit
+	}
+	if l.CIMaxTotalYAMLSizeBytes > 0 {
+		out.CIMaxTotalYAMLSizeBytes = l.CIMaxTotalYAMLSizeBytes
+	}
+	if l.DotenvVariables > 0 {
+		out.DotenvVariables = l.DotenvVariables
+	}
+	if l.DotenvSize > 0 {
+		out.DotenvSize = l.DotenvSize
+	}
+	if l.MaxArtifactsSize > 0 {
+		out.MaxArtifactsSize = l.MaxArtifactsSize
+	}
+	return out
+}
+
+type LimitClass int
+
+const (
+	ClassInstanceSetting LimitClass = iota
+	ClassPlanLimit
+	ClassCodeConstant
+)
+
+type LimitDefault struct {
+	Key    string
+	Class  LimitClass
+	Value  int64
+	Source string
+}
+
+func LimitDefaults() []LimitDefault {
+	return []LimitDefault{
+		{
+			Key:    "ci_max_includes",
+			Class:  ClassInstanceSetting,
+			Value:  defaultCIMaxIncludes,
+			Source: "documented default (docs.gitlab.com/administration/cicd/limits), confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
+		},
+		{
+			Key:    "ci_needs_size_limit",
+			Class:  ClassPlanLimit,
+			Value:  defaultCINeedsSizeLimit,
+			Source: "documented plan limit default, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/plan_limits: testdata/limits/instance.json",
+		},
+		{
+			Key:    "ci_max_total_yaml_size_bytes",
+			Class:  ClassInstanceSetting,
+			Value:  defaultCIMaxTotalYAMLSizeBytes,
+			Source: "documented default, 2 MiB times 150 includes, changed in GitLab 17.3, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
+		},
+		{
+			Key:    "dotenv_variables",
+			Class:  ClassPlanLimit,
+			Value:  defaultDotenvVariables,
+			Source: "documented plan limit default, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/plan_limits: testdata/limits/instance.json",
+		},
+		{
+			Key:    "dotenv_size",
+			Class:  ClassPlanLimit,
+			Value:  defaultDotenvSize,
+			Source: "documented plan limit default, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/plan_limits: testdata/limits/instance.json",
+		},
+		{
+			Key:    "max_artifacts_size",
+			Class:  ClassInstanceSetting,
+			Value:  defaultMaxArtifactsSize,
+			Source: "megabytes, Settings.artifacts['max_size'] ||= 100 of the GitLab source, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
+		},
+	}
+}
+
+type limitRow struct {
+	since Version
+	limit int
+}
+
+func (t Target) atVersion(rows []limitRow, fallback int) int {
+	if t.Version.IsZero() && len(rows) > 0 {
+		return rows[len(rows)-1].limit
+	}
+	limit := fallback
+	for _, row := range rows {
+		if row.since.IsZero() || t.Version.AtLeast(row.since) {
+			limit = row.limit
+		}
+	}
+	return limit
+}
+
+// One row: PARALLEL_LIMIT of parallel.rb; the release that raised it from 50 is not established, SPEC §9.9
+func matrixLimits() []limitRow {
+	return []limitRow{{limit: matrixCombinationLimit}}
+}
+
+func (t Target) MatrixLimit() int {
+	return t.atVersion(matrixLimits(), matrixCombinationLimit)
+}
+
+// One row: MAX_PATHS of exists.rb and the literal of changes.rb, both 50 at v18.11.0-ee; release not established
+func rulePathsLimits() []limitRow {
+	return []limitRow{{limit: rulePathsLimit}}
+}
+
+func (t Target) RulePathsLimit() int {
+	return t.atVersion(rulePathsLimits(), rulePathsLimit)
+}

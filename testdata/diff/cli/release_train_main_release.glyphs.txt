@@ -1,0 +1,7 @@
+JOB             main                release
+deploy-staging  ⏱ delayed rules #1  ⊘ no rule matched
+release         ⊘ no rule matched   ⏸ manual rules #1
+
+⊘ excluded   ⏸ manual   ⏱ delayed
+
+glci: success, profiles 2

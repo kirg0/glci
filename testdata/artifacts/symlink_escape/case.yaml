@@ -1,0 +1,4 @@
+why: a symlink whose target leaves the project directory is skipped with a warning (accepted divergence from the Runner, SPEC section 24)
+tree: [a/in.txt, "a/esc -> ../../outside.txt", "esc2 -> ../outside.txt", keep.txt]
+outside: [outside.txt]
+paths: [a, esc2, keep.txt]

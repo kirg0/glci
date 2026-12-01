@@ -1,0 +1,36 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - |
+      cat > d.env <<'EOF'
+      Q="x y"
+      S='a b'
+      K3=a b c
+      E=
+      T=a#b
+      U=x # c
+      L="q"x
+      M=a=b
+      P="unterminated
+      EOF
+  artifacts:
+    reports:
+      dotenv: d.env
+
+consumer:
+  stage: consume
+  script:
+    - 'echo "Q=[$Q]"'
+    - 'echo "S=[$S]"'
+    - 'echo "K3=[$K3]"'
+    - 'echo "E=[$E]"'
+    - 'echo "T=[$T]"'
+    - 'echo "U=[$U]"'
+    - 'echo "L=[$L]"'
+    - 'echo "M=[$M]"'
+    - 'echo "P=[$P]"'

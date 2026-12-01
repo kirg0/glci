@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "workflow_rules_when_manual",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $CI_COMMIT_BRANCH\n      when: manual\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule when unknown value: manual"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    when: manual\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

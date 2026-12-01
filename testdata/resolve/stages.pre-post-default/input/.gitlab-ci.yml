@@ -1,0 +1,13 @@
+first:
+  stage: .pre
+  script:
+    - echo first
+
+middle:
+  script:
+    - echo middle
+
+last:
+  stage: .post
+  script:
+    - echo last

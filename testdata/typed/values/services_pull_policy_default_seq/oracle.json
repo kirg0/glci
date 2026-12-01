@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "services_pull_policy_default_seq",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  services:\n    - name: postgres\n      pull_policy: [always, bogus]\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:services:service:pull_policy config contains unknown values: bogus",
+      "default:services:service:pull_policy config contains unknown values: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  services:\n  - name: postgres\n    pull_policy:\n    - always\n    - bogus\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

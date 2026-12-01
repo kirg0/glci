@@ -1,0 +1,51 @@
+- name: unset
+  why: "ADR-0258 D2: the implicit default first, then the declared profiles in file order; source and ref after extends, unset counted after extends"
+  code: 0
+  listed:
+    - {name: default, source: "", ref: "", unset: 0}
+    - {name: base, source: "", ref: main, unset: 0}
+    - {name: mr-to-main, source: merge_request_event, ref: feature/tui, unset: 2}
+    - {name: main-without-branch, source: push, ref: main, unset: 1}
+    - {name: flags-only, source: "", ref: "", unset: 0}
+    - {name: triggered, source: trigger, ref: main, unset: 0}
+    - {name: triggered-untriggered, source: trigger, ref: main, unset: 1}
+    - {name: registry, source: container_registry_push, ref: main, unset: 0}
+    - {name: registry-without-branch, source: container_registry_push, ref: main, unset: 1}
+    - {name: push-without-mr, source: push, ref: main, unset: 1}
+  errors_at: []
+  warnings_at: []
+
+- name: inherit
+  why: "ADR-0258 D2: a declared default leads although the file states it last; unset is the union along extends less the names a profile sets itself"
+  code: 0
+  listed:
+    - {name: default, source: schedule, ref: main, unset: 3}
+    - {name: parent, source: schedule, ref: main, unset: 2}
+    - {name: child, source: schedule, ref: develop, unset: 2}
+    - {name: grandchild, source: web, ref: develop, unset: 2}
+  errors_at: []
+  warnings_at: []
+
+- name: none
+  why: "ADR-0258 D2 with ADR-0250 D1: without profiles: the implicit default alone, no source and no ref of its own"
+  code: 0
+  listed:
+    - {name: default, source: "", ref: "", unset: 0}
+  errors_at: []
+  warnings_at: []
+
+- name: broken
+  why: "ADR-0258 D3: a cycle and a missing parent are errors at their extends; the healthy profile is not listed either, code 3"
+  code: 3
+  listed: []
+  errors_at: ["extends: loop-b", "extends: zzz-missing"]
+  warnings_at: []
+
+- name: warning
+  why: "ADR-0258 D3: a duplicate key of config.yml is a warning, the last occurrence wins; the profiles are listed, code 0, the warning counted in warnings"
+  code: 0
+  listed:
+    - {name: default, source: "", ref: "", unset: 0}
+    - {name: nightly, source: schedule, ref: main, unset: 0}
+  errors_at: []
+  warnings_at: ["ref: develop"]

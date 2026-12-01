@@ -1,0 +1,11 @@
+---
+".referenced":
+  script:
+  - echo referenced
+".orphan":
+  script:
+  - echo orphan
+visible:
+  stage: test
+  script:
+  - - echo referenced

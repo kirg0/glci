@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "09_reference_chain_depth11",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".n1:\n  script:\n    - echo\n\n.n2:\n  script: [!reference [.n1, script]]\n\n.n3:\n  script: [!reference [.n2, script]]\n\n.n4:\n  script: [!reference [.n3, script]]\n\n.n5:\n  script: [!reference [.n4, script]]\n\n.n6:\n  script: [!reference [.n5, script]]\n\n.n7:\n  script: [!reference [.n6, script]]\n\n.n8:\n  script: [!reference [.n7, script]]\n\n.n9:\n  script: [!reference [.n8, script]]\n\n.n10:\n  script: [!reference [.n9, script]]\n\n.n11:\n  script: [!reference [.n10, script]]\n\nbuild:\n  extends: .n11\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".n1\":\n  script:\n  - echo\n\".n2\":\n  script:\n  - - echo\n\".n3\":\n  script:\n  - - - echo\n\".n4\":\n  script:\n  - - - - echo\n\".n5\":\n  script:\n  - - - - - echo\n\".n6\":\n  script:\n  - - - - - - echo\n\".n7\":\n  script:\n  - - - - - - - echo\n\".n8\":\n  script:\n  - - - - - - - - echo\n\".n9\":\n  script:\n  - - - - - - - - - echo\n\".n10\":\n  script:\n  - - - - - - - - - - echo\n\".n11\":\n  script:\n  - - - - - - - - - - - echo\nbuild:\n  script:\n  - - - - - - - - - - - echo\n  extends: \".n11\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,143 @@
+# The job runs exactly what `task ci` runs locally, so a green run here and a
+# green run on a developer machine mean the same thing, and it prints the
+# metrics on every run. Metrics without a source print n/a and do not turn the
+# job red.
+#
+# Linux only for now; the `podman` job below is the linux × podman cell.
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Same pin as go.mod and Taskfile.yml. A `toolchain` line in go.mod cannot
+  # carry it: `go mod tidy` deletes it silently.
+  GOTOOLCHAIN: go1.26.3
+  GOFLAGS: -mod=readonly
+  TASK_VERSION: v3.52.0
+  # The v2 configuration schema of .golangci.yml is not readable by v1.
+  GOLANGCI_LINT_VERSION: v2.12.2
+
+jobs:
+  ci:
+    name: build + vet + lint + test
+    runs-on: ubuntu-latest
+    steps:
+      # depth 2 so the previous commit can be built for the binary-size
+      # baseline; a full clone is not needed for anything else.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install task and golangci-lint
+        run: |
+          go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+
+      # internal/exec/docker tests skip when the image is not local; pulling
+      # it here keeps that skip from going silent.
+      - name: Pull the image of the docker-tagged tests
+        run: docker pull alpine:3
+
+      # `task ci` minus `metrics`: metrics run below, after the baseline for
+      # the size gate is known.
+      - name: build, vet, lint, test
+        run: task build vet lint test
+
+      # The "> 10 % growth" size gate needs something to compare
+      # against. The parent commit is that something; while cmd/glci does not
+      # exist there is nothing to weigh and the gate stays off.
+      - name: Binary size baseline from the parent commit
+        run: |
+          if [ ! -d cmd/glci ]; then
+            echo "baseline: cmd/glci does not exist yet - size gate is off"
+            exit 0
+          fi
+          parent=$(git rev-parse --verify HEAD^ 2>/dev/null) || {
+            echo "baseline: no parent commit - size gate is off"
+            exit 0
+          }
+          git worktree add ../baseline "$parent" >/dev/null
+          if [ -d ../baseline/cmd/glci ]; then
+            (cd ../baseline && go build -trimpath -ldflags='-s -w' -o glci-baseline ./cmd/glci)
+            echo "GLCI_SIZE_BASELINE_BYTES=$(wc -c < ../baseline/glci-baseline)" >> "$GITHUB_ENV"
+          else
+            echo "baseline: parent commit has no cmd/glci - size gate is off"
+          fi
+          if [ -d ../baseline/cmd/glci ] && [ -f ../baseline/internal/app/wire_docker.go ]; then
+            (cd ../baseline && go build -tags docker -trimpath -ldflags='-s -w' -o glci-docker-baseline ./cmd/glci)
+            echo "GLCI_SIZE_DOCKER_BASELINE_BYTES=$(wc -c < ../baseline/glci-docker-baseline)" >> "$GITHUB_ENV"
+          else
+            echo "baseline: parent commit has no internal/app/wire_docker.go - docker size gate is off"
+          fi
+          git worktree remove --force ../baseline
+
+      - name: Metrics
+        run: |
+          task metrics | tee metrics.txt
+          {
+            echo '### Metrics'
+            echo '```'
+            cat metrics.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  podman:
+    name: docker-tagged tests on podman
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The tests name images unqualified (alpine:3); without a search
+      # registry rootless podman refuses short names.
+      - name: Point podman at docker.io for short names
+        run: |
+          mkdir -p ~/.config/containers
+          echo 'unqualified-search-registries = ["docker.io"]' > ~/.config/containers/registries.conf
+          podman version
+          podman pull docker.io/library/alpine:3
+          podman pull docker.io/library/debian:stable-slim
+
+      # The docker CLI stays on PATH and follows DOCKER_HOST, so the e2e
+      # helpers that shell out to `docker` reach podman too; `docker info`
+      # fails the step instead of letting requireDaemon skip.
+      - name: Run the docker-tagged packages against the podman API socket
+        run: |
+          sock="$RUNNER_TEMP/podman.sock"
+          podman system service --time=0 "unix://$sock" &
+          for _ in $(seq 50); do [ -S "$sock" ] && break; sleep 0.2; done
+          export DOCKER_HOST="unix://$sock"
+          docker info --format 'daemon: {{.Name}} {{.ServerVersion}}'
+          go test -count=1 -tags docker ./internal/exec/docker/... ./internal/app ./internal/check ./internal/cli
+
+  image:
+    name: docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install task
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+
+      - name: Build the image and run glci check inside it
+        run: task image

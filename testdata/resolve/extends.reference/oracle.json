@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.reference",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-06T18:40:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  image: image-from-base\n  before_script:\n  - echo base-before\n  script:\n  - echo base-script\n\".snippets\":\n  script:\n  - echo snippet-1\n  - echo snippet-2\n  after_script:\n  - echo snippet-after\nbuild:\n  image: image-from-base\n  before_script:\n  - echo base-before\n  script:\n  - - echo snippet-1\n    - echo snippet-2\n  - echo build-own\n  extends: \".base\"\n  stage: build\n  after_script:\n  - echo snippet-after\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  image: image-from-base\n  before_script:\n  - echo base-before\n  script:\n  - echo base-script\n\".snippets\":\n  script:\n  - echo snippet-1\n  - echo snippet-2\n  after_script:\n  - echo snippet-after\nbuild:\n  image: image-from-base\n  before_script:\n  - echo base-before\n  script:\n  - - echo snippet-1\n    - echo snippet-2\n  - echo build-own\n  extends: \".base\"\n  stage: build\n  after_script:\n  - echo snippet-after\n",
+    "includes": []
+  }
+}

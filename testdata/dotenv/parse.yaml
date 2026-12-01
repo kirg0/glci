@@ -1,0 +1,171 @@
+# Table of internal/transfer TestParseDotenv: one row is one dotenv file read
+# through ReadDotenv with the limits of GitLab 18.11 (20 variables, 5120 bytes).
+#
+# A row with `oracle` takes its input from the producer script of
+# testdata/oracle/dotenv/<oracle>/.gitlab-ci.yml (the heredoc or the printf
+# argument, byte for byte) and its expectation from what the consumer job of the
+# same case printed or from the failure_reason of the producer. A row with
+# `oracle_open` states what the code does and nothing has measured it: the
+# count of such rows is printed by the test.
+#
+# Fields: name, why, oracle | oracle_open, in (only without oracle), want (key,
+# value in order of first appearance), err (the whole message of a refusal).
+
+- name: h1-quotes
+  why: the consumer printed Q=["x y"] S=['a b'] L=["q"x] P=["unterminated]; no quote is read as a quote
+  oracle: h1-quotes
+  want:
+    - {key: Q, value: '"x y"'}
+    - {key: S, value: "'a b'"}
+    - {key: K3, value: a b c}
+    - {key: E, value: ""}
+    - {key: T, value: a#b}
+    - {key: U, value: "x # c"}
+    - {key: L, value: '"q"x'}
+    - {key: M, value: a=b}
+    - {key: P, value: '"unterminated'}
+
+- name: h2-spaces-around-eq
+  why: the consumer printed K2=[v] for " K2 = v "
+  oracle: h2-spaces-around-eq
+  want:
+    - {key: K2, value: v}
+    - {key: OK, value: "1"}
+
+- name: h3-spaces-in-value
+  why: the consumer printed K4=[v] K5=[w] K6=[z] K7=[a  b]; the edges go, the inside stays
+  oracle: h3-spaces-in-value
+  want:
+    - {key: K4, value: v}
+    - {key: K5, value: w}
+    - {key: K6, value: z}
+    - {key: K7, value: "a  b"}
+
+- name: h4-blank-line
+  why: the producer failed with script_failure at the upload, the consumer was skipped
+  oracle: h4-blank-line
+  err: "d.env:2: invalid format"
+
+- name: a1-comment
+  why: the producer failed with script_failure at the upload, the consumer was skipped
+  oracle: a1-comment
+  err: "d.env:1: invalid format"
+
+- name: h1b-export-prefix
+  why: the producer failed with script_failure at the upload, the consumer was skipped
+  oracle: h1b-export-prefix
+  err: 'd.env:1: key "export X1" can contain only letters, digits and ''_'''
+
+- name: h5-empty-key-dup
+  why: the consumer printed D=[second]
+  oracle: h5-empty-key-dup
+  want:
+    - {key: D, value: second}
+
+- name: b-digit
+  why: the producer succeeded, so a key with a leading digit is accepted by GitLab
+  oracle: b-digit
+  want:
+    - {key: 1A, value: x}
+    - {key: OK, value: y}
+
+- name: duplicate keeps the position of the first
+  why: only the value follows the last line, h5-empty-key-dup does not tell the order
+  oracle_open: true
+  in: "D=first\nE=1\nD=second\n"
+  want:
+    - {key: D, value: second}
+    - {key: E, value: "1"}
+
+- name: empty file
+  why: nothing to set
+  oracle_open: true
+  in: ""
+  want: []
+
+- name: no final newline
+  why: the last line counts without its newline
+  oracle_open: true
+  in: "A=1\nB=2"
+  want:
+    - {key: A, value: "1"}
+    - {key: B, value: "2"}
+
+- name: final blank line
+  why: the second line is empty and has no equals sign
+  oracle_open: true
+  in: "A=1\n\n"
+  err: "d.env:2: invalid format"
+
+- name: crlf
+  why: the carriage return is stripped from the value with the other edge characters
+  oracle_open: true
+  in: "A=1\r\nB=two words\r\n"
+  want:
+    - {key: A, value: "1"}
+    - {key: B, value: two words}
+
+- name: bom at the start
+  why: the byte order mark is not part of the first key
+  oracle_open: true
+  in: "\uFEFFA=1\n"
+  want:
+    - {key: A, value: "1"}
+
+- name: bom after the first line
+  why: only the start of the file is stripped
+  oracle_open: true
+  in: "A=1\n\uFEFFB=2\n"
+  err: 'd.env:2: key "\ufeffB" can contain only letters, digits and ''_'''
+
+- name: tabs and vertical tab around key and value
+  why: the strip set holds more than the space
+  oracle_open: true
+  in: "\tK\v=\fv\t\n"
+  want:
+    - {key: K, value: v}
+
+- name: empty key
+  why: nothing before the equals sign
+  oracle_open: true
+  in: "=v\n"
+  err: 'd.env:1: key "" can contain only letters, digits and ''_'''
+
+- name: blank key
+  why: spaces only before the equals sign
+  oracle_open: true
+  in: "  =v\n"
+  err: 'd.env:1: key "" can contain only letters, digits and ''_'''
+
+- name: dash in key
+  why: only letters, digits and underscore
+  oracle_open: true
+  in: "A-B=1\n"
+  err: 'd.env:1: key "A-B" can contain only letters, digits and ''_'''
+
+- name: non ascii letter in key
+  why: letters means ASCII letters
+  oracle_open: true
+  in: "Ключ=1\n"
+  err: 'd.env:1: key "Ключ" can contain only letters, digits and ''_'''
+
+- name: line without equals sign
+  why: a bare word is no assignment
+  oracle_open: true
+  in: "A=1\nB\n"
+  err: "d.env:2: invalid format"
+
+- name: key with a space inside
+  why: the number is the line in the file, the third here
+  oracle_open: true
+  in: "A=1\nB=2\nC D=3\n"
+  err: 'd.env:3: key "C D" can contain only letters, digits and ''_'''
+
+- name: value keeps dollar signs unexpanded
+  why: g-expand shows the expansion happens at the consumer, the file is read raw
+  oracle_open: true
+  in: "V=$OTHER\nW=${OTHER}\nX=a$$b\n"
+  want:
+    - {key: V, value: $OTHER}
+    - {key: W, value: "${OTHER}"}
+    - {key: X, value: a$$b}

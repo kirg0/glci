@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    level:
+      default: verylowest
+      regex: (low|high)
+---
+scan:
+  script:
+    - echo $[[ inputs.level ]]

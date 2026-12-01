@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    a:
+      default: x
+---
+job:
+  script:
+    - $[[ inputs.a
+    - "[$[[  ]]]"
+    - "[$[[ inputs.a ]]]"

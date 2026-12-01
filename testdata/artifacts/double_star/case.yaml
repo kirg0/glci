@@ -1,0 +1,3 @@
+why: "** is a path component that crosses separators"
+tree: [x.log, d/y.log, d/e/z.log, d/n.txt]
+paths: ["**/*.log"]

@@ -1,0 +1,7 @@
+---
+include:
+- local: cases/include.glob-empty/nothing/*.yml
+root-job:
+  stage: test
+  script:
+  - echo root-job

@@ -1,0 +1,268 @@
+# Table of graph.Build (SPEC §13.1; phase 12): the nodes, the edges and the
+# order of the job graph of one profile.
+#
+# Read by TestBuild in internal/graph/graph_test.go. One row is one call of
+# graph.Build over `stages` (passed as is - composing them is ComposeStages'
+# job and has its own table) and `jobs`, the State.Jobs of a profile after
+# phase 11 written out by hand. The rows are synthetic on purpose: what is
+# under test is the contract of the package, not a fact of GitLab; the facts
+# the contract rests on are named in `source`.
+#
+# The contract:
+#   N  a node is an included job, in the order of the input; Node.Job is its
+#      index in the input, Node.Stage its index in `stages` or -1
+#   D  a job is a DAG node when its EffectiveNeeds is not nil - needs: [] too;
+#      its predecessors are the included targets of its job needs (no
+#      project:, no pipeline:); a target excluded, missing or of a later
+#      stage gives no edge
+#   S  any other job waits for every included node of an earlier stage
+#      (0 <= stage < its own), DAG nodes among them; a node of stage -1 is
+#      a barrier in neither direction
+#   K  Kahn's order takes the ready node with the least (Stage, node index);
+#      a cycle leaves Order nil and Cycle one cycle of node indices
+#
+# Fields of a row:
+#   name     subtest name, English, unique.
+#   stages   the stage list given to Build.
+#   jobs     the input, each {name, stage, excluded, needs}; needs absent is
+#            nil EffectiveNeeds, needs: [] is an empty one; a need is {job,
+#            project, pipeline, ref, optional}.
+#   want:
+#     nodes  Graph.Nodes in order, each {name, job, stage, dag, needs};
+#            needs are the names of the predecessor nodes, ascending by node
+#            index.
+#     order  Graph.Order as node names; absent: only checked to be a
+#            topological order of the nodes.
+#     cycle  the names on Graph.Cycle, in any rotation and either
+#            direction; absent: no cycle, Order covers every node.
+#   source   which part of the contract the row holds.
+
+- name: the stage barrier makes every later job wait for all earlier ones
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: b, stage: build}
+    - {name: c, stage: test}
+    - {name: d, stage: deploy}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: b, job: 1, stage: 1, dag: false, needs: []}
+      - {name: c, job: 2, stage: 2, dag: false, needs: [a, b]}
+      - {name: d, job: 3, stage: 3, dag: false, needs: [a, b, c]}
+    order: [a, b, c, d]
+  source: S (every earlier stage, not only the previous one)
+
+- name: an empty needs is a DAG node without predecessors
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: t, stage: test, needs: []}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: t, job: 1, stage: 2, dag: true, needs: []}
+    order: [a, t]
+  source: D (needs [] starts at once, SPEC 13.1)
+
+- name: a need on a job of the same stage is an edge whatever the file order
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: b, stage: build, needs: [{job: a}]}
+    - {name: a, stage: build}
+  want:
+    nodes:
+      - {name: b, job: 0, stage: 1, dag: true, needs: [a]}
+      - {name: a, job: 1, stage: 1, dag: false, needs: []}
+    order: [a, b]
+  source: D, K (testdata/resolve/needs.same-stage)
+
+- name: a need pointing to a later stage gives no edge
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build, needs: [{job: t}]}
+    - {name: t, stage: test}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: true, needs: []}
+      - {name: t, job: 1, stage: 2, dag: false, needs: [a]}
+    order: [a, t]
+  source: D (the refusal itself is cfg.needs, a checkbox of its own; the graph only draws no edge)
+
+- name: cross-project and pipeline needs give no edge even on a job of the same name
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - name: t
+      stage: test
+      needs:
+        - {job: a, project: group/other, ref: main}
+        - {job: a, pipeline: $PARENT_PIPELINE_ID}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: t, job: 1, stage: 2, dag: true, needs: []}
+  source: D (job needs only)
+
+- name: an excluded job is no node, no edge and no barrier
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build, excluded: true}
+    - {name: t, stage: test, needs: [{job: a}]}
+    - {name: d, stage: deploy}
+  want:
+    nodes:
+      - {name: t, job: 1, stage: 2, dag: true, needs: []}
+      - {name: d, job: 2, stage: 3, dag: false, needs: [t]}
+    order: [t, d]
+  source: N, D (job.needs.excluded is the phase's to report)
+
+- name: an optional need on an excluded job gives no edge
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build, excluded: true}
+    - {name: t, stage: test, needs: [{job: a, optional: true}]}
+  want:
+    nodes:
+      - {name: t, job: 1, stage: 2, dag: true, needs: []}
+  source: D
+
+- name: a need on a job missing from the input gives no edge
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: t, stage: test, needs: [{job: ghost}]}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: t, job: 1, stage: 2, dag: true, needs: []}
+  source: D (cfg.needs is the phase's to report)
+
+- name: a DAG job of an earlier stage is a predecessor of a later stage job
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: b, stage: build, needs: []}
+    - {name: c, stage: test}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: b, job: 1, stage: 1, dag: true, needs: []}
+      - {name: c, job: 2, stage: 2, dag: false, needs: [a, b]}
+    order: [a, b, c]
+  source: S (a DAG job leaves the barrier for itself only)
+
+- name: a job of an undeclared stage is a barrier in neither direction
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: x, stage: nowhere}
+    - {name: c, stage: test}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: x, job: 1, stage: -1, dag: false, needs: []}
+      - {name: c, job: 2, stage: 2, dag: false, needs: [a]}
+  source: N, S (cfg.stages reports the stage; the graph does not invent a place for it)
+
+- name: the predecessors are ascending and without duplicates
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build}
+    - {name: b, stage: build}
+    - {name: t, stage: test, needs: [{job: b}, {job: a}, {job: b}]}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: false, needs: []}
+      - {name: b, job: 1, stage: 1, dag: false, needs: []}
+      - {name: t, job: 2, stage: 2, dag: true, needs: [a, b]}
+    order: [a, b, t]
+  source: D
+
+- name: needs naming the instances of a parallel job are edges to each
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: b 1/2, stage: build}
+    - {name: b 2/2, stage: build}
+    - {name: t, stage: test, needs: [{job: b 1/2}, {job: b 2/2}]}
+  want:
+    nodes:
+      - {name: b 1/2, job: 0, stage: 1, dag: false, needs: []}
+      - {name: b 2/2, job: 1, stage: 1, dag: false, needs: []}
+      - {name: t, job: 2, stage: 2, dag: true, needs: [b 1/2, b 2/2]}
+    order: [b 1/2, b 2/2, t]
+  source: D (phase 10 has already rewritten the needs to instance names)
+
+- name: the order takes the ready node of the least stage first, then the least index
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: early, stage: test, needs: []}
+    - {name: b, stage: build}
+    - {name: c, stage: build}
+  want:
+    nodes:
+      - {name: early, job: 0, stage: 2, dag: true, needs: []}
+      - {name: b, job: 1, stage: 1, dag: false, needs: []}
+      - {name: c, job: 2, stage: 1, dag: false, needs: []}
+    order: [b, c, early]
+  source: K (the tie-break is the stage before the file)
+
+- name: the order releases a node as soon as its predecessor is taken
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: c, stage: build, needs: [{job: a}]}
+    - {name: a, stage: build}
+    - {name: b, stage: build}
+  want:
+    nodes:
+      - {name: c, job: 0, stage: 1, dag: true, needs: [a]}
+      - {name: a, job: 1, stage: 1, dag: false, needs: []}
+      - {name: b, job: 2, stage: 1, dag: false, needs: []}
+    order: [a, c, b]
+  source: K
+
+- name: the edge stages take their own indexes
+  stages: [.pre, build, .post]
+  jobs:
+    - {name: last, stage: .post}
+    - {name: mid, stage: build}
+    - {name: first, stage: .pre}
+  want:
+    nodes:
+      - {name: last, job: 0, stage: 2, dag: false, needs: [mid, first]}
+      - {name: mid, job: 1, stage: 1, dag: false, needs: [first]}
+      - {name: first, job: 2, stage: 0, dag: false, needs: []}
+    order: [first, mid, last]
+  source: S (.pre is index 0 and so a barrier like any other stage)
+
+- name: two jobs needing each other are a cycle and leave no order
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build, needs: [{job: b}]}
+    - {name: b, stage: build, needs: [{job: a}]}
+    - {name: c, stage: test}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: true, needs: [b]}
+      - {name: b, job: 1, stage: 1, dag: true, needs: [a]}
+      - {name: c, job: 2, stage: 2, dag: false, needs: [a, b]}
+    cycle: [a, b]
+  source: K
+
+- name: a job needing itself is a cycle of one
+  stages: [.pre, build, test, deploy, .post]
+  jobs:
+    - {name: a, stage: build, needs: [{job: a}]}
+  want:
+    nodes:
+      - {name: a, job: 0, stage: 1, dag: true, needs: [a]}
+    cycle: [a]
+  source: K, D (a self need is an edge of the same stage)
+
+- name: no jobs is an empty graph
+  stages: [.pre, build, test, deploy, .post]
+  jobs: []
+  want:
+    nodes: []
+    order: []
+  source: N

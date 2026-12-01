@@ -1,0 +1,4 @@
+types:
+  script: [echo]
+ok:
+  script: [echo]

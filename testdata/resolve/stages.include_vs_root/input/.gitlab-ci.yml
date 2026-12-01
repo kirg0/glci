@@ -1,0 +1,36 @@
+# Case stages.include_vs_root.
+#
+# Question: when the root file and an included file both declare `stages`, does the root
+# sequence REPLACE the included one outright, or is the pair combined somehow
+# (SPEC 9.3.2, ADR-0030 "the stages trap")?
+#
+# The answer is one line of merged_yaml -- the `stages` sequence:
+#
+#   replacement      stages: [.pre, build, deploy, .post]
+#   anything else    the same list with `only-in-include` still in it
+#
+# `only-in-include` is declared by base.yml and by nothing else, so it reaches merged_yaml
+# if and only if the two sequences were combined instead of replaced. No job stands on it:
+# every job uses a stage from the ROOT list, so ci/lint answers with merged_yaml rather
+# than "chosen stage does not exist" -- an error would take the discriminator with it.
+# (The failing shape of the same trap, a template job left on a stage the consumer dropped,
+# is a separate negative case; this one has to stay valid to be readable.)
+#
+# The same include also shows that replacement is about SEQUENCES, not about the root
+# replacing the included document wholesale:
+#
+#   lib-job       declared only in base.yml, never mentioned by the root -> must survive
+#   shared-job    declared in base.yml, overridden by the root BY KEY (image) -> keeps
+#                 `stage` and `script` from base.yml and takes `image` from the root
+#
+# One include, one merge: no extends, no !reference, no spec:, no glob, so the case can
+# only break on the thing it asks about.
+include:
+  - local: cases/stages.include_vs_root/base.yml
+
+stages:
+  - build
+  - deploy
+
+shared-job:
+  image: image-from-root

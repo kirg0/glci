@@ -1,0 +1,52 @@
+{
+  "signature": {
+    "case": "include.glob-dstar-slash",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-26T18:30:32Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- local: cases/include.glob-dstar-slash/f/**/*.yml\nroot-job:\n  stage: test\n  script:\n  - echo root-job\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob-fa:\n  stage: test\n  script:\n  - echo job-fa\njob-fsb:\n  stage: test\n  script:\n  - echo job-fsb\nroot-job:\n  stage: test\n  script:\n  - echo root-job\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.glob-dstar-slash/f/a.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/5507b22942029260f86a4792b3c17467fcb5b41c/cases/include.glob-dstar-slash/f/a.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/5507b22942029260f86a4792b3c17467fcb5b41c/cases/include.glob-dstar-slash/f/a.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "5507b22942029260f86a4792b3c17467fcb5b41c"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.glob-dstar-slash/f/s/b.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/5507b22942029260f86a4792b3c17467fcb5b41c/cases/include.glob-dstar-slash/f/s/b.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/5507b22942029260f86a4792b3c17467fcb5b41c/cases/include.glob-dstar-slash/f/s/b.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "5507b22942029260f86a4792b3c17467fcb5b41c"
+      }
+    ]
+  }
+}

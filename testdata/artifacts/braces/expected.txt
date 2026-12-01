@@ -1,0 +1,4 @@
+-- archive --
+file a/f.txt
+file b/f.txt
+-- warnings --

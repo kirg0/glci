@@ -1,0 +1,4 @@
+1:
+  script: [echo]
+ok:
+  script: [echo]

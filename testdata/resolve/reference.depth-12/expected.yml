@@ -1,0 +1,43 @@
+---
+".r0":
+  script:
+  - - - - - - - - - - - - - echo end
+".r1":
+  script:
+  - - - - - - - - - - - - echo end
+".r2":
+  script:
+  - - - - - - - - - - - echo end
+".r3":
+  script:
+  - - - - - - - - - - echo end
+".r4":
+  script:
+  - - - - - - - - - echo end
+".r5":
+  script:
+  - - - - - - - - echo end
+".r6":
+  script:
+  - - - - - - - echo end
+".r7":
+  script:
+  - - - - - - echo end
+".r8":
+  script:
+  - - - - - echo end
+".r9":
+  script:
+  - - - - echo end
+".r10":
+  script:
+  - - - echo end
+".r11":
+  script:
+  - - echo end
+".r12":
+  script:
+  - echo end
+job:
+  script:
+  - - - - - - - - - - - - - - echo end

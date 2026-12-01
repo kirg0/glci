@@ -1,0 +1,38 @@
+== width 80 ==
++- build -------------------------+
+| WAIT     build                  |
++---------------------------------+
+
++- test --------------------------+
+| WAIT     test: [linux, amd64]   |
+| WAIT     test: [linux, arm64]   |
+| EXCLUDED test: [windows, amd64] |
++---------------------------------+
+== width 99 ==
++- build -------------------------+
+| WAIT     build                  |
++---------------------------------+
+
++- test --------------------------+
+| WAIT     test: [linux, amd64]   |
+| WAIT     test: [linux, arm64]   |
+| EXCLUDED test: [windows, amd64] |
++---------------------------------+
+== width 100 ==
++- build -------------------------+   +- test --------------------------+
+| WAIT     build                  |-->| WAIT     test: [linux, amd64]   |
+|                                 |   | WAIT     test: [linux, arm64]   |
+|                                 |   | EXCLUDED test: [windows, amd64] |
++---------------------------------+   +---------------------------------+
+== width 120 ==
++- build -------------------------+   +- test --------------------------+
+| WAIT     build                  |-->| WAIT     test: [linux, amd64]   |
+|                                 |   | WAIT     test: [linux, arm64]   |
+|                                 |   | EXCLUDED test: [windows, amd64] |
++---------------------------------+   +---------------------------------+
+== width 200 ==
++- build -------------------------+   +- test --------------------------+
+| WAIT     build                  |-->| WAIT     test: [linux, amd64]   |
+|                                 |   | WAIT     test: [linux, arm64]   |
+|                                 |   | EXCLUDED test: [windows, amd64] |
++---------------------------------+   +---------------------------------+

@@ -1,0 +1,42 @@
+2026-11-16T08:50:26.299981Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:50:26.299991Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:50:26.300005Z 00O section_start:1794819026:prepare_executor
+2026-11-16T08:50:26.300006Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:50:26.317255Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:50:27.216915Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:50:27.247625Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:50:27.247633Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:50:27.247638Z 00O section_end:1794819027:prepare_executor
+2026-11-16T08:50:27.247639Z 00O+[0Ksection_start:1794819027:prepare_script
+2026-11-16T08:50:27.247721Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:50:27.263588Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:50:27.525593Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T08:50:27.714987Z 00O section_end:1794819027:prepare_script
+2026-11-16T08:50:27.714997Z 00O+[0Ksection_start:1794819027:get_sources
+2026-11-16T08:50:27.715326Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:50:27.891767Z 01O [32;1mGitaly correlation ID: 01M7HRSV8BFXZG41W836CHZJZM[0;m
+2026-11-16T08:50:27.895739Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T08:50:27.897032Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T08:50:27.898292Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T08:50:28.014786Z 01O [32;1mChecking out bdbcbe69 as detached HEAD (ref is dotenv/a3-20vars)...[0;m
+2026-11-16T08:50:28.016891Z 01O Removing d.env
+2026-11-16T08:50:28.040531Z 01O 
+2026-11-16T08:50:28.040534Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T08:50:28.217059Z 00O section_end:1794819028:get_sources
+2026-11-16T08:50:28.217065Z 00O+[0Ksection_start:1794819028:step_script
+2026-11-16T08:50:28.217389Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T08:50:28.217402Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:50:28.248410Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:50:28.496905Z 01O [32;1m$ printf 'V1=x1\nV2=x2\nV3=x3\nV4=x4\nV5=x5\nV6=x6\nV7=x7\nV8=x8\nV9=x9\nV10=x10\nV11=x11\nV12=x12\nV13=x13\nV14=x14\nV15=x15\nV16=x16\nV17=x17\nV18=x18\nV19=x19\nV20=x20\n' > d.env[0;m
+2026-11-16T08:50:28.681608Z 00O section_end:1794819028:step_script
+2026-11-16T08:50:28.681615Z 00O+[0Ksection_start:1794819028:upload_artifacts_on_success
+2026-11-16T08:50:28.681844Z 00O+[0K[0K[36;1mUploading artifacts for successful job[0;m[0;m
+2026-11-16T08:50:28.869202Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T08:50:28.893958Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T08:50:28.969594Z 01E Uploading artifacts as "dotenv" to coordinator... 201 Created[0;m  correlation_id[0;m=01M7HRSXX0XQY7Z2FSMRWRTHT0 id[0;m=6896 responseStatus[0;m=201 Created token[0;m=64_YjDcTF
+2026-11-16T08:50:29.144446Z 00O section_end:1794819029:upload_artifacts_on_success
+2026-11-16T08:50:29.144453Z 00O+[0Ksection_start:1794819029:cleanup_file_variables
+2026-11-16T08:50:29.144517Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:50:29.496573Z 00O section_end:1794819029:cleanup_file_variables
+2026-11-16T08:50:29.496582Z 00O+[0K
+2026-11-16T08:50:29.538195Z 00O [32;1mJob succeeded[0;m

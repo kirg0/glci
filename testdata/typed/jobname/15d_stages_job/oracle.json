@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15d_stages_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "stages config should be an array of strings or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

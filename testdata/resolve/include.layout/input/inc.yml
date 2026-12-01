@@ -1,0 +1,6 @@
+# Included only through `include: local:` above. This file exists in branch `oracle`
+# and nowhere else, so its job appears in merged_yaml only if `ref` was honoured.
+included-job:
+  stage: test
+  script:
+    - echo included-job

@@ -1,0 +1,6 @@
+include:
+  - local: nope.yml
+    rules:
+      - when: bogus
+build:
+  script: [make]

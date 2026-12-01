@@ -1,0 +1,14 @@
+---
+stages:
+- ".pre"
+- alpha
+- beta
+- ".post"
+build:
+  stage: beta
+  script:
+  - echo build
+test:
+  stage: beta
+  script:
+  - echo second

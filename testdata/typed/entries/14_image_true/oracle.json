@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "14_image_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [x]\n  image: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:image config should be a hash or a string",
+      "jobs:build:image name should be a string",
+      "jobs:build:image name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - x\n  image: true\n",
+    "includes": []
+  }
+}

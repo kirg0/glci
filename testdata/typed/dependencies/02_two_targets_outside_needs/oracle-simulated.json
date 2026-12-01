@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "02_two_targets_outside_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [one, two, three]\na:\n  stage: one\n  script: [echo]\nb:\n  stage: one\n  script: [echo]\nx:\n  stage: one\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  needs: [x]\n  dependencies: [b, a]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:c dependencies the b, a should be part of needs"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- one\n- two\n- three\n- \".post\"\na:\n  stage: one\n  script:\n  - echo\nb:\n  stage: one\n  script:\n  - echo\nx:\n  stage: one\n  script:\n  - echo\nc:\n  stage: two\n  script:\n  - echo\n  needs:\n  - x\n  dependencies:\n  - b\n  - a\n",
+    "includes": []
+  }
+}

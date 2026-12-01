@@ -1,0 +1,18 @@
+.inner:
+  script:
+    - echo inner-1
+    - echo inner-2
+
+.outer:
+  script:
+    - !reference [.inner, script]
+    - echo outer
+
+job:
+  before_script:
+    - !reference [.inner, script]
+    - !reference [.outer, script]
+  script:
+    - echo first
+    - !reference [.outer, script]
+    - echo last

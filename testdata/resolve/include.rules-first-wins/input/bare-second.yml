@@ -1,0 +1,3 @@
+bare-second-job:
+  script:
+    - echo bare-second-job

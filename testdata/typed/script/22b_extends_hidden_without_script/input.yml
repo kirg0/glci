@@ -1,0 +1,4 @@
+.base:
+  stage: test
+build:
+  extends: .base

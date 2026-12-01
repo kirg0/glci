@@ -1,0 +1,6 @@
+NAME        SOURCE    REF      UNSET
+default     schedule  main     3
+parent      schedule  main     2
+child       schedule  develop  2
+grandchild  web       develop  2
+glci: success, profiles 4

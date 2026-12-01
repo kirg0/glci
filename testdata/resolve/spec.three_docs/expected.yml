@@ -1,0 +1,4 @@
+---
+last:
+  script:
+  - echo last

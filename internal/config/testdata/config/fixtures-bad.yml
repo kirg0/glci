@@ -1,0 +1,36 @@
+# Fixtures of a template project that are wrong in every way ADR-0183 D3
+# names, all in one file: one mistake must not hide the next (ARCHITECTURE §6).
+version: 1
+
+template:
+  fixtures:
+    # 0: a variable whose value is a mapping, one that is a sequence, and a
+    # good one between them, which still decodes.
+    - path: "fixtures/nested.yml"
+      variables:
+        DEPLOY:
+          HOST: staging.local
+        GOOD: "yes"
+        REGIONS:
+          - eu
+          - us
+    # 1: variables: that is not a mapping at all.
+    - path: "fixtures/list.yml"
+      variables:
+        - A=1
+    # 2: a profile and a field that says false - a written key is a second
+    # answer whatever its value.
+    - path: "fixtures/tag-false.yml"
+      profile: mr-to-main
+      tag: false
+    # 3: a profile and every other field of the second form.
+    - path: "fixtures/everything.yml"
+      profile: mr-to-main
+      source: merge_request_event
+      ref: feature/x
+      tag: true
+      protected: false
+      base_ref: main
+      changes: []
+      variables:
+        A: "1"

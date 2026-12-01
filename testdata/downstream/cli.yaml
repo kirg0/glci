@@ -1,0 +1,146 @@
+# Rows of TestDownstreamCommands: exit code and text of the commands over a parent with a trigger:include child, SPEC §13.4.
+# args follow the command name; -C and the profile flags are added by the test. stderr_has and stderr_lacks are substrings.
+
+- name: check lists a clean child and exits 0
+  why: SPEC §13.4 the trigger job is warned by job.trigger and never fails the run
+  args: [check]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      a:
+        script: [x]
+  code: 0
+  stdout_has: "1 trigger job resolved but never executed: down"
+  stderr_has: ""
+  stderr_lacks: "jobs:down"
+
+- name: check fails on an error of the child file
+  why: SPEC §13.4 errors in the child file are seen; code 2 of a blocking diagnostic, the position is in the child file
+  args: [check]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  code: 2
+  stdout_has: ""
+  stderr_has: "child.yml:2:3: cfg.extends: jobs:down:trigger:include: inner: "
+  stderr_lacks: ""
+
+- name: check fails with the whole chain of a grandchild
+  why: every level of nesting prefixes the message
+  args: [check]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      nested:
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      g1:
+        extends: .zzz-missing
+        script: [x]
+  code: 2
+  stdout_has: ""
+  stderr_has: "grand.yml:2:3: cfg.extends: jobs:down:trigger:include: jobs:nested:trigger:include: g1: "
+  stderr_lacks: ""
+
+- name: check does not resolve the third level
+  why: MAX_NESTED_CHILDREN of create_downstream_pipeline_service.rb, the file of the third level holds an error and is never read
+  args: [check]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      nested:
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      deep:
+        trigger:
+          include: great.yml
+    great.yml: |
+      z:
+        extends: .zzz-missing
+        script: [x]
+  code: 0
+  stdout_has: "1 trigger job resolved but never executed: down"
+  stderr_has: ""
+  stderr_lacks: "great.yml"
+
+- name: lint catches an error of the child
+  why: lint ends at phase 8 and is the verdict
+  args: [lint]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  code: 2
+  stdout_has: ""
+  stderr_has: "child.yml:2:3: cfg.extends: jobs:down:trigger:include: inner: "
+  stderr_lacks: ""
+
+- name: vars does not resolve the child
+  why: control of the row above, the same files under a command that is no verdict on the configuration
+  args: [vars]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  code: 0
+  stdout_has: ""
+  stderr_has: ""
+  stderr_lacks: "jobs:down"
+
+- name: dump does not resolve the child
+  why: dump --form merged is for parity and shows the parent only
+  args: [dump]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  code: 0
+  stdout_has: "down:"
+  stderr_has: ""
+  stderr_lacks: "jobs:down"
+
+- name: a multi-project trigger needs no network
+  why: SPEC §13.4 trigger:project is a reference only; the run below has no reachable host, so any fetch would fail it
+  args: [check, --offline]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          project: zzz-group/zzz-project
+          branch: stable
+  code: 0
+  stdout_has: "1 trigger job resolved but never executed: down"
+  stderr_has: ""
+  stderr_lacks: ""

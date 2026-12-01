@@ -1,0 +1,5 @@
+variables:
+  no: one
+  On: two
+job:
+  script: echo hi

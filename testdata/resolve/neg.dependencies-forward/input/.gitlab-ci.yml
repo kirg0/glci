@@ -1,0 +1,41 @@
+# Case neg.dependencies-forward (negative).
+#
+# Breaks exactly one thing: `build` sits in stage `build` and lists `dependencies: [test]`,
+# where `test` sits in the later stage `test`. The job has no `needs` at all, and that
+# absence is the whole case - SPEC 5.4 and SPEC 13.1 both state that stage order holds for
+# `dependencies:` on its own, without `needs` in the job, and ADR-0043 records why the two
+# keys answer alike: GitLab checks them in one method and only the word naming the kind of
+# edge differs. That distinguishing word is not quoted here either; it lives in
+# oracle-errors.json, one copy, next to the response that produced it.
+#
+# Adding `needs:` here would destroy the case rather than strengthen it: the other half of
+# `cfg.dependencies` - a target of `dependencies:` absent from `needs:` of the same job -
+# would then be in play, GitLab would have two reasons to refuse, and the golden would no
+# longer say which one it is about. That half already has its fixture in neg.dependencies,
+# which carries `needs:` for exactly that reason; the two must not answer one question.
+#
+# The rest is kept sound for the usual reason - the first other fault GitLab finds takes the
+# golden:
+#
+#   - `test` exists, so the answer is about stage order and not about an unknown job;
+#   - `stages:` is declared explicitly, so the order of the two stages is stated by the
+#     config and does not depend on the default stage list;
+#   - no `rules` anywhere, so both jobs are created in every pipeline and neither
+#     `job.needs.excluded` nor `pipe.empty` has anything to say;
+#   - no `include`, so both lint requests see one and the same tree and the static response
+#     cannot differ from the simulated one for the reason of ADR-0075.
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  dependencies:
+    - test
+  script:
+    - echo build
+
+test:
+  stage: test
+  script:
+    - echo test

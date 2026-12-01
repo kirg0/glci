@@ -1,0 +1,5 @@
+.base:
+  script:
+    - echo
+build:
+  extends: .base

@@ -1,0 +1,26 @@
+== stdout
+job: nightly
+stage: test
+status: not created
+when: never
+allow_failure: false
+needs: -
+
+config:
+  stage: test
+  script:
+  - make
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "schedule"
+  - if: $CI_COMMIT_TAG
+
+rules:
+  #1 false $CI_PIPELINE_SOURCE == "schedule"
+      if: false
+      vars: CI_PIPELINE_SOURCE="push"
+  #2 false $CI_COMMIT_TAG
+      if: false
+      vars: CI_COMMIT_TAG (undefined)
+  no rule matched: job not created
+glci: success, stages 5
+== stderr

@@ -1,0 +1,9 @@
+digraph pipeline {
+  rankdir=LR;
+  subgraph "cluster_1" {
+    label="build";
+    n1 [label="compile"];
+  }
+  n0 [label="stray"];
+  n1 -> n0;
+}

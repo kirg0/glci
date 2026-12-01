@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "06_notajob_and_broken_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "notajob: 1\nbuild:\n  script: 1\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs notajob config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nnotajob: 1\nbuild:\n  script: 1\n",
+    "includes": []
+  }
+}

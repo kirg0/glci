@@ -1,0 +1,5 @@
+image:
+  name: golang
+  pull_policy: bogus
+build:
+  script: [make]

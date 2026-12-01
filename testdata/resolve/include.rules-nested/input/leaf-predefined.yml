@@ -1,0 +1,3 @@
+leaf-predefined-job:
+  script:
+    - echo leaf-predefined-job

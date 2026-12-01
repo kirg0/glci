@@ -1,0 +1,6 @@
+# Case include.remote: include:remote fetched over HTTP by the instance; glci serves the same bytes from a local copy.
+include:
+  - remote: http://host.docker.internal:18080/remote/ci.yml
+
+root_job:
+  script: echo root

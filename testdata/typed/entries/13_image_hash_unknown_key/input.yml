@@ -1,0 +1,4 @@
+build:
+  script: [x]
+  image:
+    foo: 1

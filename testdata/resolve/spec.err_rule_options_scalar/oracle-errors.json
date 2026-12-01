@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "spec.err_rule_options_scalar",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-09T19:19:01Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "Local file `cases/spec.err_rule_options_scalar/comp.yml` does not exist!"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "`cases/spec.err_rule_options_scalar/comp.yml`: `a` input: options should be an array"
+    ],
+    "warnings": []
+  }
+}

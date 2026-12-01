@@ -1,0 +1,10 @@
+---
+job-prod:
+  script:
+  - echo "big"
+job-dev:
+  script:
+  - echo "small"
+root-job:
+  script:
+  - echo root

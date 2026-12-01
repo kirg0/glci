@@ -1,0 +1,10 @@
+stages:
+  - no
+job:
+  stage: no
+  image: off
+  script: echo hi
+  environment:
+    name: On
+  tags:
+    - yes

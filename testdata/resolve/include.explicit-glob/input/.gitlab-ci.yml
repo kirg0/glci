@@ -1,0 +1,12 @@
+# Case include.explicit-glob.
+#
+# Question: ADR-0219 D1. An explicit path is never filtered against expandset; a glob that
+# matches the same file is. Root lists a.yml explicitly, then a glob matching a.yml and b.yml.
+include:
+  - local: cases/include.explicit-glob/a.yml
+  - local: cases/include.explicit-glob/*.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

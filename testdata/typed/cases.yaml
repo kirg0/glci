@@ -1,0 +1,1618 @@
+# Table of phase 8 (SPEC §9.8): the key dictionary against a pipeline body.
+#
+# Read by TestTypedDiagnostics in internal/resolve/typed_test.go. One row is one
+# body, run through resolve.Parse and resolve.Typed; every diagnostic of the
+# run must be listed, in order - a row lists nothing where the answer is
+# silence, and an unlisted diagnostic fails the row.
+#
+# Fields of a row:
+#   name           subtest name, English.
+#   src            the body, one YAML document. Lines of a diagnostic count
+#                  from 1 at the first line of src.
+#   target         GitLab version, quoted ("16.11", never 16.11); absent means
+#                  the zero Target, which phase 8 reads as the newest release.
+#   allow_unknown  --allow-unknown-keys.
+#   as_template    --as-template.
+#   errors         diagnostics returned as errors, in order.
+#   warnings       TypedResult.Warnings, in order.
+#   jobs           Pipeline.Order when stated; absent means not checked.
+#   pending        reason to skip the row; the row stays so that a text from
+#                  the oracle is filled in by one edit.
+#
+# A diagnostic states code and line always; msg (exact), hint (exact),
+# hint_has (substring present), hint_lacks (substring absent) and candidates
+# (how many keys the hint offers after "did you mean") only where the text is
+# anchored: a server text of
+# SPEC §9.8, or the gate sentence of SPEC §9.9. glci's own wording (cfg.accepted)
+# is left unstated on purpose - freezing it here would make it a
+# public text nobody decided on.
+#
+# Server texts are taken from SPEC §9.8 and from the oracle (gitlab-ce 18.11.9,
+# ci/lint). Do not add a text that has neither source.
+
+# --- unknown keys: job, default:, root ---
+
+- name: unknown keys of a job are listed in the order they are written
+  src: |
+    build:
+      script: [make]
+      zeta: 1
+      alpha: 2
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: zeta, alpha"}
+  jobs: [build]
+
+- name: the whole text is lowercased and the model keeps the job's case
+  src: |
+    Build:
+      script: [make]
+      foo: 1
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: foo"}
+  jobs: [Build]
+
+- name: an upper case key is unknown and the dictionary names the key meant
+  src: |
+    build:
+      script: [make]
+      ARTIFACTS:
+        paths: [out]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: artifacts", hint_has: "artifacts:"}
+
+# --- candidates for an unknown key (SPEC §9.8, ADR-0099) ---
+
+- name: the misspelling SPEC names gets its candidate
+  src: |
+    build:
+      script: [make]
+      artefacts:
+        paths: [out]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: artefacts", hint_has: "artifacts:"}
+
+# No typo of the current dictionary is near more than three keys of its level
+# (swept over every level, one edit and two); ptages: is one of the densest
+# points, with exactly three. The row holds the count there, so a cap raised or
+# a threshold widened goes red here.
+- name: at most three candidates are offered
+  src: |
+    build:
+      script: [make]
+      ptages: build
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: ptages", candidates: 3}
+
+- name: a nested key is not a candidate at the job level
+  src: |
+    build:
+      script: [make]
+      reprots:
+        junit: report.xml
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: reprots", hint_lacks: "reports:"}
+
+- name: a job key is not a candidate at a level beneath it
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        artefacts: [out]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:artifacts config contains unknown keys: artefacts", hint_lacks: "artifacts:"}
+
+- name: the level beneath an author's variable name is validated with candidates
+  src: |
+    variables:
+      A:
+        vaue: x
+  errors:
+    - {code: cfg.schema, line: 3, msg: "variables:a config uses invalid data keys: vaue", hint_has: "value:"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: the level beneath an author's secret name is validated with candidates
+  src: |
+    build:
+      script: [make]
+      secrets:
+        DB:
+          vualt: production/db/password@ops
+  errors:
+    - {code: cfg.schema, line: 5, hint_has: "vault:"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: a dotted key is one unknown key and not a path into the dictionary
+  src: |
+    build:
+      script: [make]
+      artifacts.paths: [out]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: artifacts.paths"}
+
+- name: an unknown key under a known mapping is located at that mapping
+  src: |
+    build:
+      script: [make]
+      image:
+        name: golang
+        foo: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:image config contains unknown keys: foo"}
+
+# image: that is neither a string nor a mapping is refused by its type and
+# then by its name, which it does not have: three sentences in the server's
+# order (testdata/typed/visible/12 for a job, entries/03 for default:).
+- name: an integer image of a job draws the type and the two name sentences
+  src: |
+    build:
+      script: [make]
+      image: 1
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image config should be a hash or a string"}
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name should be a string"}
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
+
+- name: an integer image of default draws the same three sentences at default
+  src: |
+    default:
+      image: 1
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "default:image config should be a hash or a string"}
+    - {code: cfg.schema, line: 2, msg: "default:image name should be a string"}
+    - {code: cfg.schema, line: 2, msg: "default:image name can't be blank"}
+
+# A mapping with no name: is a hash and fails on the name alone, the two
+# sentences ahead of the unknown key (testdata/typed/jobname/15b).
+- name: an image mapping without a name draws the two name sentences before its unknown key
+  src: |
+    build:
+      script: [make]
+      image:
+        foo: 1
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name should be a string"}
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:image config contains unknown keys: foo"}
+
+- name: unknown keys of default are listed together and variables is one of them
+  src: |
+    default:
+      image: golang
+      foo: 1
+      variables:
+        A: "1"
+  errors:
+    - {code: cfg.schema, line: 3, msg: "default config contains unknown keys: foo, variables"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: variables under default is an unknown key of default
+  src: |
+    default:
+      variables:
+        A: "1"
+  errors:
+    - {code: cfg.schema, line: 2, msg: "default config contains unknown keys: variables"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+# Neither foo nor bar has a job's shape, so neither counts as visible and
+# the document has no visible job either (testdata/typed/visible/02,
+# ADR-0141).
+- name: root names that are not reserved are jobs, each short of script, in order
+  src: |
+    foo: 1
+    bar:
+      stage: test
+      zzz: 1
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs foo config should implement the script:, run:, or trigger: keyword"}
+    - {code: cfg.script, line: 2, msg: "jobs bar config should implement the script:, run:, or trigger: keyword"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+  jobs: []
+
+# --- --allow-unknown-keys ---
+
+- name: allow unknown keys moves unknown keys of a job to warnings
+  allow_unknown: true
+  src: |
+    build:
+      script: [make]
+      zeta: 1
+      alpha: 2
+  warnings:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: zeta, alpha"}
+  jobs: [build]
+
+- name: allow unknown keys moves a lowercased job text to warnings
+  allow_unknown: true
+  src: |
+    Build:
+      script: [make]
+      foo: 1
+  warnings:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: foo"}
+  jobs: [Build]
+
+- name: allow unknown keys moves unknown keys of default to warnings
+  allow_unknown: true
+  src: |
+    default:
+      image: golang
+      foo: 1
+      variables:
+        A: "1"
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+  warnings:
+    - {code: cfg.schema, line: 3, msg: "default config contains unknown keys: foo, variables"}
+
+# A blank hidden job is refused beside its sibling, which is not hidden by
+# it (testdata/typed/entries/04).
+- name: allow unknown keys leaves errors that are not about unknown keys
+  allow_unknown: true
+  src: |
+    .x: {}
+    build:
+      script: [make]
+      zeta: 1
+  errors:
+    - {code: cfg.schema, line: 1, msg: "jobs:.x config can't be blank"}
+  warnings:
+    - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: zeta"}
+
+# foo is an error of jobs: itself, so no job is composed and the blank .x
+# is not said (testdata/typed/entries/06, ADR-0199). The lowered unknown key
+# is a warning, and warnings are not held back by a refused entry.
+- name: allow unknown keys keeps the warning of a job that a refused jobs entry hides
+  allow_unknown: true
+  src: |
+    foo: 1
+    .x: {}
+    build:
+      script: [make]
+      zeta: 1
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs foo config should implement the script:, run:, or trigger: keyword"}
+  warnings:
+    - {code: cfg.schema, line: 5, msg: "jobs:build config contains unknown keys: zeta"}
+
+# --- three states: supported, accepted, unknown ---
+
+- name: supported keys pass in silence
+  src: |
+    stages: [build]
+    build:
+      stage: build
+      script: [make]
+      image:
+        name: golang
+        entrypoint: [""]
+      artifacts:
+        paths: [out]
+  jobs: [build]
+
+- name: an accepted key is reported once and its accepted children are not
+  src: |
+    build:
+      script: [make]
+      release:
+        tag_name: v1
+        description: notes
+  warnings:
+    - {code: cfg.accepted, line: 3}
+  jobs: [build]
+
+- name: an accepted freeform key is reported once and the names under it are the author's
+  src: |
+    build:
+      script: [make]
+      secrets:
+        DB_PASSWORD:
+          vault: production/db/password@ops
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: an accepted key under default is reported
+  src: |
+    default:
+      id_tokens:
+        TOKEN:
+          aud: https://gitlab.example.com
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+  warnings:
+    - {code: cfg.accepted, line: 2}
+
+- name: two accepted siblings are reported in the order they are written
+  src: |
+    build:
+      script: [make]
+      secrets:
+        DB:
+          vault: a/b@c
+      release:
+        tag_name: v1
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 6}
+
+# --- the target version (SPEC §9.9) ---
+
+- name: a job key deprecated at the target is a deprecation warning
+  target: "14.6"
+  src: |
+    build:
+      script: [make]
+      type: build
+  warnings:
+    - {code: cfg.deprecated, line: 3, msg: "type: is deprecated since GitLab 14.6, target version is 14.6"}
+  jobs: [build]
+
+- name: a root key deprecated before the target is a deprecation warning
+  target: "14.10"
+  src: |
+    types: [build]
+    build:
+      script: [make]
+  warnings:
+    - {code: cfg.deprecated, line: 1, msg: "types: is deprecated since GitLab 14.6, target version is 14.10"}
+  jobs: [build]
+
+- name: a key newer than the target names both versions and is not unknown
+  target: "16.11"
+  src: |
+    build:
+      run:
+        - name: hello
+          script: echo hello
+  errors:
+    - {code: cfg.schema, line: 2, msg: "run: is available since GitLab 17.4, target version is 16.11"}
+
+- name: a key is available from the release that introduced it
+  target: "17.4"
+  src: |
+    build:
+      run:
+        - name: hello
+          script: echo hello
+  jobs: [build]
+
+- name: a key with no since is not gated on an old target
+  target: "9.0"
+  src: |
+    build:
+      stage: test
+      script: [make]
+      image:
+        name: golang
+  jobs: [build]
+
+- name: a job key removed before the target is unknown and the gate is the hint
+  target: "18.11"
+  src: |
+    build:
+      script: [make]
+      type: build
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: type", hint: "type: was removed in GitLab 15.0, target version is 18.11"}
+  jobs: [build]
+
+- name: a job key is unknown from the release that removed it
+  target: "15.0"
+  src: |
+    build:
+      script: [make]
+      type: build
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: type", hint: "type: was removed in GitLab 15.0, target version is 15.0"}
+
+- name: allow unknown keys moves a removed key to warnings
+  target: "18.11"
+  allow_unknown: true
+  src: |
+    build:
+      script: [make]
+      type: build
+  warnings:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: type", hint: "type: was removed in GitLab 15.0, target version is 18.11"}
+
+# A removed root key is no keyword at the target, so the server reads it as a
+# job, and a job short of script (testdata/typed/jobname/12_types_list). Its
+# name is not refused: there is no list of reserved job names.
+- name: a removed root key is a job short of script
+  target: "18.11"
+  src: |
+    types: [build]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs types config should implement the script:, run:, or trigger: keyword"}
+  jobs: [build]
+
+# --- job names (cfg.jobname, SPEC §5.4; oracle 18.11.9, the answers of
+# testdata/typed/jobname) ---
+#
+# The server refuses a name for two things only: a visible name longer than
+# 255 characters, and a key that is not a string. A root keyword is answered
+# as that keyword; every other key names a job, whatever it spells.
+
+- name: a removed root key with a script is an ordinary job
+  target: "18.11"
+  src: |
+    types:
+      script: [echo]
+    ok:
+      script: [echo]
+  jobs: [types, ok]
+
+- name: a quoted true and pages name jobs
+  src: |
+    "true":
+      script: [echo]
+    pages:
+      script: [echo]
+  jobs: ["true", pages]
+
+- name: an unquoted true is a key that is not a string
+  src: |
+    true:
+      script: [echo]
+    ok:
+      script: [echo]
+  errors:
+    - {code: cfg.jobname, line: 1, msg: "jobs:true name should be a symbol"}
+
+- name: a number is a key that is not a string
+  src: |
+    1:
+      script: [echo]
+    ok:
+      script: [echo]
+  errors:
+    - {code: cfg.jobname, line: 1, msg: "jobs:1 name should be a symbol"}
+
+- name: a null key is blank and not a string
+  src: |
+    null:
+      script: [echo]
+    ok:
+      script: [echo]
+  errors:
+    - {code: cfg.jobname, line: 1, msg: "jobs:job name can't be blank"}
+    - {code: cfg.jobname, line: 1, msg: "jobs:job name should be a symbol"}
+
+- name: a tilde key is the null key
+  src: |
+    ~:
+      script: [echo]
+    ok:
+      script: [echo]
+  errors:
+    - {code: cfg.jobname, line: 1, msg: "jobs:job name can't be blank"}
+    - {code: cfg.jobname, line: 1, msg: "jobs:job name should be a symbol"}
+
+- name: a visible name of 256 characters is too long
+  src: |
+    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:
+      script: [echo]
+    ok:
+      script: [echo]
+  errors:
+    - {code: cfg.jobname, line: 1, msg: "jobs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa name is too long (maximum is 255 characters)"}
+
+- name: a visible name of 255 characters is not too long
+  src: |
+    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:
+      script: [echo]
+    ok:
+      script: [echo]
+
+# 255 letters of two bytes each: 510 bytes, and the limit counts characters.
+- name: a name of 255 cyrillic letters is not too long
+  src: |
+    яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя:
+      script: [echo]
+    ok:
+      script: [echo]
+
+- name: a hidden name of 256 characters is not measured
+  src: |
+    .aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:
+      script: [echo]
+    ok:
+      script: [echo]
+  jobs: [ok]
+
+- name: a lone dot is a hidden name
+  src: |
+    .:
+      script: [echo]
+    ok:
+      script: [echo]
+  jobs: [ok]
+
+# --- entries that are not jobs ---
+
+- name: a scalar under a job name is not a job
+  src: |
+    foo: bar
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs foo config should implement the script:, run:, or trigger: keyword"}
+  jobs: [build]
+
+- name: trigger and run make a job as script does
+  src: |
+    deploy:
+      trigger: group/project
+    steps:
+      run:
+        - name: hello
+          script: echo hello
+  jobs: [deploy, steps]
+
+- name: spec in a single document body is a job short of script
+  src: |
+    spec:
+      inputs:
+        env:
+          default: prod
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs spec config should implement the script:, run:, or trigger: keyword", hint_has: "---"}
+  jobs: [build]
+
+# --- exactly one of script:, run:, trigger: (cfg.script, SPEC §5.4; oracle
+# 18.11.9, the answers of testdata/typed/script) ---
+#
+# The texts and their order are the server's. The lines are glci's: a refusal
+# of the job as a whole sits on the job's name, as "should implement" does
+# above; an unknown key sits where the key is written. trigger: beside script:
+# or run: is both - the pair is cfg.script, and trigger: is a key the job entry
+# does not allow, cfg.schema. Rows that need extends: run through the whole
+# resolver in TestScriptAgainstTheOracle instead.
+
+- name: script and trigger in one job are refused, and trigger is an unknown key of it
+  src: |
+    build:
+      script:
+        - echo
+      trigger:
+        project: a/b
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, trigger"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: trigger"}
+
+- name: script and trigger as a string are refused as the mapping form is
+  src: |
+    build:
+      script:
+        - echo
+      trigger: a/b
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, trigger"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: trigger"}
+
+- name: script and run in one job are refused and nothing is unknown
+  src: |
+    build:
+      script:
+        - echo
+      run:
+        - name: s
+          script: echo
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, run"}
+
+- name: run and trigger in one job are refused, and trigger is an unknown key of it
+  src: |
+    build:
+      run:
+        - name: s
+          script: echo
+      trigger:
+        project: a/b
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: run, trigger"}
+    - {code: cfg.schema, line: 5, msg: "jobs:build config contains unknown keys: trigger"}
+
+- name: script run and trigger in one job draw the server's four errors in its order
+  src: |
+    build:
+      script:
+        - echo
+      run:
+        - name: s
+          script: echo
+      trigger:
+        project: a/b
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, trigger"}
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: run, trigger"}
+    - {code: cfg.schema, line: 7, msg: "jobs:build config contains unknown keys: trigger"}
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, run"}
+
+- name: allow unknown keys lowers the unknown trigger and leaves the pair an error
+  allow_unknown: true
+  src: |
+    build:
+      script:
+        - echo
+      trigger:
+        project: a/b
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config these keys cannot be used together: script, trigger"}
+  warnings:
+    - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: trigger"}
+
+- name: a job with needs and none of the three keys is a bridge short of a trigger
+  src: |
+    build:
+      stage: test
+      needs:
+        - ok
+    ok:
+      script:
+        - echo
+  errors:
+    - {code: cfg.script, line: 1, msg: "jobs:build config should contain either a trigger or a needs:pipeline"}
+
+- name: an empty string script is a blank script, not a missing one
+  src: |
+    build:
+      script: ""
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build script can't be blank"}
+
+- name: a null script is a blank script, not a missing one
+  src: |
+    build:
+      script: null
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build script can't be blank"}
+
+- name: a hidden job with script and trigger is not validated
+  src: |
+    .x:
+      script: [a]
+      trigger: b
+    build:
+      script: [make]
+  jobs: [build]
+
+# --- hidden jobs ---
+
+- name: a hidden job leaves the model and its content is not validated
+  src: |
+    .x:
+      foo: 1
+      image: {bogus: true}
+    build:
+      script: [make]
+  jobs: [build]
+
+- name: an empty hidden job is blank
+  src: |
+    .x: {}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "jobs:.x config can't be blank"}
+  jobs: [build]
+
+- name: a null hidden job is blank
+  src: |
+    .x:
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "jobs:.x config can't be blank"}
+  jobs: [build]
+
+- name: the blank text lowercases the hidden job's name
+  src: |
+    .X: {}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "jobs:.x config can't be blank"}
+  jobs: [build]
+
+# With no visible job, jobs: is refused itself and the blank hidden job
+# under it is not said (testdata/typed/entries/05, ADR-0199).
+- name: a blank hidden job alone is no visible job and nothing more
+  src: |
+    .X: {}
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: as template keeps hidden jobs in the model
+  as_template: true
+  src: |
+    .x:
+      script: [make]
+    build:
+      script: [make]
+  jobs: [.x, build]
+
+- name: as template still reports a blank hidden job
+  as_template: true
+  src: |
+    .x: {}
+  errors:
+    - {code: cfg.schema, line: 1, msg: "jobs:.x config can't be blank"}
+
+# --- at least one visible job (SPEC §23 item 24, cfg.jobs) ---
+#
+# The verdict is the server's own, taken from the goldens
+# testdata/resolve/novisible.* and empty.mapping (18.11.9, both modes). It is
+# structural: it does not look at workflow:, and it does not tell "no jobs at
+# all" from "hidden jobs only". Rows elsewhere in this table that declare no
+# visible job carry it as their last error for that reason, and not as an extra
+# assertion about unknown keys.
+
+- name: a configuration of hidden jobs alone has no visible job
+  src: |
+    .a:
+      script: [make]
+    .b:
+      script: [make]
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+  jobs: []
+
+- name: as template accepts a configuration of hidden jobs alone
+  as_template: true
+  src: |
+    .a:
+      script: [make]
+    .b:
+      script: [make]
+  jobs: [.a, .b]
+
+- name: one visible job beside hidden ones is enough
+  src: |
+    .a:
+      script: [make]
+    build:
+      script: [make]
+  jobs: [build]
+
+# The stage no job uses is cfg.stages' own note (a warning, glci's wording,
+# testdata/typedstages/cases.yaml); it is listed here because a row lists
+# every diagnostic, and it does not stand in for the refusal.
+- name: a configuration of root keys alone has no visible job
+  src: |
+    stages: [build]
+    variables:
+      FOO: bar
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+  warnings:
+    - {code: cfg.stages, line: 1}
+  jobs: []
+
+# --- the object form of variables: ---
+
+- name: root variables take value, description, expand and options
+  src: |
+    variables:
+      DEPLOY_ENV:
+        value: staging
+        description: where to deploy
+        expand: false
+        options: [staging, production]
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: job variables take value and expand
+  src: |
+    build:
+      script: [make]
+      variables:
+        A:
+          value: x
+          expand: false
+  jobs: [build]
+
+- name: options in a job variable is an invalid data key and its value is still checked
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: {value: x, options: [y]}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:variables:a config uses invalid data keys: options"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:variables:a config value must be present in options"}
+
+- name: description in a job variable is an invalid data key
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: {value: x, description: d}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:variables:a config uses invalid data keys: description"}
+
+- name: a root variable value outside its options
+  src: |
+    variables:
+      A: {value: x, options: [y]}
+  errors:
+    - {code: cfg.schema, line: 2, msg: "variables:a config value must be present in options"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: allow unknown keys moves an invalid data key to warnings and keeps the options check an error
+  allow_unknown: true
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: {value: x, options: [y]}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:variables:a config value must be present in options"}
+  warnings:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:variables:a config uses invalid data keys: options"}
+
+- name: allow unknown keys keeps a root value outside its options an error
+  allow_unknown: true
+  src: |
+    variables:
+      A: {value: x, options: [y]}
+  errors:
+    - {code: cfg.schema, line: 2, msg: "variables:a config value must be present in options"}
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+- name: options without value is not an error
+  src: |
+    variables:
+      A: {options: [x, y]}
+  errors:
+    - {code: cfg.jobs, line: 1, msg: "jobs config should contain at least one visible job"}
+
+# --- inherit: (oracle 18.11.9) ---
+
+- name: inherit that is not a mapping
+  src: |
+    build:
+      script: [make]
+      inherit: x
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:inherit config should be a hash"}
+
+- name: inherit variables that is neither a bool nor a list of strings
+  src: |
+    build:
+      script: [make]
+      inherit:
+        variables:
+          a: 1
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:inherit:variables should be a bool or array of strings"}
+
+- name: inherit default that is neither a bool nor a list of strings
+  src: |
+    build:
+      script: [make]
+      inherit:
+        default: x
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:inherit:default should be a bool or array of strings"}
+
+- name: an unknown key of inherit
+  src: |
+    build:
+      script: [make]
+      inherit:
+        foo: true
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:inherit config contains unknown keys: foo"}
+
+# --- the location of an item of a sequence (oracle 18.11.9) ---
+
+- name: an unknown key of a rule is located at rules:rule
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+          foo: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:rules:rule config contains unknown keys: foo"}
+
+- name: an unknown key of a need is located at needs:need
+  src: |
+    a:
+      script: [make]
+    build:
+      script: [make]
+      needs:
+        - job: a
+          foo: 1
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:build:needs:need config contains unknown keys: foo"}
+
+- name: an unknown key of a service is located at services:service
+  src: |
+    build:
+      script: [make]
+      services:
+        - name: postgres
+          foo: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:services:service config contains unknown keys: foo"}
+
+# --- the nesting of script:, before_script: and after_script: (SPEC §9.8,
+# ADR-0122; oracle 18.11.9, the inputs of testdata/typed/depth) ---
+#
+# Every array here is written by hand, without a single tag: the limit is a
+# property of the three keys, not of !reference. Rows that need a phase before
+# 8 - default:, the root keys, extends:, a chain of references - run through
+# the whole resolver in TestCommandsDepthAgainstTheOracle instead.
+
+- name: ten arrays deep in script is accepted
+  src: |
+    build:
+      script: [[[[[[[[[["echo"]]]]]]]]]]
+  jobs: [build]
+
+- name: eleven arrays deep in script is refused as written
+  src: |
+    build:
+      script: [[[[[[[[[[["echo"]]]]]]]]]]]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+  jobs: [build]
+
+- name: eleven arrays deep in before_script is refused
+  src: |
+    build:
+      before_script: [[[[[[[[[[["echo"]]]]]]]]]]]
+      script:
+        - echo
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:before_script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: eleven arrays deep in after_script is refused
+  src: |
+    build:
+      after_script: [[[[[[[[[[["echo"]]]]]]]]]]]
+      script:
+        - echo
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:after_script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: allow-unknown-keys does not downgrade the nesting limit
+  allow_unknown: true
+  src: |
+    build:
+      script: [[[[[[[[[[["echo"]]]]]]]]]]]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: an unused hidden job is not validated however deep its script
+  src: |
+    .tmpl:
+      script: [[[[[[[[[[["echo"]]]]]]]]]]]
+
+    build:
+      script:
+        - echo
+  jobs: [build]
+
+- name: an integer item of script is refused with the nesting text
+  src: |
+    build:
+      script:
+        - echo
+        - 1
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: a null item of script is refused with the nesting text
+  src: |
+    build:
+      script:
+        - echo
+        -
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: an integer script is refused with the nesting text
+  src: |
+    build:
+      script: 1
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: a boolean script is refused with the nesting text
+  src: |
+    build:
+      script: true
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: a mapping script is refused with the nesting text
+  src: |
+    build:
+      script:
+        a: b
+  errors:
+    - {code: cfg.schema, line: 2, msg: "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: eleven arrays deep in hooks pre_get_sources_script is refused
+  src: |
+    build:
+      script:
+        - echo
+      hooks:
+        pre_get_sources_script: [[[[[[[[[[["echo"]]]]]]]]]]]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:hooks:pre_get_sources_script config should be a string or a nested array of strings up to 10 levels deep"}
+
+- name: ten arrays deep in hooks pre_get_sources_script is accepted
+  src: |
+    build:
+      script:
+        - echo
+      hooks:
+        pre_get_sources_script: [[[[[[[[[["echo"]]]]]]]]]]
+
+- name: an integer hooks pre_get_sources_script is refused with the nesting text
+  src: |
+    build:
+      script:
+        - echo
+      hooks:
+        pre_get_sources_script: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:hooks:pre_get_sources_script config should be a string or a nested array of strings up to 10 levels deep"}
+
+# --- closed lists of values (SPEC §9.8, ADR-0136) ---
+#
+# Which of the three sentences a value outside its list draws is a property of
+# the key: one_of for the when: of a job, of cache: and of artifacts:,
+# pull_policy for image:pull_policy and services:pull_policy, unknown_value for
+# the when: of a rule and the type: of an input.
+#
+# One answer per shape is in testdata/typed/values, run by TestValuesAgainstThe
+# Oracle; the rows here are the edges that set has no answer for. A row states
+# the text only where the sentence is one of those answers - an uppercase value
+# echoed back is not, so the row that writes one states code and line alone.
+
+- name: a value each closed list holds is silent
+  src: |
+    default:
+      image:
+        name: golang
+        pull_policy: [always, if-not-present]
+      artifacts:
+        paths: [out]
+        when: always
+    build:
+      script: [make]
+      when: manual
+      cache:
+        paths: [.cache]
+        when: on_success
+      image:
+        name: golang
+        pull_policy: never
+      rules:
+        - if: $CI_COMMIT_BRANCH
+          when: never
+  jobs: [build]
+
+- name: a job cannot be written when never
+  src: |
+    build:
+      script: [make]
+      when: never
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build when should be one of: on_success, on_failure, always, manual, delayed"}
+  jobs: [build]
+
+- name: a rule of a job can be written when never
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+          when: never
+  jobs: [build]
+
+- name: an empty when stands outside the list
+  src: |
+    build:
+      script: [make]
+      when: ""
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build when should be one of: on_success, on_failure, always, manual, delayed"}
+
+- name: pull_policy names every unknown item in the order they are written
+  src: |
+    build:
+      script: [make]
+      image:
+        name: golang
+        pull_policy: [always, bogus, nope]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:image:pull_policy config contains unknown values: bogus, nope"}
+
+# The closed list of when: in a rule is cfg.rules and not cfg.schema (SPEC
+# §5.4, §12.5; the lead's D5 for cfg.rules): the text stays the server's, the
+# code is the check that owns rules.
+
+- name: a non string when of a rule draws one sentence and not two
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+          when: 1
+  errors:
+    - {code: cfg.rules, line: 5, msg: "jobs:build:rules:rule when unknown value: 1"}
+
+- name: an upper case value of a rule is outside the list
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+          when: Never
+  errors:
+    - {code: cfg.rules, line: 5}
+
+- name: a value of a rule outside the list is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_BRANCH
+          when: bogus
+  errors:
+    - {code: cfg.rules, line: 5, msg: "jobs:build:rules:rule when unknown value: bogus"}
+
+- name: a rule of trigger include with when outside its list is cfg.rules
+  src: |
+    build:
+      trigger:
+        include:
+          - local: nope.yml
+            rules:
+              - when: bogus
+  errors:
+    - {code: cfg.rules, line: 6, msg: "jobs:build:trigger:include:include:rules:rule when unknown value: bogus"}
+
+# --- the syntax of rules:if (cfg.rules, SPEC §5.4, §12.2, §9.8) ---
+#
+# GitLab validates if: with ExpressionValidator: Statement#valid? lexes,
+# parses and evaluates with no variables, and any ExpressionError is
+# "<location> if invalid expression syntax". The text under jobs: is the
+# oracle's (testdata/resolve/neg.rules-if-literal, 18.11.9); the location of
+# workflow: and trigger:include is the one the oracle gives the when: of the
+# same rule (testdata/typed/values), with "if" in place of "when". glci's own
+# detail rides in the hint: the advice of ADR-0168 where the raw text has
+# one, the gate sentence of SPEC §9.9 for a unary "!" below 18.11, and the
+# lexer's or parser's text with its offset otherwise (only "at offset" is
+# pinned there - the wording is glci's).
+
+- name: a percent reference in rules if is cfg.rules with the reference advice
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '%CI_COMMIT_BRANCH% == "main"'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "a variable in rules:if is referenced only as $VAR"}
+
+- name: a braced reference in rules if is cfg.rules with the reference advice
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '${CI_COMMIT_BRANCH} == "main"'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "a variable in rules:if is referenced only as $VAR"}
+
+- name: a bare number in rules if is cfg.rules with the number advice
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$N == 5'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "GitLab has no number literal in rules:if"}
+
+- name: a relational operator in rules if is cfg.rules with the comparison advice
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A > "x"'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "GitLab does not support comparing values in rules:if"}
+
+- name: an unclosed parenthesis in rules if is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '($A == "x"'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "Unprocessable token found in parse tree"}
+
+- name: an operator short of an operand in rules if is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A =='
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "at offset"}
+
+- name: an empty rules if is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: ''
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "at offset"}
+
+# ExpressionValidator refuses a value that is not a String before it lexes
+# anything; the hint says what the value was taken for.
+- name: a number as rules if is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: 5
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "rules:if takes a string"}
+
+- name: a boolean as rules if is cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: true
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "rules:if takes a string"}
+
+# An evaluation that raises something other than an ExpressionError - a
+# pattern matched against a boolean, a NoMethodError on the server - is not
+# what ExpressionValidator rescues: it is no cfg.rules. Phase 11 reports it as
+# the job's error (testdata/jobrules/cases.yaml, F6).
+- name: an if whose evaluation raises is not cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '"x" =~ ($B == null)'
+  jobs: [build]
+
+- name: a null rules if is no condition and no diagnostic
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: null
+          when: manual
+  jobs: [build]
+
+- name: every rule with a broken if is reported in the order written
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A > "1"'
+        - if: $CI_COMMIT_BRANCH
+        - if: '${B}'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "GitLab does not support comparing values in rules:if"}
+    - {code: cfg.rules, line: 6, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "a variable in rules:if is referenced only as $VAR"}
+
+- name: valid rules if expressions draw no diagnostic
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $CI_COMMIT_TAG
+        - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"'
+        - if: '($A || $B) && $C == null'
+        - if: '$CI_COMMIT_MESSAGE =~ /\[skip\]/i'
+        - if: '$CI_COMMIT_REF_NAME !~ /^feature-/'
+        - if: '"main" == $CI_DEFAULT_BRANCH'
+        - if: '$A == $B'
+  jobs: [build]
+
+- name: a unary not on the release that has it is valid
+  target: "18.11"
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '!$A'
+        - if: '!$A && $B'
+  jobs: [build]
+
+- name: a unary not on the newest release is valid
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '!$A'
+  jobs: [build]
+
+- name: a unary not below its release is cfg.rules with the gate sentence
+  target: "18.10"
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '!$A'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "is available since GitLab 18.11, target version is 18.10"}
+
+# Too many tokens! (MAX_TOKENS 100) is an ExpressionError on the server, but
+# SPEC §5.4 counts tokens under cfg.limits (Warn): phase 8 says it as a
+# cfg.limits warning and nothing under cfg.rules (the lead's D4). 26
+# comparisons joined by && are 26*3+25 = 103 tokens.
+- name: an if of more than a hundred tokens is cfg.limits and not cfg.rules
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x"'
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 4, hint_has: "Too many tokens!"}
+
+- name: a broken if in workflow rules is cfg.rules
+  src: |
+    workflow:
+      rules:
+        - if: '$A > "x"'
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.rules, line: 3, msg: "workflow:rules:rule if invalid expression syntax", hint_has: "GitLab does not support comparing values in rules:if"}
+
+- name: a broken if in a rule of trigger include is cfg.rules
+  src: |
+    build:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - if: '${A}'
+  errors:
+    - {code: cfg.rules, line: 6, msg: "jobs:build:trigger:include:include:rules:rule if invalid expression syntax", hint_has: "a variable in rules:if is referenced only as $VAR"}
+
+- name: allow unknown keys downgrades the unknown key and not the value
+  allow_unknown: true
+  src: |
+    build:
+      script: [make]
+      when: bogus
+      zeta: 1
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build when should be one of: on_success, on_failure, always, manual, delayed"}
+  warnings:
+    - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: zeta"}
+
+# --- cfg.limits: the paths of a rule (SPEC §5.4, §9.9) ---
+#
+# GitLab v18.11.0-ee, lib/gitlab/ci/config/entry/rules/rule/exists.rb and
+# changes.rb (the fact-checker of the cfg.limits checkbox): the array form of
+# rules:changes and of rules:exists, and changes:paths and exists:paths, hold
+# at most 50 paths; compare_to is not counted; a single string of exists: is
+# one path. The rule of an include: entry - trigger:include here, the same
+# Entry::Include::Rules::Rule as the root include: - has no limit on the array
+# form of exists:, and has it on exists:paths and on both forms of changes:.
+# workflow:rules has the limit of a job rule.
+#
+# Every finding is a cfg.limits warning, in TypedResult.Warnings and never
+# among the errors, one per list, at the list itself - the value of changes:
+# or exists:, or of their paths: - which is why every list stands on the line
+# after its key. The texts are NOT the oracle's: the sentence is the length
+# validator's ("has too many entries (maximum 50)"), the location before it is
+# derived from the one cfg.rules gives the rule, and the joined text was never
+# measured on the instance (oracle-open). A row stating msg here changes with
+# the oracle's answer.
+
+- name: a changes array of 50 paths is within the limit
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+  jobs: [build]
+
+- name: a changes array of 51 paths is cfg.limits at the list
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
+
+- name: changes paths of 50 with compare_to is within the limit
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+            compare_to: refs/heads/main
+  jobs: [build]
+
+- name: changes paths of 51 is one cfg.limits at the paths list
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+            compare_to: refs/heads/main
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 6, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
+
+- name: an exists array of 50 paths is within the limit
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+  jobs: [build]
+
+- name: an exists array of 51 paths is cfg.limits at the list
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:exists config has too many entries (maximum 50)"}
+
+- name: exists paths of 50 is within the limit
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+  jobs: [build]
+
+- name: exists paths of 51 is one cfg.limits at the paths list
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 6, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
+
+- name: a single string of exists is one path
+  pending: >-
+    the fact-checker of the cfg.limits checkbox reads exists.rb as taking a
+    single string as one path, and the dictionary gives job.rules.exists the
+    forms sequence and mapping only, so phase 8 refuses the string under
+    cfg.schema ("config should be an array or a hash"). Which one is right is
+    a question for the source or the oracle, not for this table; the row
+    states the limit's answer and waits for it.
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: Dockerfile
+  jobs: [build]
+
+- name: every list over the limit is its own cfg.limits in the order written
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+          exists:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+        - exists:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+        - changes:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
+    - {code: cfg.limits, line: 8, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
+    - {code: cfg.limits, line: 13, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
+
+- name: a list over the limit in a hidden job is not counted
+  src: |
+    .base:
+      rules:
+        - changes:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+    build:
+      script: [make]
+  jobs: [build]
+
+- name: workflow rules within the limit draw nothing
+  src: |
+    workflow:
+      rules:
+        - exists:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+        - changes:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
+    build:
+      script: [make]
+  jobs: [build]
+
+- name: workflow rules over the limit are cfg.limits like a job rule
+  src: |
+    workflow:
+      rules:
+        - exists:
+            [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+        - changes:
+            paths:
+              [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+    build:
+      script: [make]
+  jobs: [build]
+  warnings:
+    - {code: cfg.limits, line: 4, msg: "workflow:rules:rule:exists config has too many entries (maximum 50)"}
+    - {code: cfg.limits, line: 7, msg: "workflow:rules:rule:changes paths has too many entries (maximum 50)"}
+
+- name: the exists array of a rule of trigger include has no limit
+  src: |
+    build:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - exists:
+                  [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+
+- name: exists paths and changes of a rule of trigger include have the limit
+  src: |
+    build:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - exists:
+                  paths:
+                    [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+              - changes:
+                  [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+              - changes:
+                  paths:
+                    [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+  warnings:
+    - {code: cfg.limits, line: 8, msg: "jobs:build:trigger:include:include:rules:rule:exists paths has too many entries (maximum 50)"}
+    - {code: cfg.limits, line: 10, msg: "jobs:build:trigger:include:include:rules:rule:changes config has too many entries (maximum 50)"}
+    - {code: cfg.limits, line: 13, msg: "jobs:build:trigger:include:include:rules:rule:changes paths has too many entries (maximum 50)"}

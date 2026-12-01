@@ -1,0 +1,794 @@
+# Table of profile inheritance through extends (SPEC §7.1, ADR-0244).
+#
+# Read by TestResolve in internal/profile/profile_test.go. A row is one
+# .glci/config.yml parsed by config.ParseConfig and resolved by profile.Resolve.
+#
+# These are glci's own semantics of its own configuration file, not facts about
+# GitLab: no oracle takes them, the source of every row is ADR-0244, named in why.
+#
+# Fields of a row:
+#   name     subtest name, English.
+#   config   the config.yml; it must parse without diagnostics.
+#   want     every profile the resolution returns, by name; {} for none.
+#            A profile field left out expects its zero value; for tag and
+#            protected that is unstated, not false. changes is compared
+#            with nil and [] apart, the other lists and variables are not.
+#   errors   every error, in order; left out, none.
+#     msg    the exact message.
+#     at     the exact rest of the line of config at the error position.
+#   why      what the row is for. Printed on failure.
+
+# --- a profile on its own ---
+
+- name: a profile without extends keeps every field of its own
+  config: |
+    profiles:
+      solo:
+        description: the only profile
+        source: web
+        ref: main
+        tag: true
+        protected: true
+        base_ref: origin/main
+        changes: [docs/index.md]
+        variables:
+          DEPLOY_ENV: production
+        unset: [CI_COMMIT_BRANCH]
+        manual: [deploy]
+  want:
+    solo:
+      chain: [solo]
+      description: the only profile
+      source: web
+      ref: main
+      tag: true
+      protected: true
+      base_ref: origin/main
+      changes: [docs/index.md]
+      variables:
+        DEPLOY_ENV: production
+      unset: [CI_COMMIT_BRANCH]
+      manual: [deploy]
+  why: ADR-0244 D6 - without a parent the chain is the profile alone and nothing is lost on the way
+
+- name: an empty extends is no parent
+  config: |
+    profiles:
+      orphan:
+        extends: ""
+        source: push
+        ref: main
+  want:
+    orphan:
+      chain: [orphan]
+      source: push
+      ref: main
+  why: ADR-0244 D1 - an empty string names no parent, so it is neither a missing parent nor a chain
+
+# --- the chain ---
+
+- name: a chain of any length lists the names from the profile to its root
+  config: |
+    profiles:
+      root:
+        source: push
+        ref: main
+      middle:
+        extends: root
+      branch:
+        extends: middle
+        ref: feature/tui
+      leaf:
+        extends: branch
+  want:
+    root:
+      chain: [root]
+      source: push
+      ref: main
+    middle:
+      chain: [middle, root]
+      source: push
+      ref: main
+    branch:
+      chain: [branch, middle, root]
+      source: push
+      ref: feature/tui
+    leaf:
+      chain: [leaf, branch, middle, root]
+      source: push
+      ref: feature/tui
+  why: ADR-0244 D1, D6 - one parent per profile, a chain of four, the nearest stated scalar wins
+
+# --- scalars ---
+
+- name: an own scalar wins, an absent or empty one inherits
+  config: |
+    profiles:
+      base:
+        source: push
+        ref: main
+        base_ref: origin/main
+      scheduled:
+        extends: base
+        source: schedule
+      blank:
+        extends: base
+        source: ""
+        ref: ""
+        base_ref: ""
+  want:
+    base:
+      chain: [base]
+      source: push
+      ref: main
+      base_ref: origin/main
+    scheduled:
+      chain: [scheduled, base]
+      source: schedule
+      ref: main
+      base_ref: origin/main
+    blank:
+      chain: [blank, base]
+      source: push
+      ref: main
+      base_ref: origin/main
+  why: ADR-0244 D3 - source, ref and base_ref are the own non-empty value, otherwise the parent's
+
+- name: an unstated tag and protected inherit true
+  config: |
+    profiles:
+      release:
+        source: push
+        ref: v1.2.3
+        tag: true
+        protected: true
+      heir:
+        extends: release
+  want:
+    release:
+      chain: [release]
+      source: push
+      ref: v1.2.3
+      tag: true
+      protected: true
+    heir:
+      chain: [heir, release]
+      source: push
+      ref: v1.2.3
+      tag: true
+      protected: true
+  why: ADR-0244 D3 - nil inherits
+
+- name: an explicit false overrides an inherited true
+  config: |
+    profiles:
+      release:
+        source: push
+        tag: true
+        protected: true
+      branch:
+        extends: release
+        tag: false
+        protected: false
+  want:
+    release:
+      chain: [release]
+      source: push
+      tag: true
+      protected: true
+    branch:
+      chain: [branch, release]
+      source: push
+      tag: false
+      protected: false
+  why: ADR-0244 D3 - tag and protected are three-valued, so false stated is not the same as false left out
+
+- name: an explicit true overrides an inherited false
+  config: |
+    profiles:
+      plain:
+        source: push
+        tag: false
+        protected: false
+      release:
+        extends: plain
+        tag: true
+        protected: true
+  want:
+    plain:
+      chain: [plain]
+      source: push
+      tag: false
+      protected: false
+    release:
+      chain: [release, plain]
+      source: push
+      tag: true
+      protected: true
+  why: ADR-0244 D3 - the heir's stated value wins in both directions
+
+- name: tag and protected unstated along the whole chain stay unstated
+  config: |
+    profiles:
+      root:
+        source: push
+      middle:
+        extends: root
+      leaf:
+        extends: middle
+  want:
+    root:
+      chain: [root]
+      source: push
+    middle:
+      chain: [middle, root]
+      source: push
+    leaf:
+      chain: [leaf, middle, root]
+      source: push
+  why: ADR-0244 D3 - nil through the whole chain stays nil, so the flags of the run decide (ADR-0250 D2)
+
+- name: description is not inherited
+  config: |
+    profiles:
+      base:
+        description: the base profile
+        source: push
+      silent:
+        extends: base
+      own:
+        extends: base
+        description: its own words
+  want:
+    base:
+      chain: [base]
+      description: the base profile
+      source: push
+    silent:
+      chain: [silent, base]
+      source: push
+    own:
+      chain: [own, base]
+      description: its own words
+      source: push
+  why: ADR-0244 D4 - a description describes one profile, not its heirs
+
+# --- variables ---
+
+- name: variables merge by key and the heir wins
+  config: |
+    profiles:
+      base:
+        source: push
+        variables:
+          REGION: europe
+          DEPLOY_ENV: staging
+      heir:
+        extends: base
+        variables:
+          DEPLOY_ENV: production
+          SCHEDULE_TYPE: nightly
+  want:
+    base:
+      chain: [base]
+      source: push
+      variables:
+        REGION: europe
+        DEPLOY_ENV: staging
+    heir:
+      chain: [heir, base]
+      source: push
+      variables:
+        REGION: europe
+        DEPLOY_ENV: production
+        SCHEDULE_TYPE: nightly
+  why: ADR-0244 D4 - variables merge by key, the heir's value wins, the parent keeps its own
+
+- name: variables gather along the whole chain
+  config: |
+    profiles:
+      root:
+        variables:
+          REGION: europe
+      middle:
+        extends: root
+        variables:
+          DEPLOY_ENV: staging
+      leaf:
+        extends: middle
+        variables:
+          SCHEDULE_TYPE: nightly
+  want:
+    root:
+      chain: [root]
+      variables:
+        REGION: europe
+    middle:
+      chain: [middle, root]
+      variables:
+        REGION: europe
+        DEPLOY_ENV: staging
+    leaf:
+      chain: [leaf, middle, root]
+      variables:
+        REGION: europe
+        DEPLOY_ENV: staging
+        SCHEDULE_TYPE: nightly
+  why: ADR-0244 D4 - the merge is transitive, not one level deep
+
+# --- lists ---
+
+- name: an unstated list is inherited
+  config: |
+    profiles:
+      base:
+        changes: ["docs/**", README.md]
+        unset: [CI_COMMIT_BRANCH]
+        manual: [deploy]
+      heir:
+        extends: base
+  want:
+    base:
+      chain: [base]
+      changes: ["docs/**", README.md]
+      unset: [CI_COMMIT_BRANCH]
+      manual: [deploy]
+    heir:
+      chain: [heir, base]
+      changes: ["docs/**", README.md]
+      unset: [CI_COMMIT_BRANCH]
+      manual: [deploy]
+  why: ADR-0244 D4, D4a - changes, unset and manual left out are the parent's
+
+- name: a stated changes or manual replaces the inherited one whole
+  config: |
+    profiles:
+      base:
+        changes: ["docs/**", README.md]
+        manual: [deploy]
+      heir:
+        extends: base
+        changes: [src/main.go]
+        manual: [release]
+  want:
+    base:
+      chain: [base]
+      changes: ["docs/**", README.md]
+      manual: [deploy]
+    heir:
+      chain: [heir, base]
+      changes: [src/main.go]
+      manual: [release]
+  why: ADR-0244 D4 - changes and manual are replaced, not united; an heir that wants both repeats the parent's items
+
+- name: an empty changes or manual stated cancels the inherited one
+  config: |
+    profiles:
+      base:
+        changes: ["docs/**", README.md]
+        manual: [deploy]
+      heir:
+        extends: base
+        changes: []
+        manual: []
+  want:
+    base:
+      chain: [base]
+      changes: ["docs/**", README.md]
+      manual: [deploy]
+    heir:
+      chain: [heir, base]
+      changes: []
+      manual: []
+  why: ADR-0244 D4 - an empty list is stated, so it replaces; this is how a profile drops what it inherits
+
+- name: changes left out everywhere stays absent, changes stated empty stays empty
+  config: |
+    profiles:
+      unknown:
+        source: push
+      unknown-heir:
+        extends: unknown
+      nothing:
+        source: push
+        changes: []
+      nothing-heir:
+        extends: nothing
+  want:
+    unknown:
+      chain: [unknown]
+      source: push
+    unknown-heir:
+      chain: [unknown-heir, unknown]
+      source: push
+    nothing:
+      chain: [nothing]
+      source: push
+      changes: []
+    nothing-heir:
+      chain: [nothing-heir, nothing]
+      source: push
+      changes: []
+  why: ADR-0244 D4 - no changes means the files come from git diff, an empty changes means no file changed; inheriting keeps the difference
+
+# --- variables against unset ---
+
+- name: a variable the heir sets leaves the inherited unset
+  config: |
+    profiles:
+      base:
+        unset: [CI_COMMIT_BRANCH, DEPLOY_ENV]
+      heir:
+        extends: base
+        variables:
+          DEPLOY_ENV: staging
+  want:
+    base:
+      chain: [base]
+      unset: [CI_COMMIT_BRANCH, DEPLOY_ENV]
+    heir:
+      chain: [heir, base]
+      variables:
+        DEPLOY_ENV: staging
+      unset: [CI_COMMIT_BRANCH]
+  why: ADR-0244 D4a - between levels the heir wins; a set variable cannot stay unset
+
+- name: a variable the heir unsets leaves the inherited variables
+  config: |
+    profiles:
+      base:
+        variables:
+          DEPLOY_ENV: production
+          REGION: europe
+      heir:
+        extends: base
+        unset: [DEPLOY_ENV]
+  want:
+    base:
+      chain: [base]
+      variables:
+        DEPLOY_ENV: production
+        REGION: europe
+    heir:
+      chain: [heir, base]
+      variables:
+        REGION: europe
+      unset: [DEPLOY_ENV]
+  why: ADR-0244 D4a - between levels the heir wins; an unset variable cannot stay set
+
+- name: a stated unset adds to the inherited one, sorted
+  config: |
+    profiles:
+      base:
+        unset: [CI_COMMIT_TAG]
+      heir:
+        extends: base
+        unset: [CI_COMMIT_BRANCH]
+  want:
+    base:
+      chain: [base]
+      unset: [CI_COMMIT_TAG]
+    heir:
+      chain: [heir, base]
+      unset: [CI_COMMIT_BRANCH, CI_COMMIT_TAG]
+  why: ADR-0244 D4a - variables and unset are one map merged by key, so an heir's unset is not a replacement; the lead's decision orders the result by name
+
+- name: an empty unset stated keeps the inherited one
+  config: |
+    profiles:
+      base:
+        unset: [CI_COMMIT_BRANCH]
+      heir:
+        extends: base
+        unset: []
+  want:
+    base:
+      chain: [base]
+      unset: [CI_COMMIT_BRANCH]
+    heir:
+      chain: [heir, base]
+      unset: [CI_COMMIT_BRANCH]
+  why: ADR-0244 D4a - an empty unset adds no key to the map, so nothing inherited is dropped
+
+- name: the unset of a grandparent variable survives an heir's own unset
+  config: |
+    profiles:
+      root:
+        variables:
+          DEPLOY_ENV: production
+          REGION: europe
+      middle:
+        extends: root
+        unset: [DEPLOY_ENV]
+      leaf:
+        extends: middle
+        unset: [CI_COMMIT_TAG]
+  want:
+    root:
+      chain: [root]
+      variables:
+        DEPLOY_ENV: production
+        REGION: europe
+    middle:
+      chain: [middle, root]
+      variables:
+        REGION: europe
+      unset: [DEPLOY_ENV]
+    leaf:
+      chain: [leaf, middle, root]
+      variables:
+        REGION: europe
+      unset: [CI_COMMIT_TAG, DEPLOY_ENV]
+  why: ADR-0244 D4a - a variable unset in the middle stays unset below; the leaf's unset adds, it does not bring DEPLOY_ENV back to neither set nor unset
+
+- name: a variable set again below the level that unset it comes back
+  config: |
+    profiles:
+      root:
+        variables:
+          DEPLOY_ENV: production
+      middle:
+        extends: root
+        unset: [DEPLOY_ENV]
+      leaf:
+        extends: middle
+        variables:
+          DEPLOY_ENV: staging
+  want:
+    root:
+      chain: [root]
+      variables:
+        DEPLOY_ENV: production
+    middle:
+      chain: [middle, root]
+      unset: [DEPLOY_ENV]
+    leaf:
+      chain: [leaf, middle, root]
+      variables:
+        DEPLOY_ENV: staging
+  why: ADR-0244 D4a - the nearest level decides a key, in either direction
+
+- name: an effective unset holds each name once, sorted
+  config: |
+    profiles:
+      base:
+        unset: [DEPLOY_ENV, CI_COMMIT_BRANCH, DEPLOY_ENV]
+      heir:
+        extends: base
+        unset: [DEPLOY_ENV, CI_COMMIT_TAG]
+  want:
+    base:
+      chain: [base]
+      unset: [CI_COMMIT_BRANCH, DEPLOY_ENV]
+    heir:
+      chain: [heir, base]
+      unset: [CI_COMMIT_BRANCH, CI_COMMIT_TAG, DEPLOY_ENV]
+  why: ADR-0244 D4a - unset is the set of keys mapped to undefined; the lead's decision orders it by name and drops repeats, within one profile and across levels
+
+- name: one profile both setting and unsetting a variable is an error at the unset item
+  config: |
+    profiles:
+      fine:
+        source: push
+      both:
+        source: push
+        variables:
+          DEPLOY_ENV: production
+        unset:
+          - CI_COMMIT_TAG
+          - DEPLOY_ENV
+  want:
+    fine:
+      chain: [fine]
+      source: push
+  errors:
+    - msg: profile "both" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV
+  why: ADR-0244 D5 - within one profile neither side can win; the profile drops out, its neighbour does not
+
+- name: an heir of a profile that both sets and unsets drops out without an error of its own
+  config: |
+    profiles:
+      both:
+        variables:
+          DEPLOY_ENV: production
+        unset: [DEPLOY_ENV]
+      heir:
+        extends: both
+        source: push
+  want: {}
+  errors:
+    - msg: profile "both" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV]
+  why: ADR-0244 D2, D5 - the heir of a broken profile would inherit a contradiction, and the cause is reported once
+
+- name: a variable repeated in the unset of one profile is one error, at its first item
+  config: |
+    profiles:
+      both:
+        variables:
+          DEPLOY_ENV: production
+        unset: [DEPLOY_ENV, CI_COMMIT_TAG, DEPLOY_ENV]
+  want: {}
+  errors:
+    - msg: profile "both" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV, CI_COMMIT_TAG, DEPLOY_ENV]
+  why: ADR-0244 D5 - one conflict is one error however often the name repeats; the position is the first item, as profile.go reports it
+
+# --- several errors of one profile ---
+
+- name: a missing parent comes before a set-unset conflict of the same profile
+  config: |
+    profiles:
+      nightly:
+        extends: dflt
+        variables:
+          DEPLOY_ENV: production
+        unset: [DEPLOY_ENV]
+  want: {}
+  errors:
+    - msg: profile "nightly" extends "dflt", which is not defined
+      at: 'extends: dflt'
+    - msg: profile "nightly" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV]
+  why: ADR-0244 D5 - within one profile the extends error comes first, the set-unset conflict last
+
+- name: a cycle comes before a set-unset conflict of the same profile
+  config: |
+    profiles:
+      alpha:
+        extends: bravo
+        variables:
+          DEPLOY_ENV: production
+        unset: [DEPLOY_ENV]
+      bravo:
+        extends: alpha
+  want: {}
+  errors:
+    - msg: 'profiles extend each other in a cycle: alpha -> bravo -> alpha'
+      at: 'extends: bravo'
+    - msg: profile "alpha" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV]
+  why: ADR-0244 D5 - within one profile the cycle comes before the set-unset conflict
+
+# --- a missing parent ---
+
+- name: a missing parent is an error at its extends
+  config: |
+    profiles:
+      default:
+        source: push
+        ref: main
+      nightly:
+        extends: dflt
+        source: schedule
+  want:
+    default:
+      chain: [default]
+      source: push
+      ref: main
+  errors:
+    - msg: profile "nightly" extends "dflt", which is not defined
+      at: 'extends: dflt'
+  why: ADR-0244 D2 - a profile silently losing its parent checks the wrong situation
+
+- name: heirs of a profile with a missing parent drop out without errors of their own
+  config: |
+    profiles:
+      first:
+        extends: absent
+      second:
+        extends: first
+      third:
+        extends: second
+  want: {}
+  errors:
+    - msg: profile "first" extends "absent", which is not defined
+      at: 'extends: absent'
+  why: ADR-0244 D2 - profiles leading into a broken chain give no error of their own and drop out
+
+# --- cycles ---
+
+- name: a self-reference is a cycle
+  config: |
+    profiles:
+      loop:
+        extends: loop
+      fine:
+        source: push
+  want:
+    fine:
+      chain: [fine]
+      source: push
+  errors:
+    - msg: 'profiles extend each other in a cycle: loop -> loop'
+      at: 'extends: loop'
+  why: ADR-0244 D2 - a self-reference is the shortest cycle
+
+- name: a cycle is reported once, from its least name, and its way in drops out silently
+  config: |
+    profiles:
+      entry:
+        extends: gamma
+      gamma:
+        extends: beta
+      beta:
+        extends: gamma
+  want: {}
+  errors:
+    - msg: 'profiles extend each other in a cycle: beta -> gamma -> beta'
+      at: 'extends: gamma'
+  why: ADR-0244 D2 - the walk enters the cycle at gamma from entry, the message still starts at beta
+
+- name: a cycle of three follows extends, not the alphabet
+  config: |
+    profiles:
+      mike:
+        extends: oscar
+      november:
+        extends: mike
+      oscar:
+        extends: november
+  want: {}
+  errors:
+    - msg: 'profiles extend each other in a cycle: mike -> oscar -> november -> mike'
+      at: 'extends: oscar'
+  why: ADR-0244 D2 - the chain is written in the order of extends, starting at the least name
+
+- name: two cycles are two errors in name order
+  config: |
+    profiles:
+      quebec:
+        extends: papa
+      papa:
+        extends: quebec
+      bravo:
+        extends: alpha
+      alpha:
+        extends: bravo
+      fine:
+        source: push
+  want:
+    fine:
+      chain: [fine]
+      source: push
+  errors:
+    - msg: 'profiles extend each other in a cycle: alpha -> bravo -> alpha'
+      at: 'extends: bravo'
+    - msg: 'profiles extend each other in a cycle: papa -> quebec -> papa'
+      at: 'extends: quebec'
+  why: ADR-0244 D2 - one error per cycle, ordered by profile name
+
+# --- all errors at once ---
+
+- name: errors of every kind are all reported in name order
+  config: |
+    profiles:
+      zulu:
+        extends: absent
+      golf:
+        extends: delta
+      delta:
+        extends: golf
+      bravo:
+        variables:
+          DEPLOY_ENV: production
+        unset: [DEPLOY_ENV]
+      alpha:
+        extends: missing
+      fine:
+        source: push
+  want:
+    fine:
+      chain: [fine]
+      source: push
+  errors:
+    - msg: profile "alpha" extends "missing", which is not defined
+      at: 'extends: missing'
+    - msg: profile "bravo" both sets and unsets variable "DEPLOY_ENV"
+      at: DEPLOY_ENV]
+    - msg: 'profiles extend each other in a cycle: delta -> golf -> delta'
+      at: 'extends: golf'
+    - msg: profile "zulu" extends "absent", which is not defined
+      at: 'extends: absent'
+  why: ADR-0244 D2, D5 - no error stops the others; the file order is the reverse of the name order

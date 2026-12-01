@@ -1,0 +1,24 @@
+included-19-0:
+  stage: test
+  extends: .template-9
+  variables:
+    INCLUDE_ID: "19"
+  script:
+    - echo 'included 19.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod19/**/*
+
+included-19-1:
+  stage: test
+  extends: .template-0
+  variables:
+    INCLUDE_ID: "19"
+  script:
+    - echo 'included 19.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod19/**/*
+

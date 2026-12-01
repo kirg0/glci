@@ -1,0 +1,13 @@
+# Case include.glob-self-explicit.
+#
+# Question: ADR-0219 D1/D2. a.yml includes a glob matching itself AND itself by an explicit
+# path. The old "drop the including file" rule would drop a.yml from the glob and meet the
+# explicit self-include; the expandset filter drops it from the glob and the explicit path is
+# added anyway. Capture which error, if any, GitLab reports.
+include:
+  - local: cases/include.glob-self-explicit/a.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

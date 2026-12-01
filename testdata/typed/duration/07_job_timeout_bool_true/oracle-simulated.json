@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "07_job_timeout_bool_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  timeout: true\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:timeout config should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  timeout: true\n",
+    "includes": []
+  }
+}

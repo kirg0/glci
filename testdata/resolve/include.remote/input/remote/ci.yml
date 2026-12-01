@@ -1,0 +1,4 @@
+remote_job:
+  stage: test
+  script:
+    - echo remote

@@ -1,0 +1,21 @@
+.base:
+  image: image-base
+  variables:
+    A: base-a
+  before_script:
+    - echo base
+  cache:
+    key: base-key
+  script:
+    - echo base
+
+nulled:
+  extends: .base
+  image: null
+  before_script: null
+  cache: null
+
+nulled-var:
+  extends: .base
+  variables:
+    A: null

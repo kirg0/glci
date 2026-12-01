@@ -1,0 +1,17 @@
+# Case include.glob-dstar.
+#
+# Question: does a double-star local: glob without a following slash
+# (`f/**.yml`) reach files nested under subdirectories of the matched
+# directory (SPEC §9.3.1)? This root includes
+# `cases/include.glob-dstar/f/**.yml`, a pattern read as "any depth under
+# f/, filename ending in .yml", which should match both f/a.yml and the
+# nested f/s/b.yml. Seeing both job-fa and job-fsb in merged_yaml confirms
+# the double-star form descends; only job-fa would mean it stays confined to
+# f/ itself, same reach as the single-star form of include.glob-star.
+include:
+  - local: cases/include.glob-dstar/f/**.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

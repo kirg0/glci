@@ -1,0 +1,5308 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  APP_NAME: bench-app
+  LOG_LEVEL: info
+
+default:
+  image: golang:1.22-bookworm
+  before_script:
+    - echo 'Setting up environment'
+    - go version
+
+include:
+  - local: 'includes/inputs.yml'
+    inputs:
+      environment: production
+      retry_count: 1
+  - local: 'includes/job-0.yml'
+  - local: 'includes/job-1.yml'
+  - local: 'includes/job-2.yml'
+  - local: 'includes/job-3.yml'
+  - local: 'includes/job-4.yml'
+  - local: 'includes/job-5.yml'
+  - local: 'includes/job-6.yml'
+  - local: 'includes/job-7.yml'
+  - local: 'includes/job-8.yml'
+  - local: 'includes/job-9.yml'
+  - local: 'includes/job-10.yml'
+  - local: 'includes/job-11.yml'
+  - local: 'includes/job-12.yml'
+  - local: 'includes/job-13.yml'
+  - local: 'includes/job-14.yml'
+  - local: 'includes/job-15.yml'
+  - local: 'includes/job-16.yml'
+  - local: 'includes/job-17.yml'
+  - local: 'includes/job-18.yml'
+  - local: 'includes/job-19.yml'
+  - local: 'includes/job-20.yml'
+  - local: 'includes/job-21.yml'
+  - local: 'includes/job-22.yml'
+  - local: 'includes/job-23.yml'
+  - local: 'includes/job-24.yml'
+  - local: 'includes/job-25.yml'
+  - local: 'includes/job-26.yml'
+  - local: 'includes/job-27.yml'
+  - local: 'includes/job-28.yml'
+  - local: 'includes/job-29.yml'
+  - local: 'includes/job-30.yml'
+  - local: 'includes/job-31.yml'
+  - local: 'includes/job-32.yml'
+  - local: 'includes/job-33.yml'
+  - local: 'includes/job-34.yml'
+  - local: 'includes/job-35.yml'
+  - local: 'includes/job-36.yml'
+  - local: 'includes/job-37.yml'
+  - local: 'includes/job-38.yml'
+  - local: 'includes/job-39.yml'
+  - local: 'includes/job-40.yml'
+  - local: 'includes/job-41.yml'
+  - local: 'includes/job-42.yml'
+  - local: 'includes/job-43.yml'
+  - local: 'includes/job-44.yml'
+  - local: 'includes/job-45.yml'
+  - local: 'includes/job-46.yml'
+  - local: 'includes/job-47.yml'
+  - local: 'includes/job-48.yml'
+
+.ref:
+  script:
+    - echo 'referenced block'
+    - exit 0
+
+.template-0:
+  variables:
+    TEMPLATE_ID: 0
+  before_script:
+    - echo 'before 0.0'
+    - echo 'before 0.1'
+    - echo 'before 0.2'
+    - echo 'before 0.3'
+    - echo 'before 0.4'
+  after_script:
+    - echo 'after 0.0'
+    - echo 'after 0.1'
+    - echo 'after 0.2'
+
+.template-1:
+  variables:
+    TEMPLATE_ID: 1
+  before_script:
+    - echo 'before 1.0'
+    - echo 'before 1.1'
+    - echo 'before 1.2'
+    - echo 'before 1.3'
+    - echo 'before 1.4'
+  after_script:
+    - echo 'after 1.0'
+    - echo 'after 1.1'
+    - echo 'after 1.2'
+
+.template-2:
+  variables:
+    TEMPLATE_ID: 2
+  before_script:
+    - echo 'before 2.0'
+    - echo 'before 2.1'
+    - echo 'before 2.2'
+    - echo 'before 2.3'
+    - echo 'before 2.4'
+  after_script:
+    - echo 'after 2.0'
+    - echo 'after 2.1'
+    - echo 'after 2.2'
+
+.template-3:
+  variables:
+    TEMPLATE_ID: 3
+  before_script:
+    - echo 'before 3.0'
+    - echo 'before 3.1'
+    - echo 'before 3.2'
+    - echo 'before 3.3'
+    - echo 'before 3.4'
+  after_script:
+    - echo 'after 3.0'
+    - echo 'after 3.1'
+    - echo 'after 3.2'
+
+.template-4:
+  variables:
+    TEMPLATE_ID: 4
+  before_script:
+    - echo 'before 4.0'
+    - echo 'before 4.1'
+    - echo 'before 4.2'
+    - echo 'before 4.3'
+    - echo 'before 4.4'
+  after_script:
+    - echo 'after 4.0'
+    - echo 'after 4.1'
+    - echo 'after 4.2'
+
+.template-5:
+  variables:
+    TEMPLATE_ID: 5
+  before_script:
+    - echo 'before 5.0'
+    - echo 'before 5.1'
+    - echo 'before 5.2'
+    - echo 'before 5.3'
+    - echo 'before 5.4'
+  after_script:
+    - echo 'after 5.0'
+    - echo 'after 5.1'
+    - echo 'after 5.2'
+
+.template-6:
+  variables:
+    TEMPLATE_ID: 6
+  before_script:
+    - echo 'before 6.0'
+    - echo 'before 6.1'
+    - echo 'before 6.2'
+    - echo 'before 6.3'
+    - echo 'before 6.4'
+  after_script:
+    - echo 'after 6.0'
+    - echo 'after 6.1'
+    - echo 'after 6.2'
+
+.template-7:
+  variables:
+    TEMPLATE_ID: 7
+  before_script:
+    - echo 'before 7.0'
+    - echo 'before 7.1'
+    - echo 'before 7.2'
+    - echo 'before 7.3'
+    - echo 'before 7.4'
+  after_script:
+    - echo 'after 7.0'
+    - echo 'after 7.1'
+    - echo 'after 7.2'
+
+.template-8:
+  variables:
+    TEMPLATE_ID: 8
+  before_script:
+    - echo 'before 8.0'
+    - echo 'before 8.1'
+    - echo 'before 8.2'
+    - echo 'before 8.3'
+    - echo 'before 8.4'
+  after_script:
+    - echo 'after 8.0'
+    - echo 'after 8.1'
+    - echo 'after 8.2'
+
+.template-9:
+  variables:
+    TEMPLATE_ID: 9
+  before_script:
+    - echo 'before 9.0'
+    - echo 'before 9.1'
+    - echo 'before 9.2'
+    - echo 'before 9.3'
+    - echo 'before 9.4'
+  after_script:
+    - echo 'after 9.0'
+    - echo 'after 9.1'
+    - echo 'after 9.2'
+
+build-0:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "0"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-1:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "1"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-2:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "2"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-3:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "3"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-4:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "4"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-5:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "5"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-6:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "6"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-7:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "7"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-8:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "8"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-9:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "9"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-10:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "10"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-11:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "11"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-12:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "12"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-13:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "13"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-14:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "14"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-15:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "15"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-16:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "16"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-17:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "17"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-18:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "18"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-19:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "19"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-20:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "20"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-21:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "21"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-22:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "22"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-23:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "23"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-24:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "24"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-25:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "25"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-26:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "26"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-27:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "27"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-28:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "28"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-29:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "29"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-30:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "30"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-31:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "31"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-32:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "32"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-33:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "33"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-34:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "34"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-35:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "35"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-36:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "36"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-37:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "37"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-38:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "38"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-39:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "39"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-40:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "40"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-41:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "41"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-42:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "42"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-43:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "43"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-44:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "44"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-45:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "45"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-46:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "46"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-47:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "47"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-48:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "48"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-49:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "49"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-50:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "50"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-51:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "51"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-52:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "52"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-53:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "53"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-54:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "54"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-55:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "55"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-56:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "56"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-57:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "57"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-58:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "58"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-59:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "59"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-60:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "60"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-61:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "61"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-62:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "62"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-63:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "63"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-64:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "64"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-65:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "65"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-66:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "66"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-67:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "67"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-68:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "68"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-69:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "69"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-70:
+  stage: build
+  extends: .template-0
+  variables:
+    JOB_INDEX: "70"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-71:
+  stage: build
+  extends: .template-1
+  variables:
+    JOB_INDEX: "71"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-72:
+  stage: build
+  extends: .template-2
+  variables:
+    JOB_INDEX: "72"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-73:
+  stage: build
+  extends: .template-3
+  variables:
+    JOB_INDEX: "73"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-74:
+  stage: build
+  extends: .template-4
+  variables:
+    JOB_INDEX: "74"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-75:
+  stage: build
+  extends: .template-5
+  variables:
+    JOB_INDEX: "75"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-76:
+  stage: build
+  extends: .template-6
+  variables:
+    JOB_INDEX: "76"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-77:
+  stage: build
+  extends: .template-7
+  variables:
+    JOB_INDEX: "77"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-78:
+  stage: build
+  extends: .template-8
+  variables:
+    JOB_INDEX: "78"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+build-79:
+  stage: build
+  extends: .template-9
+  variables:
+    JOB_INDEX: "79"
+    STAGE_NAME: build
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+
+test-0:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "0"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-0
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-1:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "1"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-1
+    - job: build-0
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-2:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "2"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-2
+    - job: build-1
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-3:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "3"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-3
+    - job: build-2
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-4:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "4"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-4
+    - job: build-3
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-5:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "5"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-5
+    - job: build-4
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-6:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "6"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-6
+    - job: build-5
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-7:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "7"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-7
+    - job: build-6
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-8:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "8"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-8
+    - job: build-7
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-9:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "9"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-9
+    - job: build-8
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-10:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "10"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-10
+    - job: build-9
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-11:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "11"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-11
+    - job: build-10
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-12:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "12"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-12
+    - job: build-11
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-13:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "13"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-13
+    - job: build-12
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-14:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "14"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-14
+    - job: build-13
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-15:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "15"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-15
+    - job: build-14
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-16:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "16"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-16
+    - job: build-15
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-17:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "17"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-17
+    - job: build-16
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-18:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "18"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-18
+    - job: build-17
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-19:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "19"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-19
+    - job: build-18
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-20:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "20"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-20
+    - job: build-19
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-21:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "21"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-21
+    - job: build-20
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-22:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "22"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-22
+    - job: build-21
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-23:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "23"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-23
+    - job: build-22
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-24:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "24"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-24
+    - job: build-23
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-25:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "25"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-25
+    - job: build-24
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-26:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "26"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-26
+    - job: build-25
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-27:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "27"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-27
+    - job: build-26
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-28:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "28"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-28
+    - job: build-27
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-29:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "29"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-29
+    - job: build-28
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-30:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "30"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-30
+    - job: build-29
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-31:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "31"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-31
+    - job: build-30
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-32:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "32"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-32
+    - job: build-31
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-33:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "33"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-33
+    - job: build-32
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-34:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "34"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-34
+    - job: build-33
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-35:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "35"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-35
+    - job: build-34
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-36:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "36"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-36
+    - job: build-35
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-37:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "37"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-37
+    - job: build-36
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-38:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "38"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-38
+    - job: build-37
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-39:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "39"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-39
+    - job: build-38
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-40:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "40"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-40
+    - job: build-39
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-41:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "41"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-41
+    - job: build-40
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-42:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "42"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-42
+    - job: build-41
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-43:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "43"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-43
+    - job: build-42
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-44:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "44"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-44
+    - job: build-43
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-45:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "45"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-45
+    - job: build-44
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-46:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "46"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-46
+    - job: build-45
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-47:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "47"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-47
+    - job: build-46
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-48:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "48"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-48
+    - job: build-47
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-49:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "49"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-49
+    - job: build-48
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-50:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "50"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-50
+    - job: build-49
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-51:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "51"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-51
+    - job: build-50
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-52:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "52"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-52
+    - job: build-51
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-53:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "53"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-53
+    - job: build-52
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-54:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "54"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-54
+    - job: build-53
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-55:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "55"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-55
+    - job: build-54
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-56:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "56"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-56
+    - job: build-55
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-57:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "57"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-57
+    - job: build-56
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-58:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "58"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-58
+    - job: build-57
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-59:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "59"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-59
+    - job: build-58
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-60:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "60"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-60
+    - job: build-59
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-61:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "61"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-61
+    - job: build-60
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-62:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "62"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-62
+    - job: build-61
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-63:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "63"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-63
+    - job: build-62
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-64:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "64"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-64
+    - job: build-63
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-65:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "65"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-65
+    - job: build-64
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-66:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "66"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-66
+    - job: build-65
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-67:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "67"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-67
+    - job: build-66
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-68:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "68"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-68
+    - job: build-67
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-69:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "69"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-69
+    - job: build-68
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-70:
+  stage: test
+  extends: .template-0
+  variables:
+    JOB_INDEX: "70"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-70
+    - job: build-69
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-71:
+  stage: test
+  extends: .template-1
+  variables:
+    JOB_INDEX: "71"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-71
+    - job: build-70
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-72:
+  stage: test
+  extends: .template-2
+  variables:
+    JOB_INDEX: "72"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-72
+    - job: build-71
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-73:
+  stage: test
+  extends: .template-3
+  variables:
+    JOB_INDEX: "73"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-73
+    - job: build-72
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-74:
+  stage: test
+  extends: .template-4
+  variables:
+    JOB_INDEX: "74"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-74
+    - job: build-73
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-75:
+  stage: test
+  extends: .template-5
+  variables:
+    JOB_INDEX: "75"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-75
+    - job: build-74
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-76:
+  stage: test
+  extends: .template-6
+  variables:
+    JOB_INDEX: "76"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-76
+    - job: build-75
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-77:
+  stage: test
+  extends: .template-7
+  variables:
+    JOB_INDEX: "77"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-77
+    - job: build-76
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-78:
+  stage: test
+  extends: .template-8
+  variables:
+    JOB_INDEX: "78"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-78
+    - job: build-77
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+test-79:
+  stage: test
+  extends: .template-9
+  variables:
+    JOB_INDEX: "79"
+    STAGE_NAME: test
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: build-79
+    - job: build-78
+  artifacts:
+    paths:
+      - build/
+      - test-results/
+    when: on_success
+    expire_in: 1 hour
+  services:
+    - name: postgres:15
+      alias: postgres
+    - name: redis:7
+      alias: redis
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+
+deploy-0:
+  stage: deploy
+  extends: .template-0
+  variables:
+    JOB_INDEX: "0"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-0
+
+deploy-1:
+  stage: deploy
+  extends: .template-1
+  variables:
+    JOB_INDEX: "1"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-1
+
+deploy-2:
+  stage: deploy
+  extends: .template-2
+  variables:
+    JOB_INDEX: "2"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-2
+
+deploy-3:
+  stage: deploy
+  extends: .template-3
+  variables:
+    JOB_INDEX: "3"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-3
+
+deploy-4:
+  stage: deploy
+  extends: .template-4
+  variables:
+    JOB_INDEX: "4"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-4
+
+deploy-5:
+  stage: deploy
+  extends: .template-5
+  variables:
+    JOB_INDEX: "5"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-5
+
+deploy-6:
+  stage: deploy
+  extends: .template-6
+  variables:
+    JOB_INDEX: "6"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-6
+
+deploy-7:
+  stage: deploy
+  extends: .template-7
+  variables:
+    JOB_INDEX: "7"
+    STAGE_NAME: deploy
+  script:
+    - echo "running $CI_JOB_NAME"
+    - echo "index=$JOB_INDEX"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+  needs:
+    - job: test-7
+
+manual-deploy-0:
+  stage: deploy
+  script:
+    - echo 'manual deploy 0'
+  rules:
+    - when: manual
+      allow_failure: true
+
+manual-deploy-1:
+  stage: deploy
+  script:
+    - echo 'manual deploy 1'
+  rules:
+    - when: manual
+      allow_failure: true
+
+manual-deploy-2:
+  stage: deploy
+  script:
+    - echo 'manual deploy 2'
+  rules:
+    - when: manual
+      allow_failure: true
+
+manual-deploy-3:
+  stage: deploy
+  script:
+    - echo 'manual deploy 3'
+  rules:
+    - when: manual
+      allow_failure: true
+
+manual-deploy-4:
+  stage: deploy
+  script:
+    - echo 'manual deploy 4'
+  rules:
+    - when: manual
+      allow_failure: true
+
+rules-validation:
+  stage: test
+  script: !reference [.ref, script]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /\[ci\]/'
+      when: always
+    - if: '$BUILD_NUMBER =~ /[0-9]+/'
+      when: always
+    - if: '$CI_PIPELINE_ID != "1000"'
+      when: always
+    - if: '$CI_MERGE_REQUEST_IID != null'
+      when: always
+    - if: '$CI_MERGE_REQUEST_EVENT_TYPE == "detached"'
+      when: always

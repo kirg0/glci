@@ -1,0 +1,5 @@
+.base:
+  variables:
+    no: x
+test:
+  script: [echo]

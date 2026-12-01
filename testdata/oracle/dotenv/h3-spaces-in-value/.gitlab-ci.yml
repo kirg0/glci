@@ -1,0 +1,26 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - |
+      cat > d.env <<'EOF'
+      K4=  v  
+      K5 =w
+      K6= z
+      K7=a  b
+      EOF
+  artifacts:
+    reports:
+      dotenv: d.env
+
+consumer:
+  stage: consume
+  script:
+    - 'echo "K4=[$K4]"'
+    - 'echo "K5=[$K5]"'
+    - 'echo "K6=[$K6]"'
+    - 'echo "K7=[$K7]"'

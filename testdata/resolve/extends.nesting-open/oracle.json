@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.nesting-open",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-06T17:42:49Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nn0:\n  script:\n  - echo leaf\n  extends: n1\nn1:\n  script:\n  - echo leaf\n  extends: n2\nn2:\n  script:\n  - echo leaf\n  extends: n3\nn3:\n  script:\n  - echo leaf\n  extends: n4\nn4:\n  script:\n  - echo leaf\n  extends: n5\nn5:\n  script:\n  - echo leaf\n  extends: n6\nn6:\n  script:\n  - echo leaf\n  extends: n7\nn7:\n  script:\n  - echo leaf\n  extends: n8\nn8:\n  script:\n  - echo leaf\n  extends: n9\nn9:\n  script:\n  - echo leaf\n  extends: n10\nn10:\n  script:\n  - echo leaf\n  extends: n11\nn11:\n  script:\n  - echo leaf\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nn0:\n  script:\n  - echo leaf\n  extends: n1\nn1:\n  script:\n  - echo leaf\n  extends: n2\nn2:\n  script:\n  - echo leaf\n  extends: n3\nn3:\n  script:\n  - echo leaf\n  extends: n4\nn4:\n  script:\n  - echo leaf\n  extends: n5\nn5:\n  script:\n  - echo leaf\n  extends: n6\nn6:\n  script:\n  - echo leaf\n  extends: n7\nn7:\n  script:\n  - echo leaf\n  extends: n8\nn8:\n  script:\n  - echo leaf\n  extends: n9\nn9:\n  script:\n  - echo leaf\n  extends: n10\nn10:\n  script:\n  - echo leaf\n  extends: n11\nn11:\n  script:\n  - echo leaf\n",
+    "includes": []
+  }
+}

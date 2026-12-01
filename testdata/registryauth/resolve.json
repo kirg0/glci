@@ -1,0 +1,272 @@
+[
+ {
+  "name": "short name matches the docker hub index key",
+  "why": "normalizeImage prefixes docker.io without library/; a https index key reduces to docker.io (auth.go convertToHostname)",
+  "config": "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "alpine",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "https://index.docker.io/v1/"
+ },
+ {
+  "name": "short name with tag",
+  "why": "the tag is cut before the lookup",
+  "config": "{\"auths\":{\"https://index.docker.io/v1/\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "alpine:3",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "https://index.docker.io/v1/"
+ },
+ {
+  "name": "library namespace falls back to the hub host",
+  "why": "library/alpine has no dotted first component, so it is a hub image",
+  "config": "{\"auths\":{\"docker.io\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "library/alpine:3",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "docker.io"
+ },
+ {
+  "name": "index.docker.io image host is rewritten to docker.io",
+  "why": "the image side maps index.docker.io to docker.io",
+  "config": "{\"auths\":{\"docker.io\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "index.docker.io/library/alpine",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "docker.io"
+ },
+ {
+  "name": "bare index.docker.io key is not the hub",
+  "why": "only a key with a scheme is rewritten to docker.io; a bare key keeps its text",
+  "config": "{\"auths\":{\"index.docker.io\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "alpine",
+  "found": false
+ },
+ {
+  "name": "bare index.docker.io key does not match an index.docker.io image either",
+  "why": "the image is rewritten to docker.io, the bare key is not",
+  "config": "{\"auths\":{\"index.docker.io\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"}}}",
+  "image": "index.docker.io/alpine",
+  "found": false
+ },
+ {
+  "name": "digest is cut from the image",
+  "why": "the digest part never takes part in the lookup",
+  "config": "{\"auths\":{\"reg.example/ns\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/ns/img@sha256:0123456789abcdef",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "reg.example/ns"
+ },
+ {
+  "name": "image host case is folded",
+  "why": "the host is lower-cased on both sides",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "REG.Example/ns/img:1",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "localhost with a port is a host",
+  "why": "localhost without a dot is still a registry host",
+  "config": "{\"auths\":{\"localhost:5000\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "localhost:5000/team/app:2",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "localhost:5000"
+ },
+ {
+  "name": "host with a port keeps the port in a bare key",
+  "why": "the tag is cut only when the last colon follows the last slash",
+  "config": "{\"auths\":{\"registry:5000\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "registry:5000/img:1",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "registry:5000"
+ },
+ {
+  "name": "other registry is not matched",
+  "why": "no key covers the image host",
+  "config": "{\"auths\":{\"other.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/x",
+  "found": false
+ },
+ {
+  "name": "longest path prefix wins",
+  "why": "reg.example/ns/img is looked up as reg.example/ns/img, reg.example/ns, reg.example",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"},\"reg.example/ns\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/ns/img",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "reg.example/ns"
+ },
+ {
+  "name": "shorter prefix is the fallback",
+  "why": "another namespace is not covered by reg.example/ns, so only the host key applies",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"YWxpY2U6cHctYWxpY2U=\"},\"reg.example/ns\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/other/img",
+  "found": true,
+  "username": "alice",
+  "password": "pw-alice",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "scheme and path are dropped from a key",
+  "why": "with a scheme only host[:port] stays, so /v1/ never reaches the lookup",
+  "config": "{\"auths\":{\"https://reg.example/v1/\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "https://reg.example/v1/"
+ },
+ {
+  "name": "scheme key host is lower-cased",
+  "why": "the host of a scheme key is folded",
+  "config": "{\"auths\":{\"https://REG.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "https://REG.example"
+ },
+ {
+  "name": "one trailing slash is cut from a bare key",
+  "why": "auth.go trims a single trailing slash",
+  "config": "{\"auths\":{\"reg.example/\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "reg.example/"
+ },
+ {
+  "name": "tag after a slash is cut from a bare key",
+  "why": "reg.example/ns:tag is stored as reg.example/ns",
+  "config": "{\"auths\":{\"reg.example/ns:tag\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "reg.example/ns/img",
+  "found": true,
+  "username": "bob",
+  "password": "pw-bob",
+  "serveraddress": "reg.example/ns:tag"
+ },
+ {
+  "name": "identity token is passed through",
+  "why": "an identitytoken entry carries no user and password",
+  "config": "{\"auths\":{\"reg.example\":{\"identitytoken\":\"tok-zzz\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "identitytoken": "tok-zzz",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "trailing NUL bytes are trimmed from the password",
+  "why": "auth.go trims NUL from the decoded password",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"ZnJhbms6cHctZnJhbmsAAA==\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "username": "frank",
+  "password": "pw-frank",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "password may contain a colon",
+  "why": "the decoded text is cut at the first colon only",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"ZXJpbjpwdzpjb2xvbg==\"}}}",
+  "image": "reg.example/x",
+  "found": true,
+  "username": "erin",
+  "password": "pw:colon",
+  "serveraddress": "reg.example"
+ },
+ {
+  "name": "empty object holds nothing",
+  "why": "no auths, no store, no helpers",
+  "config": "{}",
+  "image": "reg.example/x",
+  "found": false
+ },
+ {
+  "name": "auth without a colon disables the config",
+  "why": "decodeAuth refuses it and the whole file is skipped with a warning",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"bm9jb2xvbg==\"},\"other.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\"}}}",
+  "image": "other.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "not in the form user:password",
+  "secrets": [
+   "bm9jb2xvbg==",
+   "Ym9iOnB3LWJvYg=="
+  ]
+ },
+ {
+  "name": "auth with an empty user disables the config",
+  "why": "the decoded user part is empty",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"Om5vdXNlcg==\"}}}",
+  "image": "reg.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "not in the form user:password",
+  "secrets": [
+   "Om5vdXNlcg=="
+  ]
+ },
+ {
+  "name": "auth that is not base64 disables the config",
+  "why": "decodeAuth refuses it; the text is not echoed",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"%%%secret-not-base64%%%\"}}}",
+  "image": "reg.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "auth is not valid base64",
+  "secrets": [
+   "secret-not-base64"
+  ]
+ },
+ {
+  "name": "truncated config disables the config",
+  "why": "a JSON error is reported by offset only",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\"",
+  "image": "reg.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "truncated JSON",
+  "secrets": [
+   "Ym9iOnB3LWJvYg=="
+  ]
+ },
+ {
+  "name": "syntax error reports an offset and no content",
+  "why": "the decoder error carries a byte offset; the text around it stays out of the warning",
+  "config": "{\"auths\":{\"reg.example\":{\"auth\":\"Ym9iOnB3LWJvYg==\",}}}",
+  "image": "reg.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "invalid JSON at offset",
+  "secrets": [
+   "Ym9iOnB3LWJvYg=="
+  ]
+ },
+ {
+  "name": "wrong type reports the kind of value only",
+  "why": "an UnmarshalTypeError must not echo field content",
+  "config": "{\"auths\":{\"reg.example\":\"Ym9iOnB3LWJvYg==\"}}",
+  "image": "reg.example/x",
+  "found": false,
+  "warnings": 1,
+  "warning_has": "JSON string where",
+  "secrets": [
+   "Ym9iOnB3LWJvYg=="
+  ]
+ }
+]

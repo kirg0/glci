@@ -1,0 +1,4 @@
+== stdout
+glci: failed, jobs 1, stages 5
+== stderr
+glci: job ".base" is not in the pipeline

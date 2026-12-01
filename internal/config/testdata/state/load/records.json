@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "pipeline_id": 41,
+  "resources": {
+    "url:https://example.com/ci.yml": {
+      "resource": "url:https://example.com/ci.yml",
+      "status": "pass",
+      "detail": "200, 4.2 KB",
+      "etag": "W/\"a1b2c3\"",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15m"
+    },
+    "image:golang:1.26@linux/amd64": {
+      "resource": "image:golang:1.26@linux/amd64",
+      "status": "fail",
+      "detail": "manifest unknown",
+      "etag": "",
+      "checked_at": "2026-07-27T12:00:00+02:00",
+      "ttl": "1h30m"
+    },
+    "registry:registry.gitlab.com": {
+      "resource": "registry:registry.gitlab.com",
+      "status": "maybe",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "90s"
+    },
+    "url:https://a.example/mismatch.yml": {
+      "resource": "url:https://b.example/mismatch.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15m"
+    },
+    "url:https://example.com/no-resource.yml": {
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15m"
+    },
+    "url:https://example.com/bad-time.yml": {
+      "resource": "url:https://example.com/bad-time.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "yesterday",
+      "ttl": "15m"
+    },
+    "url:https://example.com/no-zone.yml": {
+      "resource": "url:https://example.com/no-zone.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00",
+      "ttl": "15m"
+    },
+    "url:https://example.com/no-time.yml": {
+      "resource": "url:https://example.com/no-time.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "ttl": "15m"
+    },
+    "url:https://example.com/time-number.yml": {
+      "resource": "url:https://example.com/time-number.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": 1785146400,
+      "ttl": "15m"
+    },
+    "url:https://example.com/bad-ttl.yml": {
+      "resource": "url:https://example.com/bad-ttl.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15min"
+    },
+    "url:https://example.com/zero-ttl.yml": {
+      "resource": "url:https://example.com/zero-ttl.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "0s"
+    },
+    "url:https://example.com/negative-ttl.yml": {
+      "resource": "url:https://example.com/negative-ttl.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "-5m"
+    },
+    "url:https://example.com/no-ttl.yml": {
+      "resource": "url:https://example.com/no-ttl.yml",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z"
+    },
+    "url:https://example.com/not-an-object.yml": "pass",
+    "url:https://example.com/null.yml": null,
+    "": {
+      "resource": "",
+      "status": "pass",
+      "detail": "",
+      "etag": "",
+      "checked_at": "2026-07-27T10:00:00Z",
+      "ttl": "15m"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+---
+variables:
+  FOO: bar
+stages:
+- ".pre"
+- build
+- ".post"

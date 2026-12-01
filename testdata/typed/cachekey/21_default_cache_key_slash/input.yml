@@ -1,0 +1,5 @@
+default:
+  cache:
+    key: "a/b"
+test:
+  script: [echo]

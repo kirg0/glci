@@ -1,0 +1,29 @@
+== stdout
+job: deploy
+stage: deploy
+status: created
+when: delayed
+allow_failure: false (exit_codes: 3, 4)
+needs: build
+start_in: 30m0s
+interruptible: true
+
+config:
+  stage: deploy
+  script:
+  - make deploy
+  needs:
+  - job: build
+    artifacts: true
+  when: delayed
+  start_in: 30m0s
+  allow_failure:
+    exit_codes:
+    - 3
+    - 4
+  interruptible: true
+
+rules:
+  no rules, only or except: default policy
+glci: success, jobs 2, stages 4
+== stderr

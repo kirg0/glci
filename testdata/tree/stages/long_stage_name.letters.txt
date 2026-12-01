@@ -1,0 +1,33 @@
+== width 80 ==
++- build ----------------------------+
+| WAIT     compile                   |
++------------------------------------+
+
++- integration-and-acceptance-tests -+
+| WAIT     smoke                     |
+| MANUAL   api                       |
++------------------------------------+
+== width 99 ==
++- build ----------------------------+
+| WAIT     compile                   |
++------------------------------------+
+
++- integration-and-acceptance-tests -+
+| WAIT     smoke                     |
+| MANUAL   api                       |
++------------------------------------+
+== width 100 ==
++- build ----------------------------+   +- integration-and-acceptance-tests -+
+| WAIT     compile                   |-->| WAIT     smoke                     |
+|                                    |   | MANUAL   api                       |
++------------------------------------+   +------------------------------------+
+== width 120 ==
++- build ----------------------------+   +- integration-and-acceptance-tests -+
+| WAIT     compile                   |-->| WAIT     smoke                     |
+|                                    |   | MANUAL   api                       |
++------------------------------------+   +------------------------------------+
+== width 200 ==
++- build ----------------------------+   +- integration-and-acceptance-tests -+
+| WAIT     compile                   |-->| WAIT     smoke                     |
+|                                    |   | MANUAL   api                       |
++------------------------------------+   +------------------------------------+

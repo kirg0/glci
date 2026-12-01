@@ -1,0 +1,27 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+b:
+  stage: produce
+  script:
+    - sleep 25
+    - printf 'K=from_b\n' > d.env
+  artifacts:
+    reports:
+      dotenv: d.env
+
+a:
+  stage: produce
+  script:
+    - printf 'K=from_a\n' > d.env
+  artifacts:
+    reports:
+      dotenv: d.env
+
+consumer:
+  stage: consume
+  script:
+    - 'echo "K=[$K]"'
+    - env | grep -E '^K=' 

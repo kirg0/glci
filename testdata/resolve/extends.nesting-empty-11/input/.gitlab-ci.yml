@@ -1,0 +1,46 @@
+# Case extends.nesting-empty-11.
+#
+# ADR-0119 / SPEC 23 item 17: extends.nesting-empty measured the rejecting side
+# of the "12 nodes, extends: [] tail" boundary; this sibling measures the
+# accepting side one node shallower. A graph of 11 nodes, n0 extends n1, n1
+# extends n2, ..., n9 extends n10, and n10 declares extends: [] - the same
+# empty tail as extends.nesting-empty, just one hop short of it.
+#
+# Expectation per the source reading (entry.rb): valid. n10 is `extensible?`
+# (key present, content ignored) and sits at chain position 10, but the gate
+# is strict greater-than: ancestors.count == 10 > MAX_NESTING_LEVELS == 10 is
+# false, so the too-deep gate never fires.
+n0:
+  extends: n1
+
+n1:
+  extends: n2
+
+n2:
+  extends: n3
+
+n3:
+  extends: n4
+
+n4:
+  extends: n5
+
+n5:
+  extends: n6
+
+n6:
+  extends: n7
+
+n7:
+  extends: n8
+
+n8:
+  extends: n9
+
+n9:
+  extends: n10
+
+n10:
+  extends: []
+  script:
+    - echo leaf

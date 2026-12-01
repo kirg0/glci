@@ -1,0 +1,233 @@
+# Table of phase 11 over the instances phase 10 made (SPEC §13.3, §12.3,
+# §11.1): the rules of a job evaluated once per instance of parallel: and
+# parallel:matrix, each seeing the matrix values of its own instance.
+#
+# Read by TestJobRulesPerInstance in internal/resolve/jobrules_test.go. The
+# shape of a row is the one cases.yaml describes, with the needs: field of
+# overrides.yaml; a job's name is the name of the instance ("build 1/2",
+# "build: [amd64, false]").
+#
+# The facts, GitLab v18.11.0-ee (Config::Normalizer, Seed::Build), read by the
+# fact-checker for the checkbox:
+#
+#   P2  matrix: within an entry the cartesian product, the first name varying
+#       slowest; an instance is "<job>: [<v1>, <v2>]", the values in the order
+#       the entry wrote the names
+#   P4  a matrix variable replaces the job's variables: entry of the same
+#       name - a global one phase 7 handed the job included - and a rule's
+#       variables: replace the matrix in turn; rules:if sees the matrix values
+#       of the instance (the SKIP example of docs.gitlab.com/ci/jobs/
+#       job_control); a matrix value is not expanded: FILE: $GLOBAL_FILE is
+#       the text "$GLOBAL_FILE" to if:
+#   P5  rules:needs is not expanded: the normalizer runs over the job's
+#       needs:, not over the rule's
+#   P6  expansion comes before the rules: a job the rules exclude is still
+#       expanded, and every instance is excluded on its own
+#
+# Every row also holds what every jobrules table holds; checkResolvedJob
+# besides asserts that phase 11 leaves Name, Instance, Total, Matrix and
+# EffectiveDependencies as phase 10 seeded them.
+
+# --- P4: if: sees the instance ------------------------------------------------
+
+- name: rules if sees the matrix values of each instance
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - ARCH: [amd64, arm64]
+            SKIP: ["false", "true"]
+      rules:
+        - if: '$SKIP == "true"'
+          when: never
+        - when: on_success
+  want:
+    jobs:
+      - {name: "build: [amd64, false]", path: rules, included: true, when: on_success, index: 1, evaluations: 2, env: {ARCH: amd64, SKIP: "false"}, env_order: [ARCH, SKIP]}
+      - {name: "build: [amd64, true]", path: rules, included: false, when: never, index: 0, evaluations: 1}
+      - {name: "build: [arm64, false]", path: rules, included: true, when: on_success, index: 1, evaluations: 2, env: {ARCH: arm64, SKIP: "false"}, env_order: [ARCH, SKIP]}
+      - {name: "build: [arm64, true]", path: rules, included: false, when: never, index: 0, evaluations: 1}
+  source: P4 (docs.gitlab.com/ci/jobs/job_control, the SKIP example), P2
+
+- name: rules if sees the matrix value and not the job's variable it replaces
+  src: |
+    build:
+      script: [make]
+      variables:
+        OS: job
+      parallel:
+        matrix:
+          - OS: linux
+      rules:
+        - if: '$OS == "job"'
+          when: never
+        - if: '$OS == "linux"'
+  want:
+    jobs:
+      - {name: "build: [linux]", path: rules, included: true, when: on_success, index: 1, evaluations: 2, env: {OS: linux}, env_order: [OS]}
+  source: P4
+
+- name: a matrix value is not expanded for if
+  src: |
+    variables:
+      GLOBAL_FILE: real.txt
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - FILE: $GLOBAL_FILE
+      rules:
+        - if: '$FILE == "real.txt"'
+          when: never
+        - if: '$FILE == "$GLOBAL_FILE"'
+  want:
+    jobs:
+      - {name: "build: [$GLOBAL_FILE]", path: rules, included: true, when: on_success, index: 1, evaluations: 2, env: {GLOBAL_FILE: real.txt, FILE: $GLOBAL_FILE}}
+  source: P4 (no nested expansion of a matrix value)
+
+# --- P4: Env --------------------------------------------------------------------
+
+- name: a matrix variable takes the place of the job's variable of the same name
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: "1"
+        OS: job
+        B: "2"
+      parallel:
+        matrix:
+          - C: c
+            OS: [linux]
+      rules:
+        - when: on_success
+  want:
+    jobs:
+      - {name: "build: [c, linux]", path: rules, included: true, when: on_success, index: 0, env: {A: "1", OS: linux, B: "2", C: c}, env_order: [A, OS, B, C]}
+  source: P4 (Hash#merge - the job's name keeps its place, the new names follow in the entry's order), P2
+
+- name: a matrix variable replaces a global variable the job was handed
+  src: |
+    variables:
+      OS: global
+      G: g
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+      rules:
+        - when: on_success
+  want:
+    jobs:
+      - {name: "build: [linux]", path: rules, included: true, when: on_success, index: 0, env: {OS: linux, G: g}}
+      - {name: "build: [mac]", path: rules, included: true, when: on_success, index: 0, env: {OS: mac, G: g}}
+  source: P4 (the globals phase 7 handed are the job's variables:)
+
+- name: a rule's variables replace the matrix value
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: "1"
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+      rules:
+        - if: '$OS == "mac"'
+          variables:
+            OS: rule
+            R: r
+        - when: on_success
+  want:
+    jobs:
+      - {name: "build: [linux]", path: rules, included: true, when: on_success, index: 1, env: {A: "1", OS: linux}, env_order: [A, OS]}
+      - {name: "build: [mac]", path: rules, included: true, when: on_success, index: 0, env: {OS: rule, R: r, A: "1"}, env_order: [OS, R, A]}
+  source: P4, F3 of cases.yaml (rule variables first, then the job's the rule does not name)
+
+- name: the instances of parallel N see the job's variables alone
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: "1"
+      parallel: 2
+      rules:
+        - when: on_success
+  want:
+    jobs:
+      - {name: "build 1/2", path: rules, included: true, when: on_success, index: 0, env: {A: "1"}, env_order: [A]}
+      - {name: "build 2/2", path: rules, included: true, when: on_success, index: 0, env: {A: "1"}, env_order: [A]}
+  source: P1 of testdata/matrix/cases.yaml (parallel N has no matrix values), F3
+
+# --- P5: rules:needs ------------------------------------------------------------
+
+- name: a rule's needs on a parallel job is not expanded
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+      rules:
+        - when: on_success
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+      rules:
+        - if: $A
+          needs: [build]
+        - when: on_success
+  vars:
+    - {name: A, value: "1"}
+  # The rule's need on the base name names no instance: phase 8 refuses it
+  # (testdata/needs/cases.yaml, ADR-0194); phase 11 still takes the rule.
+  upstream: [cfg.needs]
+  want:
+    jobs:
+      - {name: "build 1/2", path: rules, included: true, when: on_success, index: 0}
+      - {name: "build 2/2", path: rules, included: true, when: on_success, index: 0}
+      - {name: test, path: rules, included: true, when: on_success, index: 0, needs: [{job: build}]}
+  source: P5 (the normalizer does not touch rules:needs)
+
+- name: without a rule's needs the job's needs on a parallel job stay expanded
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+      rules:
+        - when: on_success
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+      rules:
+        - if: $A
+          needs: [build]
+        - when: on_success
+  # The unmatched rule's need on the base name is refused by phase 8 all the
+  # same: it reads every rule, matched or not (ADR-0194).
+  upstream: [cfg.needs]
+  want:
+    jobs:
+      - {name: "build 1/2", path: rules, included: true, when: on_success, index: 0}
+      - {name: "build 2/2", path: rules, included: true, when: on_success, index: 0}
+      - {name: test, path: rules, included: true, when: on_success, index: 1, needs: [{job: build 1/2}, {job: build 2/2}]}
+  source: P5, O2 of overrides.yaml
+
+# --- P6: expansion before the rules -----------------------------------------------
+
+- name: a job its rules exclude is still expanded and every instance is excluded
+  src: |
+    build:
+      script: [make]
+      parallel: 2
+      rules:
+        - when: never
+  want:
+    jobs:
+      - {name: "build 1/2", path: rules, included: false, when: never, index: 0}
+      - {name: "build 2/2", path: rules, included: false, when: never, index: 0}
+  source: P6

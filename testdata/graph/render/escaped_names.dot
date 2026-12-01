@@ -1,0 +1,8 @@
+digraph pipeline {
+  rankdir=LR;
+  subgraph "cluster_1" {
+    label="say \"hi\"";
+    n0 [label="echo \"hi\""];
+    n1 [label="C:\\tmp\\job"];
+  }
+}

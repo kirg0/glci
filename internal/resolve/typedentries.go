@@ -1,0 +1,226 @@
+package resolve
+
+import (
+	"slices"
+	"strconv"
+
+	"github.com/kiril/glci/internal/errs"
+)
+
+type entryKind int
+
+const (
+	entryLeaf entryKind = iota
+	entryRoot
+	entryJobs
+	entryJob
+	entryDefault
+	entryWorkflow
+	entryRules
+	entryRule
+	entryComposed
+	entryProcessor
+	entryArtifacts
+)
+
+type entryShape struct {
+	gates        bool
+	splits       bool
+	attributes   []string
+	children     map[string]entryKind
+	items        entryKind
+	afterEntries bool
+}
+
+const (
+	dependenciesKey       = "dependencies"
+	manualConfirmationKey = "manual_confirmation"
+	publishKey            = "publish"
+	extendsKey            = "extends"
+	resourceGroupKey      = "resource_group"
+	interruptibleKey      = "interruptible"
+	parallelKey           = "parallel"
+	artifactsKey          = "artifacts"
+)
+
+// An entry refused by its own validation composes no children; only refusals taken from the server have a row: ADR-0204
+func entryShapes() map[entryKind]entryShape {
+	return map[entryKind]entryShape{
+		entryRoot: {
+			splits:   true,
+			children: map[string]entryKind{workflowKey: entryWorkflow, defaultKey: entryDefault},
+		},
+		entryJobs: {gates: true},
+		entryJob: {
+			gates:  true,
+			splits: true,
+			attributes: []string{
+				whenKey, dependenciesKey, allowFailureKey, manualConfirmationKey, runKey,
+				startInKey, publishKey, extendsKey, resourceGroupKey,
+			},
+			children: map[string]entryKind{rulesKey: entryRules, artifactsKey: entryArtifacts},
+		},
+		entryDefault: {
+			gates:    true,
+			splits:   true,
+			children: map[string]entryKind{artifactsKey: entryArtifacts},
+		},
+		entryArtifacts: {
+			gates:  true,
+			splits: true,
+			attributes: []string{
+				nameKey, "untracked", pathsKey, whenKey, expireInKey, "expose_as", "exclude", "public", "access",
+			},
+		},
+		entryWorkflow: {
+			gates:      true,
+			splits:     true,
+			attributes: []string{nameKey},
+			children:   map[string]entryKind{rulesKey: entryRules},
+		},
+		entryRules:     {gates: true, items: entryRule},
+		entryProcessor: {afterEntries: true},
+		entryRule: {
+			gates:      true,
+			splits:     true,
+			attributes: []string{ifKey, whenKey, allowFailureKey, interruptibleKey, startInKey},
+		},
+	}
+}
+
+type entryNode struct {
+	parent int
+	kind   entryKind
+}
+
+type entryName struct {
+	parent int
+	key    string
+}
+
+type entryTree struct {
+	shapes map[entryKind]entryShape
+	nodes  []entryNode
+	named  map[entryName]int
+}
+
+const rootEntry = 0
+
+func newEntryTree() *entryTree {
+	return &entryTree{
+		shapes: entryShapes(),
+		nodes:  []entryNode{{parent: rootEntry, kind: entryRoot}},
+		named:  make(map[entryName]int),
+	}
+}
+
+func (e *entryTree) add(parent int, kind entryKind) int {
+	e.nodes = append(e.nodes, entryNode{parent: parent, kind: kind})
+
+	return len(e.nodes) - 1
+}
+
+func (e *entryTree) child(parent int, key string) int {
+	shape := e.shapes[e.nodes[parent].kind]
+	if !shape.splits || slices.Contains(shape.attributes, key) {
+		return parent
+	}
+
+	return e.keyed(parent, key, shape.children[key])
+}
+
+func (e *entryTree) item(parent, index int) int {
+	kind := e.shapes[e.nodes[parent].kind].items
+	if kind == entryLeaf {
+		return parent
+	}
+
+	return e.keyed(parent, strconv.Itoa(index), kind)
+}
+
+func (e *entryTree) keyed(parent int, key string, kind entryKind) int {
+	name := entryName{parent: parent, key: key}
+	if n, found := e.named[name]; found {
+		return n
+	}
+	n := e.add(parent, kind)
+	e.named[name] = n
+
+	return n
+}
+
+func (e *entryTree) parentOf(n int) int {
+	return e.nodes[n].parent
+}
+
+type ledger struct {
+	list    errs.List
+	owners  []int
+	lowered []int
+	at      int
+}
+
+func (l *ledger) Add(e errs.Error) {
+	l.addTo(l.at, e)
+}
+
+func (l *ledger) Append(other errs.List) {
+	for _, e := range other.Errs {
+		l.Add(e)
+	}
+}
+
+func (l *ledger) addTo(node int, e errs.Error) {
+	l.list.Add(e)
+	l.owners = append(l.owners, node)
+}
+
+func (l *ledger) lower() {
+	l.lowered = append(l.lowered, l.at)
+}
+
+func (l *ledger) settle(tree *entryTree) errs.List {
+	refused := make([]bool, len(tree.nodes))
+	for _, n := range slices.Concat(l.owners, l.lowered) {
+		if tree.shapes[tree.nodes[n].kind].gates {
+			refused[n] = true
+		}
+	}
+	after := func(n int) bool { return tree.shapes[tree.nodes[n].kind].afterEntries }
+
+	entryFailed := false
+	for _, n := range slices.Concat(l.owners, l.lowered) {
+		if !after(n) && !silenced(tree, refused, n) {
+			entryFailed = true
+		}
+	}
+
+	var out errs.List
+	for i, e := range l.list.Errs {
+		n := l.owners[i]
+		if silenced(tree, refused, n) || entryFailed && after(n) {
+			continue
+		}
+		out.Add(e)
+	}
+
+	return out
+}
+
+func silenced(tree *entryTree, refused []bool, n int) bool {
+	for n != rootEntry {
+		n = tree.parentOf(n)
+		if refused[n] {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (t *typer) within(node int) func() {
+	back := t.diags.at
+	t.diags.at = node
+
+	return func() { t.diags.at = back }
+}

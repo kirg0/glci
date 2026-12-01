@@ -1,0 +1,14 @@
+stages: [one, two, three]
+a:
+  stage: one
+  script: [echo]
+b:
+  stage: one
+  script: [echo]
+c:
+  stage: two
+  script: [echo]
+  rules:
+    - if: $X
+      needs: [b]
+  dependencies: [a]

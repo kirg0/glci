@@ -1,0 +1,7 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_REF_NAME
+      when: delayed
+      start_in: abc
+a:
+  script: [echo]

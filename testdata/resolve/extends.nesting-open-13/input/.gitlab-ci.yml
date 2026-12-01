@@ -1,0 +1,54 @@
+# Case extends.nesting-open-13.
+#
+# ADR-0119 / SPEC 23 item 17: extends.nesting-open measured the accepting side
+# of the "12 nodes, open tail" boundary; this sibling measures the rejecting
+# side one node deeper. A graph of 13 nodes, n0 extends n1, n1 extends n2, ...,
+# n11 extends n12, and n12 has no extends: key at all - the same open tail as
+# extends.nesting-open, just one hop further down the chain.
+#
+# Expectation per the source reading (entry.rb): nesting too deep, and named
+# on n11, not n12. n11 is the node that declares extends: and sits at chain
+# position 11 (ancestors.count == 11 > MAX_NESTING_LEVELS == 10); n12 is a
+# plain leaf and is never checked because it is not `extensible?`. So the
+# error names the last node that still had an extends: key to check, one
+# short of the leaf - errors: ["n11: nesting too deep in `extends`"],
+# merged_yaml: null.
+n0:
+  extends: n1
+
+n1:
+  extends: n2
+
+n2:
+  extends: n3
+
+n3:
+  extends: n4
+
+n4:
+  extends: n5
+
+n5:
+  extends: n6
+
+n6:
+  extends: n7
+
+n7:
+  extends: n8
+
+n8:
+  extends: n9
+
+n9:
+  extends: n10
+
+n10:
+  extends: n11
+
+n11:
+  extends: n12
+
+n12:
+  script:
+    - echo leaf

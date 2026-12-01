@@ -1,0 +1,8 @@
+flowchart LR
+  subgraph s1["build"]
+    j0["compile"]
+  end
+  subgraph s3["deploy"]
+    j1["release"]
+  end
+  j0 --> j1

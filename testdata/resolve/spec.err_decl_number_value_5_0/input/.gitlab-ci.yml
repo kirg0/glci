@@ -1,0 +1,5 @@
+# Case spec.err_decl_number_value_5_0: verbatim server text of a spec:inputs error.
+include:
+  - local: cases/spec.err_decl_number_value_5_0/comp.yml
+    inputs:
+      a: 5.0

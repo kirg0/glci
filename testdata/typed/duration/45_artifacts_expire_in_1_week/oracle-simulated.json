@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "45_artifacts_expire_in_1_week",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  artifacts:\n    paths: [x]\n    expire_in: 1 week\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - x\n    expire_in: 1 week\n",
+    "includes": []
+  }
+}

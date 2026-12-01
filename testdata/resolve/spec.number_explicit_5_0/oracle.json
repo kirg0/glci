@@ -1,0 +1,49 @@
+{
+  "signature": {
+    "case": "spec.number_explicit_5_0",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-10T13:11:47Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.number_explicit_5_0/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo 5.0\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.number_explicit_5_0/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/8abb327055eb7cdec8b6c3035e7437b903447992/cases/spec.number_explicit_5_0/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/8abb327055eb7cdec8b6c3035e7437b903447992/cases/spec.number_explicit_5_0/comp.yml",
+        "extra": {
+          "inputs": {
+            "n": 5.0
+          }
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "8abb327055eb7cdec8b6c3035e7437b903447992"
+      }
+    ]
+  }
+}

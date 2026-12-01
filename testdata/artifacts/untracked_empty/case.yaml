@@ -1,0 +1,5 @@
+why: untracked true with no untracked files warns and the paths entry is archived
+tree: [keep.txt]
+paths: [keep.txt]
+untracked: true
+untracked_files: []

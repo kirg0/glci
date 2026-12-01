@@ -1,0 +1,6 @@
+# Case inc.local-dotyml: verbatim server text of an include form error.
+include:
+  - local: cases/inc.local-dotyml/.yml
+
+job:
+  script: x

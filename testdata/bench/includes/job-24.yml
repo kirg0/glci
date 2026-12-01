@@ -1,0 +1,24 @@
+included-24-0:
+  stage: test
+  extends: .template-4
+  variables:
+    INCLUDE_ID: "24"
+  script:
+    - echo 'included 24.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod24/**/*
+
+included-24-1:
+  stage: test
+  extends: .template-5
+  variables:
+    INCLUDE_ID: "24"
+  script:
+    - echo 'included 24.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod24/**/*
+

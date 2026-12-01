@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "16b_workflow_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

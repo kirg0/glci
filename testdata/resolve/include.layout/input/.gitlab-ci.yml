@@ -1,0 +1,16 @@
+# Case include.layout.
+#
+# Question: does `ref: oracle` actually take effect for `POST /ci/lint`, i.e. does the
+# lint resolve `include:local` against the service branch rather than the default one?
+# The included file exists only in branch `oracle`, so a green answer proves the layout
+# of ADR-0018 works; an "include file does not exist" answer proves it does not.
+#
+# The path is relative to the ROOT of the oracle repository, not to this directory:
+# the case lives at /cases/include.layout/ in branch `oracle`.
+include:
+  - local: cases/include.layout/inc.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

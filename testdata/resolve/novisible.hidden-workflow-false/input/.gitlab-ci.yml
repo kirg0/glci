@@ -1,0 +1,14 @@
+# Case novisible.hidden-workflow-false.
+#
+# Question: SPEC §23 item 24 - does the "no visible job" verdict depend on
+# workflow:rules, or is it structural (Entry::Jobs) and independent of the
+# profile? The rule below is deliberately false for both the static and the
+# simulated request, so if the verdict were workflow-gated it would not fire
+# here.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "this-branch-does-not-exist-glci-oracle"'
+
+.hidden:
+  script:
+    - echo hi

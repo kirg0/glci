@@ -1,0 +1,5 @@
+a:
+  script: [echo]
+  environment:
+    name: e
+    auto_stop_in: 3600

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "25_two_jobs_two_bad_keys",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "one:\n  script: [echo]\n  cache:\n    key: \"a/b\"\ntwo:\n  script: [echo]\n  cache:\n    key: \".\"\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:one:cache:key config cannot contain the \"/\" character"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\none:\n  script:\n  - echo\n  cache:\n    key: a/b\ntwo:\n  script:\n  - echo\n  cache:\n    key: \".\"\n",
+    "includes": []
+  }
+}

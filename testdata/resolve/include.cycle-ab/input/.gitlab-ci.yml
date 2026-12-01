@@ -1,0 +1,12 @@
+# Case include.cycle-ab.
+#
+# Question: ADR-0219 D3 (i). Explicit cycle root -> a.yml -> b.yml -> a.yml. No cycle detector
+# is expected for include:local; recursion should be cut by ci_max_includes. Capture the exact
+# error text and whether static and simulated agree.
+include:
+  - local: cases/include.cycle-ab/a.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "16_job_rules_variables",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  rules:\n    - if: $A\n      variables:\n        no: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:rules:rule:variables:simple variable key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  rules:\n  - if: \"$A\"\n    variables:\n      'false': x\n",
+    "includes": []
+  }
+}

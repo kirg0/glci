@@ -1,0 +1,103 @@
+{
+  "schema": "glci.v1",
+  "kind": "baseline",
+  "generated_by": "glci v0.0.0-20261023170925-c98f59077794",
+  "entries": [
+    {
+      "fixture": "fixtures/custom-stage.yml",
+      "profile": "default",
+      "stages": [
+        "build",
+        "verify"
+      ],
+      "jobs": [
+        {
+          "name": "build",
+          "stage": "build",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        },
+        {
+          "name": "test",
+          "stage": "verify",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [
+            {
+              "job": "build",
+              "optional": false,
+              "artifacts": true
+            }
+          ],
+          "parallel": null
+        }
+      ]
+    },
+    {
+      "fixture": "fixtures/minimal.yml",
+      "profile": "default",
+      "stages": [
+        "build",
+        "test"
+      ],
+      "jobs": [
+        {
+          "name": "build",
+          "stage": "build",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        },
+        {
+          "name": "test",
+          "stage": "test",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [
+            {
+              "job": "build",
+              "optional": false,
+              "artifacts": true
+            }
+          ],
+          "parallel": null
+        }
+      ]
+    },
+    {
+      "fixture": "templates/go-build.yml",
+      "profile": "default",
+      "stages": [
+        "build",
+        "test"
+      ],
+      "jobs": [
+        {
+          "name": "build",
+          "stage": "build",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [],
+          "parallel": null
+        },
+        {
+          "name": "test",
+          "stage": "test",
+          "when": "on_success",
+          "allow_failure": false,
+          "needs": [
+            {
+              "job": "build",
+              "optional": false,
+              "artifacts": true
+            }
+          ],
+          "parallel": null
+        }
+      ]
+    }
+  ]
+}

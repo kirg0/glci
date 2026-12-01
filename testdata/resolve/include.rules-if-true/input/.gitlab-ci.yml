@@ -1,0 +1,8 @@
+include:
+  - local: cases/include.rules-if-true/lib.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+
+job:
+  script:
+    - echo job

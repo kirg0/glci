@@ -1,0 +1,518 @@
+# Table of include:rules in phase 3 (SPEC §9.3.2): which entries of a root
+# document phase 3 takes, which it leaves out, and which shapes of rules it refuses.
+#
+# Read by TestIncludeRulesDecideTheInclusion in
+# internal/resolve/includerules_test.go. One row is one root document handed to
+# phase 3 over a repository holding `files`, with a collection of `variables`
+# at the profile level.
+#
+# Fields of a row:
+#   name          subtest name, English, unique.
+#   src           the root .gitlab-ci.yml.
+#   files         repository files, path -> content; optional.
+#   variables     the collection phase 3 expands and evaluates rules with, name -> value.
+#   max_includes  ci_max_includes of the target; 0 is no limit.
+#   tree          files of the git tree rules:exists asks; [] is an empty tree.
+#   diff          changed files rules:changes asks; [] is an empty diff; left out, there is no diff.
+#   repo          complete: a repository without a diff list that knows no ref and says its clone is whole.
+#   included      the files phase 3 fetched, in order; stated on every row without code and on a malformed rules: refusal, where the entry stays included (ADR-0346 D6).
+#   code          the one blocking diagnostic phase 3 reports; empty: none.
+#   at_file       the file whose text `at` is searched in; src when left out.
+#   at            text of that file the diagnostic sits at, first occurrence; required with code.
+#   masked        names of variables of `variables` that are masked.
+#   lacks         a value of `variables` the diagnostic must not hold; with masked.
+#   has           a substring of the message or its hint; optional.
+#   why           where the expectation comes from.
+#   oracle_open   why the expectation is not measured on the instance, when it is not.
+
+# --- the decision ---
+
+- name: an include without rules is included
+  src: |
+    include:
+      - local: ci/a.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, no rules is no condition.
+
+- name: a rule if that holds includes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A == "a"
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, a matching rule without when includes.
+
+- name: a rule if that does not hold excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A == "a"
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: b}
+  included: []
+  why: SPEC §9.3.2, the control of the row above - the same file, the condition false.
+
+- name: no rule matching excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+          - if: $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {C: c}
+  included: []
+  why: SPEC §9.3.2, an include no rule admits is left out.
+
+- name: when never on a matching rule excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+            when: never
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  included: []
+  why: SPEC §9.3.2, when never on a matching rule drops the include.
+
+- name: when always on a matching rule includes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+            when: always
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, when always is the same as no when.
+
+- name: a rule without a condition matches
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - when: always
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, a rule with no clause matches whatever the variables are.
+
+- name: a rule without a condition and when never excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - when: never
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: []
+  why: SPEC §9.3.2, the control of the row above - the same rule with when never.
+
+- name: the first matching rule decides over a later one
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+            when: never
+          - if: $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a, B: b}
+  included: []
+  why: SPEC §9.3.2, the first rule that matches decides; the second would include.
+
+- name: a rule that fails leaves the decision to the next
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+            when: never
+          - if: $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {B: b}
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, the control of the row above - A is undefined, the first rule does not match.
+
+- name: each entry has its own rules
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+      - local: ci/b.yml
+        rules:
+          - if: $B
+      - local: ci/c.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+    ci/b.yml: "job_b:\n  script: echo b\n"
+    ci/c.yml: "job_c:\n  script: echo c\n"
+  variables: {B: b}
+  included: [ci/b.yml, ci/c.yml]
+  why: SPEC §9.3.2, rules are the condition of the entry they sit in.
+
+# --- what the condition sees ---
+
+- name: a rule if does not see the variables of the configuration
+  src: |
+    variables:
+      GATE: "on"
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $GATE == "on"
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: []
+  why: SPEC §9.3.2, include is read before the top-level variables of the file count.
+
+- name: a rule if sees the collection of the pipeline
+  src: |
+    variables:
+      GATE: "on"
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $GATE == "on"
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {GATE: "on"}
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, the control of the row above - the same file, GATE in the collection.
+
+- name: a rule if of a nested local include sees the same collection
+  src: |
+    include:
+      - local: ci/inner.yml
+  files:
+    ci/inner.yml: "include:\n  - local: ci/a.yml\n    rules:\n      - if: $A\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  included: [ci/a.yml, ci/inner.yml]
+  why: SPEC §9.3.2, an include:local of an included file gets the collection of the root.
+
+# --- what an excluded include costs ---
+
+- name: an excluded include is not fetched
+  src: |
+    include:
+      - local: ci/nosuch.yml
+        rules:
+          - if: $GATE
+  variables: {A: a}
+  included: []
+  why: SPEC §9.3.2, an include no rule admits is not fetched, so a missing file is no error.
+
+- name: an included entry with the same target is fetched
+  src: |
+    include:
+      - local: ci/nosuch.yml
+        rules:
+          - if: $GATE
+  variables: {GATE: "on"}
+  code: inc.local
+  at: "local: ci/nosuch.yml"
+  has: does not exist
+  why: SPEC §9.3.2, the control of the row above - the same entry with the gate open.
+
+- name: an excluded include does not count against ci_max_includes
+  src: |
+    include:
+      - local: ci/a.yml
+      - local: ci/b.yml
+        rules:
+          - if: $GATE
+      - local: ci/c.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+    ci/b.yml: "job_b:\n  script: echo b\n"
+    ci/c.yml: "job_c:\n  script: echo c\n"
+  max_includes: 2
+  included: [ci/a.yml, ci/c.yml]
+  why: SPEC §9.3.2, only the files fetched count.
+
+- name: an included entry counts against ci_max_includes
+  src: |
+    include:
+      - local: ci/a.yml
+      - local: ci/b.yml
+        rules:
+          - if: $GATE
+      - local: ci/c.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+    ci/b.yml: "job_b:\n  script: echo b\n"
+    ci/c.yml: "job_c:\n  script: echo c\n"
+  variables: {GATE: "on"}
+  max_includes: 2
+  code: inc.limits
+  at: "local: ci/c.yml"
+  has: Maximum of 2 nested includes
+  why: SPEC §9.3.2, the control of the row above - the same entries with the gate open.
+
+- name: an excluded include does not validate its inputs
+  src: |
+    include:
+      - local: ci/t.yml
+        inputs:
+          bogus: x
+        rules:
+          - if: $GATE
+  files:
+    ci/t.yml: "spec:\n  inputs:\n    other:\n      default: d\n---\njob_t:\n  script: echo t\n"
+  included: []
+  why: SPEC §9.3.6, inputs of an include no rule admits are not checked against the spec.
+
+- name: an included entry validates its inputs
+  src: |
+    include:
+      - local: ci/t.yml
+        inputs:
+          bogus: x
+        rules:
+          - if: $GATE
+  files:
+    ci/t.yml: "spec:\n  inputs:\n    other:\n      default: d\n---\njob_t:\n  script: echo t\n"
+  variables: {GATE: "on"}
+  code: inc.inputs
+  at: "bogus:"
+  why: SPEC §9.3.6, the control of the row above - the same entry with the gate open.
+
+- name: an excluded include does not read what it includes
+  src: |
+    include:
+      - local: ci/inner.yml
+        rules:
+          - if: $GATE
+  files:
+    ci/inner.yml: "include:\n  - local: ci/nosuch.yml\n"
+  included: []
+  why: SPEC §9.3.2, the includes of an excluded file are not read.
+
+- name: an included entry reads what it includes
+  src: |
+    include:
+      - local: ci/inner.yml
+        rules:
+          - if: $GATE
+  files:
+    ci/inner.yml: "include:\n  - local: ci/nosuch.yml\n"
+  variables: {GATE: "on"}
+  code: inc.local
+  at_file: ci/inner.yml
+  at: "local: ci/nosuch.yml"
+  has: does not exist
+  why: >
+    SPEC §9.3.2, the control of the row above - the same files with the gate
+    open; the diagnostic of a nested include sits in the file that names it.
+
+# --- exists and changes ---
+
+- name: a rule exists with no git tree holds
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: [ci/nosuch.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, without a git tree exists has nothing to ask and holds.
+
+- name: a rule exists of a path in the tree holds
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: [src/main.go]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  tree: [ci/a.yml, src/main.go]
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, exists asks the git tree of the repository.
+
+- name: a rule exists of a path outside the tree excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: [src/main.go]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  tree: [ci/a.yml]
+  included: []
+  why: SPEC §9.3.2, the control of the row above - the same rule, the path absent.
+
+- name: a rule exists of a glob matches over the tree
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: ["src/**/*.go"]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  tree: [src/deep/main.go]
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, ADR-0171, exists matches globs against the tree.
+
+- name: a rule changes with no diff holds
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes: [src/**]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, ADR-0170, with no diff to ask changes holds.
+
+- name: a rule changes with an empty list of changes excludes
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes: [src/**]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  diff: []
+  included: []
+  why: SPEC §9.3.2, an empty diff has no path to match.
+
+- name: a rule changes with a matching path holds
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes: [src/**]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  diff: [src/a.go]
+  included: [ci/a.yml]
+  why: SPEC §9.3.2, the control of the row above - the diff holds a matching path.
+
+# --- the shape of the rules ---
+
+- name: a rule with a key outside its list is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - bogus: x
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "bogus:"
+  has: "contains unknown keys: bogus"
+  included: [ci/a.yml]
+  why: SPEC §5.4, a rule of include accepts if, exists, changes, when.
+  oracle_open: the prefix of the sentence and the position are not measured; tail 180
+
+- name: rules that are not a sequence are refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          if: $A
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "rules:"
+  included: [ci/a.yml]
+  why: SPEC §5.4, rules is a sequence of rules.
+  oracle_open: the sentence and the position are not measured; tail 180
+
+- name: a rule that is not a mapping is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - just text
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: just text
+  included: [ci/a.yml]
+  why: SPEC §5.4, a rule is a mapping.
+  oracle_open: the sentence and the position are not measured; tail 180
+
+- name: an empty rule is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - {}
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "{}"
+  included: [ci/a.yml]
+  why: SPEC §5.4, a rule with no clause is invalid.
+  oracle_open: the sentence and the position are not measured; tail 180
+
+- name: every shape a rule has is accepted
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+          - exists: [ci/a.yml]
+          - changes: [src/**]
+          - when: always
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  included: [ci/a.yml]
+  why: SPEC §5.4, the control of the four rows above - every shape a rule has is accepted.
+
+- name: a compare_to that is not a valid ref is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes:
+              paths: [src/**]
+              compare_to: zzz-no-such-ref
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  repo: complete
+  code: cfg.rules
+  at: "changes:"
+  has: "include:rules:changes:compare_to is not a valid ref"
+  why: SPEC §9.3.2, a compare_to the repository does not resolve is the error of the server.
+  oracle_open: the position and the prefix of the sentence are not measured
+
+- name: a masked value in a compare_to stays out of the diagnostic
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes:
+              paths: [src/**]
+              compare_to: $SEC
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {SEC: zzz-secret-ref}
+  masked: [SEC]
+  repo: complete
+  code: cfg.rules
+  at: "changes:"
+  has: "include:rules:changes:compare_to is not a valid ref"
+  lacks: zzz-secret-ref
+  why: ADR-0346, the text of an evaluation error is masked before it is reported.
+  oracle_open: the position and the prefix of the sentence are not measured

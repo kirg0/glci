@@ -1,0 +1,13 @@
+---
+build:
+  stage: build
+  script:
+  - echo build
+  rules:
+  - if: $CI_COMMIT_BRANCH == "branch-that-never-exists"
+test:
+  stage: test
+  needs:
+  - build
+  script:
+  - echo test

@@ -1,0 +1,4 @@
+default:
+  timeout: 31 days
+a:
+  script: [echo]

@@ -1,0 +1,32 @@
+# Line endings are normalized to LF in the repository, checked out per platform.
+* text=auto eol=lf
+
+# Windows-only scripts must keep CRLF to stay executable.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Byte-exact data. glci deliberately tests CRLF, BOM and mixed line endings
+# (checks cfg.crlf / cfg.bom), and golden files are compared byte for byte.
+# Normalization in either direction makes those tests lie, so it is disabled
+# for every fixture and every golden file. Development happens on Windows,
+# where the default would rewrite them on `git add` and again on `git checkout`.
+#
+# Both patterns are needed. A pattern holding a slash is anchored to the
+# directory of this file, so `testdata/**` covers the corpus at the repository
+# root and nothing else; the package-local fixtures - internal/config/testdata,
+# internal/rules/testdata - are matched by the `**/` form. Verified with
+# `git check-attr text -- internal/config/testdata/config/bom-crlf.yml`, which
+# reported `text: auto` until the second line existed.
+testdata/** -text
+**/testdata/** -text
+*.golden -text
+*.golden.json -text
+*.golden.yml -text
+
+# Generated code is diffed by humans rarely; mark it so review tooling folds it.
+*_gen.go linguist-generated=true
+go.sum linguist-generated=true
+
+# Documentation is Russian prose; keep it out of language statistics.
+*.md linguist-documentation=true

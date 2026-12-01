@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "03_job_timeout_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  timeout: \"\"\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:timeout config should be a duration",
+      "jobs:a:timeout config should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  timeout: ''\n",
+    "includes": []
+  }
+}

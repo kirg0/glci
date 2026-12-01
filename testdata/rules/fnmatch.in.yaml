@@ -1,0 +1,137 @@
+# Input of the rules:changes glob table (SPEC §12.3, ROADMAP rules/changes).
+#
+# This file holds the questions only: a glob and a path. The answers live in
+# fnmatch.yaml, which is generated from this file by fnmatch.rb running on the
+# Ruby of the pinned oracle instance - the Ruby GitLab itself runs
+# Clause::Changes#match? with. Nobody writes an expected value by hand.
+#
+# Regenerate after any edit here (Git Bash; the container is glci-oracle,
+# docs/oracle-setup.md):
+#
+#   cat testdata/rules/fnmatch.rb testdata/rules/fnmatch.in.yaml |
+#     MSYS_NO_PATHCONV=1 docker exec -i glci-oracle /opt/gitlab/embedded/bin/ruby - \
+#     > testdata/rules/fnmatch.yaml
+#
+# Both files travel on stdin (the script ends in __END__, this file is its
+# DATA): a glob passed on the command line would lose its backslashes on the
+# way through Windows.
+#
+# TestFnmatchTableIsGenerated fails when the two files disagree on the rows.
+#
+# Globs are single-quoted so that a backslash stays a backslash. A glob here
+# is what reaches File.fnmatch? - after expand_existing, which is not the
+# matcher's business and has its own tests.
+#
+# Fields:
+#   name   subtest name, unique
+#   glob   the pattern, after variable expansion
+#   path   a path as git diff --name-only prints it: relative, "/"-separated
+#   why    what the row pins
+
+cases:
+  # --- literal paths: the whole path, nothing implied -----------------------
+  - {name: lit_exact, glob: 'README.md', path: 'README.md', why: 'a literal matches itself'}
+  - {name: lit_prefix_is_not_enough, glob: 'README', path: 'README.md', why: 'the whole path has to match'}
+  - {name: lit_nested, glob: 'docs/a.md', path: 'docs/a.md', why: 'a literal nested path'}
+  - {name: lit_case_sensitive, glob: 'readme.md', path: 'README.md', why: 'no FNM_CASEFOLD'}
+  - {name: lit_dot_slash, glob: './a.go', path: 'a.go', why: 'a leading ./ is not normalised away'}
+  - {name: lit_leading_slash, glob: '/a.go', path: 'a.go', why: 'a leading / is not the repository root'}
+  - {name: lit_dir_is_not_its_contents, glob: 'docs', path: 'docs/a.md', why: 'a directory name does not match the files under it'}
+  - {name: lit_trailing_slash, glob: 'docs/', path: 'docs/a.md', why: 'a trailing / does not mean the directory tree'}
+  - {name: lit_space, glob: 'a b.txt', path: 'a b.txt', why: 'a space is ordinary'}
+
+  # --- *: any run inside one segment -----------------------------------------
+  - {name: star_ext, glob: '*.go', path: 'a.go', why: '* in the root segment'}
+  - {name: star_does_not_cross_slash, glob: '*.go', path: 'x/a.go', why: 'FNM_PATHNAME: * stops at /'}
+  - {name: star_alone, glob: '*', path: 'a', why: '* matches a whole segment'}
+  - {name: star_alone_nested, glob: '*', path: 'x/a', why: '* is one segment, not the tree'}
+  - {name: star_in_dir, glob: 'src/*.go', path: 'src/a.go', why: '* after a directory'}
+  - {name: star_in_dir_deeper, glob: 'src/*.go', path: 'src/x/a.go', why: '* after a directory does not descend'}
+  - {name: star_empty_run, glob: 'a*.go', path: 'a.go', why: '* matches the empty run'}
+  - {name: star_segment, glob: '*/a.go', path: 'x/a.go', why: '* as a whole directory segment'}
+  - {name: star_segment_needs_one, glob: '*/a.go', path: 'a.go', why: '*/ is exactly one directory, not zero'}
+  - {name: star_segment_not_two, glob: '*/a.go', path: 'x/y/a.go', why: '*/ is exactly one directory, not two'}
+  - {name: star_backtracks, glob: '*.*', path: 'a.b.c', why: '* backtracks over dots'}
+
+  # --- **: zero or more directories only when followed by / -------------------
+  - {name: dstar_zero_dirs, glob: '**/*.go', path: 'a.go', why: '**/ matches zero directories under FNM_PATHNAME'}
+  - {name: dstar_one_dir, glob: '**/*.go', path: 'x/a.go', why: '**/ matches one directory'}
+  - {name: dstar_many_dirs, glob: '**/*.go', path: 'x/y/a.go', why: '**/ matches many directories'}
+  - {name: dstar_other_ext, glob: '**/*.go', path: 'x/a.rb', why: 'the tail still has to match'}
+  - {name: dstar_repeated, glob: '**/**/*.go', path: 'a.go', why: 'a run of **/ collapses to one'}
+  - {name: dstar_docs_file, glob: 'docs/**/*', path: 'docs/a.md', why: 'docs/**/* covers files directly in docs'}
+  - {name: dstar_docs_deep, glob: 'docs/**/*', path: 'docs/x/y/a.md', why: 'docs/**/* covers the whole tree'}
+  - {name: dstar_docs_itself, glob: 'docs/**/*', path: 'docs', why: 'docs/**/* does not cover a file named docs'}
+  - {name: dstar_docs_elsewhere, glob: 'docs/**/*', path: 'other/docs/a.md', why: 'the glob is anchored at the root'}
+  - {name: dstar_middle_zero, glob: 'a/**/b.go', path: 'a/b.go', why: '**/ in the middle matches zero directories'}
+  - {name: dstar_middle_many, glob: 'a/**/b.go', path: 'a/x/y/b.go', why: '**/ in the middle matches many'}
+  - {name: dstar_all, glob: '**/*', path: 'a/b/c', why: '**/* is every path'}
+  - {name: dstar_trailing_file, glob: 'docs/**', path: 'docs/a.md', why: 'a trailing ** is not followed by / and acts as *'}
+  - {name: dstar_trailing_deep, glob: 'docs/**', path: 'docs/x/a.md', why: 'a trailing ** does not descend'}
+  - {name: dstar_as_star, glob: '**.go', path: 'a.go', why: '** without / is *'}
+  - {name: dstar_as_star_nested, glob: '**.go', path: 'x/a.go', why: '** without / does not cross /'}
+  - {name: dstar_alone, glob: '**', path: 'a/b', why: '** alone is * and stays in one segment'}
+  - {name: dstar_after_text, glob: 'x**/a.go', path: 'xy/a.go', why: '** not at the start of a segment is *'}
+  - {name: dstar_after_text_deep, glob: 'x**/a.go', path: 'x/y/a.go', why: '** not at the start of a segment does not match directories'}
+
+  # --- ?: exactly one character, never / --------------------------------------
+  - {name: q_one, glob: 'a?c', path: 'abc', why: '? is one character'}
+  - {name: q_not_zero, glob: 'a?c', path: 'ac', why: '? is not zero characters'}
+  - {name: q_not_two, glob: 'a??c', path: 'abc', why: '?? is two characters'}
+  - {name: q_not_slash, glob: 'a?c', path: 'a/c', why: 'FNM_PATHNAME: ? does not match /'}
+  - {name: q_multibyte, glob: '?.md', path: 'я.md', why: '? is one character, not one byte'}
+
+  # --- [...]: one character from a set ----------------------------------------
+  - {name: br_range_in, glob: '[a-z].go', path: 'm.go', why: 'a range'}
+  - {name: br_range_out, glob: '[a-z].go', path: 'M.go', why: 'a range is case sensitive'}
+  - {name: br_set, glob: '[abc].go', path: 'b.go', why: 'a set'}
+  - {name: br_bang_excludes, glob: '[!a].go', path: 'a.go', why: '[! negates'}
+  - {name: br_bang_admits, glob: '[!a].go', path: 'b.go', why: '[! negates'}
+  - {name: br_caret_excludes, glob: '[^a].go', path: 'a.go', why: '[^ negates as [! does'}
+  - {name: br_caret_admits, glob: '[^a].go', path: 'b.go', why: '[^ negates as [! does'}
+  - {name: br_not_slash, glob: 'a[/]b', path: 'a/b', why: 'FNM_PATHNAME: a bracket does not match /'}
+  - {name: br_negated_not_slash, glob: 'a[!x]b', path: 'a/b', why: 'FNM_PATHNAME: a negated bracket does not match / either'}
+  - {name: br_escape_inside, glob: '[\?].go', path: '?.go', why: 'a backslash escapes inside a bracket'}
+  - {name: br_unclosed, glob: '[a', path: '[a', why: 'an unclosed bracket is not a literal'}
+  - {name: br_close_first, glob: '[]a].go', path: '].go', why: 'a ] right after [ closes an empty bracket, unlike POSIX'}
+  - {name: br_dash_last, glob: '[a-].go', path: '-.go', why: 'a - before ] is a literal'}
+  - {name: br_negated_dot, glob: '[!a]x', path: '.x', why: 'FNM_DOTMATCH: a leading dot is an ordinary character'}
+  - {name: br_multibyte, glob: '[яb].md', path: 'я.md', why: 'a bracket member is a character, not a byte'}
+
+  # --- {a,b}: FNM_EXTGLOB expands braces before matching ----------------------
+  - {name: brace_first, glob: '{a,b}.go', path: 'a.go', why: 'the first alternative'}
+  - {name: brace_second, glob: '{a,b}.go', path: 'b.go', why: 'the second alternative'}
+  - {name: brace_none, glob: '{a,b}.go', path: 'c.go', why: 'no alternative'}
+  - {name: brace_not_literal, glob: '{a,b}.go', path: '{a,b}.go', why: 'braces are syntax, not text'}
+  - {name: brace_nested, glob: '{a,{b,c}}.go', path: 'c.go', why: 'nested braces expand'}
+  - {name: brace_across_slash, glob: '{src/a,lib}.go', path: 'src/a.go', why: 'an alternative may hold /'}
+  - {name: brace_with_star, glob: 'src/{*.go,*.rb}', path: 'src/x.rb', why: 'an alternative may hold a wildcard'}
+  - {name: brace_with_dstar, glob: '{docs/**/*,*.md}', path: 'docs/x/y.md', why: 'an alternative may hold **/'}
+  - {name: brace_empty_alt_short, glob: 'a{,.bak}', path: 'a', why: 'an empty alternative'}
+  - {name: brace_empty_alt_long, glob: 'a{,.bak}', path: 'a.bak', why: 'an empty alternative'}
+  - {name: brace_single, glob: '{a}.go', path: 'a.go', why: 'a brace without a comma'}
+  - {name: brace_single_literal, glob: '{a}.go', path: '{a}.go', why: 'a brace without a comma'}
+  - {name: brace_unmatched, glob: 'a{b', path: 'a{b', why: 'an unmatched brace makes the glob match nothing, not even itself'}
+  - {name: brace_unmatched_close, glob: 'a}b', path: 'a}b', why: 'a } with no { before it is text'}
+  - {name: brace_unclosed_alternatives, glob: '{a,b', path: 'a', why: 'an unclosed brace does not expand'}
+  - {name: brace_unmatched_after_pair, glob: '{a,b}{', path: 'a{', why: 'an unmatched { after a pair spoils the whole glob'}
+  - {name: brace_escaped_unmatched, glob: 'a\{b', path: 'a{b', why: 'an escaped unmatched { still spoils the glob'}
+  - {name: brace_escaped, glob: '\{a,b\}', path: '{a,b}', why: 'escaped braces are text'}
+  - {name: brace_escaped_not_expanded, glob: '\{a,b\}', path: 'a', why: 'escaped braces are text'}
+
+  # --- backslash escapes the next character -----------------------------------
+  - {name: esc_star_literal, glob: '\*.go', path: '*.go', why: 'an escaped * is a literal'}
+  - {name: esc_star_not_wild, glob: '\*.go', path: 'a.go', why: 'an escaped * is not a wildcard'}
+  - {name: esc_question, glob: '\?', path: '?', why: 'an escaped ? is a literal'}
+  - {name: esc_question_not_wild, glob: '\?', path: 'a', why: 'an escaped ? is not a wildcard'}
+  - {name: esc_ordinary, glob: '\a', path: 'a', why: 'an escaped ordinary character stays ordinary'}
+  - {name: esc_bracket, glob: '\[a\]', path: '[a]', why: 'escaped brackets are literals'}
+  - {name: esc_trailing, glob: 'a\', path: 'a\', why: 'a trailing backslash makes the glob match nothing, not even itself'}
+
+  # --- FNM_DOTMATCH: a leading dot is not special -----------------------------
+  - {name: dot_star, glob: '*', path: '.gitlab-ci.yml', why: 'FNM_DOTMATCH: * matches a leading dot'}
+  - {name: dot_star_ext, glob: '*.yml', path: '.gitlab-ci.yml', why: 'FNM_DOTMATCH: *.yml matches a dotfile'}
+  - {name: dot_in_dir, glob: 'ci/*', path: 'ci/.env', why: 'FNM_DOTMATCH: in a nested segment too'}
+  - {name: dot_dir_under_dstar, glob: '**/*', path: '.github/workflows/a.yml', why: 'FNM_DOTMATCH: **/ descends into a dot directory'}
+  - {name: dot_dir_in_the_middle, glob: '**/foo', path: 'a/.b/c/foo', why: 'FNM_DOTMATCH: **/ crosses a dot directory in the middle'}
+  - {name: dot_question, glob: '?gitignore', path: '.gitignore', why: 'FNM_DOTMATCH: ? matches a leading dot'}

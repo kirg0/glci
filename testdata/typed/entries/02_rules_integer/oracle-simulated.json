@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "02_rules_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [x]\n  rules: 1\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build rules should be an array containing hashes and arrays of hashes"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - x\n  rules: 1\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,42 @@
+2026-11-16T09:03:47.434139Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T09:03:47.434149Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T09:03:47.434163Z 00O section_start:1794819827:prepare_executor
+2026-11-16T09:03:47.434164Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T09:03:47.449929Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T09:03:48.381605Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T09:03:48.411166Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T09:03:48.411173Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T09:03:48.411178Z 00O section_end:1794819828:prepare_executor
+2026-11-16T09:03:48.411179Z 00O+[0Ksection_start:1794819828:prepare_script
+2026-11-16T09:03:48.411259Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T09:03:48.427379Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T09:03:48.714740Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T09:03:48.884409Z 00O section_end:1794819828:prepare_script
+2026-11-16T09:03:48.884416Z 00O+[0Ksection_start:1794819828:get_sources
+2026-11-16T09:03:48.884630Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T09:03:49.087560Z 01O [32;1mGitaly correlation ID: 01M7HSJ9KWX7PBG29W92ZGBSPB[0;m
+2026-11-16T09:03:49.091476Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T09:03:49.092735Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T09:03:49.093845Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T09:03:49.203154Z 01O [32;1mChecking out e95bd516 as detached HEAD (ref is dotenv/h2-spaces-around-eq)...[0;m
+2026-11-16T09:03:49.205150Z 01O Removing d.env
+2026-11-16T09:03:49.228759Z 01O 
+2026-11-16T09:03:49.228762Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T09:03:49.407706Z 00O section_end:1794819829:get_sources
+2026-11-16T09:03:49.407711Z 00O+[0Ksection_start:1794819829:step_script
+2026-11-16T09:03:49.407975Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T09:03:49.407988Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T09:03:49.438577Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T09:03:49.714549Z 01O [32;1m$ cat > d.env <<'EOF' # collapsed multi-line command[0;m
+2026-11-16T09:03:49.904210Z 00O section_end:1794819829:step_script
+2026-11-16T09:03:49.904217Z 00O+[0Ksection_start:1794819829:upload_artifacts_on_success
+2026-11-16T09:03:49.904449Z 00O+[0K[0K[36;1mUploading artifacts for successful job[0;m[0;m
+2026-11-16T09:03:50.089831Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T09:03:50.114307Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T09:03:50.179834Z 01E Uploading artifacts as "dotenv" to coordinator... 201 Created[0;m  correlation_id[0;m=01M7HSJCB4DPWNJCKHGV1ECCDW id[0;m=6971 responseStatus[0;m=201 Created token[0;m=64_i8gZVU
+2026-11-16T09:03:50.334198Z 00O section_end:1794819830:upload_artifacts_on_success
+2026-11-16T09:03:50.334203Z 00O+[0Ksection_start:1794819830:cleanup_file_variables
+2026-11-16T09:03:50.334261Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T09:03:50.699648Z 00O section_end:1794819830:cleanup_file_variables
+2026-11-16T09:03:50.699654Z 00O+[0K
+2026-11-16T09:03:50.733303Z 00O [32;1mJob succeeded[0;m

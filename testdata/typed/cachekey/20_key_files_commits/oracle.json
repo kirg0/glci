@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "20_key_files_commits",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: {files_commits: [a]}\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key:\n      files_commits:\n      - a\n",
+    "includes": []
+  }
+}

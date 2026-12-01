@@ -1,0 +1,69 @@
+- name: rules
+  why: "ADR-0259 D2: goals of workflow:rules and of each visible job's rules after phase 8; a hidden job is no goal, its rules reach the job extending it; instances of parallel:matrix count under their job; only/except and a job without rules are no goals; a source outside SPEC §7.2 stays uncovered"
+  code: 0
+  profiles: 9
+  covered: 13
+  total: 14
+  uncovered: ['job "deploy" rule 1']
+  summary: "glci: success, profiles 9, warnings 1, branches 13/14"
+  errors_at: []
+  warnings_at:
+    - {code: cfg.deprecated, file: .gitlab-ci.yml, at: "only: [main]"}
+
+- name: declared-default
+  why: "ADR-0259 D1 and corrections: the declared default, resolved along extends, is the base; every suggested profile carries what it ran with: protected, base_ref, a stated empty changes, variables, unset and manual"
+  code: 0
+  profiles: 3
+  covered: 4
+  total: 5
+  uncovered: ['job "build" no rule']
+  summary: "glci: success, profiles 3, branches 4/5"
+  errors_at: []
+  warnings_at: []
+
+- name: no-rules
+  why: "ADR-0259 D4: without a rule list the base alone is suggested and covers nothing"
+  code: 0
+  profiles: 1
+  covered: 0
+  total: 0
+  uncovered: []
+  summary: "glci: success, profiles 1"
+  errors_at: []
+  warnings_at: []
+
+- name: warning
+  why: "ADR-0259 D5: a warning of .glci/config.yml is a diagnostic as with profiles list, counted in warnings; the profiles are suggested, code 0"
+  code: 0
+  profiles: 3
+  covered: 4
+  total: 5
+  uncovered: ['job "build" no rule']
+  summary: "glci: success, profiles 3, warnings 1, branches 4/5"
+  errors_at: []
+  warnings_at:
+    - {code: "", file: .glci/config.yml, at: "ref: develop"}
+
+- name: broken-yaml
+  why: "ADR-0259 corrections: an error of the pipeline is code 2, error events and not one profile_suggested"
+  code: 2
+  profiles: 0
+  covered: 0
+  total: 0
+  uncovered: []
+  summary: "glci: failed, errors 1"
+  errors_at:
+    - {code: cfg.yaml, file: .gitlab-ci.yml, at: "build:"}
+  warnings_at: []
+
+- name: broken-profiles
+  why: "ADR-0259 corrections: an error of profiles: is code 3, error events without a code (ADR-0072) and not one profile_suggested"
+  code: 3
+  profiles: 0
+  covered: 0
+  total: 0
+  uncovered: []
+  summary: "glci: failed, errors 1"
+  errors_at:
+    - {code: "", file: .glci/config.yml, at: "extends: zzz-missing"}
+  warnings_at: []

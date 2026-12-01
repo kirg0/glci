@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "01_script_depth10",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [[[[[[[[[[\"echo\"]]]]]]]]]]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - - - - - - - - - - echo\n",
+    "includes": []
+  }
+}

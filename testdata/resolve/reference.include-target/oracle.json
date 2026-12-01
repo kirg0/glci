@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "reference.include-target",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/reference.include-target/lib.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".lib\":\n  script:\n  - echo from-lib\n  variables:\n    FROM: lib\nvisible-lib:\n  script:\n  - echo visible\njob:\n  script:\n  - - echo from-lib\n  - echo own\n  variables:\n    FROM: lib\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/reference.include-target/lib.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/a1ce99884a2a53f2303410955783e23984402705/cases/reference.include-target/lib.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/a1ce99884a2a53f2303410955783e23984402705/cases/reference.include-target/lib.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "a1ce99884a2a53f2303410955783e23984402705"
+      }
+    ]
+  }
+}

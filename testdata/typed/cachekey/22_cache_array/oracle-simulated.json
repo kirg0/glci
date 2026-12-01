@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "22_cache_array",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    - key: ok\n      paths: [x]\n    - key: \"a/b\"\n      paths: [y]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:cache:key config cannot contain the \"/\" character"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n  - key: ok\n    paths:\n    - x\n  - key: a/b\n    paths:\n    - \"y\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,43 @@
+2026-11-16T08:52:21.181177Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:52:21.181186Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:52:21.181202Z 00O section_start:1794819141:prepare_executor
+2026-11-16T08:52:21.181203Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:52:21.198954Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:52:22.411644Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:52:22.442937Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:52:22.442944Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:52:22.442950Z 00O section_end:1794819142:prepare_executor
+2026-11-16T08:52:22.442950Z 00O+[0Ksection_start:1794819142:prepare_script
+2026-11-16T08:52:22.443034Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:52:22.459465Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:52:22.764189Z 01O Running on runner-9esaufbkj-project-2-concurrent-1 via cf79dd89c3de...
+2026-11-16T08:52:23.039074Z 00O section_end:1794819143:prepare_script
+2026-11-16T08:52:23.039081Z 00O+[0Ksection_start:1794819143:get_sources
+2026-11-16T08:52:23.039251Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:52:23.282820Z 01O [32;1mGitaly correlation ID: 01M7HRXBE1K2GJPQTC9ZE5M66Z[0;m
+2026-11-16T08:52:23.286755Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T08:52:23.288175Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T08:52:23.289325Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T08:52:23.410070Z 01O [32;1mChecking out fa5b362f as detached HEAD (ref is dotenv/c4-ab-b-slow)...[0;m
+2026-11-16T08:52:23.412359Z 01O Removing d.env
+2026-11-16T08:52:23.438335Z 01O 
+2026-11-16T08:52:23.438341Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T08:52:23.626248Z 00O section_end:1794819143:get_sources
+2026-11-16T08:52:23.626258Z 00O+[0Ksection_start:1794819143:step_script
+2026-11-16T08:52:23.626549Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T08:52:23.626563Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:52:23.658910Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:52:24.024411Z 01O [32;1m$ sleep 25[0;m
+2026-11-16T08:52:49.023801Z 01O [32;1m$ printf 'K=from_b\n' > d.env[0;m
+2026-11-16T08:52:49.221394Z 00O section_end:1794819169:step_script
+2026-11-16T08:52:49.221402Z 00O+[0Ksection_start:1794819169:upload_artifacts_on_success
+2026-11-16T08:52:49.221632Z 00O+[0K[0K[36;1mUploading artifacts for successful job[0;m[0;m
+2026-11-16T08:52:49.406740Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T08:52:49.431531Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T08:52:49.498136Z 01E Uploading artifacts as "dotenv" to coordinator... 201 Created[0;m  correlation_id[0;m=01M7HRY74TTZ2DR841PVRWEZJA id[0;m=6908 responseStatus[0;m=201 Created token[0;m=64_N7fJPW
+2026-11-16T08:52:49.678421Z 00O section_end:1794819169:upload_artifacts_on_success
+2026-11-16T08:52:49.678428Z 00O+[0Ksection_start:1794819169:cleanup_file_variables
+2026-11-16T08:52:49.678488Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:52:50.012130Z 00O section_end:1794819170:cleanup_file_variables
+2026-11-16T08:52:50.012139Z 00O+[0K
+2026-11-16T08:52:50.045809Z 00O [32;1mJob succeeded[0;m

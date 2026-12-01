@@ -1,0 +1,660 @@
+# Table of rules.Decide: which rule of a job decides, and the record of every
+# rule evaluated on the way (SPEC §12.3, ROADMAP M2 RuleDecision, ADR-0172).
+#
+# Read by TestDecide in internal/rules/decide_test.go. One row is the rules of
+# one job under one environment: the variables and inputs the if: clauses read,
+# the base a scripted git starts the changes chain from, the files a scripted
+# tree lists for exists, and the decision with its evaluations. Git and the
+# tree are strict, as in changes.yaml and exists.yaml: a question no row
+# scripts fails the row, so a row that scripts nothing and states `asked: []`
+# pins that the clause was never reached.
+#
+# The rows follow the facts the fact-checker read in GitLab v18.11.9-ee
+# (lib/gitlab/ci/build/rules.rb, rules/rule.rb, rules/rule/clause/*.rb,
+# pipeline/expression/statement.rb, pipeline/seed/build.rb), named in `source`:
+#
+#   F1  the first rule that matches wins: Rules#match_rule is find; the rules
+#       after it are not evaluated, so they have no evaluation record
+#   F2  the clauses of a rule are built in the order of the rule's keys;
+#       Rule.Clauses carries that order, nil is glci's if, changes, exists
+#   F3  a rule is clauses.all? satisfied_by?: the first false clause stops
+#       it; a rule with no clauses always matches
+#   F4  a Clause::ParseError of any clause ends the rules with an error; the
+#       seed reports "Failed to parse rule for <job>: <msg>"
+#   F5  an if: that fails to lex or parse is false - truthful? rescues
+#       ExpressionError - and the next rule runs; one whose evaluation raises
+#       what truthful? does not rescue (the NoMethodError of a typed input
+#       right of =~) ends the rules with a *rules.ConditionError
+#   F6  if: reads the raw variables; changes/exists read the expanded ones
+#   F7  Decide does not look at when:; a matched when: never is Matched
+#
+# and, for the record itself, the API of the checkbox (ADR-0172): Variables in
+# the order of first occurrence without repeats, names the && / || short
+# circuit never evaluated included, undefined apart from empty, a masked value
+# not recorded; a changes or exists verdict carries the decision's reason,
+# pattern and path verbatim.
+#
+# The texts are GitLab's where GitLab has one - compare_to (changes.rb
+# find_compare_to_sha), the seed (seed/build.rb), "Unknown lexeme found!"
+# (lexer.rb), "Invalid left operand" (operator.rb) - and glci's own otherwise,
+# quoted from internal/rules where it is spelled.
+#
+# Fields:
+#   name        subtest name, unique
+#   rules       the job's rules, each {if, changes: {paths, compare_to},
+#               exists: {paths, project, ref}, clauses: [if|changes|exists],
+#               when}; clauses absent = nil (glci's default order)
+#   vars        CI variables, all strings, raw; absent name = unset
+#   inputs      typed inputs as JSON texts, as in eval.yaml
+#   masked      names of variables that are masked
+#   base        the changes chain's start, as in changes.yaml; absent = a
+#               push with nothing known, which a strict repo turns into a
+#               failure the moment the chain asks git anything
+#   repo        what the scripted git answers, as in changes.yaml
+#   tree        {top, all}: what the scripted tree lists, as in exists.yaml;
+#               a list absent fails the row if it is asked
+#   want        the decision:
+#     matched       required unless an error is set
+#     index         the index of the matched rule; required when matched
+#     error_type    rule = a *rules.RuleError (a clause failed to parse, F4);
+#                   condition = a *rules.ConditionError (an if: raised what
+#                   truthful? does not rescue, F5); required with an error
+#     error         the exact text of the error
+#     error_has     substrings of the text instead, for glci's own wording
+#     error_index   the rule the error names; required with an error
+#     seed          SeedText("build"); required with a rule error, absent
+#                   with a condition error, which has no SeedText
+#     evaluations   required ([] for none): {index, condition, satisfied,
+#                   variables: [{name, input, defined, value, masked}],
+#                   variables_open: why the variables are not checked,
+#                   clauses: [{kind, satisfied, reason, reason_has, pattern,
+#                   path}]}; reason_has checks substrings instead of reason
+#     asked         the exact git questions, in order ([] = none)
+#     tree_asked    the exact lists asked of the tree, in order ([] = none)
+#   source      where the expectation comes from
+#   oracle_open why the row is not measured on the instance, when it is not
+
+cases:
+  # --- F1: the first rule that matches wins -----------------------------------
+
+  - name: first_match_wins_and_later_rules_have_no_record
+    rules:
+      - if: '$A == "x"'
+      - if: '$A == "y"'
+      - if: '$B'
+    vars: {A: y}
+    want:
+      matched: true
+      index: 1
+      evaluations:
+        - index: 0
+          condition: '$A == "x"'
+          satisfied: false
+          variables: [{name: A, defined: true, value: y}]
+          clauses: [{kind: if, satisfied: false}]
+        - index: 1
+          condition: '$A == "y"'
+          satisfied: true
+          variables: [{name: A, defined: true, value: y}]
+          clauses: [{kind: if, satisfied: true}]
+    source: F1 (rules.rb match_rule is @rule_list.find)
+
+  - name: first_rule_matching_records_only_itself
+    rules:
+      - if: '$A'
+      - if: '$NEVER_READ'
+    vars: {A: x}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: true
+          variables: [{name: A, defined: true, value: x}]
+          clauses: [{kind: if, satisfied: true}]
+    source: F1
+
+  - name: nothing_matches_records_every_rule
+    rules:
+      - if: '$A'
+      - if: '$B == "1"'
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A}]
+          clauses: [{kind: if, satisfied: false}]
+        - index: 1
+          condition: '$B == "1"'
+          satisfied: false
+          variables: [{name: B}]
+          clauses: [{kind: if, satisfied: false}]
+    source: 'F1 (nothing found -> Result(when: never))'
+
+  # --- F3: the first false clause stops the rule -------------------------------
+
+  - name: rule_without_clauses_matches
+    rules:
+      - {}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - {index: 0, satisfied: true, variables: [], clauses: []}
+    source: F3 (all? over no clauses is true)
+
+  - name: rule_without_clauses_after_a_false_one_matches
+    rules:
+      - if: '$A'
+      - when: manual
+    want:
+      matched: true
+      index: 1
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A}]
+          clauses: [{kind: if, satisfied: false}]
+        - {index: 1, satisfied: true, variables: [], clauses: []}
+    source: F1, F3
+
+  - name: false_if_never_asks_changes_or_exists
+    rules:
+      - if: '$A'
+        changes: {paths: ['src/*.go'], compare_to: no-such-ref}
+        exists: {paths: [README.md]}
+    base: {head: H, default: main, clone: complete}
+    repo: {}
+    tree: {}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A}]
+          clauses: [{kind: if, satisfied: false}]
+      asked: []
+      tree_asked: []
+    source: F3 (the compare_to that would raise on this complete clone is never looked at)
+
+  - name: false_changes_never_asks_exists
+    rules:
+      - if: '$A'
+        changes: {paths: ['src/*.go']}
+        exists: {paths: [README.md]}
+    vars: {A: x}
+    base: {profile: [docs/a.md]}
+    tree: {}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A, defined: true, value: x}]
+          clauses:
+            - {kind: if, satisfied: true}
+            - {kind: changes, satisfied: false, reason: the profile lists the changed paths}
+      asked: []
+      tree_asked: []
+    source: F3; changes.go (the profile source's reason)
+
+  - name: all_three_true_in_the_default_order
+    rules:
+      - if: '$A'
+        changes: {paths: ['src/*.go']}
+        exists: {paths: [README.md]}
+    vars: {A: x}
+    base: {profile: [src/a.go]}
+    tree: {top: [README.md]}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: true
+          variables: [{name: A, defined: true, value: x}]
+          clauses:
+            - {kind: if, satisfied: true}
+            - {kind: changes, satisfied: true, reason: the profile lists the changed paths, pattern: 'src/*.go', path: src/a.go}
+            - {kind: exists, satisfied: true, pattern: README.md, path: README.md}
+      asked: []
+      tree_asked: [top]
+    source: F2 (nil Clauses is if, changes, exists), F3; exists.yaml E3, E6
+
+  # --- F2: the order the rule wrote its clauses in -----------------------------
+
+  - name: default_order_puts_a_false_if_before_a_bad_compare_to
+    rules:
+      - if: '"a" == "b"'
+        changes: {paths: ['src/*.go'], compare_to: no-such-ref}
+    base: {head: H, default: main, clone: complete}
+    repo: {}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '"a" == "b"'
+          satisfied: false
+          variables: []
+          clauses: [{kind: if, satisfied: false}]
+      asked: []
+    source: F2, F3 (the twin of the next row, with Clauses nil)
+
+  - name: changes_written_first_raises_despite_a_false_if
+    rules:
+      - if: '"a" == "b"'
+        changes: {paths: ['src/*.go'], compare_to: no-such-ref}
+        clauses: [changes, if]
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          condition: '"a" == "b"'
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F2 (clauses in key order), F4; changes.yaml D5
+
+  - name: changes_written_first_then_if_both_true
+    rules:
+      - if: '$A'
+        changes: {paths: ['src/*.go']}
+        clauses: [changes, if]
+    vars: {A: x}
+    base: {profile: [src/a.go]}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: true
+          variables: [{name: A, defined: true, value: x}]
+          clauses:
+            - {kind: changes, satisfied: true, reason: the profile lists the changed paths, pattern: 'src/*.go', path: src/a.go}
+            - {kind: if, satisfied: true}
+    source: F2
+
+  - name: exists_written_first_stops_before_the_if
+    rules:
+      - if: '$A'
+        exists: {paths: [nope.md]}
+        clauses: [exists, if]
+    vars: {A: x}
+    tree: {top: [README.md]}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A, defined: true, value: x}]
+          clauses: [{kind: exists, satisfied: false}]
+      tree_asked: [top]
+    source: F2, F3; ADR-0172 (Variables are what the condition names, reached or not)
+
+  # --- F4: a clause that fails to parse ends the rules -------------------------
+
+  - name: compare_to_error_stops_at_the_failing_rule
+    rules:
+      - if: '$A'
+      - changes: {paths: ['src/*.go'], compare_to: no-such-ref}
+      - {}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 1
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A}]
+          clauses: [{kind: if, satisfied: false}]
+        - index: 1
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F4 (rules.rb evaluate rescues Clause::ParseError; the rule without clauses after it is never reached)
+
+  - name: compare_to_error_after_a_true_if
+    rules:
+      - if: '$A'
+        changes: {paths: ['src/*.go'], compare_to: no-such-ref}
+    vars: {A: x}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A, defined: true, value: x}]
+          clauses:
+            - {kind: if, satisfied: true}
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F3, F4
+
+  # --- F5: an if: that fails to lex or parse is false; one that raises ends ---
+
+  - name: if_that_does_not_lex_is_false_and_the_next_rule_runs
+    rules:
+      - if: '$A < "1"'
+      - {}
+    vars: {A: '0'}
+    want:
+      matched: true
+      index: 1
+      evaluations:
+        - index: 0
+          condition: '$A < "1"'
+          satisfied: false
+          variables_open: the API does not say what a condition that stops lexing names
+          clauses: [{kind: if, satisfied: false, reason_has: ['Unknown lexeme found!']}]
+        - {index: 1, satisfied: true, variables: [], clauses: []}
+    source: F5 (truthful? rescues Lexer::SyntaxError); lexer.rb
+    oracle_open: that Lexer::SyntaxError is an ExpressionError is read from the source
+
+  - name: if_that_does_not_parse_is_false
+    rules:
+      - if: '$A =='
+    vars: {A: x}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$A =='
+          satisfied: false
+          variables: [{name: A, defined: true, value: x}]
+          clauses: [{kind: if, satisfied: false, reason_has: ['Invalid left operand']}]
+    source: F5; parser.yaml (the text of '$A ==')
+    oracle_open: that OperatorError is an ExpressionError is read from the source
+
+  - name: if_that_fails_to_evaluate_ends_the_rules
+    rules:
+      - if: '"x" =~ $[[ inputs.b ]]'
+      - {}
+    inputs: {b: 'true'}
+    want:
+      error_type: condition
+      error_has: ['neither a string nor a regular expression']
+      error_index: 0
+      evaluations:
+        - index: 0
+          condition: '"x" =~ $[[ inputs.b ]]'
+          satisfied: false
+          variables: [{name: b, input: true, defined: true, value: 'true'}]
+          clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
+    source: F5 (truthful? rescues ExpressionError only; the NoMethodError of build_and_evaluate is not one); eval.go (glci's text)
+    oracle_open: how the unrescued exception looks on the server is read from the source, not measured on the instance
+
+  - name: if_that_fails_to_evaluate_in_a_later_rule_keeps_the_earlier_record
+    rules:
+      - if: '$A'
+      - if: '"x" =~ $[[ inputs.b ]]'
+      - {}
+    inputs: {b: 'true'}
+    want:
+      error_type: condition
+      error_has: ['neither a string nor a regular expression']
+      error_index: 1
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: false
+          variables: [{name: A}]
+          clauses: [{kind: if, satisfied: false}]
+        - index: 1
+          condition: '"x" =~ $[[ inputs.b ]]'
+          satisfied: false
+          variables: [{name: b, input: true, defined: true, value: 'true'}]
+          clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
+    source: F1, F5 (the rule without clauses after it is never reached)
+    oracle_open: how the unrescued exception looks on the server is read from the source, not measured on the instance
+
+  # --- Variables: what the condition names --------------------------------------
+
+  - name: variables_in_first_occurrence_order_without_repeats
+    rules:
+      - if: '$A == "x" && $B == $A || $C'
+    vars: {A: x, B: x}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A == "x" && $B == $A || $C'
+          satisfied: true
+          variables:
+            - {name: A, defined: true, value: x}
+            - {name: B, defined: true, value: x}
+            - {name: C}
+          clauses: [{kind: if, satisfied: true}]
+    source: ADR-0172 (C is listed though || never evaluated it)
+
+  - name: or_with_an_empty_left_lists_the_right_it_skipped
+    rules:
+      - if: '$E || $C'
+    vars: {E: '', C: c}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$E || $C'
+          satisfied: false
+          variables:
+            - {name: E, defined: true, value: ''}
+            - {name: C, defined: true, value: c}
+          clauses: [{kind: if, satisfied: false}]
+    source: eval.yaml or_empty_left_short_circuits_an_error ("" is truthy, blank); ADR-0172
+    oracle_open: '|| handing back its operand is read from or.rb, not measured on the instance'
+
+  - name: and_with_an_unset_left_lists_the_right_it_skipped
+    rules:
+      - if: '$U && $B'
+    vars: {B: b}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$U && $B'
+          satisfied: false
+          variables:
+            - {name: U}
+            - {name: B, defined: true, value: b}
+          clauses: [{kind: if, satisfied: false}]
+    source: eval.yaml and_unset_left_short_circuits_an_error; ADR-0172
+
+  - name: and_short_circuit_lists_the_input_it_never_evaluated
+    rules:
+      - if: '$E && "x" =~ $[[ inputs.t ]]'
+    inputs: {t: 'true'}
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$E && "x" =~ $[[ inputs.t ]]'
+          satisfied: false
+          variables:
+            - {name: E}
+            - {name: t, input: true, defined: true, value: 'true'}
+          clauses: [{kind: if, satisfied: false}]
+    source: 'eval.yaml and_unset_left_short_circuits_an_error (no error: the right side is never evaluated)'
+    oracle_open: the NoMethodError the right side would raise is read from the source
+
+  - name: masked_value_is_not_recorded_but_still_compared
+    rules:
+      - if: '$TOKEN == "s3cr3t"'
+    vars: {TOKEN: s3cr3t}
+    masked: [TOKEN]
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$TOKEN == "s3cr3t"'
+          satisfied: true
+          variables: [{name: TOKEN, defined: true, masked: true}]
+          clauses: [{kind: if, satisfied: true}]
+    source: ADR-0172 (Masked -> Value "")
+
+  - name: masked_leaves_other_variables_recorded
+    rules:
+      - if: '$TOKEN && $MODE == "prod"'
+    vars: {TOKEN: s3cr3t, MODE: prod}
+    masked: [TOKEN]
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$TOKEN && $MODE == "prod"'
+          satisfied: true
+          variables:
+            - {name: TOKEN, defined: true, masked: true}
+            - {name: MODE, defined: true, value: prod}
+          clauses: [{kind: if, satisfied: true}]
+    source: ADR-0172
+
+  - name: input_and_variable_of_one_name_are_two_entries
+    rules:
+      - if: '$[[ inputs.X ]] == $X'
+    vars: {X: a}
+    inputs: {X: '"a"'}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$[[ inputs.X ]] == $X'
+          satisfied: true
+          variables:
+            - {name: X, input: true, defined: true, value: a}
+            - {name: X, defined: true, value: a}
+          clauses: [{kind: if, satisfied: true}]
+    source: ADR-0172 (Input tells the lexemes apart); eval.yaml input_string_eq
+
+  - name: typed_inputs_render_the_ruby_way
+    rules:
+      - if: '$[[ inputs.n ]] && $[[ inputs.f ]] && $[[ inputs.b ]]'
+    inputs: {n: '0', f: '1.5', b: 'true'}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$[[ inputs.n ]] && $[[ inputs.f ]] && $[[ inputs.b ]]'
+          satisfied: true
+          variables:
+            - {name: n, input: true, defined: true, value: '0'}
+            - {name: f, input: true, defined: true, value: '1.5'}
+            - {name: b, input: true, defined: true, value: 'true'}
+          clauses: [{kind: if, satisfied: true}]
+    source: ADR-0172 (Value is to_s); eval.yaml input_bare_zero, input_bare_float
+    oracle_open: typed-input evaluation is read from the source, not measured on the instance
+
+  - name: unset_input_is_undefined
+    rules:
+      - if: '$[[ inputs.missing ]]'
+    want:
+      matched: false
+      evaluations:
+        - index: 0
+          condition: '$[[ inputs.missing ]]'
+          satisfied: false
+          variables: [{name: missing, input: true}]
+          clauses: [{kind: if, satisfied: false}]
+    source: ADR-0172 (Defined is false for nil)
+
+  - name: value_is_the_raw_variable_not_its_expansion
+    rules:
+      - if: '$A == "$B"'
+    vars: {A: '$B', B: x}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A == "$B"'
+          satisfied: true
+          variables:
+            - {name: A, defined: true, value: '$B'}
+          clauses: [{kind: if, satisfied: true}]
+    source: F6 (if reads variables_hash, unexpanded); ADR-0092 (a string literal is not interpolated)
+
+  # --- F7: Decide does not look at when ----------------------------------------
+
+  - name: matched_when_never_is_matched
+    rules:
+      - if: '$A'
+        when: never
+      - {}
+    vars: {A: x}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          condition: '$A'
+          satisfied: true
+          variables: [{name: A, defined: true, value: x}]
+          clauses: [{kind: if, satisfied: true}]
+    source: F1, F7 (the rule that matched is found before when is read)
+
+  # --- the verdicts of changes and exists --------------------------------------
+
+  - name: changes_true_by_the_pipeline_source_carries_the_reason
+    rules:
+      - changes: {paths: ['src/*.go']}
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          satisfied: true
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: true, reason: 'changes is true: pipeline source "schedule" has no changed paths'}
+      asked: []
+    source: changes.yaml schedule_has_no_changed_paths
+
+  - name: exists_of_another_project_carries_the_reason
+    rules:
+      - exists: {paths: [README.md], project: group/other}
+    tree: {}
+    want:
+      matched: true
+      index: 0
+      evaluations:
+        - index: 0
+          satisfied: true
+          variables: []
+          clauses:
+            - {kind: exists, satisfied: true, reason: 'exists is true: the files of project "group/other" are not visible locally'}
+      tree_asked: []
+    source: exists.yaml project_is_unseen_without_asking; exists.go (the reason)

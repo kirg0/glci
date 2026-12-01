@@ -1,0 +1,20 @@
+package events
+
+type JobStarted struct {
+	Name     string `json:"name"`
+	Instance int    `json:"instance"`
+	Image    string `json:"image"`
+}
+
+type JobLog struct {
+	Name   string `json:"name"`
+	Stream string `json:"stream"`
+	Text   string `json:"text"`
+}
+
+type JobFinished struct {
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	ExitCode   int    `json:"exit_code"`
+	DurationMS int64  `json:"duration_ms"`
+}

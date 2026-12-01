@@ -1,0 +1,620 @@
+# Table of the rules:changes base chain (SPEC §12.3, ROADMAP rules/changes).
+#
+# Read by TestChanges in internal/rules/changes_test.go. One row is one
+# profile and one changes clause: the base the chain starts from, what a
+# scripted git answers, and the decision. The scripted git is strict: a
+# question no row states an answer for fails the row, so a row also pins what
+# is NOT asked - an explicit list asks git nothing, compare_to never touches
+# --base-ref.
+#
+# The chain itself is glci's (GitLab knows the push and needs none); its rows
+# follow the decisions of the checkbox, named in `source`:
+#
+#   D1  profile changes (literal list) -> --changed -> --base-ref (terminal,
+#       or else) merge-base HEAD origin/<default> -> HEAD~1; an explicit list bypasses
+#       git, compare_to included
+#   D2  the changed paths are git diff merge-base(base, HEAD)..HEAD, commits
+#       only
+#   D3  a rule's compare_to replaces the git part of the chain for that rule
+#   D4  a step that fails passes to the next; all exhausted -> true, the reason
+#       naming the failed steps
+#   D5  a compare_to that names no commit: on a complete clone GitLab's error,
+#       verbatim; otherwise true with the reason
+#   F2  paths and compare_to go through expand_existing before use
+#   G1  without compare_to, a tag pipeline, or a pipeline source other than
+#       push, merge_request_event, external_pull_request_event and
+#       parent_pipeline, has no changed paths: the clause is true before the
+#       profile list, --changed or git is looked at (ADR-0032, ADR-0170)
+#   G2  with compare_to the diff is taken on every source and on a tag, and
+#       an invalid compare_to is the error on every source
+#
+# and where the row states what GitLab does, it cites changes.rb and
+# expand_variables.rb of the pinned instance (18.11.9), read on the instance.
+#
+# Fields:
+#   name     subtest name, unique
+#   base     the chain's start, for one profile:
+#     pipeline_source  CI_PIPELINE_SOURCE (Base.Source); absent = push
+#     tag          true = the pipeline runs on a tag (Base.Tag)
+#     profile      the profile's changes list; absent = none, [] = "nothing
+#                  changed", which is a source
+#     changed      --changed
+#     base_ref     --base-ref
+#     head         the sha of HEAD; absent = git could not read HEAD
+#     default      the default branch of origin; absent = unknown
+#     clone        complete | incomplete | unknown (Shallow.Incomplete)
+#     no_repo      true = Base.Repo is nil, git is not asked at all
+#   repo     what the scripted git answers; a value of !absent or !unknown is
+#            that state instead of a sha
+#     commits      ref -> sha                 (Repo.Commit)
+#     merge_bases  "a b" -> sha               (Repo.MergeBase)
+#     diffs        "base head" -> [paths]     (Repo.Changed)
+#   vars     CI variables the clause is expanded with
+#   clause   {paths, compare_to}
+#   want     the decision:
+#     satisfied, source (none|profile|flag|base_ref|merge_base|parent|
+#     compare_to), base, changed, pattern, path - each checked when present;
+#     reason: the exact reason; reason_has: substrings the reason must hold;
+#     asked: the exact git questions, in order ([] = git is not asked at all);
+#     error: the exact text
+#   source   where the expectation comes from
+
+cases:
+  # --- D1: an explicit list asks git nothing ---------------------------------
+
+  - name: profile_list_bypasses_git_and_compare_to
+    base: {profile: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {satisfied: true, source: profile, changed: [src/a.go], pattern: 'src/*.go', path: src/a.go}
+    source: D1
+
+  - name: profile_list_no_match
+    base: {profile: [docs/a.md], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: false, source: profile}
+    source: D1
+
+  - name: profile_empty_list_is_nothing_changed
+    base: {profile: [], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['**/*']}
+    want: {satisfied: false, source: profile}
+    source: 'D1; changes.rb "return false if modified_paths.empty?"'
+
+  - name: profile_wins_over_changed_flag
+    base: {profile: [docs/a.md], changed: [src/a.go], head: H, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: false, source: profile}
+    source: D1
+
+  - name: profile_list_without_git
+    base: {profile: [src/a.go], no_repo: true, clone: unknown}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: profile, path: src/a.go}
+    source: D1
+
+  - name: changed_flag_bypasses_git_and_compare_to
+    base: {changed: [src/a.go], base_ref: feature, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {satisfied: true, source: flag, path: src/a.go}
+    source: D1
+
+  - name: changed_flag_empty_is_not_a_source
+    base: {changed: [], head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: M}
+      merge_bases: {M H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: merge_base, base: B}
+    source: D1
+
+  # --- D1, D2: the git part of the chain --------------------------------------
+
+  - name: base_ref_is_the_first_git_step
+    base: {base_ref: feature, head: H, default: main, clone: complete}
+    repo:
+      commits: {feature: F}
+      merge_bases: {F H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: base_ref, base: B, changed: [src/a.go]}
+    source: D1, D2
+
+  - name: base_ref_found_as_a_branch_of_origin
+    base: {base_ref: release, head: H, default: main, clone: complete}
+    repo:
+      commits: {release: '!absent', refs/remotes/origin/release: R}
+      merge_bases: {R H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: base_ref, base: B}
+    source: D1 (a clone holds the target branch as origin/<name>)
+
+  - name: base_ref_naming_no_commit_on_a_complete_clone_ends_the_chain
+    base: {base_ref: gone, head: H, default: main, clone: complete}
+    repo:
+      commits: {gone: '!absent', refs/remotes/origin/gone: '!absent'}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [--base-ref, gone, names no commit in this clone]}
+    source: D1 (--base-ref is terminal; origin/main is not asked)
+
+  - name: merge_base_with_the_default_branch
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: M}
+      merge_bases: {M H: B}
+      diffs: {B H: [docs/a.md]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: false, source: merge_base, base: B, changed: [docs/a.md]}
+    source: D1, D2 (the diff is from the merge base, not from origin/main)
+
+  - name: merge_base_of_another_default_branch
+    base: {head: H, default: develop, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/develop: D}
+      merge_bases: {D H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: merge_base, base: B}
+    source: D1
+
+  - name: no_merge_base_passes_to_parent
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: M, H~1: P}
+      merge_bases: {M H: '!absent', P H: P}
+      diffs: {P H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: parent, base: P, reason_has: [origin/main]}
+    source: D1, D4
+
+  - name: origin_default_missing_passes_to_parent
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: '!absent', H~1: P}
+      merge_bases: {P H: P}
+      diffs: {P H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: parent, base: P, reason_has: [origin/main]}
+    source: D1, D4
+
+  - name: default_branch_unknown_passes_to_parent
+    base: {head: H, clone: complete}
+    repo:
+      commits: {H~1: P}
+      merge_bases: {P H: P}
+      diffs: {P H: [src/a.go]}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: parent, base: P}
+    source: D1, D4
+
+  - name: chain_diff_empty_is_false
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {refs/remotes/origin/main: M}
+      merge_bases: {M H: H}
+      diffs: {H H: []}
+    clause: {paths: ['**/*']}
+    want: {satisfied: false, source: merge_base, base: H}
+    source: 'D2; changes.rb "return false if modified_paths.empty?"'
+
+  # --- D4: the chain exhausted ------------------------------------------------
+
+  - name: depth_one_clone_exhausts_the_chain
+    base: {head: H, default: main, clone: incomplete}
+    repo:
+      commits: {refs/remotes/origin/main: M, H~1: '!absent'}
+      merge_bases: {M H: '!absent'}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [origin/main, HEAD~1]}
+    source: D4
+
+  - name: base_ref_naming_no_commit_on_an_incomplete_clone_ends_the_chain
+    base: {base_ref: gone, head: H, default: main, clone: incomplete}
+    repo:
+      commits: {gone: '!absent', refs/remotes/origin/gone: '!absent'}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [--base-ref, gone, not known to be complete]}
+    source: D1, D4 (the commit may exist on the server)
+
+  - name: base_ref_git_not_answering_ends_the_chain
+    base: {base_ref: gone, head: H, default: main, clone: complete}
+    repo:
+      commits: {gone: '!unknown'}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [--base-ref, gone, was not resolved], asked: [commit gone]}
+    source: D1, D4 (an unknown is not an absence; origin/main is not asked)
+
+  - name: first_commit_of_a_complete_clone_exhausts_the_chain
+    base: {head: H, clone: complete}
+    repo:
+      commits: {H~1: '!absent'}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [HEAD~1]}
+    source: D4
+
+  - name: head_unknown_is_true
+    base: {default: main, clone: unknown}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none, reason_has: [HEAD]}
+    source: D4 (nothing to compare with)
+
+  - name: git_not_asked_is_true
+    base: {head: H, default: main, no_repo: true, clone: unknown}
+    clause: {paths: ['src/*.go']}
+    want: {satisfied: true, source: none}
+    source: D4 (nothing to compare with)
+
+  # --- D3: compare_to replaces the git part of the chain ----------------------
+
+  - name: compare_to_replaces_base_ref_and_merge_base
+    base: {base_ref: feature, head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want: {satisfied: true, source: compare_to, base: B}
+    source: D3, D2; changes.rb modified_paths_since = diff_stats(merge_base(compare_to, sha), sha)
+
+  - name: compare_to_found_as_a_branch_of_origin
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {main: '!absent', refs/remotes/origin/main: M}
+      merge_bases: {M H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go'], compare_to: main}
+    want: {satisfied: true, source: compare_to, base: B}
+    source: D3 (GitLab resolves the branch on the server)
+
+  - name: compare_to_full_ref_is_not_retried_on_origin
+    base: {head: H, clone: complete}
+    repo:
+      commits: {refs/heads/main: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: refs/heads/main}
+    want: {error: 'rules:changes:compare_to is not a valid ref'}
+    source: D5
+
+  # --- D5: a compare_to that names no commit ----------------------------------
+
+  - name: compare_to_unknown_on_a_complete_clone_is_gitlabs_error
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {error: 'rules:changes:compare_to is not a valid ref'}
+    source: D5; changes.rb find_compare_to_sha raises ParseError with this text
+
+  - name: compare_to_leading_dash_is_gitlabs_error_without_asking_git
+    base: {head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: -x}
+    want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
+    source: D5 (a ref that starts with - names no commit and never reaches git)
+
+  - name: compare_to_unknown_on_a_shallow_clone_is_true
+    base: {head: H, default: main, clone: incomplete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {satisfied: true, source: none, reason_has: [no-such-ref]}
+    source: D5
+
+  - name: compare_to_unknown_where_completeness_is_unknown_is_true
+    base: {head: H, default: main, clone: unknown}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {satisfied: true, source: none, reason_has: [no-such-ref]}
+    source: D5; ADR-0148 (an unanswered probe never folds into complete)
+
+  - name: compare_to_git_not_answering_is_true
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: '!unknown'}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want: {satisfied: true, source: none, reason_has: [v1.0]}
+    source: D5 (an unknown is not an absence; only an absence is the error)
+
+  - name: compare_to_beyond_the_depth_is_true
+    base: {head: H, default: main, clone: incomplete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want: {satisfied: true, source: none, reason_has: [v1.0]}
+    source: D4, D5
+
+  - name: compare_to_unrelated_history_on_a_complete_clone_is_false
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {orphan: O}
+      merge_bases: {O H: '!absent'}
+    clause: {paths: ['**/*'], compare_to: orphan}
+    want: {satisfied: false, source: compare_to}
+    source: 'D5 (fact-checked): the ref resolves, the histories never meet, GitLab diffs nothing and changes.rb returns false on empty paths'
+
+  - name: compare_to_unrelated_history_where_completeness_is_unknown_is_true
+    base: {head: H, default: main, clone: unknown}
+    repo:
+      commits: {orphan: O}
+      merge_bases: {O H: '!absent'}
+    clause: {paths: ['**/*'], compare_to: orphan}
+    want: {satisfied: true, source: none, reason_has: [orphan]}
+    source: D4, D5; ADR-0148
+
+  # --- F2: expand_existing before use -----------------------------------------
+
+  - name: paths_are_expanded
+    base: {profile: [src/a.go], head: H, clone: complete}
+    repo: {}
+    vars: {DIR: src}
+    clause: {paths: ['$DIR/*.go']}
+    want: {satisfied: true, source: profile, pattern: 'src/*.go', path: src/a.go}
+    source: F2
+
+  - name: paths_braced_reference_is_expanded
+    base: {profile: [src/a.go], head: H, clone: complete}
+    repo: {}
+    vars: {DIR: src}
+    clause: {paths: ['${DIR}/*.go']}
+    want: {satisfied: true, source: profile, pattern: 'src/*.go'}
+    source: F2
+
+  - name: paths_unknown_variable_is_kept_as_written
+    base: {profile: ['$NOPE/a.go'], head: H, clone: complete}
+    repo: {}
+    clause: {paths: ['$NOPE/*.go']}
+    want: {satisfied: true, source: profile, pattern: '$NOPE/*.go'}
+    source: 'F2; expand_variables.rb match_or_original_value (an unknown name stays as written)'
+
+  - name: compare_to_is_expanded
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: B}
+      diffs: {B H: [src/a.go]}
+    vars: {TARGET: v1.0}
+    clause: {paths: ['src/*.go'], compare_to: '$TARGET'}
+    want: {satisfied: true, source: compare_to, base: B}
+    source: 'F2; changes.rb find_compare_to_sha expand_value_nested'
+
+  - name: compare_to_unknown_variable_is_the_error_verbatim_ref
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {'$NOPE': '!absent', 'refs/remotes/origin/$NOPE': '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: '$NOPE'}
+    want: {error: 'rules:changes:compare_to is not a valid ref'}
+    source: F2, D5
+
+  # --- matching order ---------------------------------------------------------
+
+  - name: first_match_is_path_major
+    base: {profile: [b.go, a.go], head: H, clone: complete}
+    repo: {}
+    clause: {paths: [a.go, b.go]}
+    want: {satisfied: true, source: profile, pattern: b.go, path: b.go}
+    source: 'changes.rb match? (paths.any? { globs.any? })'
+
+  # --- G1: a pipeline without changed paths ----------------------------------
+  #
+  # Without compare_to, Ci::Pipeline#changed_paths is nil for everything but a
+  # merge request, an updated branch and an external pull request - a tag
+  # included - and changes.rb answers "return true unless modified_paths"
+  # before it looks at the globs (v18.11.9-ee). The scripted git states
+  # nothing and `asked: []` pins that it is not asked at all. Every source of
+  # SPEC §7.2 is walked by TestChangesPipelineSources; the rows here hold the
+  # tag, the order against the explicit lists, and the empty globs.
+
+  - name: tag_on_push_has_no_changed_paths
+    base: {pipeline_source: push, tag: true, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: a tag pipeline has no changed paths'
+      asked: []
+    source: 'G1; pipeline.rb changed_paths is nil on a tag; changes.rb "return true unless modified_paths"'
+
+  - name: tag_without_a_source_has_no_changed_paths
+    base: {tag: true, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: a tag pipeline has no changed paths'
+      asked: []
+    source: G1 (an empty source is push)
+
+  - name: tag_on_schedule_names_the_tag
+    base: {pipeline_source: schedule, tag: true, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: a tag pipeline has no changed paths'
+      asked: []
+    source: G1 (either reason alone is enough; the tag is named first)
+
+  - name: schedule_has_no_changed_paths
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: 'G1; pipeline.rb changed_paths is nil for a schedule; changes.rb "return true unless modified_paths"'
+
+  - name: schedule_without_git_names_the_source_not_the_chain
+    base: {pipeline_source: schedule, head: H, default: main, no_repo: true, clone: unknown}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+    source: G1 (the gate stands before the chain, so the chain is never the reason)
+
+  - name: schedule_with_head_unknown_names_the_source
+    base: {pipeline_source: schedule, default: main, clone: unknown}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: G1
+
+  - name: schedule_gate_beats_the_profile_list
+    base: {pipeline_source: schedule, profile: [docs/a.md], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: G1, ADR-0032 (the list stands in for a diff the server would not take either)
+
+  - name: schedule_gate_beats_an_empty_profile_list
+    base: {pipeline_source: schedule, profile: [], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['**/*']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: G1, ADR-0032 ("nothing changed" is still a diff the server would not take)
+
+  - name: web_gate_beats_the_changed_flag
+    base: {pipeline_source: web, changed: [docs/a.md], base_ref: feature, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "web" has no changed paths'
+      asked: []
+    source: G1, ADR-0032
+
+  - name: tag_gate_beats_an_empty_profile_list
+    base: {pipeline_source: push, tag: true, profile: [], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['**/*']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: a tag pipeline has no changed paths'
+      asked: []
+    source: G1, ADR-0032
+
+  - name: tag_gate_beats_the_changed_flag
+    base: {tag: true, changed: [docs/a.md], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: a tag pipeline has no changed paths'
+      asked: []
+    source: G1, ADR-0032
+
+  - name: schedule_empty_paths_is_true
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: []}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: 'G1; changes.rb checks modified_paths before the globs, so changes: [] is true'
+
+  - name: schedule_paths_empty_after_expansion_is_true
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    vars: {EMPTY: ''}
+    clause: {paths: ['$EMPTY']}
+    want:
+      satisfied: true
+      source: none
+      reason: 'changes is true: pipeline source "schedule" has no changed paths'
+      asked: []
+    source: 'G1, F2; changes.rb checks modified_paths before the expanded globs'
+
+  # --- G2: compare_to is compared on every pipeline ---------------------------
+
+  - name: compare_to_on_schedule_is_compared
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: B}
+      diffs: {B H: [docs/a.md]}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want:
+      satisfied: false
+      source: compare_to
+      base: B
+      changed: [docs/a.md]
+      asked: [commit v1.0, merge-base T H, diff B H]
+    source: 'G2; changes.rb modified_paths_since(compare_to) does not depend on the source'
+
+  - name: compare_to_on_schedule_matches_the_diff
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: B}
+      diffs: {B H: [src/a.go]}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want: {satisfied: true, source: compare_to, base: B, path: src/a.go}
+    source: G2
+
+  - name: compare_to_on_a_tag_is_compared
+    base: {pipeline_source: push, tag: true, head: H, default: main, clone: complete}
+    repo:
+      commits: {v1.0: T}
+      merge_bases: {T H: B}
+      diffs: {B H: [docs/a.md]}
+    clause: {paths: ['src/*.go'], compare_to: v1.0}
+    want:
+      satisfied: false
+      source: compare_to
+      base: B
+      changed: [docs/a.md]
+      asked: [commit v1.0, merge-base T H, diff B H]
+    source: 'G2; changes.rb modified_paths_since(compare_to) on a tag too'
+
+  - name: compare_to_invalid_on_schedule_is_gitlabs_error
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {error: 'rules:changes:compare_to is not a valid ref'}
+    source: 'G2, D5; changes.rb find_compare_to_sha raises on any source'
+
+  - name: compare_to_invalid_on_a_tag_is_gitlabs_error
+    base: {tag: true, head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {error: 'rules:changes:compare_to is not a valid ref'}
+    source: 'G2, D5; changes.rb find_compare_to_sha raises on a tag too'
+
+  - name: compare_to_on_schedule_profile_list_still_wins
+    base: {pipeline_source: schedule, profile: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: no-such-ref}
+    want: {satisfied: true, source: profile, path: src/a.go, asked: []}
+    source: G2, D1 (compare_to lifts the gate; an explicit list still bypasses git)

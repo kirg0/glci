@@ -1,0 +1,43 @@
+---
+".c":
+  image: image-c
+  stage: build
+  before_script:
+  - echo c
+  variables:
+    LEVEL: c
+    ONLY_C: c
+".b":
+  image: image-b
+  stage: build
+  before_script:
+  - echo c
+  variables:
+    LEVEL: b
+    ONLY_C: c
+    ONLY_B: b
+  extends: ".c"
+".a":
+  image: image-b
+  stage: build
+  before_script:
+  - echo c
+  variables:
+    LEVEL: a
+    ONLY_C: c
+    ONLY_B: b
+    ONLY_A: a
+  extends: ".b"
+job:
+  image: image-b
+  stage: build
+  before_script:
+  - echo c
+  variables:
+    LEVEL: a
+    ONLY_C: c
+    ONLY_B: b
+    ONLY_A: a
+  extends: ".a"
+  script:
+  - echo run

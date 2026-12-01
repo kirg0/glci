@@ -1,0 +1,1918 @@
+# The dictionary of GitLab keys - the source of truth behind keys_gen.go
+# (SPEC §9.8, ADR-0054). Regenerate with `go generate ./internal/schema` after
+# every edit; a file that disagrees with the generated table is a red test.
+#
+# One entry per key:
+#
+#   path          <section>.<key>[.<key>…]; section is "top" for the reserved
+#                 top-level keys and "job" for the keys of a job. A nested entry
+#                 repeats its parent's path plus one segment - the nesting and
+#                 the path must say the same thing, and the generator refuses a
+#                 file where they do not.
+#   state         supported - glci implements the semantics;
+#                 accepted   - GitLab takes the key, glci has nothing to do with
+#                              it locally, and cfg.accepted / job.unsupported
+#                              say so.
+#                 There is no third value: unknown is the absence of an entry.
+#   forms         any of scalar, seq, map.
+#   since         the release the key appeared in. Empty means no boundary is
+#                 established - which is honest, while a guessed number rejects
+#                 a working configuration (SPEC §9.9). A number without a note
+#                 saying where it comes from is refused by the generator.
+#   deprecated_in / removed_in
+#                 the same, for the other two boundaries.
+#   freeform      the names one level below this key are the author's and not
+#                 GitLab's - variables:, parallel:matrix:, secrets:, id_tokens: -
+#                 so a walk over a real document stops here instead of calling
+#                 every variable an unknown key (ADR-0098). A freeform entry has
+#                 no children: what GitLab does define under a chosen name
+#                 (secrets:<name>:vault:) is missing rather than author-owned.
+#   element       the name the server gives one item of a sequence key in the
+#                 location of a diagnostic: jobs:build:rules:rule. Written only
+#                 where the oracle has shown it; a sequence without it is
+#                 located as the sequence itself.
+#   values        the closed list of values, where the list really is closed, in
+#                 the order of GitLab's own constant: the server prints the list
+#                 and the order is part of the text.
+#   value_text    how the server words a value outside that list - one_of,
+#                 pull_policy, unknown_value (ADR-0136) - three sentences for
+#                 one question and which one a key draws is a property of the
+#                 key (SPEC §9.8). Required wherever values is written, refused
+#                 where it is not.
+#   doc           one line, used in diagnostics.
+#   note          where a number comes from, or why a key is accepted.
+#
+# Coverage of this first iteration is deliberately partial: the ten top-level
+# keys of lib/gitlab/ci/config/entry/root.rb at v18.11.9-ee plus spec:, the keys
+# of a job, and a nested schema for image:, rules: and the skeletons around
+# them. Completeness against the corpus of real configurations (SPEC §18.2) is a
+# milestone of its own.
+#
+# Known cost, accepted for now: a subtree that GitLab spells in two places -
+# image: at the top and inside a job, cache: likewise, rules: under a job and
+# under workflow: - is written twice. A "same shape as" mechanism buys nothing
+# until the dictionary is complete, and duplicating twenty entries is cheaper
+# than a reference syntax nobody has needed yet.
+
+keys:
+  # ----------------------------------------------------------------------- top
+
+  - path: top.after_script
+    state: supported
+    forms: [scalar, seq]
+    doc: "commands appended to every job, unless the job overrides them"
+
+  - path: top.before_script
+    state: supported
+    forms: [scalar, seq]
+    doc: "commands prepended to every job, unless the job overrides them"
+
+  - path: top.cache
+    state: supported
+    forms: [map, seq]
+    doc: "default cache for every job"
+    children:
+      - path: top.cache.key
+        state: supported
+        forms: [scalar, map]
+        doc: "cache key; a string, or an object computing one"
+        children:
+          - path: top.cache.key.files
+            state: supported
+            forms: [seq]
+            doc: "files whose contents make up the key"
+          - path: top.cache.key.files_commits
+            state: supported
+            forms: [seq]
+            doc: "files whose last commits make up the key"
+          - path: top.cache.key.prefix
+            state: supported
+            forms: [scalar]
+            doc: "prefix put in front of the computed key"
+      - path: top.cache.paths
+        state: supported
+        forms: [seq]
+        doc: "paths cached between jobs"
+      - path: top.cache.policy
+        state: supported
+        forms: [scalar]
+        doc: "whether the job pulls the cache, pushes it, or both"
+      - path: top.cache.untracked
+        state: supported
+        forms: [scalar]
+        doc: "cache every file git does not track"
+      - path: top.cache.unprotect
+        state: supported
+        forms: [scalar]
+        doc: "share the cache between protected and unprotected branches"
+      - path: top.cache.when
+        state: supported
+        forms: [scalar]
+        values: [on_success, on_failure, always]
+        value_text: one_of
+        doc: "on which outcome the cache is saved"
+      - path: top.cache.fallback_keys
+        state: supported
+        forms: [seq]
+        doc: "keys tried when the primary key misses"
+
+  - path: top.default
+    state: supported
+    forms: [map]
+    doc: "defaults inherited by every job"
+    children:
+      - path: top.default.after_script
+        state: supported
+        forms: [scalar, seq]
+        doc: "default after_script"
+      - path: top.default.artifacts
+        state: supported
+        forms: [map]
+        doc: "default artifacts; same shape as job:artifacts"
+        children:
+          - path: top.default.artifacts.paths
+            state: supported
+            forms: [seq]
+            doc: "paths collected as artifacts"
+          - path: top.default.artifacts.exclude
+            state: supported
+            forms: [seq]
+            doc: "paths excluded from the collected ones"
+          - path: top.default.artifacts.expire_in
+            state: supported
+            forms: [scalar, seq, map]
+            doc: "how long the instance keeps the artifacts"
+          - path: top.default.artifacts.expose_as
+            state: supported
+            forms: [scalar]
+            doc: "label under which the artifacts appear in a merge request"
+          - path: top.default.artifacts.name
+            state: supported
+            forms: [scalar]
+            doc: "name of the artifact archive"
+          - path: top.default.artifacts.public
+            state: supported
+            forms: [scalar]
+            doc: "whether the artifacts are public"
+          - path: top.default.artifacts.access
+            state: supported
+            forms: [scalar]
+            doc: "who may download the artifacts"
+          - path: top.default.artifacts.untracked
+            state: supported
+            forms: [scalar]
+            doc: "collect every file git does not track"
+          - path: top.default.artifacts.when
+            state: supported
+            forms: [scalar]
+            values: [on_success, on_failure, always]
+            value_text: one_of
+            doc: "on which outcome the artifacts are collected"
+          - path: top.default.artifacts.reports
+            state: supported
+            forms: [map]
+            doc: "artifacts the instance parses instead of merely storing"
+            children:
+              - path: top.default.artifacts.reports.junit
+                state: supported
+                forms: [scalar, seq]
+                doc: "test report in the JUnit format"
+              - path: top.default.artifacts.reports.dotenv
+                state: supported
+                forms: [scalar, seq]
+                doc: "variables handed to later jobs"
+              - path: top.default.artifacts.reports.coverage_report
+                state: accepted
+                forms: [map]
+                doc: "coverage report parsed by the instance"
+                note: "no local semantics: nothing consumes the report locally (SPEC §9.8)"
+                children:
+                  - path: top.default.artifacts.reports.coverage_report.coverage_format
+                    state: accepted
+                    forms: [scalar]
+                    doc: "format of the coverage report"
+                    note: "no local semantics (SPEC §9.8)"
+                  - path: top.default.artifacts.reports.coverage_report.path
+                    state: accepted
+                    forms: [scalar]
+                    doc: "path of the coverage report"
+                    note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.codequality
+                state: accepted
+                forms: [scalar, seq]
+                doc: "code quality report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.sast
+                state: accepted
+                forms: [scalar, seq]
+                doc: "SAST report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.dast
+                state: accepted
+                forms: [scalar, seq]
+                doc: "DAST report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.secret_detection
+                state: accepted
+                forms: [scalar, seq]
+                doc: "secret detection report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.dependency_scanning
+                state: accepted
+                forms: [scalar, seq]
+                doc: "dependency scanning report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.container_scanning
+                state: accepted
+                forms: [scalar, seq]
+                doc: "container scanning report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.terraform
+                state: accepted
+                forms: [scalar, seq]
+                doc: "terraform plan report parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.cyclonedx
+                state: accepted
+                forms: [scalar, seq]
+                doc: "CycloneDX SBOM parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.annotations
+                state: accepted
+                forms: [scalar, seq]
+                doc: "job annotations parsed by the instance"
+                note: "no local semantics (SPEC §9.8)"
+              - path: top.default.artifacts.reports.performance
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the browser performance report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.browser_performance
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the browser performance report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.load_performance
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the load performance report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.license_scanning
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the license scanning report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.metrics
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the metrics report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.lsif
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the code navigation data"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.accessibility
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the accessibility report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.coverage_fuzzing
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the coverage fuzzing report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.api_fuzzing
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the API fuzzing report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.cluster_image_scanning
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the cluster image scanning report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.requirements
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the requirements report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.requirements_v2
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the requirements report, second format"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.repository_xray
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the repository X-ray report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+              - path: top.default.artifacts.reports.sarif
+                state: accepted
+                forms: [scalar, seq]
+                doc: "path of the SARIF report"
+                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+      - path: top.default.before_script
+        state: supported
+        forms: [scalar, seq]
+        doc: "default before_script"
+      - path: top.default.cache
+        state: supported
+        forms: [map, seq]
+        doc: "default cache; same shape as the top-level cache"
+        children:
+          - path: top.default.cache.key
+            state: supported
+            forms: [scalar, map]
+            doc: "cache key; a string, or an object computing one"
+            children:
+              - path: top.default.cache.key.files
+                state: supported
+                forms: [seq]
+                doc: "files whose contents make up the key"
+              - path: top.default.cache.key.files_commits
+                state: supported
+                forms: [seq]
+                doc: "files whose last commits make up the key"
+              - path: top.default.cache.key.prefix
+                state: supported
+                forms: [scalar]
+                doc: "prefix put in front of the computed key"
+          - path: top.default.cache.paths
+            state: supported
+            forms: [seq]
+            doc: "paths cached between jobs"
+          - path: top.default.cache.policy
+            state: supported
+            forms: [scalar]
+            doc: "whether the job pulls the cache, pushes it, or both"
+          - path: top.default.cache.untracked
+            state: supported
+            forms: [scalar]
+            doc: "cache every file git does not track"
+          - path: top.default.cache.unprotect
+            state: supported
+            forms: [scalar]
+            doc: "share the cache between protected and unprotected branches"
+          - path: top.default.cache.when
+            state: supported
+            forms: [scalar]
+            values: [on_success, on_failure, always]
+            value_text: one_of
+            doc: "on which outcome the cache is saved"
+          - path: top.default.cache.fallback_keys
+            state: supported
+            forms: [seq]
+            doc: "keys tried when the primary key misses"
+      - path: top.default.hooks
+        state: supported
+        forms: [map]
+        doc: "default hooks; same shape as job:hooks"
+        children:
+          - path: top.default.hooks.pre_get_sources_script
+            state: supported
+            forms: [scalar, seq]
+            doc: "commands run before the sources are fetched"
+      - path: top.default.id_tokens
+        state: accepted
+        forms: [map]
+        freeform: true
+        doc: "default JWT tokens handed to jobs"
+        note: "no local semantics: glci issues no ID tokens (SPEC §9.8)"
+        children:
+          - path: top.default.id_tokens.aud
+            state: accepted
+            forms: [scalar, seq]
+            doc: "audience the JWT is issued for"
+            note: "no local semantics: glci issues no ID tokens (SPEC §9.8)"
+      - path: top.default.image
+        state: supported
+        forms: [scalar, map]
+        doc: "default image; same shape as the top-level image"
+        children:
+          - path: top.default.image.name
+            state: supported
+            forms: [scalar]
+            doc: "image reference, registry and tag included"
+          - path: top.default.image.entrypoint
+            state: supported
+            forms: [seq]
+            since: "9.4"
+            doc: "entrypoint overriding the one baked into the image"
+            note: "fact-checked for ROADMAP M0.3: image:entrypoint exists from GitLab 9.4"
+          - path: top.default.image.pull_policy
+            state: supported
+            forms: [scalar, seq]
+            since: "15.4"
+            values: [always, never, if-not-present]
+            value_text: pull_policy
+            doc: "when the runner pulls the image"
+            note: "fact-checked for ROADMAP M0.3: generally available in 15.4, 15.2 behind ci_docker_image_pull_policy"
+          - path: top.default.image.docker
+            state: supported
+            forms: [map]
+            doc: "options honoured by the docker executor only"
+            children:
+              - path: top.default.image.docker.user
+                state: supported
+                forms: [scalar]
+                since: "16.8"
+                doc: "user the container runs as"
+                note: "fact-checked for ROADMAP M0.3: image:docker:user introduced in GitLab 16.8"
+              - path: top.default.image.docker.platform
+                state: supported
+                forms: [scalar]
+                since: "16.7"
+                doc: "platform to pull the image for"
+                note: "fact-checked for ROADMAP M0.3: image:docker:platform introduced in GitLab 16.7"
+          - path: top.default.image.kubernetes
+            state: accepted
+            forms: [map]
+            doc: "options honoured by the kubernetes executor only"
+            note: "no local semantics: glci runs containers, not pods (SPEC §9.8); the inner shape is modelled later"
+          - path: top.default.image.ports
+            state: accepted
+            forms: [seq]
+            doc: "ports of the image exposed to the job"
+            note: "no local semantics: glci exposes no ports (SPEC §9.8)"
+      - path: top.default.interruptible
+        state: supported
+        forms: [scalar]
+        doc: "default interruptible flag"
+      - path: top.default.retry
+        state: supported
+        forms: [scalar, map]
+        doc: "default retry policy; same shape as job:retry"
+        children:
+          - path: top.default.retry.max
+            state: supported
+            forms: [scalar]
+            doc: "number of retries"
+          - path: top.default.retry.when
+            state: supported
+            forms: [scalar, seq]
+            doc: "failures worth retrying"
+          - path: top.default.retry.exit_codes
+            state: supported
+            forms: [scalar, seq]
+            doc: "exit codes worth retrying"
+      - path: top.default.services
+        state: supported
+        forms: [seq]
+        element: service
+        doc: "default services"
+        children:
+          - path: top.default.services.name
+            state: supported
+            forms: [scalar]
+            doc: "image the service container runs"
+          - path: top.default.services.alias
+            state: supported
+            forms: [scalar]
+            doc: "host name the job reaches the service under"
+          - path: top.default.services.command
+            state: supported
+            forms: [scalar, seq]
+            doc: "command the service container runs instead of its entrypoint"
+          - path: top.default.services.entrypoint
+            state: supported
+            forms: [seq]
+            doc: "entrypoint of the service container"
+          - path: top.default.services.variables
+            state: supported
+            forms: [map]
+            freeform: true
+            doc: "variables handed to the service container"
+          - path: top.default.services.ports
+            state: accepted
+            forms: [seq]
+            doc: "ports of the service exposed to the job"
+            note: "no local semantics: glci starts no service containers (SPEC §9.8)"
+          - path: top.default.services.pull_policy
+            state: supported
+            forms: [scalar, seq]
+            values: [always, never, if-not-present]
+            value_text: pull_policy
+            doc: "when the runner pulls the service image"
+          - path: top.default.services.docker
+            state: supported
+            forms: [map]
+            doc: "options of the docker executor for this service"
+            children:
+              - path: top.default.services.docker.user
+                state: supported
+                forms: [scalar]
+                doc: "user the service container runs as"
+              - path: top.default.services.docker.platform
+                state: supported
+                forms: [scalar]
+                doc: "platform the service image is pulled for"
+          - path: top.default.services.kubernetes
+            state: accepted
+            forms: [map]
+            doc: "options of the kubernetes executor for this service"
+            note: "no local semantics: glci runs no kubernetes executor (SPEC §9.8)"
+      - path: top.default.tags
+        state: supported
+        forms: [seq]
+        doc: "default runner tags"
+      - path: top.default.timeout
+        state: supported
+        forms: [scalar, seq, map]
+        doc: "default job timeout"
+
+  - path: top.image
+    state: supported
+    forms: [scalar, map]
+    doc: "default container image for every job"
+    children:
+      - path: top.image.name
+        state: supported
+        forms: [scalar]
+        doc: "image reference, registry and tag included"
+      - path: top.image.entrypoint
+        state: supported
+        forms: [seq]
+        since: "9.4"
+        doc: "entrypoint overriding the one baked into the image"
+        note: "fact-checked for ROADMAP M0.3: image:entrypoint exists from GitLab 9.4"
+      - path: top.image.pull_policy
+        state: supported
+        forms: [scalar, seq]
+        values: [always, never, if-not-present]
+        value_text: pull_policy
+        since: "15.4"
+        doc: "when the runner pulls the image"
+        note: "fact-checked for ROADMAP M0.3: generally available in 15.4, 15.2 behind ci_docker_image_pull_policy"
+      - path: top.image.docker
+        state: supported
+        forms: [map]
+        doc: "options honoured by the docker executor only"
+        children:
+          - path: top.image.docker.user
+            state: supported
+            forms: [scalar]
+            since: "16.8"
+            doc: "user the container runs as"
+            note: "fact-checked for ROADMAP M0.3: image:docker:user introduced in GitLab 16.8"
+          - path: top.image.docker.platform
+            state: supported
+            forms: [scalar]
+            since: "16.7"
+            doc: "platform to pull the image for"
+            note: "fact-checked for ROADMAP M0.3: image:docker:platform introduced in GitLab 16.7"
+      - path: top.image.kubernetes
+        state: accepted
+        forms: [map]
+        doc: "options honoured by the kubernetes executor only"
+        note: "no local semantics: glci runs containers, not pods (SPEC §9.8); the inner shape is modelled later"
+      - path: top.image.ports
+        state: accepted
+        forms: [seq]
+        doc: "ports of the image exposed to the job"
+        note: "no local semantics: glci exposes no ports (SPEC §9.8)"
+
+  - path: top.include
+    state: supported
+    forms: [scalar, seq, map]
+    doc: "configuration pulled in from elsewhere"
+    children:
+      - path: top.include.local
+        state: supported
+        forms: [scalar]
+        doc: "path inside the same repository"
+      - path: top.include.project
+        state: supported
+        forms: [scalar]
+        doc: "another project on the same instance"
+      - path: top.include.file
+        state: supported
+        forms: [scalar, seq]
+        doc: "file or files taken from that project"
+      - path: top.include.ref
+        state: supported
+        forms: [scalar]
+        doc: "ref of that project; the default branch when absent"
+      - path: top.include.remote
+        state: supported
+        forms: [scalar]
+        doc: "absolute URL fetched over HTTP"
+      - path: top.include.template
+        state: supported
+        forms: [scalar]
+        doc: "template shipped with GitLab"
+      - path: top.include.component
+        state: supported
+        forms: [scalar]
+        doc: "CI/CD component addressed by its catalog path and version"
+      - path: top.include.inputs
+        state: supported
+        forms: [map]
+        freeform: true
+        doc: "values for the spec:inputs of the included file"
+      - path: top.include.rules
+        state: supported
+        forms: [seq]
+        doc: "conditions under which the file is included at all"
+        children:
+          - path: top.include.rules.if
+            state: supported
+            forms: [scalar]
+            doc: "expression deciding whether the file is included"
+          - path: top.include.rules.exists
+            state: supported
+            forms: [seq, map]
+            doc: "paths whose presence decides the inclusion"
+          - path: top.include.rules.changes
+            state: supported
+            forms: [seq, map]
+            doc: "paths whose change decides the inclusion"
+            children:
+              - path: top.include.rules.changes.paths
+                state: supported
+                forms: [seq]
+                doc: "paths whose change makes the rule match"
+              - path: top.include.rules.changes.compare_to
+                state: supported
+                forms: [scalar]
+                doc: "ref the changed paths are computed against"
+          - path: top.include.rules.when
+            state: supported
+            forms: [scalar]
+            values: [never, always]
+            value_text: unknown_value
+            doc: "whether the matching rule includes the file"
+      - path: top.include.integrity
+        state: accepted
+        forms: [scalar]
+        doc: "sha256 integrity hash of the included remote file"
+        note: "no local semantics: glci verifies no integrity hash yet (SPEC §9.8)"
+      - path: top.include.cache
+        state: accepted
+        forms: [scalar, map]
+        doc: "caching of the included file"
+        note: "no local semantics: glci caches includes by its own rules (SPEC §9.3)"
+      - path: top.include.artifact
+        state: supported
+        forms: [scalar]
+        doc: "file of a job artifact the configuration is included from"
+        note: "GitLab takes the key only under trigger:include, and says so in a message of its own"
+      - path: top.include.job
+        state: supported
+        forms: [scalar]
+        doc: "job whose artifact carries the included file"
+        note: "GitLab takes the key only under trigger:include, and says so in a message of its own"
+
+  - path: top.services
+    state: supported
+    forms: [seq]
+    element: service
+    doc: "containers started alongside every job"
+    children:
+      - path: top.services.name
+        state: supported
+        forms: [scalar]
+        doc: "image the service container runs"
+      - path: top.services.alias
+        state: supported
+        forms: [scalar]
+        doc: "host name the job reaches the service under"
+      - path: top.services.command
+        state: supported
+        forms: [scalar, seq]
+        doc: "command the service container runs instead of its entrypoint"
+      - path: top.services.entrypoint
+        state: supported
+        forms: [seq]
+        doc: "entrypoint of the service container"
+      - path: top.services.variables
+        state: supported
+        forms: [map]
+        freeform: true
+        doc: "variables handed to the service container"
+      - path: top.services.ports
+        state: accepted
+        forms: [seq]
+        doc: "ports of the service exposed to the job"
+        note: "no local semantics: glci starts no service containers (SPEC §9.8)"
+      - path: top.services.pull_policy
+        state: supported
+        forms: [scalar, seq]
+        values: [always, never, if-not-present]
+        value_text: pull_policy
+        doc: "when the runner pulls the service image"
+      - path: top.services.docker
+        state: supported
+        forms: [map]
+        doc: "options of the docker executor for this service"
+        children:
+          - path: top.services.docker.user
+            state: supported
+            forms: [scalar]
+            doc: "user the service container runs as"
+          - path: top.services.docker.platform
+            state: supported
+            forms: [scalar]
+            doc: "platform the service image is pulled for"
+      - path: top.services.kubernetes
+        state: accepted
+        forms: [map]
+        doc: "options of the kubernetes executor for this service"
+        note: "no local semantics: glci runs no kubernetes executor (SPEC §9.8)"
+
+  - path: top.spec
+    state: supported
+    forms: [map]
+    doc: "header document declaring the inputs of the file (SPEC §9.3.6)"
+    children:
+      - path: top.spec.inputs
+        state: supported
+        forms: [map]
+        freeform: true
+        doc: "declared inputs; the names are the author's, so their shape is validated by the resolver rather than by this dictionary"
+        children:
+          - path: top.spec.inputs.type
+            state: supported
+            forms: [scalar]
+            values: [array, boolean, number, string]
+            value_text: unknown_value
+            doc: "type of the input (SPEC §9.3.6)"
+          - path: top.spec.inputs.default
+            state: supported
+            forms: [scalar, seq, map]
+            doc: "value used when the caller supplies none"
+          - path: top.spec.inputs.description
+            state: supported
+            forms: [scalar]
+            doc: "description of the input"
+          - path: top.spec.inputs.options
+            state: supported
+            forms: [seq]
+            doc: "closed list of values the input takes"
+          - path: top.spec.inputs.regex
+            state: supported
+            forms: [scalar]
+            doc: "pattern a string input must match; not anchored (SPEC §9.3.6)"
+          - path: top.spec.inputs.rules
+            state: supported
+            forms: [seq]
+            since: "18.7"
+            doc: "conditional default and options of the input (SPEC §9.3.6)"
+            note: "fact-checked at v18.11.9-ee: gitlab-org/gitlab!205726 adds the key in 18.6 behind ci_dynamic_pipeline_inputs, default_enabled: false; the flag is on by default in 18.7 and its definition file is removed between 18.7 and 18.8 by !215951, so 18.7 is the first release a default instance takes it (ADR-0077)"
+            children:
+              - path: top.spec.inputs.rules.if
+                state: supported
+                forms: [scalar]
+                doc: "expression deciding whether the rule applies"
+              - path: top.spec.inputs.rules.options
+                state: supported
+                forms: [seq]
+                doc: "closed list of values the input takes when the rule applies"
+              - path: top.spec.inputs.rules.default
+                state: supported
+                forms: [scalar, seq, map]
+                doc: "value used when the rule applies and the caller supplies none"
+
+  - path: top.stages
+    state: supported
+    forms: [seq]
+    doc: "order of the stages of the pipeline"
+
+  - path: top.types
+    state: supported
+    forms: [seq]
+    deprecated_in: "14.6"
+    removed_in: "15.0"
+    doc: "old name of stages"
+    note: "fact-checked for ROADMAP M0.3: type and types were deprecated in 14.6 and removed in 15.0; neither appears in the entries of v18.11.9-ee"
+
+  - path: top.variables
+    state: supported
+    forms: [map]
+    freeform: true
+    doc: "variables available to every job"
+    children:
+      - path: top.variables.value
+        state: supported
+        forms: [scalar]
+        doc: "value of the variable"
+      - path: top.variables.description
+        state: supported
+        forms: [scalar]
+        doc: "description shown when a pipeline is run manually"
+      - path: top.variables.expand
+        state: supported
+        forms: [scalar]
+        doc: "whether references inside the value are expanded"
+      - path: top.variables.options
+        state: supported
+        forms: [seq]
+        doc: "values offered when a pipeline is run manually"
+
+  - path: top.workflow
+    state: supported
+    forms: [map]
+    doc: "whether a pipeline is created at all, and what it is called"
+    children:
+      - path: top.workflow.name
+        state: supported
+        forms: [scalar]
+        doc: "name of the pipeline"
+      - path: top.workflow.auto_cancel
+        state: accepted
+        forms: [map]
+        doc: "when a running pipeline is cancelled by a newer one"
+        note: "no local semantics: there is nothing to cancel locally (SPEC §12.5)"
+        children:
+          - path: top.workflow.auto_cancel.on_new_commit
+            state: accepted
+            forms: [scalar]
+            doc: "what a new commit does to the running pipeline"
+            note: "no local semantics (SPEC §12.5)"
+          - path: top.workflow.auto_cancel.on_job_failure
+            state: accepted
+            forms: [scalar]
+            doc: "what a failed job does to the rest of the pipeline"
+            note: "no local semantics (SPEC §12.5)"
+      - path: top.workflow.rules
+        state: supported
+        forms: [seq]
+        element: rule
+        doc: "rules deciding whether the pipeline is created"
+        children:
+          - path: top.workflow.rules.if
+            state: supported
+            forms: [scalar]
+            doc: "expression deciding whether the rule matches"
+          - path: top.workflow.rules.changes
+            state: supported
+            forms: [seq, map]
+            doc: "paths whose change makes the rule match"
+            children:
+              - path: top.workflow.rules.changes.paths
+                state: supported
+                forms: [seq]
+                doc: "paths whose change makes the rule match"
+              - path: top.workflow.rules.changes.compare_to
+                state: supported
+                forms: [scalar]
+                doc: "ref the changed paths are computed against"
+          - path: top.workflow.rules.exists
+            state: supported
+            forms: [seq, map]
+            doc: "paths whose presence makes the rule match"
+          - path: top.workflow.rules.when
+            state: supported
+            forms: [scalar]
+            values: [always, never]
+            value_text: unknown_value
+            doc: "whether the matching rule creates the pipeline; workflow takes two of the six values (SPEC §12.5)"
+          - path: top.workflow.rules.variables
+            state: supported
+            forms: [map]
+            freeform: true
+            doc: "variables set for the whole pipeline when the rule matches"
+          - path: top.workflow.rules.start_in
+            state: supported
+            forms: [scalar, seq, map]
+            doc: "delay of a workflow rule, refused by the shared rule entry unless when: is delayed, a value workflow: refuses itself"
+            note: "measured on 18.11.9 (testdata/typed/delayed/12, 12b): the key is known, and the rule entry says disallowed keys: start_in without when: delayed - cfg.delayed; contradicts ADR-0175 fact 1"
+          - path: top.workflow.rules.allow_failure
+            state: accepted
+            forms: [scalar, map]
+            doc: "allow_failure a workflow rule takes and does nothing with"
+            note: "allowed by workflow.rb at v18.11.9-ee because the rule shares the job rule's keys (issue 436473); no effect on the pipeline; see ADR-0175"
+          - path: top.workflow.rules.needs
+            state: accepted
+            forms: [seq]
+            doc: "needs a workflow rule takes and does nothing with"
+            note: "allowed by workflow.rb at v18.11.9-ee because the rule shares the job rule's keys (issue 436473); no effect on the pipeline; see ADR-0175"
+          - path: top.workflow.rules.auto_cancel
+            state: accepted
+            forms: [map]
+            doc: "auto-cancel settings for the matching rule"
+            note: "no local semantics (SPEC §12.5)"
+            children:
+              - path: top.workflow.rules.auto_cancel.on_new_commit
+                state: accepted
+                forms: [scalar]
+                doc: "what a new commit does to the running pipeline"
+                note: "no local semantics (SPEC §12.5)"
+              - path: top.workflow.rules.auto_cancel.on_job_failure
+                state: accepted
+                forms: [scalar]
+                doc: "what a failed job does to the rest of the pipeline"
+                note: "no local semantics (SPEC §12.5)"
+
+  # ----------------------------------------------------------------------- job
+
+  - path: job.after_script
+    state: supported
+    forms: [scalar, seq]
+    doc: "commands run after the script, whatever its outcome"
+
+  - path: job.allow_failure
+    state: supported
+    forms: [scalar, map]
+    doc: "whether a failing job still lets the pipeline succeed"
+    children:
+      - path: job.allow_failure.exit_codes
+        state: supported
+        forms: [scalar, seq]
+        doc: "exit codes that count as an allowed failure"
+
+  - path: job.artifacts
+    state: supported
+    forms: [map]
+    doc: "files kept after the job"
+    children:
+      - path: job.artifacts.paths
+        state: supported
+        forms: [seq]
+        doc: "paths collected as artifacts"
+      - path: job.artifacts.exclude
+        state: supported
+        forms: [seq]
+        doc: "paths excluded from the collected ones"
+      - path: job.artifacts.expire_in
+        state: supported
+        forms: [scalar, seq, map]
+        doc: "how long the instance keeps the artifacts"
+      - path: job.artifacts.expose_as
+        state: supported
+        forms: [scalar]
+        doc: "label under which the artifacts appear in a merge request"
+      - path: job.artifacts.name
+        state: supported
+        forms: [scalar]
+        doc: "name of the artifact archive"
+      - path: job.artifacts.public
+        state: supported
+        forms: [scalar]
+        doc: "whether the artifacts are public"
+      - path: job.artifacts.access
+        state: supported
+        forms: [scalar]
+        doc: "who may download the artifacts"
+      - path: job.artifacts.untracked
+        state: supported
+        forms: [scalar]
+        doc: "collect every file git does not track"
+      - path: job.artifacts.when
+        state: supported
+        forms: [scalar]
+        values: [on_success, on_failure, always]
+        value_text: one_of
+        doc: "on which outcome the artifacts are collected"
+      - path: job.artifacts.reports
+        state: supported
+        forms: [map]
+        doc: "artifacts the instance parses instead of merely storing"
+        children:
+          - path: job.artifacts.reports.junit
+            state: supported
+            forms: [scalar, seq]
+            doc: "test report in the JUnit format"
+          - path: job.artifacts.reports.dotenv
+            state: supported
+            forms: [scalar, seq]
+            doc: "variables handed to later jobs"
+          - path: job.artifacts.reports.coverage_report
+            state: accepted
+            forms: [map]
+            doc: "coverage report parsed by the instance"
+            note: "no local semantics: nothing consumes the report locally (SPEC §9.8)"
+            children:
+              - path: job.artifacts.reports.coverage_report.coverage_format
+                state: accepted
+                forms: [scalar]
+                doc: "format of the coverage report"
+                note: "no local semantics (SPEC §9.8)"
+              - path: job.artifacts.reports.coverage_report.path
+                state: accepted
+                forms: [scalar]
+                doc: "path of the coverage report"
+                note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.codequality
+            state: accepted
+            forms: [scalar, seq]
+            doc: "code quality report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.sast
+            state: accepted
+            forms: [scalar, seq]
+            doc: "SAST report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.dast
+            state: accepted
+            forms: [scalar, seq]
+            doc: "DAST report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.secret_detection
+            state: accepted
+            forms: [scalar, seq]
+            doc: "secret detection report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.dependency_scanning
+            state: accepted
+            forms: [scalar, seq]
+            doc: "dependency scanning report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.container_scanning
+            state: accepted
+            forms: [scalar, seq]
+            doc: "container scanning report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.terraform
+            state: accepted
+            forms: [scalar, seq]
+            doc: "terraform plan report parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.cyclonedx
+            state: accepted
+            forms: [scalar, seq]
+            doc: "CycloneDX SBOM parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.annotations
+            state: accepted
+            forms: [scalar, seq]
+            doc: "job annotations parsed by the instance"
+            note: "no local semantics (SPEC §9.8)"
+          - path: job.artifacts.reports.performance
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the browser performance report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.browser_performance
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the browser performance report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.load_performance
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the load performance report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.license_scanning
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the license scanning report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.metrics
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the metrics report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.lsif
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the code navigation data"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.accessibility
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the accessibility report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.coverage_fuzzing
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the coverage fuzzing report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.api_fuzzing
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the API fuzzing report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.cluster_image_scanning
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the cluster image scanning report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.requirements
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the requirements report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.requirements_v2
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the requirements report, second format"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.repository_xray
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the repository X-ray report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+          - path: job.artifacts.reports.sarif
+            state: accepted
+            forms: [scalar, seq]
+            doc: "path of the SARIF report"
+            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+
+  - path: job.before_script
+    state: supported
+    forms: [scalar, seq]
+    doc: "commands run before the script of the job"
+
+  - path: job.cache
+    state: supported
+    forms: [map, seq]
+    doc: "files carried between runs of the job"
+    children:
+      - path: job.cache.key
+        state: supported
+        forms: [scalar, map]
+        doc: "cache key; a string, or an object computing one"
+        children:
+          - path: job.cache.key.files
+            state: supported
+            forms: [seq]
+            doc: "files whose contents make up the key"
+          - path: job.cache.key.files_commits
+            state: supported
+            forms: [seq]
+            doc: "files whose last commits make up the key"
+          - path: job.cache.key.prefix
+            state: supported
+            forms: [scalar]
+            doc: "prefix put in front of the computed key"
+      - path: job.cache.paths
+        state: supported
+        forms: [seq]
+        doc: "paths cached between jobs"
+      - path: job.cache.policy
+        state: supported
+        forms: [scalar]
+        doc: "whether the job pulls the cache, pushes it, or both"
+      - path: job.cache.untracked
+        state: supported
+        forms: [scalar]
+        doc: "cache every file git does not track"
+      - path: job.cache.unprotect
+        state: supported
+        forms: [scalar]
+        doc: "share the cache between protected and unprotected branches"
+      - path: job.cache.when
+        state: supported
+        forms: [scalar]
+        values: [on_success, on_failure, always]
+        value_text: one_of
+        doc: "on which outcome the cache is saved"
+      - path: job.cache.fallback_keys
+        state: supported
+        forms: [seq]
+        doc: "keys tried when the primary key misses"
+
+  - path: job.coverage
+    state: supported
+    forms: [scalar]
+    doc: "regular expression pulling the coverage number out of the log"
+
+  - path: job.dast_configuration
+    state: accepted
+    forms: [map]
+    doc: "DAST profiles used by the security scan"
+    note: "no local semantics: the scan is the instance's (SPEC §9.8)"
+    children:
+      - path: job.dast_configuration.site_profile
+        state: accepted
+        forms: [scalar]
+        doc: "site profile the scan runs against"
+        note: "no local semantics (SPEC §9.8); ALLOWED_KEYS of ee/lib/gitlab/ci/config/entry/dast_configuration.rb at v18.11.9-ee is site_profile and scanner_profile, both String and allow_nil"
+      - path: job.dast_configuration.scanner_profile
+        state: accepted
+        forms: [scalar]
+        doc: "scanner profile the scan runs with"
+        note: "no local semantics (SPEC §9.8); ALLOWED_KEYS of ee/lib/gitlab/ci/config/entry/dast_configuration.rb at v18.11.9-ee is site_profile and scanner_profile, both String and allow_nil"
+
+  - path: job.dependencies
+    state: supported
+    forms: [seq]
+    doc: "jobs whose artifacts this one downloads"
+
+  - path: job.environment
+    state: accepted
+    forms: [scalar, map]
+    doc: "environment the job deploys to"
+    note: "no local semantics: glci records no deployment (SPEC §9.8)"
+    children:
+      - path: job.environment.name
+        state: accepted
+        forms: [scalar]
+        doc: "name of the environment"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.url
+        state: accepted
+        forms: [scalar]
+        doc: "URL of the deployed environment"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.on_stop
+        state: accepted
+        forms: [scalar]
+        doc: "job that tears the environment down"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.action
+        state: accepted
+        forms: [scalar]
+        doc: "what the job does to the environment"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.auto_stop_in
+        state: accepted
+        forms: [scalar, seq, map]
+        doc: "how long the environment lives without a new deployment"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.deployment_tier
+        state: accepted
+        forms: [scalar]
+        doc: "tier the environment belongs to"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.environment.kubernetes
+        state: accepted
+        forms: [map]
+        doc: "kubernetes namespace and agent of the environment"
+        note: "no local semantics (SPEC §9.8)"
+
+  - path: job.except
+    state: supported
+    forms: [seq, map]
+    doc: "conditions under which the job is not added to the pipeline"
+    note: "superseded by rules: and still accepted at v18.11.9-ee; no deprecation release is established, so deprecated_in stays empty (SPEC §9.9)"
+    children:
+      - path: job.except.refs
+        state: supported
+        forms: [seq]
+        doc: "refs and pipeline sources the job is excluded from"
+      - path: job.except.variables
+        state: supported
+        forms: [seq]
+        doc: "expressions excluding the job"
+      - path: job.except.changes
+        state: supported
+        forms: [seq]
+        doc: "paths whose change excludes the job"
+      - path: job.except.kubernetes
+        state: supported
+        forms: [scalar]
+        values: [active]
+        value_text: unknown_value
+        doc: "exclude the job when a kubernetes cluster is available"
+        note: "true when the profile says the project has an active deployment platform, false otherwise (SPEC §12.4)"
+
+  - path: job.extends
+    state: supported
+    forms: [scalar, seq]
+    doc: "jobs this one inherits from"
+
+  - path: job.hooks
+    state: supported
+    forms: [map]
+    doc: "commands the runner executes at fixed points of the job"
+    children:
+      - path: job.hooks.pre_get_sources_script
+        state: supported
+        forms: [scalar, seq]
+        doc: "commands run before the sources are fetched"
+
+  - path: job.id_tokens
+    state: accepted
+    forms: [map]
+    freeform: true
+    doc: "JWT tokens the instance hands to the job"
+    note: "no local semantics: glci issues no ID tokens (SPEC §9.8)"
+    children:
+      - path: job.id_tokens.aud
+        state: accepted
+        forms: [scalar, seq]
+        doc: "audience the JWT is issued for"
+        note: "no local semantics: glci issues no ID tokens (SPEC §9.8)"
+
+  - path: job.identity
+    state: supported
+    forms: [scalar]
+    doc: "workload identity provider the job authenticates through"
+
+  - path: job.image
+    state: supported
+    forms: [scalar, map]
+    doc: "container image the job runs in"
+    children:
+      - path: job.image.name
+        state: supported
+        forms: [scalar]
+        doc: "image reference, registry and tag included"
+      - path: job.image.entrypoint
+        state: supported
+        forms: [seq]
+        since: "9.4"
+        doc: "entrypoint overriding the one baked into the image"
+        note: "fact-checked for ROADMAP M0.3: image:entrypoint exists from GitLab 9.4"
+      - path: job.image.pull_policy
+        state: supported
+        forms: [scalar, seq]
+        values: [always, never, if-not-present]
+        value_text: pull_policy
+        since: "15.4"
+        doc: "when the runner pulls the image"
+        note: "fact-checked for ROADMAP M0.3: generally available in 15.4, 15.2 behind ci_docker_image_pull_policy"
+      - path: job.image.docker
+        state: supported
+        forms: [map]
+        doc: "options honoured by the docker executor only"
+        children:
+          - path: job.image.docker.user
+            state: supported
+            forms: [scalar]
+            since: "16.8"
+            doc: "user the container runs as"
+            note: "fact-checked for ROADMAP M0.3: image:docker:user introduced in GitLab 16.8"
+          - path: job.image.docker.platform
+            state: supported
+            forms: [scalar]
+            since: "16.7"
+            doc: "platform to pull the image for"
+            note: "fact-checked for ROADMAP M0.3: image:docker:platform introduced in GitLab 16.7"
+      - path: job.image.kubernetes
+        state: accepted
+        forms: [map]
+        doc: "options honoured by the kubernetes executor only"
+        note: "no local semantics: glci runs containers, not pods (SPEC §9.8); the inner shape is modelled later"
+      - path: job.image.ports
+        state: accepted
+        forms: [seq]
+        doc: "ports of the image exposed to the job"
+        note: "no local semantics: glci exposes no ports (SPEC §9.8)"
+
+  - path: job.inherit
+    state: supported
+    forms: [map]
+    doc: "which global defaults and variables the job inherits"
+    children:
+      - path: job.inherit.default
+        state: supported
+        forms: [scalar, seq]
+        doc: "inherit all defaults, none, or the ones listed"
+      - path: job.inherit.variables
+        state: supported
+        forms: [scalar, seq]
+        doc: "inherit all global variables, none, or the ones listed"
+
+  - path: job.interruptible
+    state: supported
+    forms: [scalar]
+    doc: "whether a newer pipeline may cancel this job"
+
+  - path: job.manual_confirmation
+    state: supported
+    forms: [scalar]
+    since: "17.0"
+    doc: "confirmation text shown before a manual job runs"
+    note: "fact-checked for ROADMAP M0.3: gitlab-org/gitlab!148778, milestone 17.0"
+
+  - path: job.needs
+    state: supported
+    forms: [seq]
+    element: need
+    doc: "jobs this one waits for, which also takes it out of stage order"
+    children:
+      - path: job.needs.job
+        state: supported
+        forms: [scalar]
+        doc: "name of the job depended on"
+      - path: job.needs.artifacts
+        state: supported
+        forms: [scalar]
+        doc: "whether the artifacts of that job are downloaded"
+      - path: job.needs.optional
+        state: supported
+        forms: [scalar]
+        doc: "tolerate the job not being part of the pipeline"
+      - path: job.needs.project
+        state: supported
+        forms: [scalar]
+        doc: "project of a cross-project dependency"
+      - path: job.needs.ref
+        state: supported
+        forms: [scalar]
+        doc: "ref of the cross-project dependency"
+      - path: job.needs.pipeline
+        state: supported
+        forms: [scalar]
+        doc: "pipeline of the cross-project dependency"
+      - path: job.needs.parallel
+        state: supported
+        forms: [map]
+        doc: "which instances of a parallel job are depended on"
+        children:
+          - path: job.needs.parallel.matrix
+            state: supported
+            forms: [seq]
+            freeform: true
+            doc: "variable combination of the needed job"
+
+  - path: job.only
+    state: supported
+    forms: [seq, map]
+    doc: "conditions under which the job is added to the pipeline"
+    note: "superseded by rules: and still accepted at v18.11.9-ee; no deprecation release is established, so deprecated_in stays empty (SPEC §9.9)"
+    children:
+      - path: job.only.refs
+        state: supported
+        forms: [seq]
+        doc: "refs and pipeline sources the job runs for"
+      - path: job.only.variables
+        state: supported
+        forms: [seq]
+        doc: "expressions selecting the job"
+      - path: job.only.changes
+        state: supported
+        forms: [seq]
+        doc: "paths whose change selects the job"
+      - path: job.only.kubernetes
+        state: supported
+        forms: [scalar]
+        values: [active]
+        value_text: unknown_value
+        doc: "run the job only when a kubernetes cluster is available"
+        note: "true when the profile says the project has an active deployment platform, false otherwise (SPEC §12.4)"
+
+  - path: job.pages
+    state: accepted
+    forms: [scalar, map]
+    doc: "settings of a GitLab Pages deployment"
+    note: "no local semantics: glci publishes nothing (SPEC §9.8)"
+    children:
+      - path: job.pages.path_prefix
+        state: accepted
+        forms: [scalar]
+        doc: "prefix of the published path"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.pages.expire_in
+        state: accepted
+        forms: [scalar, seq, map]
+        doc: "how long the deployment lives"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.pages.publish
+        state: accepted
+        forms: [scalar]
+        doc: "directory published as the site"
+        note: "no local semantics (SPEC §9.8)"
+
+  - path: job.parallel
+    state: supported
+    forms: [scalar, map]
+    doc: "how many copies of the job run, or the matrix generating them"
+    children:
+      - path: job.parallel.matrix
+        state: supported
+        forms: [seq]
+        freeform: true
+        doc: "variable combinations, one job per combination"
+
+  - path: job.publish
+    state: accepted
+    forms: [scalar]
+    doc: "directory a Pages job publishes"
+    note: "no local semantics: glci publishes nothing (SPEC §9.8)"
+
+  - path: job.release
+    state: accepted
+    forms: [map]
+    doc: "release created by the instance when the job succeeds"
+    note: "no local semantics: glci creates no release (SPEC §9.8)"
+    children:
+      - path: job.release.tag_name
+        state: accepted
+        forms: [scalar]
+        doc: "tag the release is attached to"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.tag_message
+        state: accepted
+        forms: [scalar]
+        doc: "message of the created tag"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.name
+        state: accepted
+        forms: [scalar]
+        doc: "name of the release"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.description
+        state: accepted
+        forms: [scalar]
+        doc: "description of the release, or a file holding it"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.ref
+        state: accepted
+        forms: [scalar]
+        doc: "ref the tag is created from"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.milestones
+        state: accepted
+        forms: [seq]
+        doc: "milestones the release belongs to"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.released_at
+        state: accepted
+        forms: [scalar]
+        doc: "date of the release"
+        note: "no local semantics (SPEC §9.8)"
+      - path: job.release.assets
+        state: accepted
+        forms: [map]
+        doc: "links attached to the release"
+        note: "no local semantics (SPEC §9.8)"
+        children:
+          - path: job.release.assets.links
+            state: accepted
+            forms: [seq]
+            doc: "asset links attached to the release"
+            note: "no local semantics: glci creates no release (SPEC §9.8)"
+            children:
+              - path: job.release.assets.links.name
+                state: accepted
+                forms: [scalar]
+                doc: "name of the link"
+                note: "no local semantics (SPEC §9.8)"
+              - path: job.release.assets.links.url
+                state: accepted
+                forms: [scalar]
+                doc: "URL of the link"
+                note: "no local semantics (SPEC §9.8)"
+              - path: job.release.assets.links.filepath
+                state: accepted
+                forms: [scalar]
+                doc: "pretty URL the asset is served under"
+                note: "documented at 18.11.9 and taken by ci/lint of the pinned instance, while Entry::Release::Assets::Link::ALLOWED_KEYS names only name and url"
+              - path: job.release.assets.links.link_type
+                state: accepted
+                forms: [scalar]
+                doc: "kind of the link: runbook, package, image or other"
+                note: "documented at 18.11.9 and taken by ci/lint of the pinned instance, while Entry::Release::Assets::Link::ALLOWED_KEYS names only name and url"
+
+  - path: job.resource_group
+    state: supported
+    forms: [scalar]
+    doc: "group the instance serialises concurrent jobs by"
+
+  - path: job.retry
+    state: supported
+    forms: [scalar, map]
+    doc: "how often a failing job is retried"
+    children:
+      - path: job.retry.max
+        state: supported
+        forms: [scalar]
+        doc: "number of retries"
+      - path: job.retry.when
+        state: supported
+        forms: [scalar, seq]
+        doc: "failures worth retrying"
+      - path: job.retry.exit_codes
+        state: supported
+        forms: [scalar, seq]
+        doc: "exit codes worth retrying"
+
+  - path: job.rules
+    state: supported
+    forms: [seq]
+    element: rule
+    doc: "rules deciding whether the job is added, and how (SPEC §12)"
+    children:
+      - path: job.rules.if
+        state: supported
+        forms: [scalar]
+        doc: "expression deciding whether the rule matches"
+      - path: job.rules.changes
+        state: supported
+        forms: [seq, map]
+        doc: "paths whose change makes the rule match"
+        children:
+          - path: job.rules.changes.paths
+            state: supported
+            forms: [seq]
+            doc: "paths whose change makes the rule match"
+          - path: job.rules.changes.compare_to
+            state: supported
+            forms: [scalar]
+            doc: "ref the changed paths are computed against"
+      - path: job.rules.exists
+        state: supported
+        forms: [seq, map]
+        doc: "paths whose presence makes the rule match"
+      - path: job.rules.when
+        state: supported
+        forms: [scalar]
+        values: [on_success, on_failure, always, never, manual, delayed]
+        value_text: unknown_value
+        doc: "what the matching rule does with the job"
+      - path: job.rules.allow_failure
+        state: supported
+        forms: [scalar, map]
+        since: "12.8"
+        doc: "allow_failure set by the matching rule"
+        note: "fact-checked for ROADMAP M0.3: rules:allow_failure introduced in GitLab 12.8"
+      - path: job.rules.variables
+        state: supported
+        forms: [map]
+        freeform: true
+        doc: "variables set for the job when the rule matches"
+      - path: job.rules.needs
+        state: supported
+        forms: [seq]
+        since: "16.2"
+        doc: "needs replaced by the matching rule"
+        note: "fact-checked for ROADMAP M0.3: 16.0 behind ci_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it"
+      - path: job.rules.interruptible
+        state: supported
+        forms: [scalar]
+        since: "16.10"
+        doc: "interruptible set by the matching rule"
+        note: "fact-checked for ROADMAP M0.3: rules:interruptible introduced in GitLab 16.10"
+      - path: job.rules.start_in
+        state: supported
+        forms: [scalar, seq, map]
+        doc: "delay of a job the rule sets to when: delayed"
+
+  - path: job.run
+    state: supported
+    forms: [seq]
+    since: "17.4"
+    doc: "steps the job runs, in place of script:"
+    note: "fact-checked for ROADMAP M0.3 by bisecting gitlab-org/gitlab tags: absent at v17.3.0-ee, present at v17.4.0-ee; the 17.5 of SPEC §9.9 is the wording of an example, not a measurement"
+
+  - path: job.script
+    state: supported
+    forms: [scalar, seq]
+    doc: "commands the job runs"
+
+  - path: job.secrets
+    state: accepted
+    forms: [map]
+    freeform: true
+    doc: "secrets the instance fetches from an external vault"
+    note: "no local semantics: glci talks to no vault (SPEC §9.8, §24.2)"
+    children:
+      - path: job.secrets.vault
+        state: accepted
+        forms: [scalar, map]
+        doc: "secret fetched from HashiCorp Vault"
+        note: "no local semantics: glci talks to no vault (SPEC §9.8, §24.2)"
+      - path: job.secrets.file
+        state: accepted
+        forms: [scalar]
+        doc: "whether the secret is exposed as a file"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+      - path: job.secrets.token
+        state: accepted
+        forms: [scalar]
+        doc: "ID token the instance authenticates to the vault with"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+      - path: job.secrets.azure_key_vault
+        state: accepted
+        forms: [map]
+        doc: "secret fetched from Azure Key Vault"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+      - path: job.secrets.gcp_secret_manager
+        state: accepted
+        forms: [map]
+        doc: "secret fetched from GCP Secret Manager"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+      - path: job.secrets.gitlab_secrets_manager
+        state: accepted
+        forms: [map]
+        doc: "secret fetched from the GitLab secrets manager"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+      - path: job.secrets.aws_secrets_manager
+        state: accepted
+        forms: [scalar, map]
+        doc: "secret fetched from AWS Secrets Manager"
+        note: "no local semantics (SPEC §9.8, §24.2)"
+
+  - path: job.services
+    state: supported
+    forms: [seq]
+    element: service
+    doc: "containers started alongside the job"
+    children:
+      - path: job.services.name
+        state: supported
+        forms: [scalar]
+        doc: "image the service container runs"
+      - path: job.services.alias
+        state: supported
+        forms: [scalar]
+        doc: "host name the job reaches the service under"
+      - path: job.services.command
+        state: supported
+        forms: [scalar, seq]
+        doc: "command the service container runs instead of its entrypoint"
+      - path: job.services.entrypoint
+        state: supported
+        forms: [seq]
+        doc: "entrypoint of the service container"
+      - path: job.services.variables
+        state: supported
+        forms: [map]
+        freeform: true
+        doc: "variables handed to the service container"
+      - path: job.services.ports
+        state: accepted
+        forms: [seq]
+        doc: "ports of the service exposed to the job"
+        note: "no local semantics: glci starts no service containers (SPEC §9.8)"
+      - path: job.services.pull_policy
+        state: supported
+        forms: [scalar, seq]
+        values: [always, never, if-not-present]
+        value_text: pull_policy
+        doc: "when the runner pulls the service image"
+      - path: job.services.docker
+        state: supported
+        forms: [map]
+        doc: "options of the docker executor for this service"
+        children:
+          - path: job.services.docker.user
+            state: supported
+            forms: [scalar]
+            doc: "user the service container runs as"
+          - path: job.services.docker.platform
+            state: supported
+            forms: [scalar]
+            doc: "platform the service image is pulled for"
+      - path: job.services.kubernetes
+        state: accepted
+        forms: [map]
+        doc: "options of the kubernetes executor for this service"
+        note: "no local semantics: glci runs no kubernetes executor (SPEC §9.8)"
+
+  - path: job.stage
+    state: supported
+    forms: [scalar]
+    doc: "stage the job belongs to"
+
+  - path: job.start_in
+    state: supported
+    forms: [scalar, seq, map]
+    doc: "delay of a job whose when: is delayed"
+
+  - path: job.tags
+    state: supported
+    forms: [seq]
+    doc: "tags selecting the runner"
+
+  - path: job.timeout
+    state: supported
+    forms: [scalar, seq, map]
+    doc: "how long the job may run"
+
+  - path: job.trigger
+    state: supported
+    forms: [scalar, map]
+    doc: "downstream pipeline the job starts instead of running commands"
+    children:
+      - path: job.trigger.project
+        state: supported
+        forms: [scalar]
+        doc: "project of the downstream pipeline"
+      - path: job.trigger.branch
+        state: supported
+        forms: [scalar]
+        doc: "branch of the downstream pipeline"
+      - path: job.trigger.strategy
+        state: supported
+        forms: [scalar]
+        doc: "whether this job waits for the downstream pipeline"
+      - path: job.trigger.include
+        state: supported
+        forms: [scalar, seq, map]
+        element: include
+        doc: "configuration of a child pipeline"
+        children:
+          - path: job.trigger.include.local
+            state: supported
+            forms: [scalar]
+            doc: "path inside the same repository"
+          - path: job.trigger.include.project
+            state: supported
+            forms: [scalar]
+            doc: "another project on the same instance"
+          - path: job.trigger.include.file
+            state: supported
+            forms: [scalar, seq]
+            doc: "file or files taken from that project"
+          - path: job.trigger.include.ref
+            state: supported
+            forms: [scalar]
+            doc: "ref of that project; the default branch when absent"
+          - path: job.trigger.include.remote
+            state: supported
+            forms: [scalar]
+            doc: "absolute URL fetched over HTTP"
+          - path: job.trigger.include.template
+            state: supported
+            forms: [scalar]
+            doc: "template shipped with GitLab"
+          - path: job.trigger.include.component
+            state: supported
+            forms: [scalar]
+            doc: "CI/CD component addressed by its catalog path and version"
+          - path: job.trigger.include.inputs
+            state: supported
+            forms: [map]
+            freeform: true
+            doc: "values for the spec:inputs of the included file"
+          - path: job.trigger.include.rules
+            state: supported
+            forms: [seq]
+            element: rule
+            doc: "conditions under which the file is included at all"
+            children:
+              - path: job.trigger.include.rules.if
+                state: supported
+                forms: [scalar]
+                doc: "expression deciding whether the file is included"
+              - path: job.trigger.include.rules.exists
+                state: supported
+                forms: [seq, map]
+                doc: "paths whose presence decides the inclusion"
+              - path: job.trigger.include.rules.changes
+                state: supported
+                forms: [seq, map]
+                doc: "paths whose change decides the inclusion"
+                children:
+                  - path: job.trigger.include.rules.changes.paths
+                    state: supported
+                    forms: [seq]
+                    doc: "paths whose change makes the rule match"
+                  - path: job.trigger.include.rules.changes.compare_to
+                    state: supported
+                    forms: [scalar]
+                    doc: "ref the changed paths are computed against"
+              - path: job.trigger.include.rules.when
+                state: supported
+                forms: [scalar]
+                values: [never, always]
+                value_text: unknown_value
+                doc: "whether the matching rule includes the file"
+          - path: job.trigger.include.integrity
+            state: accepted
+            forms: [scalar]
+            doc: "sha256 integrity hash of the included remote file"
+            note: "no local semantics: glci verifies no integrity hash yet (SPEC §9.8)"
+          - path: job.trigger.include.cache
+            state: accepted
+            forms: [scalar, map]
+            doc: "caching of the included file"
+            note: "no local semantics: glci caches includes by its own rules (SPEC §9.3)"
+          - path: job.trigger.include.artifact
+            state: supported
+            forms: [scalar]
+            doc: "file of a job artifact the configuration is included from"
+            note: "GitLab takes the key only under trigger:include, and says so in a message of its own"
+          - path: job.trigger.include.job
+            state: supported
+            forms: [scalar]
+            doc: "job whose artifact carries the included file"
+            note: "GitLab takes the key only under trigger:include, and says so in a message of its own"
+      - path: job.trigger.forward
+        state: supported
+        forms: [map]
+        doc: "which variables are forwarded downstream"
+        children:
+          - path: job.trigger.forward.pipeline_variables
+            state: supported
+            forms: [scalar]
+            doc: "forward the variables of this pipeline"
+          - path: job.trigger.forward.yaml_variables
+            state: supported
+            forms: [scalar]
+            doc: "forward the variables written in this file"
+
+  - path: job.type
+    state: supported
+    forms: [scalar]
+    deprecated_in: "14.6"
+    removed_in: "15.0"
+    doc: "old name of stage"
+    note: "fact-checked for ROADMAP M0.3: type and types were deprecated in 14.6 and removed in 15.0; neither appears in the entries of v18.11.9-ee"
+
+  - path: job.variables
+    state: supported
+    forms: [map]
+    freeform: true
+    doc: "variables available to this job"
+    children:
+      - path: job.variables.value
+        state: supported
+        forms: [scalar]
+        doc: "value of the variable"
+      - path: job.variables.expand
+        state: supported
+        forms: [scalar]
+        doc: "whether references inside the value are expanded"
+
+  - path: job.when
+    state: supported
+    forms: [scalar]
+    values: [on_success, on_failure, always, manual, delayed]
+    value_text: one_of
+    doc: "on which outcome of the earlier stages the job runs"

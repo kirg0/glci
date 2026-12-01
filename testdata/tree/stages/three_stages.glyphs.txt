@@ -1,0 +1,48 @@
+== width 80 ==
+┌─ build ───┐
+│ ○ compile │
+│ ○ docs    │
+│ ○ lint    │
+└───────────┘
+
+┌─ test ────┐
+│ ○ unit    │
+│ ○ e2e     │
+└───────────┘
+
+┌─ deploy ──┐
+│ ○ prod    │
+└───────────┘
+== width 99 ==
+┌─ build ───┐
+│ ○ compile │
+│ ○ docs    │
+│ ○ lint    │
+└───────────┘
+
+┌─ test ────┐
+│ ○ unit    │
+│ ○ e2e     │
+└───────────┘
+
+┌─ deploy ──┐
+│ ○ prod    │
+└───────────┘
+== width 100 ==
+┌─ build ───┐   ┌─ test ────┐   ┌─ deploy ──┐
+│ ○ compile │──▶│ ○ unit    │──▶│ ○ prod    │
+│ ○ docs    │   │ ○ e2e     │   │           │
+│ ○ lint    │   │           │   │           │
+└───────────┘   └───────────┘   └───────────┘
+== width 120 ==
+┌─ build ───┐   ┌─ test ────┐   ┌─ deploy ──┐
+│ ○ compile │──▶│ ○ unit    │──▶│ ○ prod    │
+│ ○ docs    │   │ ○ e2e     │   │           │
+│ ○ lint    │   │           │   │           │
+└───────────┘   └───────────┘   └───────────┘
+== width 200 ==
+┌─ build ───┐   ┌─ test ────┐   ┌─ deploy ──┐
+│ ○ compile │──▶│ ○ unit    │──▶│ ○ prod    │
+│ ○ docs    │   │ ○ e2e     │   │           │
+│ ○ lint    │   │           │   │           │
+└───────────┘   └───────────┘   └───────────┘

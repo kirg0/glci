@@ -1,0 +1,16 @@
+.base:
+  script:
+    - echo base-script
+  variables:
+    FROM: base
+
+.holder:
+  extends: .base
+  after_script:
+    - echo holder-after
+
+job:
+  script:
+    - !reference [.holder, script]
+  after_script: !reference [.holder, after_script]
+  variables: !reference [.holder, variables]

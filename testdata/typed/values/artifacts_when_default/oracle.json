@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "artifacts_when_default",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  artifacts:\n    paths: [out]\n    when: bogus\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:artifacts when should be one of: on_success, on_failure, always",
+      "default:artifacts when should be one of: on_success, on_failure, always"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  artifacts:\n    paths:\n    - out\n    when: bogus\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

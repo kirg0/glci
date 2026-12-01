@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    real:
+      default: x
+---
+ok-job:
+  script:
+    - echo $[[ inputs.real ]]

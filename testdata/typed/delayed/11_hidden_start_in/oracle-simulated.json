@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "11_hidden_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".tpl:\n  script: [echo]\n  start_in: 1 day\na:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".tpl\":\n  script:\n  - echo\n  start_in: 1 day\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

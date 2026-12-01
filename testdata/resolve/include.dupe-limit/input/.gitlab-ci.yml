@@ -1,0 +1,175 @@
+# Case include.dupe-limit.
+#
+# Question: does the ci_max_includes counter deduplicate? SPEC 9.3.1 says the counter is a
+# set keyed by "include parameters + project + sha", so the same file included twice with the
+# same parameters takes ONE position of the limit. Reading lib/gitlab/ci/config/external/
+# context.rb at v18.11.0-ee says the opposite: @expandset is an Array, verifier.rb appends to
+# it once per processed file with no uniqueness check, and verify_max_includes! compares its
+# count against the limit.
+#
+# The two readings differ by one line of the answer, and this case forces it: the root below
+# includes ONE file, cases/include.dupe-limit/base.yml, exactly 151 times, one more than the
+# default ci_max_includes of 150.
+#
+#   deduplicating counter   valid: true, merged_yaml with included-job in it (one position used)
+#   counting every entry    "Maximum of 150 nested includes are allowed!"
+#
+# Nothing else is contested: base.yml declares a single job, and including it a hundred times
+# more merges the same keys onto themselves.
+include:
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+  - local: cases/include.dupe-limit/base.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

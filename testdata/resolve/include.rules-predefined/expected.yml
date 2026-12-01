@@ -1,0 +1,16 @@
+---
+j3:
+  script:
+  - echo $CI_PIPELINE_SOURCE
+j4:
+  script:
+  - echo $GITLAB_CI == "true"
+j5:
+  script:
+  - echo "a" == "a"
+j6:
+  script:
+  - echo $CI_DEFAULT_BRANCH
+job:
+  script:
+  - echo job

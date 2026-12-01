@@ -1,0 +1,476 @@
+# Table of glci diff A B (SPEC §7.4, ADR-0254 D1-D6): the rows that differ
+# between two profiles, the rule that decided each cell, and the event stream
+# of the same run.
+#
+# Read by TestDiffTable in internal/cli/profilediff_test.go. One row is one
+# repository, run three times through the command line:
+#
+#   diff -C <dir> --no-git --gitlab-version=<pinned> <args> --output plain
+#   the same with --no-color      (the letters of the cells, ADR-0221)
+#   the same with --output json   (the stream)
+#
+# These are not goldens of GitLab: GitLab has no such command. Every expected
+# cell is taken from the decisions of ADR-0254 and ADR-0253, and the test logs
+# that source.
+#
+# Fields of a row, every one stated on every row:
+#   name          subtest name, English.
+#   why           what the row is for; printed on failure.
+#   files         the repository, path -> content.
+#   args          the arguments after the base flags above; the last two are
+#                 the profiles A and B.
+#   code          the exit code of every one of the three runs.
+#   glyphs        the rows of the table under plain, job first, then the cell
+#                 of A and of B; [] - no row differs.
+#   letters       the same rows under --no-color.
+#   legend        the line under the table of glyphs; "" - none.
+#   summary       the last line of stdout, under plain and --no-color.
+#   profile_diff  the stream holds one profile_diff (both profiles resolved);
+#                 false - none, and plain prints neither a table nor the line
+#                 "no differences".
+#   sections      one per profile, in order, read from the stream:
+#     profile       the name in profile_started and on every event after it.
+#     resolve       run or fork.
+#     errors        the error events of the section, in order: code, file and
+#                   the text the position points at ("" - no position).
+#     resolved      the section holds a pipeline_resolved.
+
+# --- D3: the cells and the line without differences ---
+
+- name: no row differs
+  why: ADR-0254 D3 - one line names both profiles, then the summary; D5 - rows is [] and the second profile is a fork
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+    .glci/config.yml: |
+      profiles:
+        web:
+          source: web
+          ref: main
+  args: [--source, push, --ref, main, default, web]
+  code: 0
+  glyphs: []
+  letters: []
+  legend: ""
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true}
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+- name: the rule that decided names each side
+  why: >-
+    ADR-0254 D3 - rules #N counts from 1, no rule matched, the state is the
+    matrix cell of ADR-0253 D3 with delayed, manual and allow_failure; the
+    legend names only the marks met
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+      deploy:
+        script: [make deploy]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web"
+            when: manual
+          - if: $CI_COMMIT_BRANCH == "main"
+            when: delayed
+            start_in: 5 minutes
+      lint:
+        script: [make lint]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+          - if: $CI_PIPELINE_SOURCE == "push"
+            allow_failure: true
+    .glci/config.yml: |
+      profiles:
+        main:
+          source: push
+          ref: main
+        web:
+          source: web
+          ref: main
+  args: [main, web]
+  code: 0
+  glyphs:
+    - [deploy, "⏱ delayed rules #2", "⏸ manual rules #1"]
+    - [lint, "✓ ⚠ rules #2", "⊘ no rule matched"]
+  letters:
+    - [deploy, "DELAYED rules #2", "MANUAL rules #1"]
+    - [lint, "OK WARN rules #2", "EXCLUDED no rule matched"]
+  legend: "✓ created   ⊘ excluded   ⏸ manual   ⏱ delayed   ⚠ allow_failure"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: main, resolve: run, errors: [], resolved: true}
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+- name: another rule deciding the same cell is no row
+  why: >-
+    ADR-0254 D2 and its consequences - build is created by rules #2 and by
+    rules #1, release is manual under both whatever its allow_failure: the
+    cells agree, only soak differs
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web"
+          - when: on_success
+      release:
+        script: [make release]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web"
+            when: manual
+          - when: manual
+            allow_failure: false
+      soak:
+        script: [make soak]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web"
+    .glci/config.yml: |
+      profiles:
+        main:
+          source: push
+          ref: main
+        web:
+          source: web
+          ref: main
+  args: [main, web]
+  code: 0
+  glyphs:
+    - [soak, "⊘ no rule matched", "✓ rules #1"]
+  letters:
+    - [soak, "EXCLUDED no rule matched", "OK rules #1"]
+  legend: "✓ created   ⊘ excluded"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: main, resolve: run, errors: [], resolved: true}
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+- name: the flags are the base of each profile and its fields win
+  why: >-
+    ADR-0254 D1 after ADR-0250 D2 - web sets the source alone and takes the
+    ref from the flags, default is the flags whole
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+      preview:
+        script: [make preview]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "main"
+    .glci/config.yml: |
+      profiles:
+        web:
+          source: web
+  args: [--source, push, --ref, main, default, web]
+  code: 0
+  glyphs:
+    - [preview, "⊘ no rule matched", "✓ rules #1"]
+  letters:
+    - [preview, "EXCLUDED no rule matched", "OK rules #1"]
+  legend: "✓ created   ⊘ excluded"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: default, resolve: run, errors: [], resolved: true}
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+# --- D2: the rows ---
+
+- name: a job of one profile only is absent in the other
+  why: >-
+    ADR-0254 D2, D3 - the include path reads WHICH, each profile resolves on
+    its own and has a job the other lacks; an absent cell carries no rule
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    b.yml: |
+      job_b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  args: [--source, push, --ref, main, first, second]
+  code: 0
+  glyphs:
+    - [job_a, "✓ default", "·"]
+    - [job_b, "·", "✓ default"]
+  letters:
+    - [job_a, "OK default", "-"]
+    - [job_b, "-", "OK default"]
+  legend: "✓ created   · not in this profile"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: first, resolve: run, errors: [], resolved: true}
+    - {profile: second, resolve: run, errors: [], resolved: true}
+
+- name: rows follow the first appearance in A then B
+  why: ADR-0254 D2 - the same repository with the profiles swapped swaps the rows
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    b.yml: |
+      job_b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  args: [--source, push, --ref, main, second, first]
+  code: 0
+  glyphs:
+    - [job_b, "✓ default", "·"]
+    - [job_a, "·", "✓ default"]
+  letters:
+    - [job_b, "OK default", "-"]
+    - [job_a, "-", "OK default"]
+  legend: "✓ created   · not in this profile"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: second, resolve: run, errors: [], resolved: true}
+    - {profile: first, resolve: run, errors: [], resolved: true}
+
+# --- D3: a profile without a pipeline ---
+
+- name: an absent job in a profile without a pipeline is excluded by workflow
+  why: >-
+    ADR-0254 D3, D5 - workflow creates no pipeline for second: no pipeline
+    outranks absence, the cell is excluded with workflow, not the absent dot
+  files:
+    .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - if: $WHICH == "a"
+      include:
+        - local: $WHICH.yml
+    a.yml: |
+      job_a:
+        script: [echo a]
+    b.yml: |
+      job_b:
+        script: [echo b]
+    .glci/config.yml: |
+      profiles:
+        first:
+          variables:
+            WHICH: a
+        second:
+          variables:
+            WHICH: b
+  args: [--source, push, --ref, main, first, second]
+  code: 0
+  glyphs:
+    - [job_a, "✓ default", "⊘ workflow"]
+  letters:
+    - [job_a, "OK default", "EXCLUDED workflow"]
+  legend: "✓ created   ⊘ excluded"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: first, resolve: run, errors: [], resolved: true}
+    - {profile: second, resolve: run, errors: [], resolved: true}
+
+- name: excluded by only/except against excluded by workflow is a row
+  why: >-
+    ADR-0254 D2 - the glyphs agree and the mechanisms differ: only [tags]
+    excludes build on a push to a branch, workflow creates no pipeline for
+    web; the warning of only is reported once, by the real resolve
+  files:
+    .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE != "web"
+      build:
+        script: [make]
+        only: [tags]
+      test:
+        script: [make test]
+    .glci/config.yml: |
+      profiles:
+        main:
+          source: push
+          ref: main
+        web:
+          source: web
+          ref: main
+  args: [main, web]
+  code: 0
+  glyphs:
+    - [build, "⊘ only/except", "⊘ workflow"]
+    - [test, "✓ default", "⊘ workflow"]
+  letters:
+    - [build, "EXCLUDED only/except", "EXCLUDED workflow"]
+    - [test, "OK default", "EXCLUDED workflow"]
+  legend: "✓ created   ⊘ excluded"
+  summary: "glci: success, profiles 2, warnings 1"
+  profile_diff: true
+  sections:
+    - profile: main
+      resolve: run
+      errors: [{code: cfg.deprecated, file: .gitlab-ci.yml, at: "only: [tags]"}]
+      resolved: true
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+- name: a pipeline of .post jobs alone names pipe.empty
+  why: >-
+    ADR-0254 D3, ADR-0214 - workflow creates the pipeline of main, but only
+    cleanup of .post is included in it, so it is not created either
+  files:
+    .gitlab-ci.yml: |
+      build:
+        script: [make]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      cleanup:
+        stage: .post
+        script: [make clean]
+    .glci/config.yml: |
+      profiles:
+        main:
+          source: push
+          ref: main
+        nightly:
+          source: schedule
+          ref: main
+  args: [main, nightly]
+  code: 0
+  glyphs:
+    - [build, "⊘ pipe.empty", "✓ rules #1"]
+    - [cleanup, "⊘ pipe.empty", "✓ default"]
+  letters:
+    - [build, "EXCLUDED pipe.empty", "OK rules #1"]
+    - [cleanup, "EXCLUDED pipe.empty", "OK default"]
+  legend: "✓ created   ⊘ excluded"
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: main, resolve: run, errors: [], resolved: true}
+    - {profile: nightly, resolve: fork, errors: [], resolved: true}
+
+- name: no pipeline by workflow against no pipeline by pipe.empty is no row
+  why: >-
+    ADR-0254 D2 - workflow and pipe.empty are both the state without a
+    pipeline, one matrix cell; diff compares cells, not the mechanism behind
+    two equal cells
+  files:
+    .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE != "web"
+      build:
+        script: [make]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+      cleanup:
+        stage: .post
+        script: [make clean]
+    .glci/config.yml: |
+      profiles:
+        main:
+          source: push
+          ref: main
+        web:
+          source: web
+          ref: main
+  args: [main, web]
+  code: 0
+  glyphs: []
+  letters: []
+  legend: ""
+  summary: "glci: success, profiles 2"
+  profile_diff: true
+  sections:
+    - {profile: main, resolve: run, errors: [], resolved: true}
+    - {profile: web, resolve: fork, errors: [], resolved: true}
+
+# --- D4: a profile that fails to resolve ---
+
+- name: the second profile fails to resolve
+  why: >-
+    ADR-0254 D4 - broken includes a file that is not there: no table, no line
+    without differences, the error on stderr, code 2; D5 - no profile_diff
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+      build:
+        script: [make]
+    a.yml: |
+      variables:
+        FROM_A: "1"
+    .glci/config.yml: |
+      profiles:
+        good:
+          variables:
+            WHICH: a
+        broken:
+          variables:
+            WHICH: missing
+  args: [--source, push, --ref, main, good, broken]
+  code: 2
+  glyphs: []
+  letters: []
+  legend: ""
+  summary: "glci: failed, errors 1, profiles 2"
+  profile_diff: false
+  sections:
+    - {profile: good, resolve: run, errors: [], resolved: true}
+    - profile: broken
+      resolve: run
+      errors: [{code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}]
+      resolved: false
+
+- name: the first profile fails to resolve
+  why: ADR-0254 D4 - either profile failing is enough; the other still resolves and is still not compared
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: $WHICH.yml
+      build:
+        script: [make]
+    a.yml: |
+      variables:
+        FROM_A: "1"
+    .glci/config.yml: |
+      profiles:
+        good:
+          variables:
+            WHICH: a
+        broken:
+          variables:
+            WHICH: missing
+  args: [--source, push, --ref, main, broken, good]
+  code: 2
+  glyphs: []
+  letters: []
+  legend: ""
+  summary: "glci: failed, errors 1, profiles 2"
+  profile_diff: false
+  sections:
+    - profile: broken
+      resolve: run
+      errors: [{code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}]
+      resolved: false
+    - {profile: good, resolve: run, errors: [], resolved: true}

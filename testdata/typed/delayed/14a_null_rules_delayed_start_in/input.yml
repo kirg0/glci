@@ -1,0 +1,5 @@
+a:
+  script: [echo]
+  rules: null
+  when: delayed
+  start_in: 1 day

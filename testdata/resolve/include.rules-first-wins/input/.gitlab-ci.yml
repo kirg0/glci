@@ -1,0 +1,16 @@
+include:
+  - local: cases/include.rules-first-wins/never-first.yml
+    rules:
+      - if: $GITLAB_CI == "true"
+        when: never
+      - if: $GITLAB_CI == "true"
+        when: always
+  - local: cases/include.rules-first-wins/bare-second.yml
+    rules:
+      - if: $GITLAB_CI == "false"
+        when: never
+      - when: always
+
+job:
+  script:
+    - echo job

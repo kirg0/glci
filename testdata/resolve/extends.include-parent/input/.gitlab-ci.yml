@@ -1,0 +1,7 @@
+include:
+  - local: cases/extends.include-parent/base.yml
+
+job:
+  extends: .from-include
+  script:
+    - echo own

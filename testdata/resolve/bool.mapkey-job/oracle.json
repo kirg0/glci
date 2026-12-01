@@ -1,0 +1,39 @@
+{
+  "signature": {
+    "case": "bool.mapkey-job",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-18T18:11:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job name should be a symbol",
+      "jobs:true name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script: echo three\n'false':\n  script: echo one\n'true':\n  script: echo two\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script: echo three\n'false':\n  script: echo one\n'true':\n  script: echo two\n",
+    "includes": []
+  }
+}

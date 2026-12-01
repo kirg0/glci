@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "71_artifacts_unknown_report_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  artifacts:\n    paths: [x]\n    reports:\n      foo: 1\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:artifacts:reports config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - x\n    reports:\n      foo: 1\n",
+    "includes": []
+  }
+}

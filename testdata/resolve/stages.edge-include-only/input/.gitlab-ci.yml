@@ -1,0 +1,7 @@
+include:
+  - local: cases/stages.edge-include-only/base.yml
+
+first:
+  stage: .pre
+  script:
+    - echo first

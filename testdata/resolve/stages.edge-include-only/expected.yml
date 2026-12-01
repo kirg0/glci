@@ -1,0 +1,14 @@
+---
+stages:
+- ".pre"
+- build
+- test
+- ".post"
+lib-job:
+  stage: build
+  script:
+  - echo lib
+first:
+  stage: ".pre"
+  script:
+  - echo first

@@ -1,0 +1,13 @@
+.vars:
+  variables:
+    A: one
+    B: two
+  tags:
+    - docker
+    - linux
+
+job:
+  variables: !reference [.vars, variables]
+  tags: !reference [.vars, tags]
+  script:
+    - echo run

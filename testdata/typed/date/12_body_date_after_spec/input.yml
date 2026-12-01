@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    d:
+      default: x
+---
+test:
+  script: [echo]
+  variables:
+    A: 2024-01-01

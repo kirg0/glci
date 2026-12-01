@@ -1,0 +1,3 @@
+hit-job:
+  script:
+    - echo hit-job

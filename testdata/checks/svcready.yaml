@@ -1,0 +1,510 @@
+# Table of svc.ready (SPEC §5.5, §14.4).
+# Read by TestSvcReadyTable in internal/check/svcready_test.go. Every row runs twice
+# on fresh fakes; the two results must agree, and every call list is compared whole
+# (an absent list means no call). Every row pins some part of Detail.
+# Every row states a glci decision, not a GitLab fact: the check only reads the
+# ExposedPorts of a local image and the variable names that run would read
+# (ADR-0363 D3).
+#
+# Fields of a row:
+#   name, why     subtest name; what the row is for, printed on failure.
+#   input         absent: no jobs; not_created: workflow:rules create no pipeline;
+#                 created: the default.
+#   offline       EnvOptions.Offline.
+#   pull          EnvOptions.PullPolicy: always, missing, never.
+#   jobs          resolved jobs: name, excluded, image, env (NAME=value entries of
+#                 the effective job variables), services (name, platform,
+#                 variables as NAME=value entries).
+#   runtime       ping (refuses), info (os, arch), info_error, images (ref, platform,
+#                 found, os, arch, error, ports: ExposedPorts keys).
+#   want          status, reason, detail (exact), detail_prefix, detail_has, long_lines
+#                 (each inner list: fragments of one line of Long), long_has, long_empty,
+#                 resources, calls (pings, infos, inspects, manifests, logins, ratelimits).
+
+- name: jobs_absent
+  why: a run that did not reach phase 11 has no jobs to ask about
+  input: absent
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["jobs of the profile were not resolved"]
+
+- name: not_created
+  why: no pipeline, no jobs, no services
+  input: not_created
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no jobs"]
+
+- name: no_services_only_job_images
+  why: a job image is no subject of svc.ready, and nothing is asked of the runtime
+  jobs:
+    - {name: build, image: "zzz/job:1"}
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no job of the profile has services"]
+
+- name: excluded_jobs_are_no_subject
+  why: services of a job the profile leaves out are not asked about
+  jobs:
+    - {name: build, excluded: true, services: [{name: "zzz/a:1"}]}
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no job of the profile has services"]
+
+- name: tcp_port_exposed
+  why: a tcp port is something run can wait for
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["8080/tcp"]}
+  want:
+    status: pass
+    detail: "1 service image with a tcp port to wait for"
+    long_empty: true
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: port_without_protocol_is_tcp
+  why: a key without a protocol counts as tcp
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["5432"]}
+  want:
+    status: pass
+    detail: "1 service image with a tcp port to wait for"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: udp_beside_tcp
+  why: one tcp port among others is enough
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["53/udp", "53/tcp"]}
+  want:
+    status: pass
+    detail: "1 service image with a tcp port to wait for"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: udp_only
+  why: run waits for tcp ports only, so a udp-only image has nothing to wait for
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["53/udp"]}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    long_lines:
+      - ["build: services[0] zzz/a:1: the image exposes no tcp port and HEALTHCHECK_TCP_PORT is not set, so run has nothing to wait for"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: no_ports
+  why: an image without ExposedPorts is the case the check exists for
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    long_lines:
+      - ["build: services[0] zzz/a:1: the image exposes no tcp port and HEALTHCHECK_TCP_PORT is not set, so run has nothing to wait for"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: healthcheck_in_service_variables
+  why: the variable names the only port run waits for, so the image is not asked
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", variables: ["HEALTHCHECK_TCP_PORT=5432"]}]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 1 service not inspected, HEALTHCHECK_TCP_PORT is set"
+    long_has: ["build: services[0] zzz/a:1"]
+
+- name: healthcheck_control_without_the_variable
+  why: control of the row above, the same image and runtime without the variable gives a finding
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: healthcheck_in_job_env
+  why: run reads the service environment, which holds the effective job variables (globals included)
+  jobs:
+    - {name: build, env: ["HEALTHCHECK_TCP_PORT=5432"], services: [{name: "zzz/a:1"}]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 1 service not inspected, HEALTHCHECK_TCP_PORT is set"
+    long_has: ["build: services[0] zzz/a:1"]
+
+- name: healthcheck_in_job_env_hides_only_its_job
+  why: a job without the variable next to one with it is still inspected, and only it is named in the finding
+  jobs:
+    - {name: a-job, env: ["HEALTHCHECK_TCP_PORT=5432"], services: [{name: "zzz/a:1"}]}
+    - {name: b-job, services: [{name: "zzz/b:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/b:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/b:1; 1 service not inspected, HEALTHCHECK_TCP_PORT is set"
+    long_lines:
+      - ["b-job: services[0] zzz/b:1: the image exposes no tcp port"]
+      - ["a-job: services[0] zzz/a:1"]
+    resources: ["runtime:image:zzz/b:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/b:1|"]
+
+- name: healthcheck_key_is_case_insensitive
+  why: run matches the key without case (ADR-0363 D3)
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", variables: ["healthcheck_tcp_port=5432"]}]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 1 service not inspected, HEALTHCHECK_TCP_PORT is set"
+
+- name: healthcheck_value_is_not_evaluated
+  why: a value with a variable, a bad number or nothing at all is run's business at start, not this check's
+  jobs:
+    - name: build
+      services:
+        - {name: "zzz/a:1", variables: ["HEALTHCHECK_TCP_PORT=$ZZZ_PORT"]}
+        - {name: "zzz/b:1", variables: ["HEALTHCHECK_TCP_PORT=zzz-not-a-port"]}
+        - {name: "zzz/c:1", variables: ["HEALTHCHECK_TCP_PORT="]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 3 services not inspected, HEALTHCHECK_TCP_PORT is set"
+    long_has: ["build: services[0] zzz/a:1", "build: services[1] zzz/b:1", "build: services[2] zzz/c:1"]
+
+- name: healthcheck_name_must_match_whole
+  why: neighbours of the variable name do not count, so both images are asked
+  jobs:
+    - name: build
+      env: ["ZZZ_HEALTHCHECK_TCP_PORT=1"]
+      services:
+        - {name: "zzz/a:1", variables: ["HEALTHCHECK_TCP_PORTS=1"]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: variable_in_name
+  why: a name holding a variable is neither asked nor silently dropped
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+    - {name: deploy, services: [{name: "zzz/first:1"}, {name: "$ZZZ_REGISTRY/db:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["80/tcp"]}
+      - {ref: "zzz/first:1", found: true, ports: ["80/tcp"]}
+  want:
+    status: pass
+    detail: "2 service images with a tcp port to wait for; 1 service image name not checked, holding a variable"
+    long_has: ["deploy: services[1] $ZZZ_REGISTRY/db:1"]
+    resources: ["runtime:image:zzz/a:1", "runtime:image:zzz/first:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/first:1|"]
+
+- name: only_variable_names
+  why: nothing to ask, the note still names what was left out
+  jobs:
+    - {name: build, services: [{name: "$ZZZ_IMAGE"}]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 1 service image name not checked, holding a variable"
+    long_has: ["build: services[0] $ZZZ_IMAGE"]
+
+- name: variable_name_with_healthcheck
+  why: a name holding a variable next to the port variable lands in the port group, not the variable-name group
+  jobs:
+    - {name: build, services: [{name: "$ZZZ_IMAGE", variables: ["HEALTHCHECK_TCP_PORT=5432"]}]}
+  want:
+    status: pass
+    detail: "no service image of the profile is inspected; 1 service not inspected, HEALTHCHECK_TCP_PORT is set"
+    long_has: ["build: services[0] $ZZZ_IMAGE"]
+
+- name: variable_next_to_a_finding
+  why: the note of an unchecked name rides along a failure, and the failing element comes first
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}, {name: "$ZZZ_IMAGE"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1; 1 service image name not checked, holding a variable"
+    long_lines:
+      - ["build: services[0] zzz/a:1: the image exposes no tcp port"]
+      - ["build: services[1] $ZZZ_IMAGE"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: not_present_locally
+  why: an image the runtime does not hold has no ExposedPorts to read, which is not a finding
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  want:
+    status: pass
+    detail: "no service image of the profile is present locally, so no port is inspected; 1 service not present locally, not checked"
+    long_has: ["build: services[0] zzz/a:1"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: absent_next_to_a_finding
+  why: an absent image rides as a note beside a real finding
+  jobs:
+    - {name: build, services: [{name: "zzz/gone:1"}, {name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/gone:1"}
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1; 1 service not present locally, not checked"
+    long_has: ["build: services[0] zzz/gone:1"]
+    resources: ["runtime:image:zzz/a:1", "runtime:image:zzz/gone:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/gone:1|"]
+
+- name: inspect_error
+  why: a runtime that fails the inspect proves nothing about the ports
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", error: "zzz-inspect-broke"}
+  want:
+    status: fail
+    detail: "the runtime could not inspect zzz/a:1: zzz-inspect-broke"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: runtime_silent
+  why: no runtime, no local answer
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    ping: refuses
+  want:
+    status: fail
+    detail: "no container runtime answered /_ping, so local images cannot be asked"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+
+- name: platform_is_asked_and_named
+  why: docker:platform of the service goes to the inspect and into the name
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", platform: "linux/arm64"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", platform: "linux/arm64", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1 (linux/arm64)"
+    long_lines:
+      - ["build: services[0] zzz/a:1 (linux/arm64): the image exposes no tcp port"]
+    resources: ["runtime:image:zzz/a:1@linux/arm64", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|linux/arm64"]
+
+- name: platforms_of_one_image_are_two_subjects
+  why: one image on two platforms can expose different ports, so each platform is asked once
+  jobs:
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+    - {name: b-job, services: [{name: "zzz/a:1", platform: "linux/arm64"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["80/tcp"]}
+      - {ref: "zzz/a:1", platform: "linux/arm64", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1 (linux/arm64)"
+    long_lines:
+      - ["b-job: services[0] zzz/a:1 (linux/arm64)"]
+    resources: ["runtime:image:zzz/a:1", "runtime:image:zzz/a:1@linux/arm64", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/a:1|linux/arm64"]
+
+- name: jobs_share_a_service_image
+  why: one image of two jobs is asked once and named for both jobs, sorted
+  jobs:
+    - {name: z-job, services: [{name: "zzz/a:1"}]}
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    long_lines:
+      - ["a-job: services[0] zzz/a:1: the image exposes no tcp port"]
+      - ["z-job: services[0] zzz/a:1: the image exposes no tcp port"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: one_job_two_services_on_one_image
+  why: two services of one job on one image give one subject and two reason lines
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}, {name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1"
+    long_lines:
+      - ["build: services[0] zzz/a:1: the image exposes no tcp port"]
+      - ["build: services[1] zzz/a:1: the image exposes no tcp port"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+
+- name: every_finding_is_reported
+  why: the finding comes first among the declared services, and the list is sorted by name whatever the declaration order
+  jobs:
+    - {name: build, services: [{name: "zzz/c:1"}, {name: "zzz/ok:1"}, {name: "zzz/a:1"}, {name: "zzz/b:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["53/udp"]}
+      - {ref: "zzz/b:1", found: true}
+      - {ref: "zzz/c:1", found: true}
+      - {ref: "zzz/ok:1", found: true, ports: ["80/tcp"]}
+  want:
+    status: fail
+    detail: "3 service images with no tcp port to wait for: zzz/a:1, zzz/b:1, zzz/c:1"
+    long_lines:
+      - ["build: services[2] zzz/a:1: the image exposes no tcp port"]
+      - ["build: services[3] zzz/b:1: the image exposes no tcp port"]
+      - ["build: services[0] zzz/c:1: the image exposes no tcp port"]
+    resources: ["runtime:image:zzz/a:1", "runtime:image:zzz/b:1", "runtime:image:zzz/c:1", "runtime:image:zzz/ok:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/b:1|", "zzz/c:1|", "zzz/ok:1|"]
+
+- name: long_list_is_cut
+  why: the Detail names five images and counts the rest, the Long names all
+  jobs:
+    - name: build
+      services:
+        - {name: "zzz/a:1"}
+        - {name: "zzz/b:1"}
+        - {name: "zzz/c:1"}
+        - {name: "zzz/d:1"}
+        - {name: "zzz/e:1"}
+        - {name: "zzz/f:1"}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+      - {ref: "zzz/b:1", found: true}
+      - {ref: "zzz/c:1", found: true}
+      - {ref: "zzz/d:1", found: true}
+      - {ref: "zzz/e:1", found: true}
+      - {ref: "zzz/f:1", found: true}
+  want:
+    status: fail
+    detail: "6 service images with no tcp port to wait for: zzz/a:1, zzz/b:1, zzz/c:1, zzz/d:1, zzz/e:1 and 1 more"
+    long_lines:
+      - ["build: services[5] zzz/f:1: the image exposes no tcp port"]
+    resources:
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/b:1"
+      - "runtime:image:zzz/c:1"
+      - "runtime:image:zzz/d:1"
+      - "runtime:image:zzz/e:1"
+      - "runtime:image:zzz/f:1"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/b:1|", "zzz/c:1|", "zzz/d:1|", "zzz/e:1|", "zzz/f:1|"]
+
+- name: every_note_at_once
+  why: a finding, an absent image, a port variable and a name with a variable together keep the order of the notes
+  jobs:
+    - name: build
+      services:
+        - {name: "zzz/gone:1"}
+        - {name: "zzz/hc:1", variables: ["HEALTHCHECK_TCP_PORT=1"]}
+        - {name: "$ZZZ_IMAGE"}
+        - {name: "zzz/a:1"}
+  runtime:
+    images:
+      - {ref: "zzz/gone:1"}
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: fail
+    detail: "1 service image with no tcp port to wait for: zzz/a:1; 1 service image name not checked, holding a variable; 1 service not inspected, HEALTHCHECK_TCP_PORT is set; 1 service not present locally, not checked"
+    long_has: ["build: services[2] $ZZZ_IMAGE", "build: services[1] zzz/hc:1", "build: services[0] zzz/gone:1"]
+    resources: ["runtime:image:zzz/a:1", "runtime:image:zzz/gone:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/gone:1|"]
+
+- name: job_image_is_no_subject
+  why: a job image the fakes were never told about is not asked, so asking would fail the fake
+  jobs:
+    - {name: build, image: "zzz/job:1", services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true, ports: ["80/tcp"]}
+  want:
+    status: pass
+    detail: "1 service image with a tcp port to wait for"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]

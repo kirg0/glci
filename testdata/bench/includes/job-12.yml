@@ -1,0 +1,24 @@
+included-12-0:
+  stage: test
+  extends: .template-2
+  variables:
+    INCLUDE_ID: "12"
+  script:
+    - echo 'included 12.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod12/**/*
+
+included-12-1:
+  stage: test
+  extends: .template-3
+  variables:
+    INCLUDE_ID: "12"
+  script:
+    - echo 'included 12.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod12/**/*
+

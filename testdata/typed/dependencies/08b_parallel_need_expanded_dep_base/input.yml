@@ -1,0 +1,10 @@
+stages: [one, two, three]
+p:
+  stage: one
+  script: [echo]
+  parallel: 2
+c:
+  stage: two
+  script: [echo]
+  needs: ["p 1/2"]
+  dependencies: [p]

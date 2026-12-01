@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "22a_extends_hidden_with_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".base:\n  script:\n    - echo\nbuild:\n  extends: .base\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  script:\n  - echo\nbuild:\n  script:\n  - echo\n  extends: \".base\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "anchors.merge_after_key",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-08-23T18:44:23Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- alpha\n- beta\n- \".post\"\n\".a\":\n  stage: alpha\n  image: image_from_a\njob:\n  stage: alpha\n  image: image_from_a\n  script:\n  - echo hi\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- alpha\n- beta\n- \".post\"\n\".a\":\n  stage: alpha\n  image: image_from_a\njob:\n  stage: alpha\n  image: image_from_a\n  script:\n  - echo hi\n",
+    "includes": []
+  }
+}

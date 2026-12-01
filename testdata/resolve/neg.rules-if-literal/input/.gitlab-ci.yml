@@ -1,0 +1,12 @@
+# Case neg.rules-if-literal (negative).
+#
+# Breaks exactly one thing: the right-hand side of `==` is a bare number. GitLab has no
+# numeric literal in the rules:if grammar (SPEC 12.1, 12.2), so `$N == 5` is a lexer
+# error while `$N == "5"` is valid. The job itself is complete and the expression is
+# otherwise well formed, so the lint answer is about the literal.
+literal:
+  stage: test
+  script:
+    - echo literal
+  rules:
+    - if: '$N == 5'

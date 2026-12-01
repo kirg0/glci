@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "15e_services_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "services:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "services config should be an array",
+      "services config should be an array",
+      "services config should be an array"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nservices:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

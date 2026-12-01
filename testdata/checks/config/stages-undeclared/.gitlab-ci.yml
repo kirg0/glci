@@ -1,0 +1,4 @@
+stages: [build]
+job:
+  stage: deploy
+  script: x

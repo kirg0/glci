@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "bool.variables",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-18T18:11:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  PLAIN_NO: false\n  PLAIN_YES: true\n  PLAIN_ON: true\n  PLAIN_OFF: false\n  UPPER_NO: false\n  MIXED_OFF: false\n  TITLE_YES: true\n  QUOTED_NO: 'no'\n  SINGLE_ON: 'on'\n  REAL_FALSE: false\n  REAL_TRUE: true\n  LETTER_N: \"n\"\n  LETTER_Y: \"y\"\njob:\n  variables:\n    JOB_NO: false\n    JOB_ON: true\n  script: echo hi\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  PLAIN_NO: false\n  PLAIN_YES: true\n  PLAIN_ON: true\n  PLAIN_OFF: false\n  UPPER_NO: false\n  MIXED_OFF: false\n  TITLE_YES: true\n  QUOTED_NO: 'no'\n  SINGLE_ON: 'on'\n  REAL_FALSE: false\n  REAL_TRUE: true\n  LETTER_N: \"n\"\n  LETTER_Y: \"y\"\njob:\n  variables:\n    JOB_NO: false\n    JOB_ON: true\n  script: echo hi\n",
+    "includes": []
+  }
+}

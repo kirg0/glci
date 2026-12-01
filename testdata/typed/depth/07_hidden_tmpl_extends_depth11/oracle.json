@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_hidden_tmpl_extends_depth11",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".tmpl:\n  script: [[[[[[[[[[[\"echo\"]]]]]]]]]]]\n\nbuild:\n  extends: .tmpl\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".tmpl\":\n  script:\n  - - - - - - - - - - - echo\nbuild:\n  script:\n  - - - - - - - - - - - echo\n  extends: \".tmpl\"\n",
+    "includes": []
+  }
+}

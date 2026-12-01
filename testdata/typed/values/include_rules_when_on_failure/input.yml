@@ -1,0 +1,6 @@
+include:
+  - local: nope.yml
+    rules:
+      - when: on_failure
+build:
+  script: [make]

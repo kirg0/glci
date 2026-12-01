@@ -1,0 +1,5 @@
+build:
+  script: [make]
+  artifacts:
+    paths: [out]
+    when: bogus

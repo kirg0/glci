@@ -1,0 +1,212 @@
+# Positions of rules after phase 8. Read by TestRulePositions in
+# internal/resolve/rulepos_test.go. The expectations were taken from a run, not
+# written ahead of it.
+#
+# Fields of a row:
+#   name      subtest name.
+#   ci        .gitlab-ci.yml, resolved through phases 1 to 8.
+#   files     path -> content of files local includes read, under a fresh root.
+#   rules_of  job (Job.Rules), workflow (Workflow.Rules), trigger
+#             (Trigger.Include[0].Rules of job), include (the cfg.rules
+#             diagnostic of a top-level include rule; that position is the
+#             if value's, phase 3 places it, not Rule.Pos).
+#   job       the job, for job and trigger.
+#   index     the rule, counted from 0.
+#   at        the text at the line and column, to the end of the line.
+#   why       what the row is for. Printed on failure.
+
+- name: job block if
+  rules_of: job
+  job: build
+  index: 0
+  at: "if: $BLOCK"
+  why: a rule written - if is placed at the key if
+  ci: |
+    build:
+      rules:
+        - if: $BLOCK
+      script: echo
+
+- name: job block if after wide indentation of the dash
+  rules_of: job
+  job: build
+  index: 0
+  at: "if: $WIDE"
+  why: the spaces after the dash belong to no key
+  ci: |
+    build:
+      rules:
+        -   if: $WIDE
+      script: echo
+
+- name: job block if second
+  rules_of: job
+  job: build
+  index: 0
+  at: "when: manual"
+  why: the rule is placed at its first key, here when, not at if
+  ci: |
+    build:
+      rules:
+        - when: manual
+          if: $SECOND
+      script: echo
+
+- name: job flow if
+  rules_of: job
+  job: build
+  index: 0
+  at: "if: $FLOW }"
+  why: a flow mapping is placed at its first key, not at the brace
+  ci: |
+    build:
+      rules:
+        - { if: $FLOW }
+      script: echo
+
+- name: job flow if without spaces
+  rules_of: job
+  job: build
+  index: 0
+  at: "if: $TIGHT}"
+  why: a flow mapping with no space after the brace
+  ci: |
+    build:
+      rules:
+        - {if: $TIGHT}
+      script: echo
+
+- name: job flow if second
+  rules_of: job
+  job: build
+  index: 0
+  at: "when: always, if: $FLOWSECOND }"
+  why: a flow mapping whose first key is when is placed at when
+  ci: |
+    build:
+      rules:
+        - {  when: always, if: $FLOWSECOND }
+      script: echo
+
+- name: job second rule
+  rules_of: job
+  job: build
+  index: 1
+  at: "if: $NEXT"
+  why: each rule keeps its own line
+  ci: |
+    build:
+      rules:
+        - if: $FIRST
+        - if: $NEXT
+      script: echo
+
+- name: workflow block if
+  rules_of: workflow
+  index: 0
+  at: "if: $WORKFLOW"
+  why: workflow rules go through the same typer as the rules of a job
+  ci: |
+    workflow:
+      rules:
+        - if: $WORKFLOW
+    build:
+      script: echo
+
+- name: workflow flow if
+  rules_of: workflow
+  index: 0
+  at: "if: $WORKFLOWFLOW, when: always }"
+  why: the flow form in workflow rules
+  ci: |
+    workflow:
+      rules:
+        - { if: $WORKFLOWFLOW, when: always }
+    build:
+      script: echo
+
+- name: workflow block if second
+  rules_of: workflow
+  index: 0
+  at: "when: always"
+  why: the first key in workflow rules
+  ci: |
+    workflow:
+      rules:
+        - when: always
+          if: $WORKFLOWSECOND
+    build:
+      script: echo
+
+- name: trigger include block if
+  rules_of: trigger
+  job: deploy
+  index: 0
+  at: "if: $TRIGGER"
+  why: the rules of trigger:include are typed by the same rule typer
+  ci: |
+    deploy:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - if: $TRIGGER
+
+- name: trigger include flow if
+  rules_of: trigger
+  job: deploy
+  index: 0
+  at: "if: $TRIGGERFLOW }"
+  why: the flow form in trigger:include rules
+  ci: |
+    deploy:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - { if: $TRIGGERFLOW }
+
+- name: include block if
+  rules_of: include
+  index: 0
+  at: "'${BLOCK} == \"x\"'"
+  why: phase 3 places the cfg.rules diagnostic of an include rule at the if value
+  files:
+    inc.yml: "included:\n  script: echo\n"
+  ci: |
+    include:
+      - local: inc.yml
+        rules:
+          - if: '${BLOCK} == "x"'
+    build:
+      script: echo
+
+- name: include flow if
+  rules_of: include
+  index: 0
+  at: "'${FLOW} == \"x\"' }"
+  why: the flow form of an include rule, at the if value as well
+  files:
+    inc.yml: "included:\n  script: echo\n"
+  ci: |
+    include:
+      - local: inc.yml
+        rules:
+          - { if: '${FLOW} == "x"' }
+    build:
+      script: echo
+
+- name: include flow if second
+  rules_of: include
+  index: 0
+  at: "'${SECOND} == \"x\"' }"
+  why: an include rule whose if is not its first key, at the if value
+  files:
+    inc.yml: "included:\n  script: echo\n"
+  ci: |
+    include:
+      - local: inc.yml
+        rules:
+          - { when: always, if: '${SECOND} == "x"' }
+    build:
+      script: echo

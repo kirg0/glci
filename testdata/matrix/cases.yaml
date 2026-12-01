@@ -1,0 +1,855 @@
+# Table of phase 10 (SPEC §13.3, §5.4, §9.9): parallel: and parallel:matrix
+# expanded into job instances, the needs: and dependencies: of every job
+# rewritten to name them, and the limits checked on the configuration.
+#
+# Read by TestMatrixPhase in internal/resolve/matrix_test.go. One row is one
+# document run through phases 1 to 8 (which must report nothing but the
+# row's typed_diags: the claim of a row is about phase 10), then phase 10
+# alone.
+#
+# The facts, GitLab v18.11.0-ee (Gitlab::Ci::Config::Normalizer,
+# entry/product/parallel.rb, entry/product/matrix.rb), read by the
+# fact-checker for the checkbox and named in `source`:
+#
+#   P1  parallel: N is N instances "<job> <i>/<N>", i from 1; parallel: 1 is
+#       exactly "<job> 1/1"
+#   P2  parallel:matrix is its entries one after another; within an entry the
+#       cartesian product, the first name varying slowest; an instance is
+#       "<job>: [<v1>, <v2>]" - the values alone, in the order the entry wrote
+#       the names; a scalar is a list of one; a number becomes its text;
+#       Instance runs 1..Total across the entries, Total is the sum of the
+#       products
+#   P3  CI_NODE_INDEX is Instance and CI_NODE_TOTAL is Total, under a matrix
+#       too
+#   P5  needs: [x] on a parallel x is a need on every instance of x, each
+#       with the artifacts: and optional: of the need; a need with
+#       parallel:matrix is the subset its matrix names, by the same naming
+#       function over the need's own order of names; dependencies: [x] is
+#       every instance; cross-project and pipeline: needs are not job needs
+#       and are not touched
+#   P6  expansion and its limit come before the rules
+#   P7  two combinations with the same name are one instance, at the
+#       position of the first with the attributes of the last, and Total
+#       counts both - read from the code only, hence oracle-open
+#   L   the limits: more than 200 combinations is "jobs:<job>:parallel:matrix
+#       config generates too many jobs (maximum is 200)"; parallel: N above
+#       200 is "jobs:<job>:parallel config must be less than or equal to
+#       200"; below 1 "... must be greater than or equal to 1". The first two
+#       are cfg.limits (Warn, State.Warnings) and the job is expanded all the
+#       same; the third is cfg.schema (Block) reported by phase 8 once per
+#       job (typed_diags), and phase 10 only keeps the job one instance that
+#       is not parallel. The texts are not measured
+#       on the instance (oracle-open), so every row that states one says so.
+#   C   glci's own ceiling (matrix.go expansionCeiling, 1<<14 = 16384): past
+#       it a job is not expanded at all and stays one instance that is not
+#       parallel, next to the cfg.limits warning. Not a fact of GitLab.
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the document.
+#   typed_diags  what phases 1 to 8 report on src, each {code, line, msg},
+#                for a document phase 8 already refuses; absent: none.
+#   typed_counts code -> how many diagnostics of it phases 1 to 8 report,
+#                instead of typed_diags, for a document whose refusals are
+#                too many to list (the ceiling rows: their needs name no
+#                instance, which phase 8 refuses under cfg.needs, ADR-0194).
+#   want:
+#     count      len(State.Jobs); required.
+#     jobs       State.Jobs in order, every entry; absent: not checked. Each
+#       name       the instance name (ResolvedJob.Name).
+#       job        the typed job (ResolvedJob.Job.Name).
+#       instance   Instance; total  Total.
+#       matrix     Matrix as ["NAME=value", ...] in Matrix.Order; absent for
+#                  none.
+#     sample     spot checks for rows too long to list: entries as in jobs,
+#                plus at, the index into State.Jobs.
+#     needs      instance name -> EffectiveNeeds in order, each {job,
+#                project, pipeline, ref, optional, artifacts, parallel};
+#                artifacts absent is not checked, parallel says the need kept
+#                its parallel:matrix.
+#     dependencies  instance name -> EffectiveDependencies in order.
+#     needs_len, dependencies_len  instance name -> the length alone, for
+#                lists too long to state.
+#     diags      the list Run returns, each {code, line, msg}; absent: none.
+#     warnings   what Run added to State.Warnings, each {code, line, msg};
+#                absent: none.
+#   source       where the expectation comes from; required.
+#   oracle_open  why the row is not measured on the instance, when it is not.
+#   pending      reason to skip the row.
+#
+# Every row also holds, without saying so: State.Jobs follows Typed.Order
+# without the hidden jobs, the instances of a job standing together; each
+# entry points at its typed job; a job that is not expanded is one entry with
+# its own name, Instance and Total zero and no Matrix; parallel: N gives
+# Instance 1..N in order; a matrix instance's name is its Matrix values in
+# Matrix.Order; nil needs: and dependencies: stay nil and empty stay empty, no
+# element of either lies in the typed job's slices, and the instances of one
+# job may share one slice while two jobs never do (ADR-0178); the fields of
+# phase 11 stay zero; State.Typed is the one phases 1 to 8 left; a second run gives the same instances and reports again; a returned
+# diagnostic is a Block check and a warning a Warn one in internal/check.
+
+# --- P1: parallel: N ------------------------------------------------------------
+
+- name: parallel 1 is one instance named 1 of 1
+  src: |
+    build:
+      script: [make]
+      parallel: 1
+  want:
+    count: 1
+    jobs:
+      - {name: build 1/1, job: build, instance: 1, total: 1}
+  source: P1, P3
+
+- name: parallel 3 is three instances in order
+  src: |
+    build:
+      script: [make]
+      parallel: 3
+  want:
+    count: 3
+    jobs:
+      - {name: build 1/3, job: build, instance: 1, total: 3}
+      - {name: build 2/3, job: build, instance: 2, total: 3}
+      - {name: build 3/3, job: build, instance: 3, total: 3}
+  source: P1, P3
+
+- name: parallel 200 is at the limit and draws nothing
+  src: |
+    build:
+      script: [make]
+      parallel: 200
+  want:
+    count: 200
+    sample:
+      - {at: 0, name: build 1/200, job: build, instance: 1, total: 200}
+      - {at: 199, name: build 200/200, job: build, instance: 200, total: 200}
+  source: P1, L
+
+- name: a job without parallel is one instance under its own name
+  src: |
+    build:
+      script: [make]
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: "resolve.NewMatrixPhase doc (a job without parallel is one entry with Instance zero), model.ResolvedJob.Total"
+
+- name: the instances follow the order of the jobs and stand together
+  src: |
+    alpha:
+      script: [make]
+    .tmpl:
+      script: [make]
+    beta:
+      script: [make]
+      parallel: 2
+    gamma:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [x, y]
+    delta:
+      script: [make]
+  want:
+    count: 6
+    jobs:
+      - {name: alpha, job: alpha, instance: 0, total: 0}
+      - {name: beta 1/2, job: beta, instance: 1, total: 2}
+      - {name: beta 2/2, job: beta, instance: 2, total: 2}
+      - {name: "gamma: [x]", job: gamma, instance: 1, total: 2, matrix: [OS=x]}
+      - {name: "gamma: [y]", job: gamma, instance: 2, total: 2, matrix: [OS=y]}
+      - {name: delta, job: delta, instance: 0, total: 0}
+  source: resolve.State.Jobs ("in Typed.Order and, within a job, in the order of expansion"), P1, P2
+
+# --- P2: parallel:matrix ----------------------------------------------------------
+
+- name: within an entry the first name varies slowest
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+            ARCH: [amd64, arm64]
+  want:
+    count: 4
+    jobs:
+      - {name: "build: [linux, amd64]", job: build, instance: 1, total: 4, matrix: [OS=linux, ARCH=amd64]}
+      - {name: "build: [linux, arm64]", job: build, instance: 2, total: 4, matrix: [OS=linux, ARCH=arm64]}
+      - {name: "build: [mac, amd64]", job: build, instance: 3, total: 4, matrix: [OS=mac, ARCH=amd64]}
+      - {name: "build: [mac, arm64]", job: build, instance: 4, total: 4, matrix: [OS=mac, ARCH=arm64]}
+  source: P2, P3
+
+- name: the names follow the order the entry wrote them and not the alphabet
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - Z: [z1, z2]
+            A: a
+  want:
+    count: 2
+    jobs:
+      - {name: "build: [z1, a]", job: build, instance: 1, total: 2, matrix: [Z=z1, A=a]}
+      - {name: "build: [z2, a]", job: build, instance: 2, total: 2, matrix: [Z=z2, A=a]}
+  source: P2
+
+- name: the entries follow one another and the instance counts across them
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+          - OS: win
+            ARCH: [x86, arm]
+  want:
+    count: 4
+    jobs:
+      - {name: "build: [linux]", job: build, instance: 1, total: 4, matrix: [OS=linux]}
+      - {name: "build: [mac]", job: build, instance: 2, total: 4, matrix: [OS=mac]}
+      - {name: "build: [win, x86]", job: build, instance: 3, total: 4, matrix: [OS=win, ARCH=x86]}
+      - {name: "build: [win, arm]", job: build, instance: 4, total: 4, matrix: [OS=win, ARCH=arm]}
+  source: P2, P3 (Total is the sum of the products)
+
+- name: a scalar value is a list of one
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - OS: linux
+            ARCH: [amd64]
+  want:
+    count: 1
+    jobs:
+      - {name: "build: [linux, amd64]", job: build, instance: 1, total: 1, matrix: [OS=linux, ARCH=amd64]}
+  source: P2
+
+- name: a number becomes its text
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - PY: [3, 4]
+            N: 1
+  want:
+    count: 2
+    jobs:
+      - {name: "build: [3, 1]", job: build, instance: 1, total: 2, matrix: [PY=3, N=1]}
+      - {name: "build: [4, 1]", job: build, instance: 2, total: 2, matrix: [PY=4, N=1]}
+  source: P2
+
+# --- P5: needs: and dependencies: ---------------------------------------------------
+
+- name: a need on a parallel job is a need on every instance with its fields
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          artifacts: false
+          optional: true
+    lint:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    count: 4
+    needs:
+      test:
+        - {job: build 1/2, optional: true, artifacts: false}
+        - {job: build 2/2, optional: true, artifacts: false}
+      lint:
+        - {job: build 1/2, artifacts: true}
+        - {job: build 2/2, artifacts: true}
+  source: P5
+
+- name: a need on a matrix job is a need on every instance in their order
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    count: 3
+    needs:
+      test:
+        - {job: "build: [linux]"}
+        - {job: "build: [mac]"}
+  source: P5
+
+- name: every instance of a parallel job gets the expanded needs
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      parallel: 2
+      needs: [build]
+  want:
+    count: 4
+    needs:
+      test 1/2:
+        - {job: build 1/2}
+        - {job: build 2/2}
+      test 2/2:
+        - {job: build 1/2}
+        - {job: build 2/2}
+  source: P5
+
+- name: a need with parallel matrix is the subset its matrix names
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+            ARCH: [amd64, arm64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - OS: linux
+                ARCH: [amd64, arm64]
+  want:
+    count: 5
+    needs:
+      test:
+        - {job: "build: [linux, amd64]"}
+        - {job: "build: [linux, arm64]"}
+  source: P5 (the need loses its parallel:)
+
+- name: the names a need's matrix selects follow the need's own order of names
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux]
+            ARCH: [amd64]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - ARCH: amd64
+                OS: linux
+  typed_diags:
+    - {code: cfg.needs, line: 8, msg: "test job: undefined need: build: [amd64, linux]"}
+  want:
+    count: 2
+    needs:
+      test:
+        - {job: "build: [amd64, linux]"}
+  source: P5 ("by the same naming function", the order of names the need writes; such a need names no instance and is the graph's to reject)
+
+- name: a need with parallel matrix on a job that is not parallel stays as it is
+  src: |
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - OS: linux
+  want:
+    count: 2
+    needs:
+      test:
+        - {job: build, parallel: true}
+  source: P5, resolve.NewMatrixPhase doc ("and so does a need with parallel:matrix on one")
+
+- name: cross-project and pipeline needs are not expanded
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - project: group/other
+          job: build
+          ref: main
+        - pipeline: $PARENT_PIPELINE_ID
+          job: build
+        - build
+  want:
+    count: 3
+    needs:
+      test:
+        - {job: build, project: group/other, ref: main}
+        - {job: build, pipeline: $PARENT_PIPELINE_ID}
+        - {job: build 1/2}
+        - {job: build 2/2}
+  source: "P5 (cross-project and pipeline needs name no job of this pipeline)"
+
+- name: an empty needs stays empty and an absent one absent
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs: []
+    lint:
+      stage: test
+      script: [make]
+  want:
+    count: 4
+    needs:
+      test: []
+  source: "model.ResolvedJob.EffectiveNeeds (nil stays nil and needs [] stays empty)"
+
+- name: a dependency on a parallel job is every instance
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    lint:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      script: [make]
+      dependencies: [build, lint]
+    pack:
+      stage: test
+      script: [make]
+      dependencies: []
+    ship:
+      stage: test
+      script: [make]
+  want:
+    count: 6
+    dependencies:
+      test: [build 1/2, build 2/2, lint]
+      pack: []
+  source: P5, model.ResolvedJob.EffectiveDependencies (dependencies [] is empty and not nil)
+
+- name: a dependency on a matrix job is every instance
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - OS: [linux, mac]
+    test:
+      stage: test
+      script: [make]
+      dependencies: [build]
+  want:
+    count: 3
+    dependencies:
+      test: ["build: [linux]", "build: [mac]"]
+  source: P5
+
+# --- L: the limits -------------------------------------------------------------
+
+- name: a matrix of 200 combinations is at the limit and draws nothing
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  want:
+    count: 200
+    sample:
+      - {at: 0, name: "build: [0, 0]", job: build, instance: 1, total: 200, matrix: [A=0, B=0]}
+      - {at: 199, name: "build: [9, 19]", job: build, instance: 200, total: 200, matrix: [A=9, B=19]}
+  source: L, P2
+
+- name: a matrix of 201 combinations warns and is expanded all the same
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+          - C: x
+  want:
+    count: 201
+    sample:
+      - {at: 0, name: "build: [0, 0]", job: build, instance: 1, total: 201, matrix: [A=0, B=0]}
+      - {at: 200, name: "build: [x]", job: build, instance: 201, total: 201, matrix: [C=x]}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: L (the limit counts the sum over the entries), P2, P6
+  oracle_open: "the text of the matrix limit is read from entry/product/matrix.rb, not measured on ci/lint"
+
+- name: parallel 201 warns and is expanded all the same
+  src: |
+    build:
+      script: [make]
+      parallel: 201
+  want:
+    count: 201
+    sample:
+      - {at: 200, name: build 201/201, job: build, instance: 201, total: 201}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  source: L, P1
+  oracle_open: "the text of the parallel limit is read from entry/product/parallel.rb, not measured on ci/lint"
+
+- name: parallel 0 refused by phase 8 leaves the job one instance that is not parallel
+  src: |
+    build:
+      script: [make]
+      parallel: 0
+  typed_diags:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:parallel config must be greater than or equal to 1"}
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: L
+  oracle_open: "the text and the single instance are read from the code, not measured on ci/lint"
+
+- name: the warnings name each job at its own line in job order
+  src: |
+    small:
+      script: [make]
+      parallel: 2
+    wide:
+      script: [make]
+      parallel: 300
+    tall:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  want:
+    count: 512
+    sample:
+      - {at: 1, name: small 2/2, job: small, instance: 2, total: 2}
+      - {at: 2, name: wide 1/300, job: wide, instance: 1, total: 300}
+      - {at: 302, name: "tall: [0, 0]", job: tall, instance: 1, total: 210, matrix: [A=0, B=0]}
+    warnings:
+      - {code: cfg.limits, line: 4, msg: "jobs:wide:parallel config must be less than or equal to 200"}
+      - {code: cfg.limits, line: 7, msg: "jobs:tall:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: L (the position is the job's), P6
+  oracle_open: "the texts of both limits are read from the code, not measured on ci/lint"
+
+# --- C: glci's ceiling ---------------------------------------------------------------
+
+- name: parallel at the ceiling is still expanded
+  src: |
+    build:
+      script: [make]
+      parallel: 16384
+  want:
+    count: 16384
+    sample:
+      - {at: 16383, name: build 16384/16384, job: build, instance: 16384, total: 16384}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  source: C, L
+  oracle_open: "the text of the parallel limit is read from the code, not measured on ci/lint"
+
+- name: parallel past the ceiling is one instance next to the warning
+  src: |
+    build:
+      script: [make]
+      parallel: 16385
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  source: C, L
+  oracle_open: "the text of the parallel limit is read from the code, not measured on ci/lint"
+
+- name: a matrix at the ceiling is still expanded
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  want:
+    count: 16384
+    sample:
+      - {at: 16383, name: "build: [15, 31, 31]", job: build, instance: 16384, total: 16384, matrix: [A=15, B=31, C=31]}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: C, L, P2
+  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+
+- name: a matrix past the ceiling is one instance next to the warning
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+          - D: x
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: C, L
+  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+
+- name: a matrix whose product overflows the ceiling in one entry is not expanded
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            D: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+            E: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+    warnings:
+      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: C (33554432 combinations are counted without being made)
+  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+
+# --- C: glci's ceiling on needs and dependencies ------------------------------------
+#
+# Past expansionCeiling (16384) the rewriting of needs: and dependencies: stops
+# rather than allocates. The texts are glci's own, not GitLab's, so these rows
+# are not oracle-open. The sizes come from the matrix of a need or from
+# repeated names, never from 16384 instances of the job needed.
+
+- name: a need whose matrix selects more than the ceiling is kept as written
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      parallel: 3
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - A: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                C: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+        - build
+  want:
+    count: 5
+    needs:
+      test 1/3: [{job: build, parallel: true}, {job: build 1/2}, {job: build 2/2}]
+      test 2/3: [{job: build, parallel: true}, {job: build 1/2}, {job: build 2/2}]
+      test 3/3: [{job: build, parallel: true}, {job: build 1/2}, {job: build 2/2}]
+    warnings:
+      - {code: cfg.limits, line: 5, msg: "jobs:test:needs config need on build selects more than 16384 instances through parallel:matrix; it was kept as written"}
+  source: "C (17576 = 26 x 26 x 26 combinations; the need keeps its parallel:, the others still expand; one warning per job, not per instance)"
+
+- name: needs that expand past the ceiling all together are kept as written
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      parallel: 2
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - A: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                C: [a, b, c, d, e, f, g, h, i, j, k, l, m]
+        - job: build
+          parallel:
+            matrix:
+              - A: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z]
+                C: [a, b, c, d, e, f, g, h, i, j, k, l, m]
+        - build
+  typed_diags:
+    - {code: cfg.needs, line: 5, msg: "test 1/2 has the following needs duplicated: build"}
+    - {code: cfg.needs, line: 5, msg: "test 2/2 has the following needs duplicated: build"}
+  want:
+    count: 4
+    needs:
+      test 1/2: [{job: build, parallel: true}, {job: build, parallel: true}, {job: build}]
+      test 2/2: [{job: build, parallel: true}, {job: build, parallel: true}, {job: build}]
+    warnings:
+      - {code: cfg.limits, line: 5, msg: "jobs:test:needs config expands to more than 16384 needs; they were kept as written"}
+  source: "C (2 x 8788 + 2 needs; none is expanded, not even the plain one; one warning per job)"
+
+- name: needs that expand to exactly the ceiling are expanded
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 2
+    test:
+      stage: test
+      script: [make]
+      needs:
+        - job: build
+          parallel:
+            matrix:
+              - A: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p]
+                B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p]
+                C: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, "0", "1", "2", "3", "4", "5"]
+        - job: build
+          parallel:
+            matrix:
+              - A: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p]
+                B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p]
+                C: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, "0", "1", "2", "3", "4", "5"]
+  # Every expanded name is undefined - build has two instances - and the two
+  # lists repeat each other: 2 x 8192 undefined needs and one repeat.
+  typed_counts: {cfg.needs: 16385}
+  want:
+    count: 3
+    needs_len:
+      test: 16384
+  source: "C (2 x 8192 = 16384 is at the ceiling, not past it)"
+
+- name: dependencies that expand past the ceiling are kept as written
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel: 200
+    test:
+      stage: test
+      script: [make]
+      parallel: 2
+      dependencies: [build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build, build]
+  want:
+    count: 202
+    dependencies_len:
+      test 1/2: 82
+      test 2/2: 82
+    warnings:
+      - {code: cfg.limits, line: 5, msg: "jobs:test:dependencies config expands to more than 16384 names; they were kept as written"}
+  source: "C (82 x 200 = 16400 names; one warning per job, not per instance)"
+
+- name: dependencies that expand to exactly the ceiling are expanded
+  src: |
+    wide:
+      stage: build
+      script: [make]
+      parallel: 200
+    narrow:
+      stage: build
+      script: [make]
+      parallel: 184
+    test:
+      stage: test
+      script: [make]
+      dependencies: [wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, wide, narrow]
+  want:
+    count: 385
+    dependencies_len:
+      test: 16384
+  source: "C (81 x 200 + 184 = 16384 is at the ceiling, not past it)"
+
+# --- P7: duplicate names ----------------------------------------------------------
+
+- name: two combinations with the same name are one instance
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [x, x]
+  want:
+    count: 1
+    jobs:
+      - {name: "build: [x]", job: build, instance: 2, total: 2, matrix: [A=x]}
+  source: P7
+  oracle_open: "deduplication of matrix names is read from Normalizer::MatrixStrategy, not measured on the instance"
+
+- name: a duplicate keeps the place of the first and the values of the last
+  src: |
+    build:
+      stage: build
+      script: [make]
+      parallel:
+        matrix:
+          - A: [x, y]
+          - B: x
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    count: 3
+    jobs:
+      - {name: "build: [x]", job: build, instance: 3, total: 3, matrix: [B=x]}
+      - {name: "build: [y]", job: build, instance: 2, total: 3, matrix: [A=y]}
+      - {name: test, job: test, instance: 0, total: 0}
+    needs:
+      test:
+        - {job: "build: [x]"}
+        - {job: "build: [y]"}
+  source: P7, P5
+  oracle_open: "deduplication of matrix names is read from Normalizer::MatrixStrategy, not measured on the instance"
+
+- name: an entry with a name without values generates nothing
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: []
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: matrix.go expandJob ("No combination at all ... the job stays one instance here")
+  oracle_open: "GitLab rejects or drops such a job; which, and with which text, is not measured"

@@ -1,0 +1,316 @@
+# Rows of TestDownstreamEvents: the downstream block of pipeline_resolved.jobs[] over a parent with trigger jobs, SPEC §13.4 and §16.1.
+# jobs lists every job of the pipeline in the order of the event; down is absent for a job that carries no downstream.
+# A summary equals the job.trigger line of cases.yaml without the job name. any_pipeline leaves the child pipeline uncompared.
+# Summaries of glci itself have no oracle: oracle_open, written from SPEC §13.4 and ADR-0195.
+
+- name: a local child with jobs
+  why: SPEC §13.4 the child is a pipeline in the tree, its created, stages and jobs ride the bridge job
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one, two]
+      a:
+        stage: one
+        script: [x]
+      b:
+        stage: two
+        script: [y]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: 2 jobs in 2 stages, not run"
+        pipeline:
+          created: true
+          stages: [".pre", one, two, ".post"]
+          jobs:
+            - {name: a, stage: one, included: true}
+            - {name: b, stage: two, included: true}
+
+- name: a grandchild is nested in the child
+  why: the bridge job of the child carries its own downstream, recursively
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one]
+      nested:
+        stage: one
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      stages: [three]
+      g1:
+        stage: three
+        script: [x]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: 1 job in 1 stage, not run"
+        pipeline:
+          created: true
+          stages: [".pre", one, ".post"]
+          jobs:
+            - name: nested
+              stage: one
+              included: true
+              down:
+                summary: "child pipeline of local grand.yml: 1 job in 1 stage, not run"
+                pipeline:
+                  created: true
+                  stages: [".pre", three, ".post"]
+                  jobs:
+                    - {name: g1, stage: three, included: true}
+
+- name: the third level carries a summary only
+  why: MAX_NESTED_CHILDREN, a bridge job nested deeper than 2 levels is not resolved
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one]
+      nested:
+        stage: one
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      stages: [three]
+      deep:
+        stage: three
+        trigger:
+          include: great.yml
+    great.yml: |
+      z:
+        extends: .zzz-missing
+        script: [x]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: 1 job in 1 stage, not run"
+        pipeline:
+          created: true
+          stages: [".pre", one, ".post"]
+          jobs:
+            - name: nested
+              stage: one
+              included: true
+              down:
+                summary: "child pipeline of local grand.yml: 1 job in 1 stage, not run"
+                pipeline:
+                  created: true
+                  stages: [".pre", three, ".post"]
+                  jobs:
+                    - name: deep
+                      stage: three
+                      included: true
+                      down:
+                        summary: "child pipeline of local great.yml: not resolved: GitLab fails a trigger job nesting child pipelines deeper than 2 levels (reached_max_descendant_pipelines_depth)"
+
+- name: a multi-project trigger carries a summary only
+  why: SPEC §13.4 trigger:project is a reference only, there is no pipeline to show
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          project: zzz-group/zzz-project
+          branch: stable
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "multi-project pipeline of zzz-group/zzz-project on stable: reference only, the configuration of that project is not fetched"
+
+- name: a dynamic child from an artifact carries a summary only
+  why: SPEC §13.4 the configuration does not exist before the generating job runs
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      generate:
+        stage: test
+        script: [x]
+      down:
+        stage: test
+        trigger:
+          include:
+            - artifact: generated.yml
+              job: generate
+  jobs:
+    - {name: generate, stage: test, included: true}
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of artifact generated.yml of job generate: dynamic child pipeline, not resolved: its configuration is an artifact of a job of this pipeline"
+
+- name: a child whose workflow creates no pipeline
+  why: the child reached the profile phases without a problem, so its pipeline rides along as not created
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE != "parent_pipeline"
+      stages: [one]
+      a:
+        stage: one
+        script: [x]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: workflow:rules create no child pipeline in this profile"
+        pipeline:
+          created: false
+          stages: []
+          jobs: []
+
+- name: a child where every job is excluded
+  why: the child reached the profile phases, so its pipeline rides along with every job out
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one]
+      a:
+        stage: one
+        script: [x]
+        rules:
+          - when: never
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: the child pipeline has no jobs in this profile, GitLab fails the trigger job"
+        pipeline:
+          created: true
+          stages: [".pre", one, ".post"]
+          jobs:
+            - {name: a, stage: one, included: false}
+
+- name: a bridge excluded by rules has no downstream
+  why: only the jobs that phase 11 includes are resolved, the child file below holds an error
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "zzz-no-such-branch"
+      other:
+        stage: test
+        script: [x]
+    child.yml: |
+      inner:
+        extends: .zzz-missing
+        script: [x]
+  jobs:
+    - {name: down, stage: test, included: false}
+    - {name: other, stage: test, included: true}
+
+- name: a bridge included by rules has a downstream
+  why: control of the row above, the rule satisfied and a child file that resolves
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "main"
+      other:
+        stage: test
+        script: [x]
+    child.yml: |
+      stages: [one]
+      inner:
+        stage: one
+        script: [x]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: 1 job in 1 stage, not run"
+        pipeline:
+          created: true
+          stages: [".pre", one, ".post"]
+          jobs:
+            - {name: inner, stage: one, included: true}
+    - {name: other, stage: test, included: true}
+
+- name: a pipeline without a bridge job has no downstream
+  why: SPEC §16.1 the schema only grows by fields, a pipeline without bridge jobs keeps its bytes
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      a:
+        stage: test
+        script: [x]
+      b:
+        stage: test
+        script: [y]
+  jobs:
+    - {name: a, stage: test, included: true}
+    - {name: b, stage: test, included: true}
+
+- name: a child with a problem of the profile phases carries a summary only
+  why: phase 11 and 12 problems leave the exit code and the event, the bridge job keeps the summary and no pipeline
+  files:
+    .gitlab-ci.yml: |
+      stages: [test]
+      down:
+        stage: test
+        trigger:
+          include: child.yml
+    child.yml: |
+      stages: [one, two]
+      a:
+        stage: one
+        script: [x]
+        rules:
+          - when: never
+      b:
+        stage: two
+        needs: [a]
+        script: [y]
+  jobs:
+    - name: down
+      stage: test
+      included: true
+      down:
+        summary: "child pipeline of local child.yml: the child pipeline does not resolve in this profile: 'b' job needs 'a' job, but 'a' does not exist in the pipeline. This might be because of the only, except, or rules keywords. To need a job that sometimes does not exist in the pipeline, use needs:optional."

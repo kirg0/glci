@@ -1,0 +1,14 @@
+stages:
+  - alpha
+  - beta
+
+.a: &a
+  stage: alpha
+  image: image_from_a
+
+job:
+  stage: beta
+  image: image_own
+  <<: *a
+  script:
+    - echo hi

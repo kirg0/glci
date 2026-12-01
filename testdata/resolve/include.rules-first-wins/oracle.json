@@ -1,0 +1,55 @@
+{
+  "signature": {
+    "case": "include.rules-first-wins",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T14:07:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.rules-first-wins/bare-second.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbare-second-job:\n  script:\n  - echo bare-second-job\njob:\n  script:\n  - echo job\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.rules-first-wins/bare-second.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-first-wins/bare-second.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-first-wins/bare-second.yml",
+        "extra": {
+          "rules": [
+            {
+              "if": "$GITLAB_CI == \"false\"",
+              "when": "never"
+            },
+            {
+              "when": "always"
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      }
+    ]
+  }
+}

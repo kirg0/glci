@@ -1,0 +1,20 @@
+# The included file. It declares its own `stages` with a stage the root does not have,
+# plus two mapping keys that answer the second half of the question.
+stages:
+  - build
+  - only-in-include
+  - deploy
+
+# Never mentioned by the root: must survive the merge untouched.
+lib-job:
+  stage: build
+  script:
+    - echo from-include-lib
+
+# Overridden by the root by name. Only `image` is contested; `stage` and `script` are
+# set here alone and must arrive intact.
+shared-job:
+  stage: deploy
+  image: image-from-include
+  script:
+    - echo from-include-shared

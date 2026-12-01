@@ -1,0 +1,7 @@
+---
+present-job:
+  script:
+  - echo present-job
+job:
+  script:
+  - echo job

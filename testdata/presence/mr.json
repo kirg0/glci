@@ -1,0 +1,686 @@
+{
+  "signature": {
+    "source": "mr",
+    "ci_source": "merge_request_event",
+    "ref": "oracle-mr-src",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "kinds": [
+    "null",
+    "empty",
+    "value"
+  ],
+  "variables": [
+    {
+      "name": "CHAT_CHANNEL",
+      "state": "undefined"
+    },
+    {
+      "name": "CHAT_INPUT",
+      "state": "undefined"
+    },
+    {
+      "name": "CHAT_USER_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI",
+      "state": "value"
+    },
+    {
+      "name": "CI_API_GRAPHQL_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_API_V4_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_BUILDS_DIR",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_COMMIT_AUTHOR",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_BEFORE_SHA",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_BRANCH",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_COMMIT_DESCRIPTION",
+      "state": "empty"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE_IS_TRUNCATED",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_REF_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_REF_SLUG",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_SHA",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_SHORT_SHA",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_TAG",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_COMMIT_TAG_MESSAGE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_COMMIT_TIMESTAMP",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_TITLE",
+      "state": "value"
+    },
+    {
+      "name": "CI_COMMIT_USER_LOGIN",
+      "state": "empty"
+    },
+    {
+      "name": "CI_CONCURRENT_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_CONCURRENT_PROJECT_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_CONFIG_PATH",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEFAULT_BRANCH",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEFAULT_BRANCH_SLUG",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_PASSWORD",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_SERVER",
+      "state": "value"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_USER",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_DEPLOY_FREEZE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_DEPLOY_PASSWORD",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_DEPLOY_USER",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_DISPOSABLE_ENVIRONMENT",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_ACTION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_NAME",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_SLUG",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_TIER",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_ENVIRONMENT_URL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_IID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_SOURCE_BRANCH_NAME",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_SOURCE_BRANCH_SHA",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_SOURCE_REPOSITORY",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_TARGET_BRANCH_NAME",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_TARGET_BRANCH_SHA",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_EXTERNAL_PULL_REQUEST_TARGET_REPOSITORY",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_GITLAB_FIPS_MODE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_HAS_OPEN_REQUIREMENTS",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_GROUP_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_JOB_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_IMAGE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_MANUAL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_JOB_NAME_SLUG",
+      "state": "value"
+    },
+    {
+      "name": "CI_JOB_STAGE",
+      "state": "value"
+    },
+    {
+      "name": "CI_JOB_STARTED_AT",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_STARTED_AT_SLUG",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_STATUS",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_TIMEOUT",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_TOKEN",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_JOB_URL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_KUBERNETES_ACTIVE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_APPROVED",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_ASSIGNEES",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DESCRIPTION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_BASE_SHA",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DRAFT",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_EVENT_TYPE",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_IID",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_LABELS",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_MILESTONE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_PROJECT_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_PROJECT_PATH",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_PROJECT_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_REF_PATH",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_SHA",
+      "state": "empty"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_PROJECT_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_PROJECT_PATH",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_PROJECT_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SQUASH_ON_MERGE",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED",
+      "state": "value"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_SHA",
+      "state": "empty"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TITLE",
+      "state": "value"
+    },
+    {
+      "name": "CI_NODE_INDEX",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_NODE_TOTAL",
+      "state": "value"
+    },
+    {
+      "name": "CI_OPEN_MERGE_REQUESTS",
+      "state": "value"
+    },
+    {
+      "name": "CI_PAGES_DOMAIN",
+      "state": "value"
+    },
+    {
+      "name": "CI_PAGES_HOSTNAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_PAGES_URL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_CREATED_AT",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_IID",
+      "state": "value"
+    },
+    {
+      "name": "CI_PIPELINE_NAME",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_SCHEDULE_DESCRIPTION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_SOURCE",
+      "state": "value"
+    },
+    {
+      "name": "CI_PIPELINE_TRIGGERED",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PIPELINE_URL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PROJECT_CLASSIFICATION_LABEL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PROJECT_DESCRIPTION",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_DIR",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_PROJECT_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_NAMESPACE",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_NAMESPACE_ID",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_NAMESPACE_SLUG",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_PATH",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_PATH_SLUG",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_REPOSITORY_LANGUAGES",
+      "state": "empty"
+    },
+    {
+      "name": "CI_PROJECT_ROOT_NAMESPACE",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_TITLE",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_TOPICS",
+      "state": "empty"
+    },
+    {
+      "name": "CI_PROJECT_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_PROJECT_VISIBILITY",
+      "state": "value"
+    },
+    {
+      "name": "CI_REGISTRY",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_REGISTRY_IMAGE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_REGISTRY_PASSWORD",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_REGISTRY_USER",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RELEASE_DESCRIPTION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_REPOSITORY_URL",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_DESCRIPTION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_EXECUTABLE_ARCH",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_REVISION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_SHORT_TOKEN",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_TAGS",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_RUNNER_VERSION",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_SERVER",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_SERVER_FQDN",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_HOST",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_NAME",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_PORT",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_PROTOCOL",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_REVISION",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_HOST",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_PORT",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_TLS_CA_FILE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_SERVER_TLS_CERT_FILE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_SERVER_TLS_KEY_FILE",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_SERVER_URL",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_VERSION",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MAJOR",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MINOR",
+      "state": "value"
+    },
+    {
+      "name": "CI_SERVER_VERSION_PATCH",
+      "state": "value"
+    },
+    {
+      "name": "CI_SHARED_ENVIRONMENT",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_TEMPLATE_REGISTRY_HOST",
+      "state": "value"
+    },
+    {
+      "name": "CI_TRIGGER_SHORT_TOKEN",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_UPSTREAM_JOB_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_UPSTREAM_PIPELINE_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "CI_UPSTREAM_PROJECT_ID",
+      "state": "undefined"
+    },
+    {
+      "name": "GITLAB_CI",
+      "state": "value"
+    },
+    {
+      "name": "GITLAB_FEATURES",
+      "state": "empty"
+    },
+    {
+      "name": "GITLAB_USER_EMAIL",
+      "state": "value"
+    },
+    {
+      "name": "GITLAB_USER_ID",
+      "state": "value"
+    },
+    {
+      "name": "GITLAB_USER_LOGIN",
+      "state": "value"
+    },
+    {
+      "name": "GITLAB_USER_NAME",
+      "state": "value"
+    },
+    {
+      "name": "KUBECONFIG",
+      "state": "undefined"
+    },
+    {
+      "name": "TRIGGER_PAYLOAD",
+      "state": "undefined"
+    }
+  ]
+}

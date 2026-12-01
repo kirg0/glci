@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "12_types_list",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "types: [a, b]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs types config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntypes:\n- a\n- b\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

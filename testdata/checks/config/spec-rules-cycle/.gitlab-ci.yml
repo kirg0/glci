@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    a:
+      rules:
+        - if: '$[[ inputs.b ]] == "y"'
+          default: x
+        - default: z
+    b:
+      rules:
+        - if: '$[[ inputs.a ]] == "y"'
+          default: y
+        - default: z
+---
+job:
+  script: ["$[[ inputs.a ]]"]

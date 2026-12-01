@@ -1,0 +1,13 @@
+stages: [one, two, three]
+a:
+  stage: one
+  script: [echo]
+c:
+  stage: two
+  script: [echo]
+  needs:
+    - project: g/p
+      job: a
+      ref: main
+      artifacts: true
+  dependencies: [a]

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "include_rules_when_on_failure",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: nope.yml\n    rules:\n      - when: on_failure\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "include:rule when unknown value: on_failure"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

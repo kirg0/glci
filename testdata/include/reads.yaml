@@ -1,0 +1,346 @@
+# Table of what phase 3 reads from the profile while building the include tree
+# (SPEC §5.9.2): the names in State.IncludeReads.Variables and its Commit flag.
+#
+# Read by TestIncludeRecordsWhatItReads in internal/resolve/includereads_test.go.
+# One row is one root document handed to phase 3 over a repository holding
+# `files`, with a collection of `variables` at the profile level. A row is run
+# twice and both runs must agree.
+#
+# Fields of a row:
+#   name       subtest name, English, unique.
+#   src        the root .gitlab-ci.yml; empty with template.
+#   template   the path of a template the run treats as the root through the
+#              synthetic include of --as-template (SPEC §4.4); empty: src.
+#   files      repository files, path -> content.
+#   variables  the collection phase 3 expands with, name -> value.
+#   reads      the names recorded, sorted; stated on every row, [] for none.
+#   commit     whether an include rule asks the commit or the diff; stated on
+#              every row.
+#   why        what the row is for. Printed on failure.
+
+# --- nothing read ---
+
+- name: a document without include reads nothing
+  src: |
+    build:
+      script: echo $A
+  variables: {A: a}
+  reads: []
+  commit: false
+  why: >
+    a variable in a script is read by later phases, not by the include tree.
+
+- name: a literal include:local reads nothing
+  src: |
+    include:
+      - local: ci/a.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo $A\n"
+  variables: {A: a}
+  reads: []
+  commit: false
+  why: >
+    no variable in the location; the $A inside the included job is not phase 3's.
+
+# --- the location ---
+
+- name: include:local records the name it expands
+  src: |
+    include:
+      - local: ci/$A.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [A]
+  commit: false
+  why: SPEC §9.3.2, include:local expands $VAR with the collection of the configuration.
+
+- name: the braced and percent forms are recorded by name
+  src: |
+    include:
+      - local: ${DIR}/%A%.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a, DIR: ci}
+  reads: [A, DIR]
+  commit: false
+  why: SPEC §11.2, the three forms expand alike on the include side.
+
+- name: the short form records the name it expands
+  src: |
+    include: ci/$A.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [A]
+  commit: false
+  why: SPEC §9.3.2, the short form is a location like local.
+
+- name: a name the collection lacks is recorded too
+  src: |
+    include:
+      - local: ci/$A$NOPE.yml
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [A, NOPE]
+  commit: false
+  why: >
+    SPEC §5.9.2: presence is a profile input; a profile defining NOPE would
+    include another file.
+
+# --- include:rules ---
+
+- name: include:rules:if records every variable of the expression
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A == "a" && $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a, B: b}
+  reads: [A, B]
+  commit: false
+  why: SPEC §5.9.2, the rule decides the inclusion by the variables it names.
+
+- name: include:rules:exists sets commit
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: [ci/a.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: []
+  commit: true
+  why: SPEC §5.9.2, exists asks the commit of the profile (ADR-0171).
+
+- name: include:rules:exists records the names of its paths
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: [$DIR/a.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {DIR: ci}
+  reads: [DIR]
+  commit: true
+  why: SPEC §9.3.2, exists expands its paths with the collection (expand_existing).
+
+- name: include:rules:exists in the paths form records the names of its paths
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists:
+              paths: [$DIR/a.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {DIR: ci}
+  reads: [DIR]
+  commit: true
+  why: SPEC §9.3.2, the paths of the mapping form are the same paths.
+
+- name: include:rules:changes sets commit and records the names of its paths
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes: [$DIR/**]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {DIR: ci}
+  reads: [DIR]
+  commit: true
+  why: SPEC §5.9.2, changes asks the diff of the profile and expands its paths.
+
+- name: include:rules after the first match is not read
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+          - if: $B
+          - exists: [$DIR/a.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a, B: b, DIR: ci}
+  reads: [A]
+  commit: false
+  why: >
+    SPEC §5.9.2, the first rule that matches decides; the names and the
+    commit of the rules behind it are not what the include read (ADR-0252 D5).
+
+- name: include:rules before the first match are read
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+          - if: $B
+          - exists: [$DIR/a.yml]
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {B: b, DIR: ci}
+  reads: [A, B]
+  commit: false
+  why: >
+    SPEC §5.9.2, the control of the row above: A is undefined, the rule fails
+    and the next is evaluated, B matches and stops the walk.
+
+- name: include:rules when never matching stops the walk
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: $A
+            when: never
+          - if: $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a, B: b}
+  reads: [A]
+  commit: false
+  why: >
+    SPEC §9.3.2, a rule with when: never that matches decides the include is
+    out; the rule behind it is not evaluated.
+
+- name: include:rules without a condition matches and reads nothing
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - when: always
+          - if: $B
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {B: b}
+  reads: []
+  commit: false
+  why: SPEC §9.3.2, a rule with no clause matches whatever the variables are.
+
+- name: an include no rule admits reads nothing behind it
+  src: |
+    include:
+      - local: ci/inner.yml
+        rules:
+          - if: $GATE == "on"
+  files:
+    ci/inner.yml: "include:\n  - local: ci/$A.yml\n    rules:\n      - exists: [ci/a.yml]\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {GATE: "off", A: a}
+  reads: [GATE]
+  commit: false
+  why: >
+    SPEC §9.3.2, an include no rule admits is not fetched and its own includes
+    are not read; the control is the row below, where inner.yml is entered.
+
+- name: an include a rule admits reads what is behind it
+  src: |
+    include:
+      - local: ci/inner.yml
+        rules:
+          - if: $GATE == "on"
+  files:
+    ci/inner.yml: "include:\n  - local: ci/$A.yml\n    rules:\n      - exists: [ci/a.yml]\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {GATE: "on", A: a}
+  reads: [A, GATE]
+  commit: true
+  why: SPEC §5.9.2, the control of the row above - the same files with the gate open.
+
+# --- include:inputs ---
+
+- name: an input value naming a variable is not read
+  src: |
+    include:
+      - local: ci/t.yml
+        inputs:
+          name: $A
+  files:
+    ci/t.yml: "spec:\n  inputs:\n    name:\n---\n\"job-$[[ inputs.name ]]\":\n  script: echo t\n"
+  variables: {A: a}
+  reads: []
+  commit: false
+  why: >
+    SPEC §9.3.6: the scalar value of an input is passed as text, the same in
+    every profile.
+
+- name: expand_vars records the names it expands
+  src: |
+    include:
+      - local: ci/t.yml
+        inputs:
+          name: $A
+  files:
+    ci/t.yml: "spec:\n  inputs:\n    name:\n---\n\"job-$[[ inputs.name | expand_vars ]]\":\n  script: echo t\n"
+  variables: {A: a}
+  reads: [A]
+  commit: false
+  why: SPEC §9.3.5, expand_vars expands the value with the collection of the pipeline.
+
+- name: expand_vars records a name the collection lacks
+  src: |
+    include:
+      - local: ci/t.yml
+        inputs:
+          name: $NOPE
+  files:
+    ci/t.yml: "spec:\n  inputs:\n    name:\n---\n\"job-$[[ inputs.name | expand_vars ]]\":\n  script: echo t\n"
+  variables: {A: a}
+  reads: [NOPE]
+  commit: false
+  why: SPEC §9.3.5, an unknown name stays literal; a profile defining it would change the body.
+
+# --- nesting ---
+
+- name: a nested include:local records its names
+  src: |
+    include:
+      - local: ci/inner.yml
+  files:
+    ci/inner.yml: "include:\n  - local: ci/$A.yml\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [A]
+  commit: false
+  why: SPEC §9.3.2, a nested local include gets the same collection.
+
+- name: a nested include rule records its names and sets commit
+  src: |
+    include:
+      - local: ci/inner.yml
+  files:
+    ci/inner.yml: "include:\n  - local: ci/a.yml\n    rules:\n      - if: $B\n      - exists: [ci/a.yml]\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [B]
+  commit: true
+  why: >
+    SPEC §5.9.2, the reads are collected at every level of the tree; B is
+    undefined, so the rule fails and the next one, exists, is evaluated.
+
+# --- --as-template ---
+
+- name: a template records the names of its include
+  template: templates/t.yml
+  files:
+    templates/t.yml: "include:\n  - local: ci/$A.yml\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: [A]
+  commit: false
+  why: SPEC §4.4, the synthetic root includes the template and phase 3 walks it like any file.
+
+- name: a template with a literal include reads nothing
+  template: templates/t.yml
+  files:
+    templates/t.yml: "include:\n  - local: ci/a.yml\n"
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  variables: {A: a}
+  reads: []
+  commit: false
+  why: SPEC §4.4, the control of the row above; the synthetic root reads no variable itself.

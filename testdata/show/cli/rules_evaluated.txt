@@ -1,0 +1,33 @@
+== stdout
+job: build
+stage: build
+status: created
+when: manual
+allow_failure: true
+needs: -
+
+config:
+  stage: build
+  script:
+  - make
+  rules:
+  - if: $CI_COMMIT_BRANCH == "dev"
+  - if: $NOT_SET_ANYWHERE && $CI_PIPELINE_SOURCE
+  - if: $CI_COMMIT_BRANCH == "main"
+    when: manual
+    allow_failure: true
+  - when: always
+
+rules:
+  #1 false $CI_COMMIT_BRANCH == "dev"
+      if: false
+      vars: CI_COMMIT_BRANCH="main"
+  #2 false $NOT_SET_ANYWHERE && $CI_PIPELINE_SOURCE
+      if: false
+      vars: NOT_SET_ANYWHERE (undefined), CI_PIPELINE_SOURCE="push"
+* #3 matched $CI_COMMIT_BRANCH == "main"
+      if: true
+      vars: CI_COMMIT_BRANCH="main"
+  #4 not evaluated -
+glci: success, jobs 1, stages 5
+== stderr

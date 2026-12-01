@@ -1,0 +1,7 @@
+-- archive --
+dir a
+file a/in.txt
+file keep.txt
+-- warnings --
+a/esc: symlink target escapes the project directory, skipped
+esc2: symlink target escapes the project directory, skipped

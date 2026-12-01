@@ -1,0 +1,4 @@
+variables:
+  On: x
+test:
+  script: [echo]

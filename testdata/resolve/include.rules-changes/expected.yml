@@ -1,0 +1,10 @@
+---
+hit-job:
+  script:
+  - echo hit-job
+miss-job:
+  script:
+  - echo miss-job
+job:
+  script:
+  - echo job

@@ -1,0 +1,4 @@
+test:
+  script: [echo]
+  cache:
+    key: {files: [a], files_commits: [b]}

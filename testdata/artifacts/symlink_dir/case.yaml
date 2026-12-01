@@ -1,0 +1,3 @@
+why: a symlink to a directory is archived as a link and not descended
+tree: [d/f.txt, "dl -> d"]
+paths: [dl, "**/*.txt"]

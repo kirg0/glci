@@ -1,0 +1,5 @@
+JOB             main                      mr
+lint            EXCLUDED no rule matched  OK WARN rules #1
+deploy-staging  DELAYED rules #1          EXCLUDED no rule matched
+
+glci: success, profiles 2

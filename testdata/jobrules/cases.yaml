@@ -1,0 +1,658 @@
+# Table of phase 11 (SPEC §12.3, §12.4, §13.2): rules: or only:/except: per
+# job - which jobs are part of the pipeline, with which when:, which variables
+# and which allow_failure.
+#
+# Read by TestJobRulesPhase in internal/resolve/jobrules_test.go; the rows of
+# allow_failure live in allow_failure.yaml beside this file, in the same shape,
+# and are read by TestJobRulesAllowFailure. One row is one document run
+# through the phases internal/app assembles (1 to 8, with origins), then phase
+# 9 when the row says so, then phase 10 (the matrix, which must report
+# nothing), then phase 11 under the options of the row. Phases 1 to 8 must
+# report no error on a row: the claim of a row is about phase 11.
+#
+# The rows follow the facts the fact-checker read in GitLab v18.11.0-ee for the
+# checkbox (build/rules.rb, seed/build.rb, entry/job.rb, entry/processable.rb,
+# build/policy/refs.rb) and ADR-0173, named in `source`:
+#
+#   F1  no rule matching leaves the job out; when: is the matching rule's,
+#       else the job's, else on_success; the job is in when when: is not never
+#   F2  allow_failure is the job's own when it states one; otherwise it is
+#       true exactly when the job's own when: is manual - not the rule's
+#   F3  Env is the matching rule's variables first, winning, then the job's
+#       variables the rule does not name; raw. No match, and the only:/except:
+#       path, leave the job's variables
+#   F4  if: reads the job's variables (the global ones phase 7 wrote,
+#       filtered by inherit:variables, included) and the collection of the
+#       levels outside the YAML, raw; a rule's variables are not visible to
+#       itself nor to the rules after it
+#   F5  the default only: [branches, tags] is dropped when the job has rules:
+#       or the pipeline has workflow:rules; an explicit only: beside
+#       workflow:rules stays; except: alone keeps the default only:
+#       (ADR-0173 F3, SPEC §12.4)
+#   F6  an if: that fails to parse is false and the next rule runs; one whose
+#       evaluation raises ends the rules with an error (ADR-0172)
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the document.
+#   vars         variables outside the YAML, at the --var level: [{name,
+#                value}]. CI_PIPELINE_SOURCE, CI_COMMIT_REF_NAME and
+#                CI_COMMIT_TAG are the facts the only:/except: path reads.
+#   changes      {source, changed}: phase 11 (and phase 9) get
+#                rules.NewChanges(rules.Base{Source, Changed}); absent means
+#                no evaluator of changes:.
+#   phase9       run phase 9, under the same vars and changes, before phases
+#                10 and 11.
+#   want:
+#     jobs       required ([] = none): State.Jobs in order, each
+#       name           the job.
+#       path           rules | policy: which of the two decided; required.
+#       included       required.
+#       when           EffectiveWhen; required.
+#       index          Decision.Index on the rules path; required there.
+#       evaluations    len(Decision.Evaluations); absent: not checked.
+#       policy         {default_only, included} on the policy path; required
+#                      there.
+#       allow_failure  {allowed, exit_codes}; absent fields are not checked.
+#       env            Env, name -> value; absent: not checked.
+#       env_order      Env.Order; absent: not checked.
+#       err            condition | rule | policy | any: the kind of Err;
+#                      absent means Err is nil.
+#   source       where the expectation comes from; required.
+#   oracle_open  why the row is not measured on the instance, when it is not.
+#   pending      reason to skip the row.
+#   upstream     the codes phases 1 to 8 report on the document, in order;
+#                absent means none. Only a row about what phase 11 does with
+#                an input an earlier phase refuses states it.
+#
+# Every row also holds, without saying so: phase 11 reports no diagnostic and
+# does not halt; State.Jobs follows Typed.Order without the hidden jobs; each
+# entry points at its typed job; the typed pipeline is the one phases 1 to 8
+# left; a second run over the same state gives the same jobs; phase 11 leaves
+# what phase 10 seeded alone; and phase 11 as a member of the pipeline agrees
+# with phase 11 alone.
+
+# --- F1: which rule decides, and when: --------------------------------------
+
+- name: the first matching rule decides and the later ones are not evaluated
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A == "x"'
+          when: manual
+        - if: '$A == "y"'
+          when: always
+        - when: manual
+  vars: [{name: A, value: "y"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 1, evaluations: 2}
+  source: F1 (build/rules.rb, find over the rules); SPEC §12.3
+
+- name: a matching rule with when never excludes the job
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+          when: never
+        - when: always
+  vars: [{name: A, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: 0, evaluations: 1}
+  source: F1 (when never on the matching rule)
+
+- name: no rule matching excludes the job with when never
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+        - if: $B
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: -1, evaluations: 2}
+  source: F1 (no match is when never, build/rules.rb)
+
+- name: a rule without when takes the job's when
+  src: |
+    build:
+      script: [make]
+      when: manual
+      rules:
+        - if: $A
+  vars: [{name: A, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0}
+  source: F1 (rule.when || job.when)
+
+- name: a rule and a job without when are on_success
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+  vars: [{name: A, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+  source: F1 (|| on_success)
+
+- name: the rule's when wins over the job's
+  src: |
+    build:
+      script: [make]
+      when: always
+      rules:
+        - when: on_failure
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_failure, index: 0, evaluations: 1}
+  source: F1 (rule.when first)
+
+- name: jobs come in the order of the document and an excluded one stays
+  src: |
+    zeta:
+      script: [make]
+      rules:
+        - when: never
+    alpha:
+      script: [make]
+      rules:
+        - when: always
+    mid:
+      script: [make]
+  want:
+    jobs:
+      - {name: zeta, path: rules, included: false, when: never, index: 0}
+      - {name: alpha, path: rules, included: true, when: always, index: 0}
+      - {name: mid, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+  source: resolve.State.Jobs (Typed.Order, the excluded ones included); SPEC §12.3
+
+# --- F3: the variables of the job ------------------------------------------
+
+- name: the rule's variables come first and win over the job's
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: job-a
+        B: job-b
+      rules:
+        - variables:
+            B: rule-b
+            C: rule-c
+  want:
+    jobs:
+      - name: build
+        path: rules
+        included: true
+        when: on_success
+        index: 0
+        env: {B: rule-b, C: rule-c, A: job-a}
+        env_order: [B, C, A]
+  source: F3 ((rule_vars + job_vars).uniq(&:key), seed/build.rb)
+
+- name: the values in env are raw
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: x
+        J: ${A}-job
+      rules:
+        - variables:
+            R: $A-rule
+  want:
+    jobs:
+      - name: build
+        path: rules
+        included: true
+        when: on_success
+        index: 0
+        env: {R: "$A-rule", A: x, J: "${A}-job"}
+        env_order: [R, A, J]
+  source: F3 (raw values; expansion belongs to whoever runs the job)
+
+- name: a rule that does not match gives env nothing
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: a
+      rules:
+        - if: $NOPE
+          variables:
+            R: r
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: -1, env: {A: a}, env_order: [A]}
+  source: F3 (no match, the job's variables)
+
+- name: the only except path gives env the job's variables
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: a
+  want:
+    jobs:
+      - name: build
+        path: policy
+        included: true
+        when: on_success
+        policy: {default_only: true, included: true}
+        env: {A: a}
+  source: F3 (only/except, the job's variables)
+
+- name: a rule variable overrides a global one in env
+  src: |
+    variables:
+      G: global
+    build:
+      script: [make]
+      variables:
+        A: a
+      rules:
+        - variables:
+            G: rule
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, env: {G: rule, A: a}, env_order: [G, A]}
+  source: F3 (the global ones phase 7 handed the job are its variables)
+
+# --- F4: what if: sees --------------------------------------------------------
+
+- name: if reads a variable of the job
+  src: |
+    build:
+      script: [make]
+      variables:
+        DEPLOY: "yes"
+      rules:
+        - if: '$DEPLOY == "yes"'
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+  source: F4 (the job's variables)
+
+- name: if reads a global variable
+  src: |
+    variables:
+      G: "1"
+    build:
+      script: [make]
+      rules:
+        - if: '$G == "1"'
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+  source: F4 (the global ones, written by phase 7)
+
+- name: if reads the levels outside the YAML
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$CLI_X == "1"'
+  vars: [{name: CLI_X, value: "1"}]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+  source: F4 (the collection of the configuration)
+
+- name: if reads the raw value of a variable
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: $B
+        B: x
+      rules:
+        - if: '$A == "$B"'
+          when: always
+        - when: manual
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 0}
+  source: "F4 (if: reads the raw values)"
+
+- name: a rule's variables are visible neither to itself nor to the next rule
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$R == "1"'
+          variables:
+            R: "1"
+        - if: $R
+          when: manual
+        - when: always
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: always, index: 2, evaluations: 3}
+  source: F4 (seed/build.rb evaluates the rules over the job's variables)
+
+- name: inherit variables false hides the global variable from if
+  src: |
+    variables:
+      G: "1"
+    plain:
+      script: [make]
+      rules:
+        - if: $G
+    isolated:
+      script: [make]
+      inherit:
+        variables: false
+      rules:
+        - if: $G
+  want:
+    jobs:
+      - {name: plain, path: rules, included: true, when: on_success, index: 0}
+      - {name: isolated, path: rules, included: false, when: never, index: -1}
+  source: F4 (inherit:variables, phase 7)
+
+- name: inherit variables as a list lets through only the named ones
+  src: |
+    variables:
+      G: "1"
+      H: "1"
+    build:
+      script: [make]
+      inherit:
+        variables: [H]
+      rules:
+        - if: $G
+        - if: $H
+          when: manual
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 1, evaluations: 2}
+  source: F4 (inherit:variables, phase 7)
+
+# --- F6: an if: that fails ---------------------------------------------------
+
+- name: an if that fails to parse is false and the next rule runs
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$A =='
+          when: always
+        - when: manual
+  vars: [{name: A, value: "1"}]
+  # Phase 8 refuses the expression (cfg.rules, ExpressionValidator); the row
+  # holds that phase 11 still reads it the way Statement#truthful? does -
+  # false, and the next rule decides - and says nothing of its own.
+  upstream: [cfg.rules]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 1, evaluations: 2}
+  source: F6 (Statement#truthful? rescues ExpressionError); testdata/rules/decide.yaml
+
+- name: an if whose evaluation raises is the job's error and the run goes on
+  src: |
+    broken:
+      script: [make]
+      rules:
+        - if: '"x" =~ ($B == null)'
+        - when: always
+    fine:
+      script: [make]
+  want:
+    jobs:
+      - {name: broken, path: rules, included: false, when: never, index: -1, evaluations: 1, err: condition}
+      - {name: fine, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+  source: F6, ADR-0172 (ConditionError ends the rules); ADR-0173 (the expression raises without inputs); jobrules.go Run doc
+  oracle_open: "how the unhandled exception looks on the server (rules.ConditionError)"
+
+- name: a variables policy whose evaluation raises is the job's error
+  src: |
+    broken:
+      script: [make]
+      only:
+        variables:
+          - '"x" =~ ($B == null)'
+  want:
+    jobs:
+      - {name: broken, path: policy, included: false, when: never, policy: {default_only: false, included: false}, err: policy}
+  source: "ADR-0173 (the accepted divergence, PolicyError); model.ResolvedJob.EffectiveWhen (a failed evaluation is never, on both paths - lead's decision)"
+  oracle_open: "GitLab's form for a PolicyError is unmeasured: the server fails the pipeline here (ADR-0173 accepted divergence)"
+
+- name: a changes clause without an evaluator is the job's error
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes: [src/**]
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: -1, err: any}
+  source: resolve.JobRulesOptions.Changes ("Nil fails the evaluation of a job that has one, which then stands in Err")
+
+# --- F5: the default only: ---------------------------------------------------
+
+- name: the default only excludes a job from a merge request pipeline
+  src: |
+    build:
+      script: [make]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  want:
+    jobs:
+      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: true, included: false}}
+  source: F5, ADR-0173 F3/F4 (a merge request pipeline is neither a branch nor a tag one)
+
+- name: workflow rules drop the default only
+  src: |
+    workflow:
+      rules:
+        - when: always
+    build:
+      script: [make]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  phase9: true
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: F5 (compose! drops the default under has_workflow_rules), ADR-0173 F3
+
+- name: the default only includes a job on a branch push
+  src: |
+    build:
+      script: [make]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: main}
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+  source: F5, ADR-0173 F4 (branches on a branch pipeline)
+
+- name: the default only includes a job on a tag
+  src: |
+    build:
+      script: [make]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: v1.0}
+    - {name: CI_COMMIT_TAG, value: v1.0}
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+  source: F5, ADR-0173 F4 (tags on a tag pipeline)
+
+- name: an explicit only stays beside workflow rules
+  src: |
+    workflow:
+      rules:
+        - when: always
+    on_main:
+      script: [make]
+      only: [main]
+    on_feature:
+      script: [make]
+      only: [feature]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  phase9: true
+  want:
+    jobs:
+      - {name: on_main, path: policy, included: false, when: on_success, policy: {default_only: false, included: false}}
+      - {name: on_feature, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: F5 (only stays when defined), ADR-0173 F3
+
+- name: except by ref excludes the job and keeps the default only
+  src: |
+    build:
+      script: [make]
+      except: [main]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: main}
+  want:
+    jobs:
+      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: true, included: false}}
+  source: ADR-0173 F3 ("except alone - the default only stays"), SPEC §12.4
+
+- name: except by ref lets another ref through
+  src: |
+    build:
+      script: [make]
+      except: [main]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
+  source: ADR-0173 F3/F8, SPEC §12.4
+
+- name: except alone keeps the default only out of a merge request pipeline
+  src: |
+    build:
+      script: [make]
+      except: [main]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  want:
+    jobs:
+      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: true, included: false}}
+  source: ADR-0173 F3 ("except alone - the default only stays"), SPEC §12.4
+
+# --- rules: [] and rules: null ----------------------------------------------
+
+- name: an empty rules list excludes the job
+  src: |
+    build:
+      script: [make]
+      rules: []
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: -1, evaluations: 0}
+  source: jobrules.go Run doc (rules [] goes through rules.Decide and matches nothing)
+  oracle_open: "rules: [] alone is not measured on the instance"
+
+- name: a null rules takes the only except path with the default only
+  src: |
+    build:
+      script: [make]
+      rules:
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  want:
+    jobs:
+      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: true, included: false}}
+  source: jobrules.go Run doc (the model does not tell rules null from no rules), current behaviour
+  oracle_open: "rules: null - rules.PolicyContext.DefaultOnly says a null rules: key drops the default only, phase 11 keeps it"
+
+# --- phase 9 before phase 11 ------------------------------------------------
+
+- name: no pipeline from workflow leaves no job to evaluate
+  src: |
+    workflow:
+      rules:
+        - when: never
+    build:
+      script: [make]
+  phase9: true
+  want:
+    jobs: []
+  source: resolve.State.Jobs ("empty, not nil, when it ran and phase 9 created no pipeline")
+
+- name: without phase 9 the jobs are evaluated as if the pipeline were created
+  src: |
+    workflow:
+      rules:
+        - when: never
+    build:
+      script: [make]
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: jobrules.go Run doc ("When phase 9 did not run, the jobs are evaluated as if the pipeline were created")
+
+- name: the variables of the workflow rule reach env and if
+  src: |
+    workflow:
+      rules:
+        - variables:
+            W: w
+    build:
+      script: [make]
+      rules:
+        - if: '$W == "w"'
+  phase9: true
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0, env: {W: w}}
+  source: SPEC §12.5 W4 (phase 9 hands the jobs the rule's variables as global ones), F3, F4
+
+# --- changes: from the options ----------------------------------------------
+
+- name: changes outside a branch pipeline is true
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes: [src/**]
+          when: manual
+  changes: {source: schedule}
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: manual, index: 0}
+  source: SPEC §12.3 (changes outside branch/MR without compare_to is true), rules.Changes.Eval
+
+- name: changes reads the paths the options give
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes: [src/**]
+  changes: {changed: [docs/readme.md]}
+  want:
+    jobs:
+      - {name: build, path: rules, included: false, when: never, index: -1}
+  source: SPEC §12.3 (--changed lists the changed paths)
+
+- name: changes matches a path the options give
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes: [src/**]
+  changes: {changed: [src/main.go]}
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+  source: SPEC §12.3 (--changed lists the changed paths)

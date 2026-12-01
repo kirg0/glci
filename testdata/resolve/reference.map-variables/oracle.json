@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "reference.map-variables",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".vars\":\n  variables:\n    A: one\n    B: two\n  tags:\n  - docker\n  - linux\njob:\n  variables:\n    A: one\n    B: two\n  tags:\n  - docker\n  - linux\n  script:\n  - echo run\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".vars\":\n  variables:\n    A: one\n    B: two\n  tags:\n  - docker\n  - linux\njob:\n  variables:\n    A: one\n    B: two\n  tags:\n  - docker\n  - linux\n  script:\n  - echo run\n",
+    "includes": []
+  }
+}

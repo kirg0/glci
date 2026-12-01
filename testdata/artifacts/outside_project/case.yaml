@@ -1,0 +1,4 @@
+why: a path leaving the project directory is skipped with a warning while the other path is archived
+tree: [in.txt]
+outside: [outside.txt]
+paths: ["../outside.txt", in.txt]

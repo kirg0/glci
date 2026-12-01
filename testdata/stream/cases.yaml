@@ -1,0 +1,440 @@
+# Table of the --output json streams pinned as goldens (SPEC §16.1, §4.2.1).
+#
+# Read by TestJSONStreamMatchesTheGolden in internal/cli/stream_test.go. One
+# row is one .gitlab-ci.yml written into the root of a fresh directory and one
+# command line run against it through the cobra tree, twice. The stream of the
+# run is compared as text with testdata/stream/cli/<name>.ndjson after ts,
+# duration_ms and the version of glci are normalised; config_hash is not, the
+# input bytes are fixed. The goldens are written by the test itself:
+#
+#   go test ./internal/cli -run TestJSONStreamMatchesTheGolden -update
+#
+# These are not goldens of GitLab: the stream is glci's own contract. The
+# GitLab side of every composition here is pinned by the tables of the phases
+# (testdata/list, testdata/needs, testdata/jobrules); a golden here holds the
+# wire form - envelope, order of events, which events a command may print, the
+# stream a document command keeps clear.
+#
+# Fields of a row:
+#   name      subtest name and the file name of the golden.
+#   args      the command line without -C, which the test appends.
+#   src       the .gitlab-ci.yml, byte for byte. Rows about line endings and
+#             the byte order mark spell them as escapes of a double-quoted
+#             string, never as the bytes of an editor.
+#   bom       true when src opens with EF BB BF; checked on every row.
+#   crlf      true when every line break of src is CRLF, false when src holds
+#             no CR at all; checked on every row.
+#   code      the exit code.
+#   stream    stdout or stderr: where the NDJSON goes. The other one is empty,
+#             or holds the YAML document when document is true.
+#   document  true when stdout carries the YAML document of dump.
+#   resolved  true when the stream holds one pipeline_resolved, false when it
+#             holds none.
+#   checks    true when the stream holds checks_planned, the check_result
+#             events and checks_finished after the resolve, false when it
+#             holds none of them.
+#   failed    the IDs of every check_result with status fail, in order; []
+#             on a row without checks.
+#   errors   every error event of the stream, in order: the check ID and the
+#             text of src the position points at. at is "" for an event that
+#             carries no pos.
+#   why       what the row is for. Printed on failure.
+
+# --- lint ---
+
+- name: lint_ok
+  args: [lint, --no-git, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      needs: [build]
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 0
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors: []
+  why: >-
+    a configuration that resolves: run_started, pipeline_finished with success
+    and exit_code 0, nothing between; lint stops at phase 8 and never prints
+    pipeline_resolved (SPEC §4.6)
+
+- name: lint_blocking
+  args: [lint, --no-git, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      needs: [nowhere]
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.needs, at: "test:"}
+  why: >-
+    a blocking diagnostic of phase 8 is an error event with code and pos, the
+    verdict is failed with exit_code 2 in pipeline_finished (SPEC §16.1,
+    ADR-0100)
+
+- name: lint_crlf
+  args: [lint, --no-git, --output, json]
+  src: "build:\r\n  script: [make]\r\n"
+  bom: false
+  crlf: true
+  code: 0
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.crlf, at: "\r"}
+  why: >-
+    tail 156: a CRLF file resolves, its note is an error event that does not
+    change the verdict, and the run still says success
+
+- name: lint_bom
+  args: [lint, --no-git, --output, json]
+  src: "\uFEFFbuild:\n  script: [make]\n"
+  bom: true
+  crlf: false
+  code: 0
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.bom, at: "build:"}
+  why: >-
+    tail 156: a file with a byte order mark resolves, its note is an error
+    event that does not change the verdict
+
+- name: lint_bom_crlf
+  args: [lint, --no-git, --output, json]
+  src: "\uFEFFbuild:\r\n  script: [make]\r\n"
+  bom: true
+  crlf: true
+  code: 0
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.bom, at: "build:"}
+    - {code: cfg.crlf, at: "\r"}
+  why: >-
+    tail 156: both notes of one file in one stream, in a fixed order
+
+# --- list ---
+
+- name: list_ok
+  args: [list, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    stages: [build, test, deploy]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      needs: [build]
+      script: [make test]
+      allow_failure:
+        exit_codes: [137]
+      rules:
+        - if: $CI_COMMIT_BRANCH == "main"
+    release:
+      stage: deploy
+      script: [make release]
+      only: [tags]
+    downstream:
+      stage: deploy
+      trigger: g/p
+  bom: false
+  crlf: false
+  code: 0
+  stream: stdout
+  document: false
+  resolved: true
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.deprecated, at: "only:"}
+  why: >-
+    pipeline_resolved with every variant the payload has: rule_decision of
+    each kind (default, rules, only_except), an excluded instance kept with
+    included false, a bridge, needs as [] and as a list, allow_failure_exit_codes
+    present on one job and absent on the others (SPEC §16.1, ADR-0184)
+
+- name: list_not_created
+  args: [list, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    workflow:
+      rules:
+        - if: $CI_COMMIT_TAG
+    build:
+      script: [make]
+  bom: false
+  crlf: false
+  code: 0
+  stream: stdout
+  document: false
+  resolved: true
+  checks: false
+  failed: []
+  errors: []
+  why: >-
+    workflow:rules create no pipeline: pipeline_resolved with created false
+    and stages and jobs as [], exit code 0 (SPEC §16.1)
+
+- name: list_blocking
+  args: [list, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      needs: [nowhere]
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stdout
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.needs, at: "test:"}
+  why: >-
+    a blocking diagnostic takes pipeline_resolved out of the stream and puts
+    error and exit code 2 in its place (SPEC §16.1); list_ok is the control
+    run where the event is there
+
+# --- dump ---
+
+- name: dump_merged
+  args: [dump, --form, merged, --no-git, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      needs: [build]
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 0
+  stream: stderr
+  document: true
+  resolved: false
+  checks: false
+  failed: []
+  errors: []
+  why: >-
+    a command whose stdout is the document sends the whole stream to stderr,
+    and stdout holds no structured line (SPEC §4.2.1, §16.1, ADR-0124)
+
+- name: dump_merged_blocking
+  args: [dump, --form, merged, --no-git, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    test:
+      stage: test
+      extends: .nowhere
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stderr
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.extends, at: "extends:"}
+  why: >-
+    a blocking diagnostic of phase 4 stops the resolve: the stream stays on
+    stderr with the verdict failed and stdout holds no document
+
+- name: dump_merged_unparsed
+  args: [dump, --form, merged, --no-git, --output, json]
+  src: |
+    stages: [build
+    build:
+      script: [make]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stderr
+  document: false
+  resolved: false
+  checks: false
+  failed: []
+  errors:
+    - {code: cfg.yaml, at: "build:"}
+  why: >-
+    a configuration that does not parse: no phase past the first ran, stdout
+    stays empty, the stream on stderr still opens with run_started and closes
+    with pipeline_finished
+
+# --- tree ---
+
+- name: tree_ok
+  args: [tree, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    stages: [build, test, deploy]
+    build:
+      stage: build
+      script: [make]
+    unit:
+      stage: test
+      needs: [build]
+      script: [make test]
+    nightly:
+      stage: test
+      script: [make soak]
+      rules:
+        - when: never
+    prod:
+      stage: deploy
+      when: manual
+      script: [make deploy]
+    canary:
+      stage: deploy
+      when: delayed
+      start_in: 10 minutes
+      script: [make canary]
+  bom: false
+  crlf: false
+  code: 0
+  stream: stdout
+  document: false
+  resolved: true
+  checks: true
+  failed: [job.excluded]
+  errors: []
+  why: >-
+    a configuration that resolves: pipeline_resolved before the checks, then
+    checks_planned, one check_result per step of group B and of job.excluded,
+    job.needs.excluded, pipe.empty, checks_finished; job.excluded fails at
+    info over the excluded job and leaves the verdict success/0
+
+- name: tree_needs_excluded
+  args: [tree, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - when: never
+    test:
+      stage: test
+      needs: [build]
+      script: [make test]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stdout
+  document: false
+  resolved: false
+  checks: true
+  failed: [job.excluded, job.needs.excluded]
+  errors:
+    - {code: job.needs.excluded, at: "test:"}
+  why: >-
+    a need on a job excluded in this profile is an error of the resolve: no
+    pipeline_resolved, the checks still run, and code 2 outranks the 4 of the
+    block failure of job.needs.excluded (SPEC §4.3)
+
+- name: tree_unparsed
+  args: [tree, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    stages: [build
+    build:
+      script: [make]
+  bom: false
+  crlf: false
+  code: 2
+  stream: stdout
+  document: false
+  resolved: false
+  checks: true
+  failed: [cfg.yaml]
+  errors:
+    - {code: cfg.yaml, at: "build:"}
+  why: >-
+    a configuration that does not parse: the checks of group B run over what
+    phase 1 left, cfg.yaml fails, its dependants skip, the verdict is
+    failed/2
+
+- name: tree_not_created
+  args: [tree, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    workflow:
+      rules:
+        - when: never
+    job:
+      script: [make]
+  bom: false
+  crlf: false
+  code: 4
+  stream: stdout
+  document: false
+  resolved: true
+  checks: true
+  failed: [pipe.empty]
+  errors: []
+  why: >-
+    workflow:rules create no pipeline: pipeline_resolved says created false,
+    pipe.empty fails at block, the verdict is failed/4 - the only way tree
+    reaches the threshold code with a configuration that resolves
+
+- name: tree_all_excluded
+  args: [tree, --no-git, --source, push, --ref, main, --output, json]
+  src: |
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - when: never
+  bom: false
+  crlf: false
+  code: 4
+  stream: stdout
+  document: false
+  resolved: true
+  checks: true
+  failed: [job.excluded, pipe.empty]
+  errors: []
+  why: >-
+    workflow lets the pipeline through and rules exclude every job:
+    pipeline_resolved says created true with the excluded job, pipe.empty
+    fails at block, the verdict is failed/4; contrast tree_not_created, where
+    created is false

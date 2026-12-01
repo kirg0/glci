@@ -1,0 +1,597 @@
+# Table of baseline.Diff (SPEC §4.5): the comparison of a baseline with a run.
+#
+# Read by TestDiffComparesTheIntersectionOfPairs in internal/baseline/diff_test.go.
+# These are not goldens of GitLab: the baseline is glci's own form, and every
+# row is a pair of compositions written out by hand on purpose, the input of a
+# pure function.
+#
+# Fields of a row:
+#   name      subtest name, English.
+#   why       what the row holds, printed on failure.
+#   base      entries of the baseline file.
+#   run       entries of the run.
+#   pairs     every pair the report holds, in its order; [] when none.
+#   compared  how many pairs are on both sides.
+#   drift     whether the run ends with code 6.
+#
+# An entry: fixture (null when left out), profile, stages, jobs. A job: name,
+# stage, when, allow_failure, needs (job, optional, artifacts), parallel (kind,
+# total, instances). A pair: fixture, profile, pair, added, removed, changed;
+# a list left out is [].
+
+- name: identical compositions
+  why: nothing differs, so no pair is reported
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - name: unit
+          stage: test
+          when: on_success
+          allow_failure: false
+          needs: [{job: build, optional: false, artifacts: true}]
+          parallel: {kind: count, total: 2}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - name: unit
+          stage: test
+          when: on_success
+          allow_failure: false
+          needs: [{job: build, optional: false, artifacts: true}]
+          parallel: {kind: count, total: 2}
+  pairs: []
+  compared: 1
+  drift: false
+
+- name: a job added
+  why: 'SPEC §4.5: + job "x" on the run side'
+  base:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      added: [{job: build-docs, field: job}]
+  compared: 1
+  drift: true
+
+- name: a job removed
+  why: 'SPEC §4.5: - job "x" on the baseline side'
+  base:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      removed: [{job: build-docs, field: job}]
+  compared: 1
+  drift: true
+
+- name: a job renamed
+  why: 'ADR-0015: a renamed job is valid and still a regression; the old name goes, the new one comes'
+  base:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: compile, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      added: [{job: build, field: job}]
+      removed: [{job: compile, field: job}]
+  compared: 1
+  drift: true
+
+- name: the stage of a job
+  why: 'SPEC §4.5: stage is part of the contract'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: lint, stage: test, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: lint, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      added: [{job: unit, field: job}]
+      changed: [{job: lint, field: stage, from: test, to: build}]
+  compared: 1
+  drift: true
+
+- name: the when of a job
+  why: 'SPEC §4.5: when is part of the contract'
+  base:
+    - profile: default
+      stages: [deploy]
+      jobs:
+        - {name: deploy, stage: deploy, when: manual, allow_failure: false}
+  run:
+    - profile: default
+      stages: [deploy]
+      jobs:
+        - {name: deploy, stage: deploy, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: deploy, field: when, from: manual, to: on_success}]
+  compared: 1
+  drift: true
+
+- name: allow_failure of a job
+  why: 'SPEC §4.5: allow_failure is part of the contract'
+  base:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: lint, stage: test, when: on_success, allow_failure: true}
+  run:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: lint, stage: test, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: lint, field: allow_failure, from: "true", to: "false"}]
+  compared: 1
+  drift: true
+
+- name: parallel appears
+  why: 'SPEC §4.5: parallel is stored by instances; none and count differ'
+  base:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: unit, stage: test, when: on_success, allow_failure: false, parallel: {kind: count, total: 3}}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: unit, field: parallel, from: none, to: count 3}]
+  compared: 1
+  drift: true
+
+- name: the total of parallel count
+  why: 'SPEC §4.5: {kind: count, total: N} compares by N'
+  base:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: unit, stage: test, when: on_success, allow_failure: false, parallel: {kind: count, total: 3}}
+  run:
+    - profile: default
+      stages: [test]
+      jobs:
+        - {name: unit, stage: test, when: on_success, allow_failure: false, parallel: {kind: count, total: 4}}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: unit, field: parallel, from: count 3, to: count 4}]
+  compared: 1
+  drift: true
+
+- name: the order of matrix instances
+  why: 'SPEC §4.5: instances are listed in expansion order, so the same set in another order differs'
+  base:
+    - profile: default
+      stages: [test]
+      jobs:
+        - name: unit
+          stage: test
+          when: on_success
+          allow_failure: false
+          parallel: {kind: matrix, instances: ["[linux, amd64]", "[mac, amd64]"]}
+  run:
+    - profile: default
+      stages: [test]
+      jobs:
+        - name: unit
+          stage: test
+          when: on_success
+          allow_failure: false
+          parallel: {kind: matrix, instances: ["[mac, amd64]", "[linux, amd64]"]}
+  pairs:
+    - profile: default
+      pair: both
+      changed:
+        - {job: unit, field: parallel, from: "matrix [linux, amd64]; [mac, amd64]", to: "matrix [mac, amd64]; [linux, amd64]"}
+  compared: 1
+  drift: true
+
+- name: a need added and a need removed
+  why: 'ADR-0015: a lost needs edge is valid and still a regression'
+  base:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build-docs, optional: false, artifacts: true}]
+  run:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build, optional: false, artifacts: true}]
+  pairs:
+    - profile: default
+      pair: both
+      added: [{job: deploy, field: needs, value: build}]
+      removed: [{job: deploy, field: needs, value: build-docs}]
+  compared: 1
+  drift: true
+
+- name: optional of a need
+  why: 'SPEC §4.5: ~ needs "a" of "b": optional true -> false'
+  base:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build-docs, optional: true, artifacts: true}]
+  run:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build-docs, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build-docs, optional: false, artifacts: true}]
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: deploy, field: needs.optional, need: build-docs, from: "true", to: "false"}]
+  compared: 1
+  drift: true
+
+- name: artifacts of a need
+  why: 'SPEC §4.5: needs edges are objects with artifacts, not strings'
+  base:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build, optional: false, artifacts: true}]
+  run:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs: [{job: build, optional: false, artifacts: false}]
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: deploy, field: needs.artifacts, need: build, from: "true", to: "false"}]
+  compared: 1
+  drift: true
+
+- name: a stage added and a stage removed
+  why: 'SPEC §4.5: stages holds the stages with jobs, so a job moving to a new stage changes the list'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build, verify]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: verify, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      added: [{field: stages, value: verify}]
+      removed: [{field: stages, value: test}]
+      changed: [{job: unit, field: stage, from: test, to: verify}]
+  compared: 1
+  drift: true
+
+- name: stages reordered
+  why: 'SPEC §4.5: stages go in pipeline order, so the same set in another order differs'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [test, build]
+      jobs:
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{field: stages, from: "build, test", to: "test, build"}]
+  compared: 1
+  drift: true
+
+- name: the order of jobs in the entry
+  why: 'jobs are compared by name: the same jobs listed in another order are the same composition'
+  base:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: a, stage: build, when: on_success, allow_failure: false}
+        - {name: b, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: b, stage: build, when: on_success, allow_failure: false}
+        - {name: a, stage: build, when: on_success, allow_failure: false}
+  pairs: []
+  compared: 1
+  drift: false
+
+- name: changes of one pair are sorted
+  why: 'the report goes by job, then field, then need, whatever the order the jobs were compared in'
+  base:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: zeta, stage: build, when: on_success, allow_failure: false}
+        - name: deploy
+          stage: deploy
+          when: on_success
+          allow_failure: false
+          needs:
+            - {job: b, optional: true, artifacts: true}
+            - {job: a, optional: true, artifacts: true}
+  run:
+    - profile: default
+      stages: [build, deploy]
+      jobs:
+        - {name: zeta, stage: build, when: manual, allow_failure: true}
+        - name: deploy
+          stage: deploy
+          when: always
+          allow_failure: false
+          needs:
+            - {job: a, optional: false, artifacts: false}
+            - {job: b, optional: false, artifacts: true}
+  pairs:
+    - profile: default
+      pair: both
+      changed:
+        - {job: deploy, field: needs.artifacts, need: a, from: "true", to: "false"}
+        - {job: deploy, field: needs.optional, need: a, from: "true", to: "false"}
+        - {job: deploy, field: needs.optional, need: b, from: "true", to: "false"}
+        - {job: deploy, field: when, from: on_success, to: always}
+        - {job: zeta, field: allow_failure, from: "false", to: "true"}
+        - {job: zeta, field: when, from: on_success, to: manual}
+  compared: 1
+  drift: true
+
+- name: a pair of the run only
+  why: 'SPEC §4.5: a pair the baseline lacks is reported, and the intersection decides the code'
+  base:
+    - fixture: fx/a.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  run:
+    - fixture: fx/a.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+    - fixture: fx/c.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - {fixture: fx/c.yml, profile: default, pair: run_only}
+  compared: 1
+  drift: false
+
+- name: a pair of the baseline only
+  why: 'SPEC §4.5: a pair the run did not reach is reported, a run over part of the fixtures stays green'
+  base:
+    - fixture: fx/a.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+    - fixture: fx/b.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  run:
+    - fixture: fx/a.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - {fixture: fx/b.yml, profile: default, pair: baseline_only}
+  compared: 1
+  drift: false
+
+- name: the profile is half of the key
+  why: 'SPEC §4.5: one fixture under another profile is another pair'
+  base:
+    - profile: src=push,ref=main
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: src=merge_request_event,ref=main
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  pairs:
+    - {profile: "src=merge_request_event,ref=main", pair: run_only}
+    - {profile: "src=push,ref=main", pair: baseline_only}
+  compared: 0
+  drift: true
+
+- name: no pair in common
+  why: 'a run that matches no pair of the baseline compares nothing, and would pass in CI if that were green'
+  base:
+    - fixture: fx/a.yml
+      profile: default
+      stages: []
+      jobs: []
+  run:
+    - fixture: fx/b.yml
+      profile: default
+      stages: []
+      jobs: []
+  pairs:
+    - {fixture: fx/a.yml, profile: default, pair: baseline_only}
+    - {fixture: fx/b.yml, profile: default, pair: run_only}
+  compared: 0
+  drift: true
+
+- name: a baseline with no entries against a run
+  why: 'an empty baseline shares no pair with a run that has one'
+  base: []
+  run:
+    - profile: default
+      stages: []
+      jobs: []
+  pairs:
+    - {profile: default, pair: run_only}
+  compared: 0
+  drift: true
+
+- name: nothing on either side
+  why: 'no run compares nothing and drifts nothing: the failure of the run is its own code'
+  base:
+    - profile: default
+      stages: []
+      jobs: []
+  run: []
+  pairs:
+    - {profile: default, pair: baseline_only}
+  compared: 0
+  drift: false
+
+- name: a pipeline that stopped being created
+  why: 'SPEC §4.5: a pipeline that is not created records stages [] and jobs [], so every job of the baseline goes'
+  base:
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: []
+      jobs: []
+  pairs:
+    - profile: default
+      pair: both
+      removed: [{field: stages, value: build}, {job: build, field: job}]
+  compared: 1
+  drift: true
+
+- name: pairs go by key
+  why: 'SPEC §4.5: null fixture first, then by path, then by profile, whatever the order of either side'
+  base:
+    - fixture: fx/b.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+    - fixture: fx/a.yml
+      profile: src=web,ref=main
+      stages: []
+      jobs: []
+  run:
+    - fixture: fx/a.yml
+      profile: src=push,ref=main
+      stages: []
+      jobs: []
+    - fixture: fx/b.yml
+      profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: manual, allow_failure: true}
+    - profile: default
+      stages: [build]
+      jobs:
+        - {name: build, stage: build, when: always, allow_failure: false}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: build, field: when, from: on_success, to: always}]
+    - {fixture: fx/a.yml, profile: "src=push,ref=main", pair: run_only}
+    - {fixture: fx/a.yml, profile: "src=web,ref=main", pair: baseline_only}
+    - fixture: fx/b.yml
+      profile: default
+      pair: both
+      changed:
+        - {job: build, field: allow_failure, from: "false", to: "true"}
+        - {job: build, field: when, from: on_success, to: manual}
+  compared: 2
+  drift: true

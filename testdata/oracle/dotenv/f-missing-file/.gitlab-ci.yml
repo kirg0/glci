@@ -1,0 +1,18 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - echo hi
+  artifacts:
+    reports:
+      dotenv: missing.env
+
+consumer:
+  stage: consume
+  when: always
+  script:
+    - 'echo "K=[$K]"'

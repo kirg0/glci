@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "09_valid_and_no_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [x]\nb:\n  image: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs b config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - x\nb:\n  image: x\n",
+    "includes": []
+  }
+}

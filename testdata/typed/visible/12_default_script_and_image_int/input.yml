@@ -1,0 +1,3 @@
+default:
+  script: [x]
+  image: 1

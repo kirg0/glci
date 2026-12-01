@@ -1,0 +1,3 @@
+j4:
+  script:
+    - echo $GITLAB_CI == "true"

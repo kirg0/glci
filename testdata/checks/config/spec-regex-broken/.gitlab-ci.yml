@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    level:
+      default: low
+      regex: '[unclosed'
+---
+job:
+  script: [make]

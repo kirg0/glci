@@ -1,0 +1,2 @@
+job:
+  script: !reference [.nope, script]

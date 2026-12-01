@@ -1,0 +1,7 @@
+---
+workflow:
+  rules:
+  - if: $CI_COMMIT_BRANCH == "this-branch-does-not-exist-glci-oracle"
+".hidden":
+  script:
+  - echo hi

@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    a:
+      type: number
+      regex: null
+      default: 1
+---
+job:
+  script:
+    - echo ok

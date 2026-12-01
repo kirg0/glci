@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "21_default_cache_key_slash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  cache:\n    key: \"a/b\"\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default:cache:key config cannot contain the \"/\" character",
+      "default:cache:key config cannot contain the \"/\" character"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  cache:\n    key: a/b\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

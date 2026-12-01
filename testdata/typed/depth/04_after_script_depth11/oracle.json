@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "04_after_script_depth11",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  after_script: [[[[[[[[[[[\"echo\"]]]]]]]]]]]\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:after_script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  after_script:\n  - - - - - - - - - - - echo\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

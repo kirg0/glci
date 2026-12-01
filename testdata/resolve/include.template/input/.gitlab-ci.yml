@@ -1,0 +1,6 @@
+# Case include.template: a template bundled with the pinned instance; glci reads the same bytes from a local copy.
+include:
+  - template: Jobs/Test.gitlab-ci.yml
+
+root_job:
+  script: echo root

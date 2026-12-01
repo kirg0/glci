@@ -1,0 +1,6 @@
+build:
+  script:
+    - echo
+  run:
+    - name: s
+      script: echo

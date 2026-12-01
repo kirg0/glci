@@ -1,0 +1,7 @@
+include:
+  - local: cases/include.cycle-ab/a.yml
+
+job-b:
+  stage: test
+  script:
+    - echo b

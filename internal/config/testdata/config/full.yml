@@ -1,0 +1,137 @@
+# A complete .glci/config.yml: every section of SPEC §6.1, every strategy of
+# SPEC §9.3.4 and every profile field of SPEC §7.1, so that "the file parses"
+# means the whole schema and not the half of it this release consumes.
+#
+# One deliberate departure from the example printed in SPEC §6.1: the local_file
+# path there is "../shared-ci/ci.yml", which leaves the repository and is
+# refused by the sandbox of SPEC §24.6. The escaping form lives in
+# escaping-paths.yml, where it is the subject; here every path stays inside.
+version: 1
+
+gitlab:
+  url: https://gitlab.example.com
+  token_secret: GITLAB_TOKEN
+  version: "17.11"
+  limits:
+    ci_max_includes: 150
+    ci_needs_size_limit: 50
+    ci_max_total_yaml_size_bytes: 314572800
+    dotenv_variables: 20
+    dotenv_size: 5120
+    max_artifacts_size: 100
+
+includes:
+  - match: "https://raw.corp.local/shared/ci.yml"
+    strategy: local_file
+    path: "vendor/shared-ci/ci.yml"
+  - match: "https://corp.local/*/ci.yml"
+    strategy: http
+    token_secret: CORP_TOKEN
+    headers:
+      X-Corp-Auth: "@secret:CORP_TOKEN"
+    tls:
+      ca_file: "vendor/corp-ca.pem"
+  - match: "https://old.example.com/ci.yml"
+    strategy: pinned
+    file: "vendor/pinned/old-ci.yml"
+    sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  - match: "https://slow.example.com/ci.yml"
+    strategy: proxy
+    proxy: "socks5://127.0.0.1:1080"
+  - match: "https://moved.example.com/ci.yml"
+    strategy: mirror
+    url: "https://mirror.example.com/ci.yml"
+  - match: "https://api.example.com/ci.yml"
+    strategy: gitlab_api
+    url: "https://gitlab.example.com/api/v4"
+    token_secret: API_TOKEN
+  - match: "https://cached.example.com/ci.yml"
+    strategy: cached
+  - match: "https://direct.example.com/ci.yml"
+    strategy: direct
+  - match: "https://unreachable.example.com/ci.yml"
+    strategy: skip
+    reason: "the host is not reachable from this network"
+
+runtime:
+  prefer: auto
+  pull: missing
+  concurrency: 4
+
+variables:
+  DEPLOY_HOST:
+    description: "the host to deploy to"
+    required: true
+    default: "staging.local"
+  SENTRY_DSN:
+    description: "the DSN of the project in Sentry"
+    required: false
+
+secrets:
+  - name: DOCKER_AUTH_CONFIG
+    description: "auth for the private registry"
+    masked: true
+  - name: SSH_PRIVATE_KEY
+    type: file
+    masked: true
+  - name: GITLAB_TOKEN
+    description: "token of the GitLab API"
+  - name: CORP_TOKEN
+    description: "token of the corporate include host"
+  - name: API_TOKEN
+    description: "token of the include API"
+
+ignore_vars:
+  - "BASH_*"
+  - "npm_config_*"
+
+template:
+  as_template: true
+  fixtures:
+    - path: "fixtures/*.yml"
+    - path: "fixtures/mr.yml"
+      profile: mr-to-main
+    - path: "fixtures/tag.yml"
+      source: push
+      ref: v1.2.3
+  baseline: ci-baseline.json
+  inputs:
+    stage: test
+    replicas: 3
+    debug: false
+    regions:
+      - eu
+      - us
+
+profiles:
+  default:
+    source: push
+    ref: HEAD
+  mr-to-main:
+    description: merge request into main
+    source: merge_request_event
+    ref: feature/tui
+    base_ref: origin/main
+    variables:
+      CI_MERGE_REQUEST_TARGET_BRANCH_NAME: main
+      CI_MERGE_REQUEST_IID: "42"
+    manual:
+      - deploy:production
+  nightly:
+    extends: default
+    source: schedule
+    ref: main
+    tag: false
+    protected: true
+    changes:
+      - "docs/**"
+      - "README.md"
+    unset:
+      - CI_MERGE_REQUEST_IID
+
+checks:
+  skip:
+    - cfg.crlf
+    - job.needs.excluded
+  network_ttl: 15m
+  fail_on: block

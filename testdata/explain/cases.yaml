@@ -1,0 +1,349 @@
+# Table of the --explain trace (SPEC §16.2).
+#
+# Read by TestExplainRendersTheTrace in internal/report/explain_test.go. One row
+# is one document plus the provenance table a run would have recorded for it,
+# and the whole text report.Explain prints for the pair.
+#
+# The expected text is not a golden taken off a run: the form
+# "<path> <value> ← <kind label> <file:line>", the two-space indent of a row,
+# the two-space gap between columns and the columns lined up per group are all
+# written down in SPEC §16.2, and the first row below is the example printed
+# there, reproduced key for key. A row whose "want" disagrees with the spec is
+# a row to fix, not an implementation to bless.
+#
+# Fields of a row:
+#   name     subtest name, English.
+#   src      the document the trace is taken over, one YAML document.
+#   file     the file name the document is read under; defaults to
+#            .gitlab-ci.yml. It is what yamlutil is told, not what a row
+#            prints - the printed file comes from the origin.
+#   origins  the provenance table, in the order a run recorded it. Each entry
+#            is {path, kind, file, line}; kind is a label of
+#            model.OriginKindLabels ("root", "default", "global", "extends",
+#            "!reference", "include:local", ...), and line may be left out for
+#            an origin that stands at no line of a file.
+#   want     the whole text Explain returns, byte for byte.
+#   why      what the row is for. Printed on failure.
+
+# --- the example of the spec ---
+
+- name: the example of SPEC 16.2
+  src: |
+    build:compile:
+      image: golang:1.26
+      script:
+        - make deps
+        - make build
+      artifacts:
+        paths:
+          - bin/
+      variables:
+        CGO_ENABLED: "0"
+  origins:
+    - {path: "build:compile.image", kind: default, file: .gitlab-ci.yml, line: 8}
+    - {path: "build:compile.script[0]", kind: extends, file: templates/go.yml, line: 12}
+    - {path: "build:compile.script[1]", kind: root, file: .gitlab-ci.yml, line: 41}
+    - {path: "build:compile.artifacts.paths[0]", kind: "!reference", file: templates/go.yml, line: 30}
+    - {path: "build:compile.variables.CGO_ENABLED", kind: global, file: .gitlab-ci.yml, line: 4}
+  want: |
+    build:compile
+      image                  golang:1.26  ← default     .gitlab-ci.yml:8
+      script[0]              make deps    ← extends     templates/go.yml:12
+      script[1]              make build   ← root        .gitlab-ci.yml:41
+      artifacts.paths[0]     bin/         ← !reference  templates/go.yml:30
+      variables.CGO_ENABLED  0            ← global      .gitlab-ci.yml:4
+  why: >
+    the block printed in SPEC §16.2, copied from the document: the quotes of
+    "0" are the form the parser ate and the trace prints the value, the label
+    is what model.OriginKind.String returns, and the three columns are lined up
+    on the widest entry of the group.
+
+# --- order ---
+
+- name: groups come in the order the document declares them
+  src: |
+    zeta:
+      script: echo z
+    alpha:
+      script: echo a
+    middle:
+      script: echo m
+  origins:
+    - {path: "alpha.script", kind: extends, file: base.yml, line: 3}
+    - {path: "middle.script", kind: extends, file: base.yml, line: 5}
+    - {path: "zeta.script", kind: extends, file: base.yml, line: 1}
+  want: |
+    zeta
+      script  echo z  ← extends  base.yml:1
+    alpha
+      script  echo a  ← extends  base.yml:3
+    middle
+      script  echo m  ← extends  base.yml:5
+  why: >
+    the walk is over the document and not over the table, so the jobs come out
+    in declaration order - the order model.Pipeline.Order keeps - and not
+    sorted by name and not in the order the phases happened to record them,
+    which is what the table is listed in here to make the difference visible.
+
+- name: keys inside a group come in the order the job wrote them
+  src: |
+    job:
+      tags:
+        - fast
+      image: alpine
+      before_script:
+        - echo one
+  origins:
+    - {path: "job.image", kind: default, file: .gitlab-ci.yml, line: 2}
+    - {path: "job.tags[0]", kind: default, file: .gitlab-ci.yml, line: 4}
+    - {path: "job.before_script[0]", kind: global, file: .gitlab-ci.yml, line: 6}
+  want: |
+    job
+      tags[0]           fast      ← default  .gitlab-ci.yml:4
+      image             alpine    ← default  .gitlab-ci.yml:2
+      before_script[0]  echo one  ← global   .gitlab-ci.yml:6
+  why: >
+    the same walk one level down: a reader looks for a key where the job writes
+    it, and the table it was recorded in has another order altogether.
+
+# --- what is printed and what is not ---
+
+- name: a leaf under an index is printed and the containers above it are not
+  src: |
+    job:
+      artifacts:
+        paths:
+          - bin/
+          - out/
+  origins:
+    - {path: "job.artifacts", kind: "!reference", file: t.yml, line: 3}
+    - {path: "job.artifacts.paths", kind: "!reference", file: t.yml, line: 4}
+    - {path: "job.artifacts.paths[0]", kind: "!reference", file: t.yml, line: 4}
+    - {path: "job.artifacts.paths[1]", kind: "!reference", file: t.yml, line: 5}
+  want: |
+    job
+      artifacts.paths[0]  bin/  ← !reference  t.yml:4
+      artifacts.paths[1]  out/  ← !reference  t.yml:5
+  why: >
+    a mutator records the subtree it planted as well as every leaf under it;
+    printing both would say the same thing twice at two levels of detail, and
+    the question "where did this value come from" is asked at the leaf.
+
+- name: an empty container is a leaf and is printed
+  src: |
+    job:
+      variables: {}
+      artifacts:
+        paths: []
+  origins:
+    - {path: "job.variables", kind: global, file: .gitlab-ci.yml, line: 2}
+    - {path: "job.artifacts.paths", kind: default, file: .gitlab-ci.yml, line: 4}
+  want: |
+    job
+      variables        {}  ← global   .gitlab-ci.yml:2
+      artifacts.paths  []  ← default  .gitlab-ci.yml:4
+  why: >
+    {} and [] are values a document can write, and a phase that planted one
+    deserves a row: there is no leaf below to print instead.
+
+- name: a group with nothing recorded is left out with its heading
+  src: |
+    explained:
+      image: alpine
+    plain:
+      script: echo plain
+  origins:
+    - {path: "explained.image", kind: default, file: .gitlab-ci.yml, line: 2}
+  want: |
+    explained
+      image  alpine  ← default  .gitlab-ci.yml:2
+  why: >
+    a job every value of which stands where it was written has nothing to
+    explain, and a bare name with nothing under it reads as a value that was
+    lost on the way.
+
+- name: a recorded path the document no longer holds is not printed
+  src: |
+    job:
+      image: alpine
+  origins:
+    - {path: "job.image", kind: default, file: .gitlab-ci.yml, line: 2}
+    - {path: "job.services[0]", kind: default, file: .gitlab-ci.yml, line: 9}
+    - {path: "gone.script[0]", kind: extends, file: base.yml, line: 2}
+  want: |
+    job
+      image  alpine  ← default  .gitlab-ci.yml:2
+  why: >
+    the trace explains the values that are there; a path recorded by a phase
+    and then removed by a later one has no value to print beside it, and a row
+    with an empty value column would read as a value that is the empty string.
+
+- name: a value standing at the top of a group prints under its own name
+  src: |
+    image: alpine
+    job:
+      script: echo job
+  origins:
+    - {path: "image", kind: "include:local", file: base.yml, line: 2}
+  want: |
+    image
+      image  alpine  ← include:local  base.yml:2
+  why: >
+    a top-level key is a group like any other, and when the value stands at the
+    top of it there is no path inside the group to print, so the name of the
+    group is what the row names.
+
+# --- values ---
+
+- name: only a scalar that would break the row is quoted
+  src: |
+    job:
+      variables:
+        EMPTY: ""
+        MULTI: "a\nb"
+        TAB: "a\tb"
+        PADDED: " x "
+        ZERO: "0"
+  origins:
+    - {path: "job.variables.EMPTY", kind: global, file: .gitlab-ci.yml, line: 3}
+    - {path: "job.variables.MULTI", kind: global, file: .gitlab-ci.yml, line: 4}
+    - {path: "job.variables.TAB", kind: global, file: .gitlab-ci.yml, line: 5}
+    - {path: "job.variables.PADDED", kind: global, file: .gitlab-ci.yml, line: 6}
+    - {path: "job.variables.ZERO", kind: global, file: .gitlab-ci.yml, line: 7}
+  want: |
+    job
+      variables.EMPTY   ""      ← global  .gitlab-ci.yml:3
+      variables.MULTI   "a\nb"  ← global  .gitlab-ci.yml:4
+      variables.TAB     "a\tb"  ← global  .gitlab-ci.yml:5
+      variables.PADDED  " x "   ← global  .gitlab-ci.yml:6
+      variables.ZERO    0       ← global  .gitlab-ci.yml:7
+  why: >
+    SPEC §16.2 names the four: the empty string, a line break, a tab and
+    surrounding spaces. Everything else is printed as it stands, "0" included -
+    the quotes were the form of the record and the parser ate them.
+
+- name: a value wider than a column widens the column of its own group only
+  src: |
+    narrow:
+      image: a
+    wide:
+      image: registry.example.com/group/project/image:1.2.3
+  origins:
+    - {path: "narrow.image", kind: default, file: .gitlab-ci.yml, line: 2}
+    - {path: "wide.image", kind: default, file: .gitlab-ci.yml, line: 4}
+  want: |
+    narrow
+      image  a  ← default  .gitlab-ci.yml:2
+    wide
+      image  registry.example.com/group/project/image:1.2.3  ← default  .gitlab-ci.yml:4
+  why: >
+    the columns are sized per group and not over the whole trace: a width taken
+    from the longest value in the file would give every job the indent of the
+    worst one, and the groups are read one at a time.
+
+# --- positions ---
+
+- name: an origin with no line prints the file alone
+  src: |
+    job:
+      variables:
+        FROM_A: "1"
+  origins:
+    - {path: "job.variables.FROM_A", kind: global, file: .gitlab-ci.yml}
+  want: |
+    job
+      variables.FROM_A  1  ← global  .gitlab-ci.yml
+  why: >
+    line 0 is how model.Position spells "unknown"; printing it would send a
+    reader to a line that is not there.
+
+- name: an origin with no file at all leaves the row ending at the kind
+  src: |
+    job:
+      variables:
+        FROM_FLAG: "1"
+  origins:
+    - {path: "job.variables.FROM_FLAG", kind: flag}
+  want: |
+    job
+      variables.FROM_FLAG  1  ← flag
+  why: >
+    a value that came from a flag stands in no file. The row stops after the
+    kind rather than trailing the spaces the kind column was padded with: a
+    line that ends in whitespace is one a diff and an editor both complain
+    about.
+
+# --- one list, several origins ---
+
+- name: the stages list after the edge stages were injected
+  src: |
+    stages:
+      - .pre
+      - build
+      - test
+      - .post
+    job:
+      stage: build
+      script: echo job
+  origins:
+    - {path: "stages", kind: root, file: .gitlab-ci.yml, line: 2}
+    - {path: "stages[0]", kind: default, file: .gitlab-ci.yml, line: 2}
+    - {path: "stages[1]", kind: root, file: .gitlab-ci.yml, line: 2}
+    - {path: "stages[2]", kind: root, file: .gitlab-ci.yml, line: 3}
+    - {path: "stages[3]", kind: default, file: .gitlab-ci.yml, line: 2}
+  want: |
+    stages
+      [0]  .pre   ← default  .gitlab-ci.yml:2
+      [1]  build  ← root     .gitlab-ci.yml:2
+      [2]  test   ← root     .gitlab-ci.yml:3
+      [3]  .post  ← default  .gitlab-ci.yml:2
+  why: >
+    a list rebuilt out of items that did not all come from one place is read
+    per index: ".pre" and ".post" are GitLab's, and "build" and "test" were
+    typed by the person reading this trace. One kind over the whole list would
+    tell them their own stage came from a default: block, which is the answer
+    ADR-0128 reserves for the default: key. The document is the tree phase 5
+    left behind, so the edges stand in it; the lines are the ones the table
+    recorded, which is where each item was written - line 2 for the list and
+    for the stage the file opens with, line 3 for the next one - and not where
+    the item ended up after two were inserted around it.
+
+# --- nothing to explain ---
+
+- name: an empty table says so in one sentence
+  src: |
+    job:
+      script: echo job
+  origins: []
+  want: |
+    nothing to explain: every value stands where it was written
+  why: >
+    a silent --explain reads as a broken flag. The sentence is the fact behind
+    the silence - no include, no extends:, no !reference, no default: and no
+    global variables put a value anywhere.
+
+- name: a table holding only paths the document lost says so too
+  src: |
+    job:
+      script: echo job
+  origins:
+    - {path: "gone.image", kind: default, file: .gitlab-ci.yml, line: 2}
+  want: |
+    nothing to explain: every value stands where it was written
+  why: >
+    the groups are empty for the same reason and the answer is the same one: a
+    heading with no rows under it, or a trace that is one blank line, would
+    both read as an output that was cut off.
+
+- name: a document that is not a mapping has no groups
+  src: |
+    - build
+    - test
+  origins:
+    - {path: "[0]", kind: default, file: .gitlab-ci.yml, line: 1}
+  want: |
+    nothing to explain: every value stands where it was written
+  why: >
+    the trace is printed per top-level key, and a document whose root is a
+    sequence has none. Refusing it here would turn a phase 8 diagnostic into a
+    failure of the renderer.

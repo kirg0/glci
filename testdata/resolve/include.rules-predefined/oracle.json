@@ -1,0 +1,96 @@
+{
+  "signature": {
+    "case": "include.rules-predefined",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T14:07:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.rules-predefined/f3.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nj3:\n  script:\n  - echo $CI_PIPELINE_SOURCE\nj4:\n  script:\n  - echo $GITLAB_CI == \"true\"\nj5:\n  script:\n  - echo \"a\" == \"a\"\nj6:\n  script:\n  - echo $CI_DEFAULT_BRANCH\njob:\n  script:\n  - echo job\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.rules-predefined/f3.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f3.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f3.yml",
+        "extra": {
+          "rules": [
+            {
+              "if": "$CI_PIPELINE_SOURCE"
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.rules-predefined/f4.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f4.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f4.yml",
+        "extra": {
+          "rules": [
+            {
+              "if": "$GITLAB_CI == \"true\""
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.rules-predefined/f5.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f5.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f5.yml",
+        "extra": {
+          "rules": [
+            {
+              "if": "\"a\" == \"a\""
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.rules-predefined/f6.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f6.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-predefined/f6.yml",
+        "extra": {
+          "rules": [
+            {
+              "if": "$CI_DEFAULT_BRANCH"
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      }
+    ]
+  }
+}

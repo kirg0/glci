@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "08c_script_empty_array",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: []\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build script can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script: []\n",
+    "includes": []
+  }
+}

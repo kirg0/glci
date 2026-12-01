@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    count:
+      type: number
+      default: five
+---
+job:
+  script: [make]

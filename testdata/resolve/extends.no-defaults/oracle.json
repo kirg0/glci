@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.no-defaults",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  image: image-default\n  before_script:\n  - echo default\n\".base\":\n  script:\n  - echo base\njob:\n  script:\n  - echo base\n  extends: \".base\"\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  image: image-default\n  before_script:\n  - echo default\n\".base\":\n  script:\n  - echo base\njob:\n  script:\n  - echo base\n  extends: \".base\"\n",
+    "includes": []
+  }
+}

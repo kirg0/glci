@@ -1,0 +1,199 @@
+# Table of phase 11 for jobs with environment: what rules:if sees of the six
+# CI_ENVIRONMENT_* variables (SPEC §7.2).
+#
+# Read by TestJobRulesEnvironment in internal/resolve/jobrules_test.go; the
+# shape of a row is the one cases.yaml describes.
+#
+# The facts are the golden testdata/jobs/push.environment-rules taken on
+# 18.11.9 and the read of lib/gitlab/ci/variables/builder.rb of v18.11.9-ee:
+#
+#   E1  NAME is the expanded name; ACTION is the written one, else start;
+#       TIER is the written one, else null (other is never derived from the
+#       name before the environment is saved); URL is the written one, as
+#       written, null without one; SLUG and ID are null
+#   E2  a job without environment: sees none of the six
+#   E3  variables: of the job replace the predefined value
+
+- name: environment with every key written
+  source: E1, push.environment-rules full:*
+  src: |
+    full-name:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "probe"'
+    full-action:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_ACTION == "prepare"'
+    full-tier:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_TIER == "staging"'
+    full-url:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_URL == "https://probe.example.com"'
+    full-slug-null:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_SLUG == null'
+    full-id-null:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_ID == null'
+    full-slug-set:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_SLUG'
+    full-id-set:
+      script: [make]
+      environment: {name: probe, url: "https://probe.example.com", deployment_tier: staging, action: prepare}
+      rules:
+        - if: '$CI_ENVIRONMENT_ID'
+  want:
+    jobs:
+      - {name: full-name, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-action, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-tier, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-url, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-slug-null, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-id-null, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: full-slug-set, path: rules, included: false, when: never, index: -1, evaluations: 1}
+      - {name: full-id-set, path: rules, included: false, when: never, index: -1, evaluations: 1}
+
+- name: environment with the name alone
+  source: E1, push.environment-rules bare:*
+  src: |
+    bare-action:
+      script: [make]
+      environment: probe
+      rules:
+        - if: '$CI_ENVIRONMENT_ACTION == "start"'
+    bare-tier-null:
+      script: [make]
+      environment: probe
+      rules:
+        - if: '$CI_ENVIRONMENT_TIER == null'
+    bare-tier-other:
+      script: [make]
+      environment: probe
+      rules:
+        - if: '$CI_ENVIRONMENT_TIER == "other"'
+    bare-url-null:
+      script: [make]
+      environment: probe
+      rules:
+        - if: '$CI_ENVIRONMENT_URL == null'
+    bare-name:
+      script: [make]
+      environment: probe
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "probe"'
+  want:
+    jobs:
+      - {name: bare-action, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: bare-tier-null, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: bare-tier-other, path: rules, included: false, when: never, index: -1, evaluations: 1}
+      - {name: bare-url-null, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: bare-name, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+
+- name: the name is expanded and the url is not
+  source: E1, push.environment-rules var:* and urlvar:*
+  vars:
+    - {name: CI_COMMIT_REF_SLUG, value: oracle-push}
+  src: |
+    name-expanded:
+      script: [make]
+      environment: {name: "review/$CI_COMMIT_REF_SLUG"}
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME =~ /^review\/oracle-push$/'
+    name-raw:
+      script: [make]
+      environment: {name: "review/$CI_COMMIT_REF_SLUG"}
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME =~ /CI_COMMIT_REF_SLUG/'
+    url-raw:
+      script: [make]
+      environment: {name: probe, url: "https://$CI_COMMIT_REF_SLUG.example.com"}
+      rules:
+        - if: '$CI_ENVIRONMENT_URL =~ /CI_COMMIT_REF_SLUG/'
+    url-expanded:
+      script: [make]
+      environment: {name: probe, url: "https://$CI_COMMIT_REF_SLUG.example.com"}
+      rules:
+        - if: '$CI_ENVIRONMENT_URL =~ /^https:\/\/oracle-push\.example\.com$/'
+  want:
+    jobs:
+      - {name: name-expanded, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: name-raw, path: rules, included: false, when: never, index: -1, evaluations: 1}
+      - {name: url-raw, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: url-expanded, path: rules, included: false, when: never, index: -1, evaluations: 1}
+
+- name: variables of the job replace the predefined name
+  source: E3, push.environment-rules override:*
+  src: |
+    override-eq:
+      script: [make]
+      environment: {name: probe-override}
+      variables:
+        CI_ENVIRONMENT_NAME: x
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "x"'
+    override-predefined:
+      script: [make]
+      environment: {name: probe-override}
+      variables:
+        CI_ENVIRONMENT_NAME: x
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME =~ /^probe-override/'
+  want:
+    jobs:
+      - {name: override-eq, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: override-predefined, path: rules, included: false, when: never, index: -1, evaluations: 1}
+
+- name: global variables replace the predefined name too
+  source: E3, the same layering as variables of the job
+  src: |
+    variables:
+      CI_ENVIRONMENT_NAME: x
+    with-environment:
+      script: [make]
+      environment: {name: probe}
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "x"'
+    without-environment:
+      script: [make]
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "x"'
+  want:
+    jobs:
+      - {name: with-environment, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: without-environment, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+
+- name: a job without environment sees none of the six
+  source: E2
+  src: |
+    plain-name:
+      script: [make]
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == null && $CI_ENVIRONMENT_ACTION == null && $CI_ENVIRONMENT_TIER == null'
+    plain-url:
+      script: [make]
+      rules:
+        - if: '$CI_ENVIRONMENT_URL == null && $CI_ENVIRONMENT_SLUG == null && $CI_ENVIRONMENT_ID == null'
+    plain-set:
+      script: [make]
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME || $CI_ENVIRONMENT_ACTION || $CI_ENVIRONMENT_TIER || $CI_ENVIRONMENT_URL'
+  want:
+    jobs:
+      - {name: plain-name, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: plain-url, path: rules, included: true, when: on_success, index: 0, evaluations: 1}
+      - {name: plain-set, path: rules, included: false, when: never, index: -1, evaluations: 1}

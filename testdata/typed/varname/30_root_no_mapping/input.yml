@@ -1,0 +1,5 @@
+no:
+  value: x
+  foo: y
+test:
+  script: [echo]

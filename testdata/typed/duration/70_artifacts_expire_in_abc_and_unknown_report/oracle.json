@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "70_artifacts_expire_in_abc_and_unknown_report",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  artifacts:\n    paths: [x]\n    expire_in: abc\n    reports:\n      foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:artifacts expire in should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - x\n    expire_in: abc\n    reports:\n      foo: 1\n",
+    "includes": []
+  }
+}

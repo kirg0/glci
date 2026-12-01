@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "13_workflow_script_rules_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  script: [x]\n  rules: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:workflow rules should be an array containing hashes and arrays of hashes"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  script:\n  - x\n  rules: 1\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    stage:
+      rules:
+        - if: '$[[ inputs.missing ]] == "y"'
+          default: build
+        - default: test
+---
+job:
+  stage: $[[ inputs.stage ]]
+  script: [make]

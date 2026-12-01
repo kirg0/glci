@@ -1,0 +1,4 @@
+---
+middle:
+  script:
+  - echo middle

@@ -1,0 +1,59 @@
+variables:
+  FOO: global
+
+workflow:
+  rules:
+    - if: $FOO == null
+      variables:
+        WORKFLOW_SAW: foo-unset
+    - when: always
+
+build:
+  script: [make]
+
+deploy-prod:
+  script: [make deploy]
+  rules:
+    - if: $CI_COMMIT_BRANCH == null && $FOO == null && $DEPLOY_ENV == "prod"
+
+branchless-main:
+  script: [make]
+  rules:
+    - if: $CI_COMMIT_BRANCH == null && $CI_COMMIT_REF_NAME == "main"
+
+job-foo-hidden:
+  variables:
+    FOO: job
+  script: [make]
+  rules:
+    - if: $FOO == null
+
+workflow-saw:
+  script: [make]
+  rules:
+    - if: $WORKFLOW_SAW == "foo-unset"
+
+from-base:
+  script: [make]
+  rules:
+    - if: $FROM_BASE == "kept"
+
+on-tag:
+  script: [make]
+  rules:
+    - if: $CI_COMMIT_TAG == "v1"
+
+on-release-ref:
+  script: [make]
+  rules:
+    - if: $CI_COMMIT_REF_NAME == "release"
+
+on-trigger:
+  script: [make]
+  rules:
+    - if: $CI_PIPELINE_TRIGGERED != null
+
+registry-branchless:
+  script: [make]
+  rules:
+    - if: $CI_COMMIT_BRANCH == null && $CI_PIPELINE_SOURCE == "container_registry_push"

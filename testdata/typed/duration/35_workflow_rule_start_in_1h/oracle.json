@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "35_workflow_rule_start_in_1h",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $CI_COMMIT_REF_NAME\n      when: delayed\n      start_in: 1h\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule when unknown value: delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$CI_COMMIT_REF_NAME\"\n    when: delayed\n    start_in: 1h\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

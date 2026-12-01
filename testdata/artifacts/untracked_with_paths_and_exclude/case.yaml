@@ -1,0 +1,6 @@
+why: untracked files join paths and exclude applies to both
+tree: [build/out.bin, build/x.tmp, scratch/n.txt, new.txt]
+paths: [build]
+exclude: ["build/*.tmp", "scratch/**"]
+untracked: true
+untracked_files: [scratch/n.txt, build/x.tmp, new.txt]

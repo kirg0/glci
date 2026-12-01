@@ -1,0 +1,6 @@
+# Case inc.form-remote-noscheme: verbatim server text of an include form error.
+include:
+  - remote: example.com/a.yml
+
+job:
+  script: x

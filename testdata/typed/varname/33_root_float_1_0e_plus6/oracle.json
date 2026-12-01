@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "33_root_float_1_0e_plus6",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  1.0e+6: x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:1000000.0 key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '1000000.0': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

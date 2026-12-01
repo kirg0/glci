@@ -1,0 +1,46 @@
+profiles:
+  base:
+    ref: main
+    variables:
+      DEPLOY_ENV: staging
+      FROM_BASE: kept
+
+  mr-to-main:
+    extends: base
+    source: merge_request_event
+    ref: feature/tui
+    variables:
+      DEPLOY_ENV: prod
+    unset: [CI_COMMIT_BRANCH, FOO]
+
+  main-without-branch:
+    extends: base
+    source: push
+    unset: [CI_COMMIT_BRANCH]
+
+  flags-only:
+    variables:
+      DEPLOY_ENV: prod
+
+  triggered:
+    source: trigger
+    ref: main
+
+  triggered-untriggered:
+    source: trigger
+    ref: main
+    unset: [CI_PIPELINE_TRIGGERED]
+
+  registry:
+    source: container_registry_push
+    ref: main
+
+  registry-without-branch:
+    source: container_registry_push
+    ref: main
+    unset: [CI_COMMIT_BRANCH]
+
+  push-without-mr:
+    source: push
+    ref: main
+    unset: [CI_MERGE_REQUEST_IID]

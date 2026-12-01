@@ -1,0 +1,6 @@
+.tmpl:
+  script: [[[[[[[[[[["echo"]]]]]]]]]]]
+
+build:
+  script:
+    - echo

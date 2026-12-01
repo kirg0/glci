@@ -1,0 +1,398 @@
+# Table of baseline write over the set of profiles (SPEC §4.5, ADR-0256 D1-D3,
+# D6): which pairs "fixture x profile" a run records, in which order its
+# sections start, and under which key each pair lands.
+#
+# Read by TestBaselineWriteRecordsAPairPerProfile in
+# internal/cli/baselineprofiles_test.go. One row is one repository, run
+# through the command line:
+#
+#   baseline write -C <dir> --no-git --gitlab-version=<pinned> --to baseline.json <args> --output json
+#   the same once more            (the file is the same bytes)
+#   baseline check ... --from baseline.json <args> --output json
+#                                 (the same pairs, nothing differs)
+#
+# These are not goldens of GitLab: the baseline is glci's own form. Every
+# expectation is taken from the decisions of ADR-0256 and ADR-0257, and the test logs
+# that source.
+#
+# Fields of a row, every one stated on every row:
+#   name             subtest name, English.
+#   why              what the row is for; printed on failure.
+#   files            the repository, path -> content.
+#   args             the arguments after the base flags above.
+#   entries          the entries of the file, in its order: fixture (null
+#                    outside sections), profile, the names of the jobs.
+#   profile_started  the profile_started events, in order: profile, resolve.
+#   fixture_started  the fixture_started events, in order: path, profile.
+
+# --- D1: the set ---
+
+- name: no profile flag records default then every declared profile
+  why: >-
+    ADR-0256 D1 - the set of matrix, default first and the declared ones in
+    the order of the file; zeta is declared before alpha so that the file
+    order and the sorted order differ. The jobs of each entry show that the
+    profile was applied, not only its name written
+  files:
+    .gitlab-ci.yml: &rules |
+      build:
+        script: [make]
+      deploy:
+        script: [make deploy]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "web"
+      report:
+        script: [make report]
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "api"
+    .glci/config.yml: &profiles |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+  args: []
+  entries:
+    - {fixture: null, profile: alpha, jobs: [build, report]}
+    - {fixture: null, profile: default, jobs: [build]}
+    - {fixture: null, profile: zeta, jobs: [build, deploy]}
+  profile_started:
+    - {profile: default, resolve: run}
+    - {profile: zeta, resolve: fork}
+    - {profile: alpha, resolve: fork}
+  fixture_started: []
+
+- name: --profile records that profile alone
+  why: ADR-0256 D1 - with --profile the run is one profile, as before the set
+  files:
+    .gitlab-ci.yml: *rules
+    .glci/config.yml: *profiles
+  args: [--profile, zeta]
+  entries:
+    - {fixture: null, profile: zeta, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started: []
+
+- name: --source records one profile
+  why: ADR-0256 D1 - with --source the run is one profile, as before the set
+  files:
+    .gitlab-ci.yml: *rules
+    .glci/config.yml: *profiles
+  args: [--source, api]
+  entries:
+    - {fixture: null, profile: "src=api,ref=", jobs: [build, report]}
+  profile_started: []
+  fixture_started: []
+
+- name: --ref records one profile
+  why: ADR-0256 D1 and D6 - with --ref the run is one profile; the empty source is written as push
+  files:
+    .gitlab-ci.yml: *rules
+    .glci/config.yml: *profiles
+  args: [--ref, main]
+  entries:
+    - {fixture: null, profile: "src=push,ref=main", jobs: [build]}
+  profile_started: []
+  fixture_started: []
+
+- name: no profiles in the configuration is the implicit default alone
+  why: ADR-0256 D1 - the set is one implicit default, and the run is the one before the set
+  files:
+    .gitlab-ci.yml: *rules
+  args: []
+  entries:
+    - {fixture: null, profile: default, jobs: [build]}
+  profile_started: []
+  fixture_started: []
+
+- name: a declared default alone is one pair and no profile_started
+  why: >-
+    ADR-0256 D1 and D3 - default declared and nothing else is a set of one:
+    its key is default, its source is applied, and profile_started belongs to
+    a set of two or more profiles, so there is none, as before the set
+  files:
+    .gitlab-ci.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        default:
+          source: web
+          ref: main
+  args: []
+  entries:
+    - {fixture: null, profile: default, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started: []
+
+# --- D2, D3: fixtures across the set ---
+
+- name: a fixture without profile fields is a pair per profile
+  why: >-
+    ADR-0256 D2 and D3 - sections by path, the profiles of the set inside each;
+    b.yml states a source, so it is one pair under its own key; a fixture_started
+    per pair and no profile_started under sections
+  files:
+    fx/a.yml: *rules
+    fx/b.yml: *rules
+    fx/c.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+      template:
+        fixtures:
+          - path: fx/a.yml
+          - path: fx/b.yml
+            source: web
+            ref: main
+          - path: fx/c.yml
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: alpha, jobs: [build, report]}
+    - {fixture: fx/a.yml, profile: default, jobs: [build]}
+    - {fixture: fx/a.yml, profile: zeta, jobs: [build, deploy]}
+    - {fixture: fx/b.yml, profile: "src=web,ref=main", jobs: [build, deploy]}
+    - {fixture: fx/c.yml, profile: alpha, jobs: [build, report]}
+    - {fixture: fx/c.yml, profile: default, jobs: [build]}
+    - {fixture: fx/c.yml, profile: zeta, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: default}
+    - {path: fx/a.yml, profile: zeta}
+    - {path: fx/a.yml, profile: alpha}
+    - {path: fx/b.yml, profile: "src=web,ref=main"}
+    - {path: fx/c.yml, profile: default}
+    - {path: fx/c.yml, profile: zeta}
+    - {path: fx/c.yml, profile: alpha}
+
+- name: a fixture with variables alone is one pair
+  why: >-
+    ADR-0256 D2 and ADR-0250 D2 - variables are a field of the profile too,
+    so the fixture is one pair over the default of the set; with no source
+    and no ref its name stays default
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+      template:
+        fixtures:
+          - path: fx/a.yml
+            variables:
+              ZZZ_MARK: one
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: default, jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: default}
+
+- name: a fixture without fields under --profile is that profile alone
+  why: ADR-0256 D1 and D2 - --profile narrows the set to one profile, the fixture is one pair
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+      template:
+        fixtures:
+          - path: fx/a.yml
+  args: [--profile, alpha]
+  entries:
+    - {fixture: fx/a.yml, profile: alpha, jobs: [build, report]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: alpha}
+
+# --- D6: the key is the name after the overlay ---
+
+- name: --ref alone under a fixture is a push
+  why: ADR-0256 D6, tail 324 - the empty source is push, internal/vars/predefined.go:663
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      template:
+        fixtures:
+          - path: fx/a.yml
+  args: [--ref, main]
+  entries:
+    - {fixture: fx/a.yml, profile: "src=push,ref=main", jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: "src=push,ref=main"}
+
+- name: a tag of the fixture without a source is a push
+  why: ADR-0256 D6, tail 324 - a stated ref and tag with no source anywhere name push
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      template:
+        fixtures:
+          - path: fx/a.yml
+            ref: v1.2.3
+            tag: true
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: "src=push,ref=v1.2.3,tag", jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: "src=push,ref=v1.2.3,tag"}
+
+- name: a protected fixture without a source is a push
+  why: ADR-0256 D6, tail 324 - protected alone with no source anywhere names push
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      template:
+        fixtures:
+          - path: fx/a.yml
+            protected: true
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: "src=push,ref=,prot", jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: "src=push,ref=,prot"}
+
+- name: the declared default under --source keeps its name
+  why: >-
+    ADR-0256 D6, tail 333 - the key is CanonicalName after the profile is laid
+    over the flags; a named profile is its name (ADR-0250 D2). The jobs show
+    that --source web reached the run
+  files:
+    .gitlab-ci.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        default:
+          variables:
+            ZZZ_MARK: one
+  args: [--source, web]
+  entries:
+    - {fixture: null, profile: default, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started: []
+
+- name: the declared default under --source keeps its name under a fixture
+  why: ADR-0256 D6, tail 333 - the key of the pair and fixture_started.profile are one name
+  files:
+    fx/a.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        default:
+          variables:
+            ZZZ_MARK: one
+      template:
+        fixtures:
+          - path: fx/a.yml
+  args: [--source, web]
+  entries:
+    - {fixture: fx/a.yml, profile: default, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: default}
+
+# --- ADR-0257 D3: a fixture naming a profile ---
+
+- name: a fixture naming a profile is one pair under that profile
+  why: >-
+    ADR-0257 D3 - b.yml names zeta, so it is the pair (b.yml, zeta) alone and
+    is not crossed with the set; a.yml states nothing and is crossed as in
+    ADR-0256 D2
+  files:
+    fx/a.yml: *rules
+    fx/b.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        alpha:
+          source: api
+          ref: main
+      template:
+        fixtures:
+          - path: fx/a.yml
+          - path: fx/b.yml
+            profile: zeta
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: alpha, jobs: [build, report]}
+    - {fixture: fx/a.yml, profile: default, jobs: [build]}
+    - {fixture: fx/a.yml, profile: zeta, jobs: [build, deploy]}
+    - {fixture: fx/b.yml, profile: zeta, jobs: [build, deploy]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: default}
+    - {path: fx/a.yml, profile: zeta}
+    - {path: fx/a.yml, profile: alpha}
+    - {path: fx/b.yml, profile: zeta}
+
+- name: a fixture profile replaces --profile in its pair
+  why: >-
+    ADR-0257 D2 and D3, tail 335 - quiet states no source, so the source web
+    of --profile zeta would show as the deploy job if it leaked into the pair
+    of b.yml; the key of that pair is quiet
+  files:
+    fx/a.yml: *rules
+    fx/b.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+        quiet:
+          variables:
+            ZZZ_MARK: one
+      template:
+        fixtures:
+          - path: fx/a.yml
+          - path: fx/b.yml
+            profile: quiet
+  args: [--profile, zeta]
+  entries:
+    - {fixture: fx/a.yml, profile: zeta, jobs: [build, deploy]}
+    - {fixture: fx/b.yml, profile: quiet, jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: zeta}
+    - {path: fx/b.yml, profile: quiet}
+
+- name: a fixture naming an undefined default is one pair
+  why: >-
+    ADR-0257 D1 and D3 - profile default without a definition is the implicit
+    profile, and a fixture naming a profile is not crossed with the set
+  files:
+    fx/a.yml: *rules
+    fx/b.yml: *rules
+    .glci/config.yml: |
+      profiles:
+        zeta:
+          source: web
+          ref: main
+      template:
+        fixtures:
+          - path: fx/a.yml
+          - path: fx/b.yml
+            profile: default
+  args: []
+  entries:
+    - {fixture: fx/a.yml, profile: default, jobs: [build]}
+    - {fixture: fx/a.yml, profile: zeta, jobs: [build, deploy]}
+    - {fixture: fx/b.yml, profile: default, jobs: [build]}
+  profile_started: []
+  fixture_started:
+    - {path: fx/a.yml, profile: default}
+    - {path: fx/a.yml, profile: zeta}
+    - {path: fx/b.yml, profile: default}

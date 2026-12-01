@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "51_hide_timeout_and_script_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: 1\n  timeout: abc\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:script config should be a string or a nested array of strings up to 10 levels deep",
+      "jobs:a:timeout config should be a duration",
+      "jobs:a:timeout config should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script: 1\n  timeout: abc\n",
+    "includes": []
+  }
+}

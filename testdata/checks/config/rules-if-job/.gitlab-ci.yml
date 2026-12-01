@@ -1,0 +1,4 @@
+job:
+  script: [make]
+  rules:
+    - if: '$N == 5'

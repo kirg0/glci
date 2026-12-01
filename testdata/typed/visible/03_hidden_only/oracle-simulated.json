@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "03_hidden_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  script:\n  - x\n",
+    "includes": []
+  }
+}

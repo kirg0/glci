@@ -1,0 +1,4 @@
+-- archive --
+link link -> real.txt
+file real.txt
+-- warnings --

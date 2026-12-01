@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "06_hidden_unused_tmpl_depth11",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".tmpl:\n  script: [[[[[[[[[[[\"echo\"]]]]]]]]]]]\n\nbuild:\n  script:\n    - echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".tmpl\":\n  script:\n  - - - - - - - - - - - echo\nbuild:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

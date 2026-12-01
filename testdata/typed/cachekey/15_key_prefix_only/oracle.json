@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15_key_prefix_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: {prefix: p}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:cache:key config must use exactly one of these keys: files, files_commits"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key:\n      prefix: p\n",
+    "includes": []
+  }
+}

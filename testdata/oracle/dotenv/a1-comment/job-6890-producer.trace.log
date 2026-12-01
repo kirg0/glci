@@ -1,0 +1,54 @@
+2026-11-16T08:49:14.522500Z 00O [0KRunning with gitlab-runner 18.11.0 (249f0215)[0;m
+2026-11-16T08:49:14.523215Z 00O [0K  on glci-acceptance 9ESauFbKJ, system ID: r_ihuapXlAmxSr[0;m
+2026-11-16T08:49:14.523234Z 00O section_start:1794818954:prepare_executor
+2026-11-16T08:49:14.523234Z 00O+[0K[0K[36;1mPreparing the "docker" executor[0;m[0;m
+2026-11-16T08:49:14.613822Z 00O [0KUsing Docker executor with image alpine:3 ...[0;m
+2026-11-16T08:49:14.624788Z 00O [0KUsing helper image:  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v18.11.0[0;m
+2026-11-16T08:49:14.624801Z 00O [0KUsing effective pull policy of [if-not-present] for container registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v18.11.0[0;m
+2026-11-16T08:49:14.628652Z 00O [0KPulling docker image registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v18.11.0 ...[0;m
+2026-11-16T08:49:25.716230Z 00O [0KUsing docker image sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b for registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v18.11.0 with digest registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper@sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b ...[0;m
+2026-11-16T08:49:26.784251Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:49:26.817205Z 00O [0KUsing locally found image version due to "if-not-present" pull policy[0;m
+2026-11-16T08:49:26.817427Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:49:26.817435Z 00O section_end:1794818966:prepare_executor
+2026-11-16T08:49:26.817436Z 00O+[0Ksection_start:1794818966:prepare_script
+2026-11-16T08:49:26.818384Z 00O+[0K[0K[36;1mPreparing environment[0;m[0;m
+2026-11-16T08:49:26.839664Z 00O [0KUsing effective pull policy of [if-not-present] for container sha256:504971d713fdc482f2df918ecb012e10fc56edaa03fd6ecc287f5d0d8605ea5b[0;m
+2026-11-16T08:49:27.108280Z 01O Running on runner-9esaufbkj-project-2-concurrent-0 via cf79dd89c3de...
+2026-11-16T08:49:27.270987Z 00O section_end:1794818967:prepare_script
+2026-11-16T08:49:27.270993Z 00O+[0Ksection_start:1794818967:get_sources
+2026-11-16T08:49:27.272985Z 00O+[0K[0K[36;1mGetting source from Git repository[0;m[0;m
+2026-11-16T08:49:27.460553Z 01O [32;1mGitaly correlation ID: 01M7HRQMQ25T93C0FHJH47W52M[0;m
+2026-11-16T08:49:27.464334Z 01O [32;1mFetching changes with git depth set to 20...[0;m
+2026-11-16T08:49:27.466053Z 01O Reinitialized existing Git repository in /builds/root/glci-acceptance/.git/
+2026-11-16T08:49:27.467416Z 01O [32;1mCreated fresh repository.[0;m
+2026-11-16T08:49:27.941137Z 01O [32;1mChecking out 276fc68e as detached HEAD (ref is dotenv/a1-comment)...[0;m
+2026-11-16T08:49:27.945151Z 01O Removing .glci/cache/
+2026-11-16T08:49:27.969001Z 01O 
+2026-11-16T08:49:27.969004Z 01O [32;1mSkipping Git submodules setup[0;m
+2026-11-16T08:49:28.148039Z 00O section_end:1794818968:get_sources
+2026-11-16T08:49:28.148045Z 00O+[0Ksection_start:1794818968:step_script
+2026-11-16T08:49:28.149201Z 00O+[0K[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
+2026-11-16T08:49:28.149223Z 00O [0KUsing effective pull policy of [if-not-present] for container alpine:3[0;m
+2026-11-16T08:49:28.179800Z 00O [0KUsing docker image sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf for alpine:3 with digest alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf ...[0;m
+2026-11-16T08:49:28.450936Z 01O [32;1m$ printf '#comment\nK=v\n' > d.env[0;m
+2026-11-16T08:49:28.450959Z 01O [32;1m$ cat d.env[0;m
+2026-11-16T08:49:28.451389Z 01O #comment
+2026-11-16T08:49:28.451393Z 01O K=v
+2026-11-16T08:49:28.621429Z 00O section_end:1794818968:step_script
+2026-11-16T08:49:28.621435Z 00O+[0Ksection_start:1794818968:upload_artifacts_on_success
+2026-11-16T08:49:28.622719Z 00O+[0K[0K[36;1mUploading artifacts for successful job[0;m[0;m
+2026-11-16T08:49:28.828748Z 01O [32;1mUploading artifacts...[0;m
+2026-11-16T08:49:28.854033Z 01E d.env: found 1 matching artifact files and directories[0;m 
+2026-11-16T08:49:29.136915Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6890/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HRR38RZPQ376FT2ZEBFX2R [0;33mid[0;m=6890 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_vMyydc
+2026-11-16T08:49:29.136923Z 01E [0;33mWARNING: Retrying...                              [0;m  [0;33mcontext[0;m=artifacts-uploader [0;33merror[0;m=invalid argument
+2026-11-16T08:49:30.201450Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6890/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HRR4GYK4G3MRW3F653XYVA [0;33mid[0;m=6890 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_vMyydc
+2026-11-16T08:49:30.201479Z 01E [0;33mWARNING: Retrying...                              [0;m  [0;33mcontext[0;m=artifacts-uploader [0;33merror[0;m=invalid argument
+2026-11-16T08:49:32.341408Z 01E [0;33mWARNING: Uploading artifacts as "dotenv" to coordinator... POST http://host.docker.internal:8929/api/v4/jobs/6890/artifacts: 400 Bad Request (Invalid Format)[0;m  [0;33mcorrelation_id[0;m=01M7HRR6HD47JT7K4CJKAXAQ4A [0;33mid[0;m=6890 [0;33mresponseStatus[0;m=400 Bad Request [0;33mstatus[0;m=400 [0;33mtoken[0;m=64_vMyydc
+2026-11-16T08:49:32.341417Z 01E [31;1mFATAL: invalid argument                           [0;m 
+2026-11-16T08:49:32.526051Z 00O section_end:1794818972:upload_artifacts_on_success
+2026-11-16T08:49:32.526058Z 00O+[0Ksection_start:1794818972:cleanup_file_variables
+2026-11-16T08:49:32.526330Z 00O+[0K[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-16T08:49:32.887710Z 00O section_end:1794818972:cleanup_file_variables
+2026-11-16T08:49:32.887718Z 00O+[0K
+2026-11-16T08:49:32.941467Z 00O [31;1mERROR: Job failed: exit code 1[0;m

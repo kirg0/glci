@@ -1,0 +1,130 @@
+# Table of phase 8 (SPEC §9.8, §12.5) for workflow:rules: the keys a
+# workflow rule takes, and the two values of its when:.
+#
+# Read by TestTypedWorkflowDiagnostics in internal/resolve/workflow_test.go.
+# One row is one body, run through resolve.Parse and phase 8, as the rows of
+# cases.yaml are; every diagnostic of the run is listed, in order - a row
+# lists nothing where the answer is silence.
+#
+# The facts were read in GitLab v18.11.9-ee for the checkbox (workflow.rb,
+# rules/rule.rb), not measured on the instance:
+#
+#   T1  a workflow rule takes the keys of a job rule - allow_failure and
+#       needs included, which it does nothing with (issue 436473) - and so
+#       they are accepted, not unknown. start_in is in the list too, but the
+#       rule entry refuses it without when: delayed and a workflow rule takes
+#       no when: delayed: measured, testdata/typed/delayed/12, 12b, 12c
+#       (cfg.delayed, not cfg.accepted)
+#   T2  interruptible is not among them
+#   T3  workflow:rules:when takes always and never; a job rule takes six
+#       values, on_success among them (SPEC §12.5)
+#
+# Fields of a row:
+#   name         subtest name, English, unique.
+#   src          the body; lines count from 1.
+#   errors       diagnostics returned as errors, in order: {code, line, msg}.
+#   warnings     the warnings of phase 8, in order: {code, line, msg}.
+#                msg is stated only where the text is the server's; the text
+#                of cfg.accepted is glci's own and is left unstated.
+#   source       where the expectation comes from.
+#   oracle_open  why the row is not measured on the instance.
+
+- name: allow_failure and needs are accepted in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          allow_failure: true
+          needs: [x]
+    build:
+      script: [make]
+  warnings:
+    - {code: cfg.accepted, line: 4}
+    - {code: cfg.accepted, line: 5}
+  source: T1 (workflow.rb at v18.11.9-ee, issue 436473)
+  oracle_open: the two keys under workflow:rules are not measured on the instance
+
+- name: interruptible is unknown in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          interruptible: true
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 4}
+  source: T2 (workflow.rb at v18.11.9-ee)
+  oracle_open: the text of the server for interruptible under workflow:rules is not measured
+
+- name: when always and never are taken by a workflow rule
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          when: always
+        - when: never
+    build:
+      script: [make]
+  source: T3; SPEC §12.5
+
+- name: when on_success is refused in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          when: on_success
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.rules, line: 4, msg: "workflow:rules:rule when unknown value: on_success"}
+  source: T3; SPEC §12.5 (workflow with when on_success is refused by GitLab)
+  oracle_open: the text is read from the source, not measured on the instance
+
+- name: when manual is refused in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - when: manual
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.rules, line: 3, msg: "workflow:rules:rule when unknown value: manual"}
+  source: T3; SPEC §12.5
+  oracle_open: the text is read from the source, not measured on the instance
+
+- name: when delayed is refused in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - when: delayed
+          start_in: 1 hour
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.rules, line: 3, msg: "workflow:rules:rule when unknown value: delayed"}
+  source: >-
+    oracle (testdata/typed/delayed/12b_workflow_rule_delayed_start_in, GitLab 18.11.9): with its start_in the
+    rule is refused for the value alone; without one the server says three cfg.delayed sentences first (12c,
+    held in delayed_test.go's ratchet: glci's order differs)
+
+- name: when on_failure is refused in a workflow rule
+  src: |
+    workflow:
+      rules:
+        - when: on_failure
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.rules, line: 3, msg: "workflow:rules:rule when unknown value: on_failure"}
+  source: T3; SPEC §12.5
+  oracle_open: the text is read from the source, not measured on the instance
+
+- name: when on_success is taken by a job rule
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+          when: on_success
+  source: T3; SPEC §12.5 (the six values of a job rule)

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "08_key_pct2E2E",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  cache:\n    key: \"%2E%2E\"\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:cache:key config cannot be \".\" or \"..\""
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  cache:\n    key: \"%2E%2E\"\n",
+    "includes": []
+  }
+}

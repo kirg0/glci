@@ -1,0 +1,43 @@
+{
+  "signature": {
+    "case": "bool.strkey",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-09-18T18:11:25Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "stages config should be an array of strings or a nested array of strings up to 10 levels deep",
+      "jobs:job:stage config should be a string",
+      "jobs:job:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+      "jobs:job:image config should be a hash or a string",
+      "jobs:job:image name should be a string",
+      "jobs:job:image name can't be blank",
+      "jobs:job:tags config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- false\n- \".post\"\njob:\n  stage: false\n  image: false\n  script: echo hi\n  environment:\n    name: true\n  tags:\n  - true\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "stages config should be an array of strings or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- false\n- \".post\"\njob:\n  stage: false\n  image: false\n  script: echo hi\n  environment:\n    name: true\n  tags:\n  - true\n",
+    "includes": []
+  }
+}

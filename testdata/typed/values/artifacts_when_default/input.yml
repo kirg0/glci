@@ -1,0 +1,6 @@
+default:
+  artifacts:
+    paths: [out]
+    when: bogus
+build:
+  script: [make]

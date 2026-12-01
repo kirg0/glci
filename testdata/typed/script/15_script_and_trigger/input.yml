@@ -1,0 +1,5 @@
+build:
+  script:
+    - echo
+  trigger:
+    project: a/b

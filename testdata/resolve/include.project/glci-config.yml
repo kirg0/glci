@@ -1,0 +1,4 @@
+includes:
+  - match: root/glci-oracle@oracle:cases/include.project/included.yml
+    strategy: local_file
+    path: cases/include.project/included.yml

@@ -1,0 +1,48 @@
+# Case neg.needs-forward-optional (negative).
+#
+# Breaks exactly one thing, and it is the one thing neg.needs-forward left out of its own
+# fixture on purpose: `optional: true` on a needs edge that points forward across stages.
+# The claim that `optional` does not lift a stage-order refusal is normative in three places
+# at once - SPEC 5.4, SPEC 13.1 and ADR-0043 - and until this case it rested on a
+# measurement no golden held, so the next instance upgrade would have moved it silently.
+# The wording of the verdict is not quoted here: it lives in oracle-errors.json next to this
+# file, and a second copy of it in a comment is a copy that drifts without a test noticing.
+#
+# The long form of the edge is forced by the fixture and not chosen for taste: `optional` is
+# a key of a needs entry, so the reference has to be a mapping. That mapping is the only
+# difference from neg.needs-forward, which is what makes the pair readable - the same
+# refusal on both sides is what "optional does not save it" means, and one fixture cannot
+# state it alone.
+#
+# Two jobs are the minimum for this breakage, and everything else about them has to be sound,
+# or a neighbouring verdict takes the golden and the fixture stands for something else:
+#
+#   - `test` exists, so this is not the other branch of the same GitLab check - a target
+#     missing from the configuration, which `optional` does lift and which answers in
+#     different words;
+#   - the edge is one-way - `test` declares no `needs` at all - so there is no cycle for
+#     `cfg.needs` to report instead;
+#   - `stages:` is declared explicitly, so the order of the two stages is stated by the
+#     config and does not depend on the default stage list;
+#   - `artifacts:` is not set on the edge, so the entry carries `optional` and nothing else,
+#     and no second keyword can be read into the answer;
+#   - no `rules` anywhere, so both jobs are created in every pipeline and neither
+#     `job.needs.excluded` nor `pipe.empty` has anything to say;
+#   - no `include`, so both lint requests see one and the same tree and the static response
+#     cannot differ from the simulated one for the reason of ADR-0075.
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  needs:
+    - job: test
+      optional: true
+  script:
+    - echo build
+
+test:
+  stage: test
+  script:
+    - echo test

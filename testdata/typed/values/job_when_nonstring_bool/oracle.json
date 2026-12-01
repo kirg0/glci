@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "job_when_nonstring_bool",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  when: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build when should be a string",
+      "jobs:build when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  when: true\n",
+    "includes": []
+  }
+}

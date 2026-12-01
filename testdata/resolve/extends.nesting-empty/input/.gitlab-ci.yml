@@ -1,0 +1,47 @@
+# Case extends.nesting-empty.
+#
+# ADR-0119 / SPEC 23 item 17: is the ceiling of the extends inheritance chain
+# symmetric? The same graph of 12 nodes as extends.nesting-open, n0 extends
+# n1, n1 extends n2, ..., n10 extends n11. The only difference from that
+# sibling case is the tail: here n11 declares `extends: []`.
+#
+# Expectation per the source reading (entry.rb): the same 12-node graph, but
+# n11 is `extensible?` (key present, content ignored), so the too-deep gate
+# fires on n11 itself: ancestors.count == 11 > MAX_NESTING_LEVELS (10).
+n0:
+  extends: n1
+
+n1:
+  extends: n2
+
+n2:
+  extends: n3
+
+n3:
+  extends: n4
+
+n4:
+  extends: n5
+
+n5:
+  extends: n6
+
+n6:
+  extends: n7
+
+n7:
+  extends: n8
+
+n8:
+  extends: n9
+
+n9:
+  extends: n10
+
+n10:
+  extends: n11
+
+n11:
+  extends: []
+  script:
+    - echo leaf

@@ -1,0 +1,10 @@
+---
+stages:
+- ".pre"
+- alpha
+- beta
+- ".post"
+scan:
+  stage: beta
+  script:
+  - echo scan

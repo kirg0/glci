@@ -1,0 +1,81 @@
+{
+  "signature": {
+    "case": "include.glob-explicit",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-10-15T18:38:27Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.glob-explicit/a.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob-a:\n  stage: test\n  script:\n  - echo a\nroot-job:\n  stage: test\n  script:\n  - echo root-job\njob-b:\n  stage: test\n  script:\n  - echo b\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.glob-explicit/.gitlab-ci.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/.gitlab-ci.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/.gitlab-ci.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "bc7827ef2514488a5764647895b0e94275d4f5f1"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.glob-explicit/a.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "bc7827ef2514488a5764647895b0e94275d4f5f1"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.glob-explicit/b.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/b.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/b.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "bc7827ef2514488a5764647895b0e94275d4f5f1"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.glob-explicit/a.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "bc7827ef2514488a5764647895b0e94275d4f5f1"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.glob-explicit/a.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/bc7827ef2514488a5764647895b0e94275d4f5f1/cases/include.glob-explicit/a.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "bc7827ef2514488a5764647895b0e94275d4f5f1"
+      }
+    ]
+  }
+}

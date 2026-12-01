@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    n:
+      type: number
+      default: 123456
+---
+job:
+  script: "[$[[ inputs.n | truncate(0, 3) ]]]"

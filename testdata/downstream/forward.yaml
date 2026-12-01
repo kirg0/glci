@@ -1,0 +1,287 @@
+# Rows of TestDownstreamForward: which variables reach the child pipeline of trigger:include, SPEC §13.4.
+# The child holds a job "seen" that is included only when ZZZ_FWD is 1: two jobs in the line mean the variable arrived, one job mean it did not.
+# vars are --var values of the parent. Summary lines of glci itself have no oracle: oracle_open.
+
+- name: a variable of the bridge is forwarded by default
+  why: GitLab forward:yaml_variables defaults to true; the variable arrives in the child
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: yaml_variables false stops the variable of the bridge
+  why: control of the row above, the same files with forward:yaml_variables false
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+          forward:
+            yaml_variables: false
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: a global variable reaches the child through the bridge
+  why: the bridge inherits the global variables, and forward:yaml_variables sends the variables of the job as it runs
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      variables:
+        ZZZ_FWD: "1"
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: a variable of the matching rule reaches the child
+  why: rules:variables of the bridge is part of its variables once the rule matched
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "main"
+            variables:
+              ZZZ_FWD: "1"
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: a matrix variable reaches the child of its own instance only
+  why: parallel:matrix gives each instance its variables; the child of an instance sees only that instance's value
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        parallel:
+          matrix:
+            - ZZZ_FWD: ["1", "2"]
+        trigger:
+          include: child.yml
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: [1]: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+    - "down: [2]: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: a pipeline variable does not reach the child by default
+  why: GitLab forward:pipeline_variables defaults to false
+  command: check
+  vars: ["ZZZ_FWD=1"]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: a pipeline variable reaches the child with pipeline_variables true
+  why: control of the row above, the same files with forward:pipeline_variables true
+  command: check
+  vars: ["ZZZ_FWD=1"]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        trigger:
+          include: child.yml
+          forward:
+            pipeline_variables: true
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: a pipeline variable wins over a variable of the bridge
+  why: the pipeline variables of the parent override the forwarded yaml variables of the same name
+  command: check
+  vars: ["ZZZ_FWD=1"]
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "0"
+        trigger:
+          include: child.yml
+          forward:
+            pipeline_variables: true
+    child.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: the grandchild does not get the variable of the child
+  why: no cascade, the nested bridge forwards its own variables only
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+    child.yml: |
+      nested:
+        trigger:
+          include: grand.yml
+    grand.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+    - "  nested: child pipeline of local grand.yml: 1 job in 1 stage, not run"
+  diags: []
+
+- name: the grandchild gets the variable when the nested bridge forwards pipeline variables
+  why: control of the row above, the cascade goes through an explicit forward
+  command: check
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+    child.yml: |
+      nested:
+        trigger:
+          include: grand.yml
+          forward:
+            pipeline_variables: true
+    grand.yml: |
+      stay:
+        script: [x]
+      seen:
+        script: [x]
+        rules:
+          - if: $ZZZ_FWD == "1"
+  lines:
+    - "down: child pipeline of local child.yml: 1 job in 1 stage, not run"
+    - "  nested: child pipeline of local grand.yml: 2 jobs in 1 stage, not run"
+  diags: []
+
+- name: lint sees the variable of the bridge in the child
+  why: at phase 8 the bridge variables are those of job.Variables after phase 7; an include rule of the child reads one
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+    child.yml: |
+      include:
+        - local: extra.yml
+          rules:
+            - if: $ZZZ_FWD == "1"
+      stay:
+        script: [x]
+    extra.yml: |
+      broken:
+        extends: .zzz-missing
+        script: [x]
+  diags:
+    - code: cfg.extends
+      msg_prefix: "jobs:down:trigger:include: broken: "
+      msg_has: ".zzz-missing"
+      file: extra.yml
+      key: extends
+
+- name: lint without the variable leaves the include of the child out
+  why: control of the row above, forward:yaml_variables false hides the variable, so the broken file is never included
+  command: lint
+  files:
+    .gitlab-ci.yml: |
+      down:
+        variables:
+          ZZZ_FWD: "1"
+        trigger:
+          include: child.yml
+          forward:
+            yaml_variables: false
+    child.yml: |
+      include:
+        - local: extra.yml
+          rules:
+            - if: $ZZZ_FWD == "1"
+      stay:
+        script: [x]
+    extra.yml: |
+      broken:
+        extends: .zzz-missing
+        script: [x]
+  diags: []

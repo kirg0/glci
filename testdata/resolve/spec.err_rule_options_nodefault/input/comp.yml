@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    m:
+      default: v
+    a:
+      rules:
+        - if: '$[[ inputs.m ]] == "v"'
+          options: [x, y]
+---
+job:
+  script:
+    - echo ok

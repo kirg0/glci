@@ -1,0 +1,47 @@
+{
+  "signature": {
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-16T14:08:22Z"
+  },
+  "limits": [
+    {
+      "key": "ci_max_includes",
+      "class": "instance_setting",
+      "endpoint": "/api/v4/application/settings",
+      "value": 150
+    },
+    {
+      "key": "ci_needs_size_limit",
+      "class": "plan_limit",
+      "endpoint": "/api/v4/application/plan_limits",
+      "value": 50
+    },
+    {
+      "key": "ci_max_total_yaml_size_bytes",
+      "class": "instance_setting",
+      "endpoint": "/api/v4/application/settings",
+      "value": 314572800
+    },
+    {
+      "key": "dotenv_variables",
+      "class": "plan_limit",
+      "endpoint": "/api/v4/application/plan_limits",
+      "value": 20
+    },
+    {
+      "key": "dotenv_size",
+      "class": "plan_limit",
+      "endpoint": "/api/v4/application/plan_limits",
+      "value": 5120
+    },
+    {
+      "key": "max_artifacts_size",
+      "class": "instance_setting",
+      "endpoint": "/api/v4/application/settings",
+      "value": 100
+    }
+  ]
+}

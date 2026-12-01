@@ -1,0 +1,18 @@
+---
+stages:
+- ".pre"
+- build
+- deploy
+- ".post"
+first:
+  stage: ".pre"
+  script:
+  - echo first
+middle:
+  stage: build
+  script:
+  - echo middle
+tail:
+  stage: deploy
+  script:
+  - echo tail

@@ -1,0 +1,8 @@
+stages:
+  - build
+  - test
+
+lib-job:
+  stage: build
+  script:
+    - echo lib

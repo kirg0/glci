@@ -1,0 +1,56 @@
+# Every field of the mechanism table (where_variables_can_be_used, v18.11)
+# holds one reference of its own, named after the field. Read by
+# TestScanReadsWhatTheCorpusScannerReads in internal/vars/scan_test.go: the
+# names a scan of every scalar of this file finds - the way tools/corpus
+# undefined_test.go scanFile reads a file - must be exactly the names
+# vars.Scan finds on the typed model. Nothing else in the file holds a $ or a
+# %, so a field Scan does not read shows up as a missing name.
+variables:
+  F_GLOBAL: $F_GLOBAL_VALUE
+
+workflow:
+  name: pipeline $F_WORKFLOW_NAME
+  rules:
+    - if: $F_WORKFLOW_IF == "x"
+    - when: always
+
+build:
+  stage: build
+  image: $F_IMAGE
+  services:
+    - name: $F_SERVICE_NAME
+  variables:
+    F_JOB: $F_JOB_VARIABLE
+  before_script:
+    - echo $F_BEFORE_SCRIPT
+  script:
+    - echo $F_SCRIPT
+  after_script:
+    - echo $F_AFTER_SCRIPT
+  artifacts:
+    name: $F_ARTIFACTS_NAME
+    paths:
+      - out/$F_ARTIFACTS_PATHS
+    exclude:
+      - out/$F_ARTIFACTS_EXCLUDE
+  cache:
+    key: $F_CACHE_KEY
+    paths:
+      - cache/$F_CACHE_PATHS
+    policy: $F_CACHE_POLICY
+  environment:
+    name: env/$F_ENVIRONMENT_NAME
+    url: https://$F_ENVIRONMENT_URL.example.com
+  resource_group: $F_RESOURCE_GROUP
+  tags:
+    - $F_TAGS
+  rules:
+    - if: $F_RULES_IF == "x"
+      variables:
+        F_RULE: $F_RULES_VARIABLE
+    - when: on_success
+
+downstream:
+  stage: deploy
+  trigger:
+    project: group/$F_TRIGGER_PROJECT

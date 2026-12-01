@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "10_root_leading_digit",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  \"1ABC\": x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  1ABC: x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

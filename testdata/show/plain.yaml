@@ -1,0 +1,232 @@
+# Table of the plain block "glci show" prints for each job_shown event
+# (ADR-0227 D7).
+#
+# Read by TestPlainRendersAShownJob in internal/report/show_test.go. One row is
+# the job_shown payloads, in order, as their wire JSON, decoded with unknown
+# fields refused, and the exact text report.Plain writes to stdout for them.
+# Nothing may go to stderr. These are not goldens of GitLab: the block is
+# glci's own form; the rows are synthetic events, so each can hold what one
+# resolve rarely gives together.
+#
+# Fields of a row:
+#   name    subtest name, English.
+#   events  the data of every job_shown event, as JSON.
+#   want    stdout, byte for byte.
+#   why     what the row is for. Printed on failure.
+
+- name: every optional line of the header
+  events:
+    - |
+      {"name": "deploy 2/3", "job": "deploy", "instance": 2, "total": 3, "stage": "deploy",
+       "included": false, "when": "never", "allow_failure": true, "allow_failure_exit_codes": [1, 137],
+       "needs": ["build", "lint"], "start_in": "1h0m0s", "interruptible": false,
+       "error": "rules:changes:compare_to is not a valid ref",
+       "config": "stage: deploy\n",
+       "rule_decision": {"kind": "rules", "matched": false, "index": -1, "rules": [
+         {"index": 0, "evaluated": true, "satisfied": false, "condition": "",
+          "clauses": [{"kind": "changes", "satisfied": false, "reason": "rules:changes:compare_to is not a valid ref"}]}]}}
+  want: |
+    job: deploy 2/3
+    stage: deploy
+    status: not created
+    when: never
+    allow_failure: true (exit_codes: 1, 137)
+    needs: build, lint
+    start_in: 1h0m0s
+    interruptible: false
+    error: rules:changes:compare_to is not a valid ref
+
+    config:
+      stage: deploy
+
+    rules:
+      #1 false -
+          changes: false (rules:changes:compare_to is not a valid ref)
+  why: >
+    start_in, interruptible (false is a value, not an absence) and error each
+    get their line after needs; with error there is no "no rule matched" line,
+    the error is the reason (D7)
+
+- name: no rule matched closes the block when there is no error
+  events:
+    - |
+      {"name": "deploy", "job": "deploy", "instance": 0, "total": 0, "stage": "deploy",
+       "included": false, "when": "never", "allow_failure": false, "needs": [],
+       "config": "stage: deploy\n",
+       "rule_decision": {"kind": "rules", "matched": false, "index": -1, "rules": [
+         {"index": 0, "evaluated": true, "satisfied": false, "condition": "$CI_COMMIT_TAG",
+          "clauses": [{"kind": "if", "satisfied": false}],
+          "variables": [{"name": "CI_COMMIT_TAG", "input": false, "defined": false, "value": "", "masked": false}]}]}}
+  want: |
+    job: deploy
+    stage: deploy
+    status: not created
+    when: never
+    allow_failure: false
+    needs: -
+
+    config:
+      stage: deploy
+
+    rules:
+      #1 false $CI_COMMIT_TAG
+          if: false
+          vars: CI_COMMIT_TAG (undefined)
+      no rule matched: job not created
+  why: the contrast of the row above - the same decision without an error says no rule matched
+
+- name: variables of every kind and clauses with pattern, path and reason
+  events:
+    - |
+      {"name": "test", "job": "test", "instance": 0, "total": 0, "stage": "test",
+       "included": false, "when": "never", "allow_failure": false, "needs": [],
+       "config": "stage: test\n",
+       "rule_decision": {"kind": "rules", "matched": true, "index": 1, "rules": [
+         {"index": 0, "evaluated": true, "satisfied": false,
+          "condition": "$TOKEN == \"x\" && $[[ inputs.mode ]] == $MODE && $GONE",
+          "clauses": [{"kind": "if", "satisfied": false}],
+          "variables": [
+            {"name": "TOKEN", "input": false, "defined": true, "value": "", "masked": true},
+            {"name": "mode", "input": true, "defined": true, "value": "fast", "masked": false},
+            {"name": "MODE", "input": false, "defined": true, "value": "say \"hi\"", "masked": false},
+            {"name": "GONE", "input": false, "defined": false, "value": "", "masked": false}]},
+         {"index": 1, "evaluated": true, "satisfied": true, "condition": "",
+          "clauses": [
+            {"kind": "changes", "satisfied": true, "pattern": "src/**/*.go", "path": "src/main.go"},
+            {"kind": "exists", "satisfied": true, "pattern": "go.mod", "reason": "exists:project is not visible locally"}]},
+         {"index": 2, "evaluated": false, "satisfied": false, "condition": "$CI_COMMIT_BRANCH"}]}}
+  want: |
+    job: test
+    stage: test
+    status: not created
+    when: never
+    allow_failure: false
+    needs: -
+
+    config:
+      stage: test
+
+    rules:
+      #1 false $TOKEN == "x" && $[[ inputs.mode ]] == $MODE && $GONE
+          if: false
+          vars: TOKEN [MASKED], inputs.mode="fast", MODE="say \"hi\"", GONE (undefined)
+    * #2 matched - (when: never)
+          changes: true src/**/*.go src/main.go
+          exists: true go.mod (exists:project is not visible locally)
+      #3 not evaluated $CI_COMMIT_BRANCH
+  why: >
+    the four forms of a variable (masked, input, defined and quoted, undefined),
+    a clause with pattern and path, a clause with pattern and reason, the
+    (when: never) suffix on the matched rule and the condition of a rule that
+    was not evaluated; the number counts from 1 while index counts from 0 (D7)
+
+- name: a matched rule whose when is not never has no suffix
+  events:
+    - |
+      {"name": "build", "job": "build", "instance": 0, "total": 0, "stage": "build",
+       "included": true, "when": "manual", "allow_failure": true, "needs": [],
+       "config": "stage: build\n",
+       "rule_decision": {"kind": "rules", "matched": true, "index": 0, "rules": [
+         {"index": 0, "evaluated": true, "satisfied": true, "condition": "$CI_COMMIT_BRANCH",
+          "clauses": [{"kind": "if", "satisfied": true}],
+          "variables": [{"name": "CI_COMMIT_BRANCH", "input": false, "defined": true, "value": "main", "masked": false}]}]}}
+  want: |
+    job: build
+    stage: build
+    status: created
+    when: manual
+    allow_failure: true
+    needs: -
+
+    config:
+      stage: build
+
+    rules:
+    * #1 matched $CI_COMMIT_BRANCH
+          if: true
+          vars: CI_COMMIT_BRANCH="main"
+  why: the contrast of the suffix - a matched rule that creates the job says matched and nothing more
+
+- name: only and except verdicts
+  events:
+    - |
+      {"name": "deploy", "job": "deploy", "instance": 0, "total": 0, "stage": "deploy",
+       "included": false, "when": "on_success", "allow_failure": false, "needs": [],
+       "config": "stage: deploy\n",
+       "rule_decision": {"kind": "only_except", "matched": false, "index": -1, "policy": {
+         "only": [
+           {"kind": "refs", "satisfied": true, "match": "main"},
+           {"kind": "variables", "satisfied": true, "match": "$TOKEN",
+            "variables": [{"name": "TOKEN", "input": false, "defined": true, "value": "", "masked": true}]}],
+         "except": [
+           {"kind": "changes", "satisfied": true, "match": "docs/*", "path": "docs/a.md"},
+           {"kind": "kubernetes", "satisfied": false, "reason": "no active deployment platform"}]}}}
+  want: |
+    job: deploy
+    stage: deploy
+    status: not created
+    when: on_success
+    allow_failure: false
+    needs: -
+
+    config:
+      stage: deploy
+
+    rules:
+      only refs: true main
+      only variables: true $TOKEN
+          vars: TOKEN [MASKED]
+      except changes: true docs/* docs/a.md
+      except kubernetes: false (no active deployment platform)
+  why: >
+    every verdict of the policy, only before except, with match, path, reason
+    and the variables an expression reads; when stays on_success on an
+    excluded only/except job, so status reads included (SPEC §16.1)
+
+- name: two instances part with one empty line and an empty line of the config stays bare
+  events:
+    - |
+      {"name": "unit 1/2", "job": "unit", "instance": 1, "total": 2, "stage": "test",
+       "included": true, "when": "on_success", "allow_failure": false, "needs": [],
+       "config": "script:\n- |\n  echo one\n\n  echo two\nparallel: 2\n",
+       "rule_decision": {"kind": "default", "matched": true, "index": -1}}
+    - |
+      {"name": "unit 2/2", "job": "unit", "instance": 2, "total": 2, "stage": "test",
+       "included": true, "when": "on_success", "allow_failure": false, "needs": [],
+       "config": "parallel: 2\n",
+       "rule_decision": {"kind": "default", "matched": true, "index": -1}}
+  want: |
+    job: unit 1/2
+    stage: test
+    status: created
+    when: on_success
+    allow_failure: false
+    needs: -
+
+    config:
+      script:
+      - |
+        echo one
+
+        echo two
+      parallel: 2
+
+    rules:
+      no rules, only or except: default policy
+
+    job: unit 2/2
+    stage: test
+    status: created
+    when: on_success
+    allow_failure: false
+    needs: -
+
+    config:
+      parallel: 2
+
+    rules:
+      no rules, only or except: default policy
+  why: >
+    blocks of one run part with exactly one empty line, none before the first;
+    an empty line inside a block scalar of the config gets no indentation, so
+    no line of stdout ends in spaces

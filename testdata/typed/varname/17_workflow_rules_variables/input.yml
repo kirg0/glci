@@ -1,0 +1,7 @@
+workflow:
+  rules:
+    - if: $A
+      variables:
+        no: x
+test:
+  script: [echo]

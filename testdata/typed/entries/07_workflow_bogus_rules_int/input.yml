@@ -1,0 +1,5 @@
+workflow:
+  bogus: 1
+  rules: 1
+build:
+  script: [x]

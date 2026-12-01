@@ -1,0 +1,24 @@
+included-30-0:
+  stage: test
+  extends: .template-0
+  variables:
+    INCLUDE_ID: "30"
+  script:
+    - echo 'included 30.0'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod30/**/*
+
+included-30-1:
+  stage: test
+  extends: .template-1
+  variables:
+    INCLUDE_ID: "30"
+  script:
+    - echo 'included 30.1'
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - src/mod30/**/*
+

@@ -1,0 +1,33 @@
+# Case include.glob-order.
+#
+# Question: in what order does a `local:` glob expand three files that
+# declare a common job under different names (SPEC §9.3.1 does not say; the
+# working assumption elsewhere in this tree has been "lexicographic by full
+# path", unconfirmed until this case)? This root includes
+# `cases/include.glob-order/**.yml`, matching a.yml, b.yml and z/a.yml, each
+# declaring `conflict:` with its own script plus its own unique job besides.
+# The winning `conflict.script` in merged_yaml names the last file in
+# expansion order; read together with include.glob-pair-ab,
+# include.glob-pair-az and include.glob-pair-bz (each expanding a two-file
+# subset of the same three), the three pairwise winners triangulate the full
+# order without relying on this three-way result alone.
+#
+# The same glob also matches this file, .gitlab-ci.yml, since tools/oracle
+# uploads the case's entry point into cases/include.glob-order/ alongside
+# a.yml, b.yml and z/a.yml. Unlike the nested self-match of
+# include.glob-self (there it is a.yml's own glob matching a.yml, and it IS
+# excluded), this is the root document performing the include, submitted as
+# raw `content` rather than fetched from a path, and on 18.11.9 it is NOT
+# excluded from its own match: .gitlab-ci.yml expands as a fourth included
+# file, sorting before a.yml, and contributes a second, identical copy of
+# root-job to the merge. That is a real answer about self-exclusion at the
+# root, not a fixture bug - it does not touch `conflict`, which none of
+# a.yml/b.yml/z/a.yml share a name with, so it does not interfere with the
+# order question this case exists to answer.
+include:
+  - local: cases/include.glob-order/**.yml
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

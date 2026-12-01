@@ -1,0 +1,8 @@
+---
+include:
+- local: cases/include.rules-if-false-missing/absent.yml
+  rules:
+  - if: $GITLAB_CI == "false"
+job:
+  script:
+  - echo job

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "08b_script_null_element",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script:\n    - echo\n    -\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - echo\n  -\n",
+    "includes": []
+  }
+}

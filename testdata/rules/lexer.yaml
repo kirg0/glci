@@ -1,0 +1,602 @@
+# Table of the rules:if lexer (SPEC §12.1, ROADMAP rules/lexer).
+#
+# Read by TestLex in internal/rules/lexer_test.go. One row is one expression
+# lexed under one target version; the row states either the whole token list
+# or the error the lexer stops with, never both - what Lex returns next to an
+# error is not part of the contract.
+#
+# Where the expectations come from, and nothing here is a guess:
+#
+#   - the fifteen lexemes, their probe order, their regular expressions, the
+#     whitespace class, MaxTokens and the two messages are GitLab's
+#     Lexer#tokenize and lexeme/*.rb at v18.11.0-ee, as fixed by the lead's
+#     lexer contract (fact-checked against the sources);
+#   - the unary "!" boundary is gitlabver.FeatUnaryNot (18.11.0): GitLab 18.10
+#     LEXEMES has fourteen entries and no Not;
+#   - the hint is glci's own and not GitLab's: GitLab says only "Unknown lexeme
+#     found!", and Lex names what GitLab lacks by the byte at the offset -
+#     "<" or ">" is relational (ADR-0031), an ASCII digit or "-"/"+" right
+#     before one is number (SPEC §12.1), "${" or "%" right before [A-Za-z0-9_]
+#     is reference (ADR-0092), anything else is none.
+#
+# These are unit expectations derived from the source, not oracle answers: the
+# instance exposes no token list. Rows whose behaviour follows the source
+# literally but was never observed on the instance carry `oracle_open`.
+#
+# Fields:
+#   name        subtest name, unique
+#   expr        the expression; double-quoted where it holds control bytes
+#   target      GitLab version of the target; empty means 18.11.0
+#   tokens      the full token list on success (kind is Kind.String());
+#               value and flags default to ""
+#   error       {offset, msg, gate, hint}; gate: true means SyntaxError.Gate
+#               is exactly Target.Require(FeatUnaryNot), false means nil;
+#               hint is SyntaxError.Hint.String() - relational, number or
+#               reference - and empty means none. The hint is compared on every
+#               error row, none included, and a gated row never has one
+#   oracle_open why the row is not measured, when it is not
+
+cases:
+  # --- each of the fifteen lexemes on its own --------------------------------
+
+  - name: parenthesis_open
+    expr: '('
+    tokens:
+      - {kind: parenthesis_open, offset: 0, text: '('}
+
+  - name: parenthesis_close_after_space
+    expr: ' )'
+    tokens:
+      - {kind: parenthesis_close, offset: 1, text: ')'}
+
+  - name: input_spaced
+    expr: '$[[ inputs.foo-bar ]]'
+    tokens:
+      - {kind: input, offset: 0, text: '$[[ inputs.foo-bar ]]', value: foo-bar}
+
+  - name: input_tight
+    expr: '$[[inputs.foo-bar]]'
+    tokens:
+      - {kind: input, offset: 0, text: '$[[inputs.foo-bar]]', value: foo-bar}
+
+  - name: input_tabs_and_underscore
+    expr: "$[[\tinputs.foo_1\t]]"
+    tokens:
+      - {kind: input, offset: 0, text: "$[[\tinputs.foo_1\t]]", value: foo_1}
+
+  - name: input_without_the_inputs_prefix
+    expr: '$[[ input.foo ]]'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: input_dotted_name
+    expr: '$[[ inputs.foo.bar ]]'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: variable
+    expr: '$CI_COMMIT_BRANCH'
+    tokens:
+      - {kind: variable, offset: 0, text: '$CI_COMMIT_BRANCH', value: CI_COMMIT_BRANCH}
+
+  - name: variable_digits_are_word_bytes
+    expr: '$1'
+    tokens:
+      - {kind: variable, offset: 0, text: '$1', value: '1'}
+
+  - name: string_double
+    expr: '"main"'
+    tokens:
+      - {kind: string, offset: 0, text: '"main"', value: main}
+
+  - name: string_single
+    expr: "'main'"
+    tokens:
+      - {kind: string, offset: 0, text: "'main'", value: main}
+
+  - name: string_empty
+    expr: '""'
+    tokens:
+      - {kind: string, offset: 0, text: '""'}
+
+  - name: pattern_no_flags
+    expr: '/^main$/'
+    tokens:
+      - {kind: pattern, offset: 0, text: '/^main$/', value: '^main$'}
+
+  - name: 'null'
+    expr: 'null'
+    tokens:
+      - {kind: 'null', offset: 0, text: 'null'}
+
+  - name: boolean_true
+    expr: 'true'
+    tokens:
+      - {kind: boolean, offset: 0, text: 'true', value: 'true'}
+
+  - name: boolean_false
+    expr: 'false'
+    tokens:
+      - {kind: boolean, offset: 0, text: 'false', value: 'false'}
+
+  - name: equals
+    expr: '=='
+    tokens:
+      - {kind: equals, offset: 0, text: '=='}
+
+  - name: matches
+    expr: '=~'
+    tokens:
+      - {kind: matches, offset: 0, text: '=~'}
+
+  - name: not_equals
+    expr: '!='
+    tokens:
+      - {kind: not_equals, offset: 0, text: '!='}
+
+  - name: not_matches
+    expr: '!~'
+    tokens:
+      - {kind: not_matches, offset: 0, text: '!~'}
+
+  - name: and
+    expr: '&&'
+    tokens:
+      - {kind: and, offset: 0, text: '&&'}
+
+  - name: or
+    expr: '||'
+    tokens:
+      - {kind: or, offset: 0, text: '||'}
+
+  - name: not
+    expr: '!'
+    tokens:
+      - {kind: not, offset: 0, text: '!'}
+
+  # --- a whole expression: offsets across tokens --------------------------------
+
+  - name: composite_expression
+    expr: '$CI_COMMIT_BRANCH == "main" && $X =~ /^v\d+/i'
+    tokens:
+      - {kind: variable, offset: 0, text: '$CI_COMMIT_BRANCH', value: CI_COMMIT_BRANCH}
+      - {kind: equals, offset: 18, text: '=='}
+      - {kind: string, offset: 21, text: '"main"', value: main}
+      - {kind: and, offset: 28, text: '&&'}
+      - {kind: variable, offset: 31, text: '$X', value: X}
+      - {kind: matches, offset: 34, text: '=~'}
+      - {kind: pattern, offset: 37, text: '/^v\d+/i', value: '^v\d+', flags: i}
+
+  - name: input_in_comparison
+    expr: '$[[ inputs.foo ]] == "x"'
+    tokens:
+      - {kind: input, offset: 0, text: '$[[ inputs.foo ]]', value: foo}
+      - {kind: equals, offset: 18, text: '=='}
+      - {kind: string, offset: 21, text: '"x"', value: x}
+
+  # --- probe order: two-byte operators are not split ---------------------------
+
+  - name: order_not_equals_tight
+    expr: '$A!=$B'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: not_equals, offset: 2, text: '!='}
+      - {kind: variable, offset: 4, text: '$B', value: B}
+
+  - name: order_not_matches_tight
+    expr: '$A!~/ab/'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: not_matches, offset: 2, text: '!~'}
+      - {kind: pattern, offset: 4, text: '/ab/', value: ab}
+
+  - name: order_equals_tight
+    expr: '$A==$B'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: equals, offset: 2, text: '=='}
+      - {kind: variable, offset: 4, text: '$B', value: B}
+
+  - name: order_matches_tight
+    expr: '$A=~/ab/'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: matches, offset: 2, text: '=~'}
+      - {kind: pattern, offset: 4, text: '/ab/', value: ab}
+
+  - name: order_double_not
+    expr: '!!$A'
+    tokens:
+      - {kind: not, offset: 0, text: '!'}
+      - {kind: not, offset: 1, text: '!'}
+      - {kind: variable, offset: 2, text: '$A', value: A}
+
+  - name: lone_assign
+    expr: '$A = "x"'
+    error: {offset: 3, msg: 'Unknown lexeme found!'}
+
+  - name: lone_ampersand
+    expr: '&'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: lone_pipe
+    expr: '|'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  # --- whitespace: Ruby \s, which includes \v ----------------------------------
+
+  - name: empty
+    expr: ''
+
+  - name: whitespace_only
+    expr: "  \t\v\f\r\n"
+
+  - name: whitespace_every_kind_between_tokens
+    expr: "\t$A\v==\f\"x\"\r\n"
+    tokens:
+      - {kind: variable, offset: 1, text: '$A', value: A}
+      - {kind: equals, offset: 4, text: '=='}
+      - {kind: string, offset: 7, text: '"x"', value: x}
+
+  # --- variables: ASCII \w, no other forms -------------------------------------
+
+  - name: variable_cyrillic_name
+    expr: '$ПЕР'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: variable_stops_at_first_non_ascii
+    expr: '$AП'
+    error: {offset: 2, msg: 'Unknown lexeme found!'}
+
+  - name: variable_dollar_alone
+    expr: '$'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: variable_braced
+    expr: '${VAR}'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: variable_braced_after_space
+    expr: '  ${VAR}'
+    error: {offset: 2, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: variable_percent
+    expr: '%VAR%'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: variable_braced_on_the_right
+    expr: '$A == ${B}'
+    error: {offset: 6, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: variable_percent_on_the_right
+    expr: '$A == %B%'
+    error: {offset: 6, msg: 'Unknown lexeme found!', hint: reference}
+
+  # --- numbers and ordering operators are not lexemes --------------------------
+  #
+  # Each row carries the hint Lex attaches (ADR-0031, SPEC §12.1); the edges of
+  # the classification are in the last section of the table.
+
+  - name: number
+    expr: '$N == 5'
+    error: {offset: 6, msg: 'Unknown lexeme found!', hint: number}
+
+  - name: less
+    expr: '$N < 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!', hint: relational}
+
+  - name: less_or_equal
+    expr: '$N <= 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!', hint: relational}
+
+  - name: greater
+    expr: '$N > 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!', hint: relational}
+
+  - name: greater_or_equal
+    expr: '$N >= 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!', hint: relational}
+
+  # --- strings: verbatim, lazy, single line ------------------------------------
+
+  - name: string_no_interpolation_double
+    expr: '"$A"'
+    tokens:
+      - {kind: string, offset: 0, text: '"$A"', value: '$A'}
+
+  - name: string_no_interpolation_single
+    expr: "'$A'"
+    tokens:
+      - {kind: string, offset: 0, text: "'$A'", value: '$A'}
+
+  - name: string_no_escapes_value
+    expr: '"a\" "b"'
+    tokens:
+      - {kind: string, offset: 0, text: '"a\"', value: 'a\'}
+      - {kind: string, offset: 5, text: '"b"', value: b}
+
+  - name: string_no_escapes_tail_fails
+    expr: '"a\"b"'
+    error: {offset: 4, msg: 'Unknown lexeme found!'}
+
+  - name: string_lazy
+    expr: '"a" == "b"'
+    tokens:
+      - {kind: string, offset: 0, text: '"a"', value: a}
+      - {kind: equals, offset: 4, text: '=='}
+      - {kind: string, offset: 7, text: '"b"', value: b}
+
+  - name: string_double_holds_single_quote
+    expr: '"it''s"'
+    tokens:
+      - {kind: string, offset: 0, text: '"it''s"', value: "it's"}
+
+  - name: string_single_holds_double_quotes
+    expr: "'say \"hi\"'"
+    tokens:
+      - {kind: string, offset: 0, text: "'say \"hi\"'", value: 'say "hi"'}
+
+  - name: string_does_not_cross_newline
+    expr: "\"a\nb\""
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: string_unterminated
+    expr: '"main'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  # --- patterns ----------------------------------------------------------------
+
+  - name: pattern_flag_i
+    expr: '/foo/i'
+    tokens:
+      - {kind: pattern, offset: 0, text: '/foo/i', value: foo, flags: i}
+
+  - name: pattern_flags_all
+    expr: '/foo/ismU'
+    tokens:
+      - {kind: pattern, offset: 0, text: '/foo/ismU', value: foo, flags: ismU}
+
+  - name: pattern_escaped_slash
+    expr: '/a\/b/'
+    tokens:
+      - {kind: pattern, offset: 0, text: '/a\/b/', value: a/b}
+
+  - name: pattern_two_byte_body
+    expr: '/ab/'
+    tokens:
+      - {kind: pattern, offset: 0, text: '/ab/', value: ab}
+
+  - name: pattern_unknown_flag_stops
+    expr: '/foo/x'
+    error: {offset: 5, msg: 'Unknown lexeme found!'}
+
+  - name: pattern_one_byte_body_is_not_a_lexeme
+    expr: '/a/'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+    oracle_open: follows Pattern::PATTERN literally, not measured on the instance
+
+  - name: pattern_one_byte_body_on_the_right
+    expr: '$A =~ /a/'
+    error: {offset: 6, msg: 'Unknown lexeme found!'}
+    oracle_open: follows Pattern::PATTERN literally, not measured on the instance
+
+  # --- boolean has a word boundary, null has none ------------------------------
+
+  - name: boolean_word_boundary_letter
+    expr: 'truex'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: boolean_word_boundary_underscore
+    expr: 'true_'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: boolean_word_boundary_false
+    expr: 'falsey'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: boolean_in_parentheses
+    expr: '(true)'
+    tokens:
+      - {kind: parenthesis_open, offset: 0, text: '('}
+      - {kind: boolean, offset: 1, text: 'true', value: 'true'}
+      - {kind: parenthesis_close, offset: 5, text: ')'}
+
+  - name: boolean_tight_operator
+    expr: 'true==false'
+    tokens:
+      - {kind: boolean, offset: 0, text: 'true', value: 'true'}
+      - {kind: equals, offset: 4, text: '=='}
+      - {kind: boolean, offset: 6, text: 'false', value: 'false'}
+
+  - name: null_no_word_boundary
+    expr: 'nullx'
+    error: {offset: 4, msg: 'Unknown lexeme found!'}
+
+  - name: null_tight_operator
+    expr: 'null==null'
+    tokens:
+      - {kind: 'null', offset: 0, text: 'null'}
+      - {kind: equals, offset: 4, text: '=='}
+      - {kind: 'null', offset: 6, text: 'null'}
+
+  # Each lexeme is matched against expr[pos:] (contract), so the \b in front of
+  # a boolean sees no byte before it and "true" right after "null" is one.
+  - name: null_then_boolean_glued
+    expr: 'nulltrue'
+    tokens:
+      - {kind: 'null', offset: 0, text: 'null'}
+      - {kind: boolean, offset: 4, text: 'true', value: 'true'}
+
+  # --- unary "!" and its version gate ------------------------------------------
+
+  - name: not_before_variable
+    expr: '!$A'
+    tokens:
+      - {kind: not, offset: 0, text: '!'}
+      - {kind: variable, offset: 1, text: '$A', value: A}
+
+  - name: not_inside_expression
+    expr: '$A == "x" && !$B'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: equals, offset: 3, text: '=='}
+      - {kind: string, offset: 6, text: '"x"', value: x}
+      - {kind: and, offset: 10, text: '&&'}
+      - {kind: not, offset: 13, text: '!'}
+      - {kind: variable, offset: 14, text: '$B', value: B}
+
+  - name: not_on_a_later_major
+    target: '19.0.0'
+    expr: '!'
+    tokens:
+      - {kind: not, offset: 0, text: '!'}
+
+  - name: not_gated_alone_18_10
+    target: '18.10.0'
+    expr: '!'
+    error: {offset: 0, msg: 'Unknown lexeme found!', gate: true}
+
+  - name: not_gated_before_variable_18_10
+    target: '18.10.0'
+    expr: '!$A'
+    error: {offset: 0, msg: 'Unknown lexeme found!', gate: true}
+
+  - name: not_gated_inside_expression_18_10
+    target: '18.10.0'
+    expr: '$A == "x" && !$B'
+    error: {offset: 13, msg: 'Unknown lexeme found!', gate: true}
+
+  - name: not_gated_double_18_10
+    target: '18.10.0'
+    expr: '!!$A'
+    error: {offset: 0, msg: 'Unknown lexeme found!', gate: true}
+
+  - name: not_equals_works_18_10
+    target: '18.10.0'
+    expr: '$A != "x"'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: not_equals, offset: 3, text: '!='}
+      - {kind: string, offset: 6, text: '"x"', value: x}
+
+  - name: not_matches_works_18_10
+    target: '18.10.0'
+    expr: '$A !~ /ab/'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: not_matches, offset: 3, text: '!~'}
+      - {kind: pattern, offset: 6, text: '/ab/', value: ab}
+
+  # A hint needs no gate and does not depend on the version: "<" is
+  # relational below FeatUnaryNot too.
+  - name: unknown_lexeme_18_10_has_no_gate
+    target: '18.10.0'
+    expr: '$N < 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!', hint: relational}
+
+  # --- hints on "Unknown lexeme found!": the edges of the classification -------
+  #
+  # Only the byte at the offset and the one right after it are looked at; the
+  # rest of the expression plays no part. None of these is an oracle question:
+  # the offset and the message are GitLab's, the hint is glci's.
+
+  - name: hint_number_negative
+    expr: '-5'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: number}
+
+  - name: hint_number_positive
+    expr: '+5'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: number}
+
+  - name: hint_number_float
+    expr: '$N == 5.0'
+    error: {offset: 6, msg: 'Unknown lexeme found!', hint: number}
+
+  - name: hint_number_tight
+    expr: '$N==5'
+    error: {offset: 4, msg: 'Unknown lexeme found!', hint: number}
+
+  # The lexer tokenizes and does not check grammar: after a whole comparison
+  # the stray number is still where it stops.
+  - name: hint_number_after_complete_expression
+    expr: '$A == "x" 5'
+    error: {offset: 10, msg: 'Unknown lexeme found!', hint: number}
+
+  - name: hint_none_sign_then_space
+    expr: '- 5'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: hint_none_lone_minus
+    expr: '$A == -'
+    error: {offset: 6, msg: 'Unknown lexeme found!'}
+
+  # U+FF15 FULLWIDTH DIGIT FIVE: a digit to Unicode, not an ASCII one.
+  - name: hint_none_fullwidth_digit
+    expr: "$N == ５"
+    error: {offset: 6, msg: 'Unknown lexeme found!'}
+
+  # The quoted form the number hint asks for is a string lexeme.
+  - name: hint_number_quoted_is_a_string
+    expr: '$N == "5"'
+    tokens:
+      - {kind: variable, offset: 0, text: '$N', value: N}
+      - {kind: equals, offset: 3, text: '=='}
+      - {kind: string, offset: 6, text: '"5"', value: '5'}
+
+  - name: hint_relational_diamond
+    expr: '<>'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: relational}
+
+  # "=>" is neither "==" nor "=~", and "=" is in no branch of the hint.
+  - name: hint_none_fat_arrow
+    expr: '$A => 5'
+    error: {offset: 3, msg: 'Unknown lexeme found!'}
+
+  # From 18.11 "!" is a token, and the "<" after it gets the hint.
+  - name: hint_relational_after_not
+    expr: '!< 5'
+    error: {offset: 1, msg: 'Unknown lexeme found!', hint: relational}
+
+  # Below FeatUnaryNot the lexer stops at "!" first: the gate, and no hint.
+  - name: hint_none_gated_not_before_relational_18_10
+    target: '18.10.0'
+    expr: '!< 5'
+    error: {offset: 0, msg: 'Unknown lexeme found!', gate: true}
+
+  - name: hint_reference_braced_empty
+    expr: '${}'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: hint_none_dollar_then_space
+    expr: '$ {A}'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  - name: hint_reference_percent_digit
+    expr: '%1%'
+    error: {offset: 0, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: hint_reference_percent_underscore
+    expr: '$A == %_B%'
+    error: {offset: 6, msg: 'Unknown lexeme found!', hint: reference}
+
+  - name: hint_none_percent_at_end
+    expr: '$A == %'
+    error: {offset: 6, msg: 'Unknown lexeme found!'}
+
+  - name: hint_none_percent_then_space
+    expr: '% A'
+    error: {offset: 0, msg: 'Unknown lexeme found!'}
+
+  # A hint is computed only where lexing stops: ">" and a digit inside a
+  # pattern or a string are the lexeme's body.
+  - name: hint_not_inside_pattern
+    expr: '$A =~ /a>b/'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: matches, offset: 3, text: '=~'}
+      - {kind: pattern, offset: 6, text: '/a>b/', value: 'a>b'}
+
+  - name: hint_not_inside_string
+    expr: '$A == "<5 ${B} %C%"'
+    tokens:
+      - {kind: variable, offset: 0, text: '$A', value: A}
+      - {kind: equals, offset: 3, text: '=='}
+      - {kind: string, offset: 6, text: '"<5 ${B} %C%"', value: '<5 ${B} %C%'}

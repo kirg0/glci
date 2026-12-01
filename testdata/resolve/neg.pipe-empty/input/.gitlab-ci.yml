@@ -1,0 +1,18 @@
+# Case neg.pipe-empty (negative, Scope=Profile).
+#
+# Breaks exactly one thing: no workflow rule matches, so no pipeline is created at all
+# (glci check pipe.empty, SPEC 5.7). Measured on the instance: this verdict comes only
+# from the simulated request and reads "The pipeline did not run. Review the
+# workflow:rules configuration for the pipeline." - therefore the cut has to be made by
+# `workflow:rules` and by nothing else.
+#
+# The single job is deliberately valid and rule-free: a config with zero jobs would be
+# rejected as "should contain at least one visible job", which is a different verdict.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "branch-that-never-exists"'
+
+only-job:
+  stage: test
+  script:
+    - echo only-job

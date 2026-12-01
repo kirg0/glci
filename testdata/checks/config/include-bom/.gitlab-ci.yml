@@ -1,0 +1,4 @@
+include:
+  - local: inc.yml
+job:
+  script: x

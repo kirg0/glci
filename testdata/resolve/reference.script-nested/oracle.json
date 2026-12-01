@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "reference.script-nested",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".inner\":\n  script:\n  - echo inner-1\n  - echo inner-2\n\".outer\":\n  script:\n  - - echo inner-1\n    - echo inner-2\n  - echo outer\njob:\n  before_script:\n  - - echo inner-1\n    - echo inner-2\n  - - - echo inner-1\n      - echo inner-2\n    - echo outer\n  script:\n  - echo first\n  - - - echo inner-1\n      - echo inner-2\n    - echo outer\n  - echo last\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".inner\":\n  script:\n  - echo inner-1\n  - echo inner-2\n\".outer\":\n  script:\n  - - echo inner-1\n    - echo inner-2\n  - echo outer\njob:\n  before_script:\n  - - echo inner-1\n    - echo inner-2\n  - - - echo inner-1\n      - echo inner-2\n    - echo outer\n  script:\n  - echo first\n  - - - echo inner-1\n      - echo inner-2\n    - echo outer\n  - echo last\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,9 @@
+---
+job:
+  script:
+  - run ["a", "b"] now
+  - flag is true
+  - count is 5
+  - empty is []
+  parallel: 5
+  allow_failure: true

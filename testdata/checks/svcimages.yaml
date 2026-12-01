@@ -1,0 +1,616 @@
+# Table of svc.images (SPEC §5.5, §14.4).
+# Read by TestSvcImagesTable in internal/check/svcimages_test.go. Every row runs twice
+# on fresh fakes; the two results must agree, and every call list is compared whole
+# (an absent list means no call). Every row pins some part of Detail.
+#
+# Fields of a row:
+#   name, why     subtest name; what the row is for, printed on failure.
+#   input         absent: no jobs; not_created: workflow:rules create no pipeline;
+#                 created: the default.
+#   offline       EnvOptions.Offline.
+#   pull          EnvOptions.PullPolicy: always, missing, never.
+#   no_registry   EnvOptions.Registry is nil.
+#   jobs          resolved jobs: name, excluded, image, pull_policy (of the job image),
+#                 services (name, pull_policy, platform).
+#   runtime       ping (refuses), info (os, arch), info_error, images (ref, platform,
+#                 found, os, arch, error).
+#   registry      manifests (ref, state, error).
+#   want          status, reason, detail (exact), detail_prefix, detail_has, long_lines
+#                 (each inner list: fragments of one line of Long), long_has, long_empty,
+#                 resources, calls (pings, infos, inspects, manifests, logins, ratelimits).
+
+- name: jobs_absent
+  why: a run that did not reach phase 11 has no jobs to ask about
+  input: absent
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["jobs of the profile were not resolved"]
+
+- name: not_created
+  why: no pipeline, no jobs, no services
+  input: not_created
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no jobs"]
+
+- name: no_services_only_job_images
+  why: a job image is no subject of svc.images, and nothing is asked of the runtime
+  jobs:
+    - {name: build, image: "zzz/job:1"}
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no job of the profile has services"]
+
+- name: excluded_jobs_are_no_subject
+  why: services of a job the profile leaves out are not asked about
+  jobs:
+    - {name: build, excluded: true, services: [{name: "zzz/a:1"}]}
+  want:
+    status: skip
+    reason: not_applicable
+    detail_has: ["no job of the profile has services"]
+
+- name: local_found
+  why: the default policy looks at the runtime first and does not touch the registry
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: pass
+    detail: "1 service image available: 1 local, 0 pullable"
+    long_empty: true
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: missing_then_manifest_exists
+  why: a service image absent locally can still be pulled
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "1 service image available: 0 local, 1 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: manifest_not_found
+  why: neither local nor in the registry is a finding naming the job and the service index
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: not_found}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    detail_has: ["zzz/a:1"]
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the registry has no such image"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: manifest_denied
+  why: a refused image is a finding with the way out
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: denied}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the registry refuses access to the image"]
+    long_has: ["docker login <registry>"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: manifest_network_error
+  why: a registry that cannot be asked leaves the service image unproven, as for a job image
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: error, error: "zzz-registry-down"}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the registry could not be asked: zzz-registry-down"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: manifest_unverified
+  why: credentials held by a helper cannot be tried by a reading command, so no finding
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: unverified}
+  want:
+    status: pass
+    detail_prefix: "1 service image available:"
+    detail_has: ["1 unverified"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: no_registry_configured
+  why: an absent registry client is a finding, not a panic
+  no_registry: true
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "the registry could not be asked: no registry client is configured for checks"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: pull_always_skips_runtime
+  why: with always only the registry matters; the runtime is not even detected
+  pull: always
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "1 service image available: 0 local, 1 pullable"
+    resources: ["image:zzz/a:1"]
+    calls:
+      manifests: ["zzz/a:1"]
+
+- name: pull_never_missing
+  why: with never an image absent locally is a finding and the registry is not asked
+  pull: never
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "not present locally and pull policy is never"]
+    long_has: ["--pull missing"]
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: pull_never_found
+  why: control of the row above, the same image present locally passes
+  pull: never
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: pass
+    detail: "1 service image available: 1 local, 0 pullable"
+    resources: ["runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: service_policy_beats_flag
+  why: the pull_policy of the service outranks --pull
+  pull: never
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", pull_policy: [always]}]}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "1 service image available: 0 local, 1 pullable"
+    resources: ["image:zzz/a:1"]
+    calls:
+      manifests: ["zzz/a:1"]
+
+- name: job_image_policy_is_not_the_service_policy
+  why: image:pull_policy of the job does not reach its services, they follow --pull
+  jobs:
+    - {name: build, image: "zzz/job:1", pull_policy: [never], services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "1 service image available: 0 local, 1 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: policy_list_local_first
+  why: a list of always and if-not-present looks locally, and a hit ends the question
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", pull_policy: [always, if-not-present]}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: pass
+    detail: "1 service image available: 1 local, 0 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: offline_remote_skips
+  why: under --offline the registry is not touched and the question stays open
+  offline: true
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  want:
+    status: skip
+    reason: offline
+    detail: network resource not touched under --offline
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: offline_local_passes
+  why: control of the row above, a local hit needs no network
+  offline: true
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: pass
+    detail: "1 service image available: 1 local, 0 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: offline_never_missing_fails
+  why: a finding that needs no network is not hidden by a skip next to it
+  offline: true
+  jobs:
+    - {name: a-build, services: [{name: "zzz/a:1", pull_policy: [never]}, {name: "zzz/b:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+      - {ref: "zzz/b:1"}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    detail_has: ["zzz/a:1"]
+    long_lines:
+      - ["zzz/a:1", "a-build", "services[0]", "not present locally and pull policy is never"]
+    resources:
+      - "image:zzz/b:1"
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/b:1"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/b:1|"]
+
+- name: variable_in_name
+  why: a name holding a variable is neither asked nor silently dropped
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+    - {name: deploy, services: [{name: "zzz/first:1"}, {name: "$ZZZ_REGISTRY/db:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+      - {ref: "zzz/first:1", found: true}
+  want:
+    status: pass
+    detail_prefix: "2 service images available: 2 local, 0 pullable"
+    detail_has: ["1 service image name not checked, holding a variable"]
+    long_has: ["deploy: services[1] $ZZZ_REGISTRY/db:1"]
+    resources:
+      - "image:zzz/a:1"
+      - "image:zzz/first:1"
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/first:1"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/first:1|"]
+
+- name: only_variable_names
+  why: nothing to ask, the note still names what was left out
+  jobs:
+    - {name: build, services: [{name: "$ZZZ_IMAGE"}]}
+  want:
+    status: pass
+    detail_has: ["1 service image name not checked, holding a variable"]
+    long_has: ["build: services[0] $ZZZ_IMAGE"]
+
+- name: variable_next_to_a_finding
+  why: the note of an unchecked name rides along a failure, and the failing element comes first
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}, {name: "$ZZZ_IMAGE"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: not_found}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the registry has no such image"]
+      - ["build: services[1] $ZZZ_IMAGE"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: jobs_share_a_service_image
+  why: two jobs on one service image ask once and both are named
+  jobs:
+    - {name: z-job, services: [{name: "zzz/a:1"}]}
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: not_found}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "z-job", "a-job", "the registry has no such image"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: one_job_two_services_on_one_image
+  why: one image listed twice by a job is one subject and one request
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}, {name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "1 service image available: 0 local, 1 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: policies_of_one_image_share_the_probe
+  why: one image under two policies is two subjects but one manifest request and one inspect
+  jobs:
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+    - {name: b-job, services: [{name: "zzz/a:1", pull_policy: [always]}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: exists}
+  want:
+    status: pass
+    detail: "2 service images available: 0 local, 2 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+      manifests: ["zzz/a:1"]
+
+- name: platform_is_asked_and_named
+  why: docker:platform of the service goes to the inspect
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1", platform: "linux/arm64"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", platform: "linux/arm64"}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: not_found}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    detail_has: ["zzz/a:1", "linux/arm64"]
+    long_lines:
+      - ["zzz/a:1", "linux/arm64", "build", "services[0]", "the registry has no such image"]
+    resources: ["image:zzz/a:1@linux/arm64", "runtime:image:zzz/a:1@linux/arm64", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|linux/arm64"]
+      manifests: ["zzz/a:1"]
+
+- name: platforms_of_one_image_are_two_subjects
+  why: one image on two platforms is asked locally twice
+  jobs:
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+    - {name: b-job, services: [{name: "zzz/a:1", platform: "linux/arm64"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+      - {ref: "zzz/a:1", platform: "linux/arm64", found: true}
+  want:
+    status: pass
+    detail: "2 service images available: 2 local, 0 pullable"
+    resources:
+      - "image:zzz/a:1"
+      - "image:zzz/a:1@linux/arm64"
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/a:1@linux/arm64"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/a:1|linux/arm64"]
+
+- name: every_finding_is_reported
+  why: a run that stops at the first failure would name one image of three, so the broken ones come first
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}, {name: "zzz/b:1"}, {name: "zzz/c:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1"}
+      - {ref: "zzz/b:1"}
+      - {ref: "zzz/c:1", found: true}
+  registry:
+    manifests:
+      - {ref: "zzz/a:1", state: not_found}
+      - {ref: "zzz/b:1", state: denied}
+  want:
+    status: fail
+    detail_prefix: "2 service images not available:"
+    detail_has: ["zzz/a:1", "zzz/b:1"]
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the registry has no such image"]
+      - ["zzz/b:1", "build", "services[1]", "the registry refuses access to the image"]
+    resources:
+      - "image:zzz/a:1"
+      - "image:zzz/b:1"
+      - "image:zzz/c:1"
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/b:1"
+      - "runtime:image:zzz/c:1"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/b:1|", "zzz/c:1|"]
+      manifests: ["zzz/a:1", "zzz/b:1"]
+
+- name: mixed
+  why: local, pullable and unverified counts add up across jobs
+  jobs:
+    - {name: a-job, services: [{name: "zzz/a:1"}]}
+    - {name: b-job, services: [{name: "zzz/b:1"}, {name: "zzz/c:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+      - {ref: "zzz/b:1"}
+      - {ref: "zzz/c:1"}
+  registry:
+    manifests:
+      - {ref: "zzz/b:1", state: exists}
+      - {ref: "zzz/c:1", state: unverified}
+  want:
+    status: pass
+    detail_prefix: "3 service images available: 1 local, 1 pullable, 1 unverified"
+    resources:
+      - "image:zzz/a:1"
+      - "image:zzz/b:1"
+      - "image:zzz/c:1"
+      - "runtime:image:zzz/a:1"
+      - "runtime:image:zzz/b:1"
+      - "runtime:image:zzz/c:1"
+      - "runtime:ping"
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|", "zzz/b:1|", "zzz/c:1|"]
+      manifests: ["zzz/b:1", "zzz/c:1"]
+
+- name: job_image_is_no_subject
+  why: a job image the fakes were never told about is not asked, so asking would fail the fake
+  jobs:
+    - {name: build, image: "zzz/job:1", services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", found: true}
+  want:
+    status: pass
+    detail: "1 service image available: 1 local, 0 pullable"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: inspect_error
+  why: a runtime that fails the inspect proves nothing about the service image
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    images:
+      - {ref: "zzz/a:1", error: "zzz-inspect-broke"}
+  want:
+    status: fail
+    detail_prefix: "1 service image not available:"
+    long_lines:
+      - ["zzz/a:1", "build", "services[0]", "the runtime could not inspect it: zzz-inspect-broke"]
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1
+      inspects: ["zzz/a:1|"]
+
+- name: runtime_silent
+  why: no runtime, no local answer
+  jobs:
+    - {name: build, services: [{name: "zzz/a:1"}]}
+  runtime:
+    ping: refuses
+  want:
+    status: fail
+    detail: "no container runtime answered /_ping, so local images cannot be asked"
+    resources: ["image:zzz/a:1", "runtime:image:zzz/a:1", "runtime:ping"]
+    calls:
+      pings: 1

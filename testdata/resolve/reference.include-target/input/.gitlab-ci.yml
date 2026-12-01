@@ -1,0 +1,8 @@
+include:
+  - local: cases/reference.include-target/lib.yml
+
+job:
+  script:
+    - !reference [.lib, script]
+    - echo own
+  variables: !reference [.lib, variables]

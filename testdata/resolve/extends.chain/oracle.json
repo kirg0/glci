@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.chain",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".c\":\n  image: image-c\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: c\n    ONLY_C: c\n\".b\":\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: b\n    ONLY_C: c\n    ONLY_B: b\n  extends: \".c\"\n\".a\":\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: a\n    ONLY_C: c\n    ONLY_B: b\n    ONLY_A: a\n  extends: \".b\"\njob:\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: a\n    ONLY_C: c\n    ONLY_B: b\n    ONLY_A: a\n  extends: \".a\"\n  script:\n  - echo run\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".c\":\n  image: image-c\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: c\n    ONLY_C: c\n\".b\":\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: b\n    ONLY_C: c\n    ONLY_B: b\n  extends: \".c\"\n\".a\":\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: a\n    ONLY_C: c\n    ONLY_B: b\n    ONLY_A: a\n  extends: \".b\"\njob:\n  image: image-b\n  stage: build\n  before_script:\n  - echo c\n  variables:\n    LEVEL: a\n    ONLY_C: c\n    ONLY_B: b\n    ONLY_A: a\n  extends: \".a\"\n  script:\n  - echo run\n",
+    "includes": []
+  }
+}

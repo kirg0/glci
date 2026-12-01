@@ -1,0 +1,7 @@
+include:
+  - local: cases/include.rules-err-empty-array/lib.yml
+    rules: []
+
+job:
+  script:
+    - echo job

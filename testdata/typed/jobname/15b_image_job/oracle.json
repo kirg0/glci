@@ -1,0 +1,29 @@
+{
+  "signature": {
+    "case": "15b_image_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "image:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "image name should be a string",
+      "image name can't be blank",
+      "image config contains unknown keys: script",
+      "image name should be a string",
+      "image name can't be blank",
+      "image config contains unknown keys: script",
+      "image name should be a string",
+      "image name can't be blank",
+      "image config contains unknown keys: script"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nimage:\n  script:\n  - echo\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

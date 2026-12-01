@@ -1,0 +1,5 @@
+jobs:
+  build:
+    stage: test
+    script:
+    - make

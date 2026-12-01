@@ -1,0 +1,171 @@
+== stdout
+CHAT_CHANNEL                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CHAT_INPUT                                     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CHAT_USER_ID                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI                                             true                                      predefined (constant)
+CI_API_GRAPHQL_URL                             ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_API_V4_URL                                  ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_BUILDS_DIR                                  <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_COMMIT_AUTHOR                               ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_BEFORE_SHA                           0000000000000000000000000000000000000000  predefined (default): --no-git was given, so git was not asked
+CI_COMMIT_BRANCH                               main                                      predefined (derived)
+CI_COMMIT_DESCRIPTION                          ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_MESSAGE                              ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_MESSAGE_IS_TRUNCATED                 false                                     predefined (constant)
+CI_COMMIT_REF_NAME                             main                                      predefined (flag)
+CI_COMMIT_REF_PROTECTED                        false                                     predefined (profile)
+CI_COMMIT_REF_SLUG                             main                                      predefined (derived)
+CI_COMMIT_SHA                                  ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_SHORT_SHA                            ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_TAG                                  <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_COMMIT_TAG_MESSAGE                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_COMMIT_TIMESTAMP                            ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_TITLE                                ""                                        predefined (unknown): --no-git was given, so git was not asked
+CI_COMMIT_USER_LOGIN                           ""                                        predefined (unknown): the profile does not set it
+CI_CONCURRENT_ID                               <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_CONCURRENT_PROJECT_ID                       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_CONFIG_PATH                                 .gitlab-ci.yml                            predefined (default)
+CI_DEFAULT_BRANCH                              main                                      predefined (default): git, local.yml and the user gave no default branch
+CI_DEFAULT_BRANCH_SLUG                         main                                      predefined (derived): git, local.yml and the user gave no default branch
+CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX  ""                                        predefined (unknown): CI_DEPENDENCY_PROXY_SERVER or CI_PROJECT_NAMESPACE is not known
+CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX         ""                                        predefined (unknown): CI_DEPENDENCY_PROXY_SERVER or CI_PROJECT_ROOT_NAMESPACE is not known
+CI_DEPENDENCY_PROXY_PASSWORD                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_DEPENDENCY_PROXY_SERVER                     ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_DEPENDENCY_PROXY_USER                       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_DEPLOY_FREEZE                               <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_DEPLOY_PASSWORD                             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_DEPLOY_USER                                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_DISPOSABLE_ENVIRONMENT                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_ENVIRONMENT_ACTION                          <not defined>                             job: the job has no environment
+CI_ENVIRONMENT_ID                              <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_ENVIRONMENT_NAME                            <not defined>                             job: the job has no environment
+CI_ENVIRONMENT_SLUG                            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_ENVIRONMENT_TIER                            <not defined>                             job: the job has no environment
+CI_ENVIRONMENT_URL                             <not defined>                             job: the job has no environment
+CI_EXTERNAL_PULL_REQUEST_IID                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_SOURCE_BRANCH_NAME    <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_SOURCE_BRANCH_SHA     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_SOURCE_REPOSITORY     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_TARGET_BRANCH_NAME    <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_TARGET_BRANCH_SHA     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_EXTERNAL_PULL_REQUEST_TARGET_REPOSITORY     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_GITLAB_FIPS_MODE                            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_HAS_OPEN_REQUIREMENTS                       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_GROUP_NAME                              <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_JOB_ID                                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_IMAGE                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_MANUAL                                  <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_JOB_NAME                                    <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_JOB_NAME_SLUG                               <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_JOB_STAGE                                   <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_JOB_STARTED_AT                              <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_STARTED_AT_SLUG                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_STATUS                                  <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_TIMEOUT                                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_TOKEN                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_JOB_URL                                     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_KUBERNETES_ACTIVE                           <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_APPROVED                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_ASSIGNEES                     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_DESCRIPTION                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_DIFF_BASE_SHA                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_DIFF_ID                       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_DRAFT                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_EVENT_TYPE                    <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_ID                            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_IID                           <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_LABELS                        <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_MILESTONE                     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_PROJECT_ID                    <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_PROJECT_PATH                  <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_PROJECT_URL                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_REF_PATH                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_BRANCH_NAME            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_BRANCH_SHA             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_PROJECT_ID             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_PROJECT_PATH           <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SOURCE_PROJECT_URL            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_SQUASH_ON_MERGE               <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_TARGET_BRANCH_NAME            <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED       <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_TARGET_BRANCH_SHA             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_MERGE_REQUEST_TITLE                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_NODE_INDEX                                  <not defined>                             job: defined under parallel only
+CI_NODE_TOTAL                                  <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_OPEN_MERGE_REQUESTS                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PAGES_DOMAIN                                ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_PAGES_HOSTNAME                              ""                                        predefined (unknown): CI_PAGES_DOMAIN or CI_PROJECT_ROOT_NAMESPACE is not known
+CI_PAGES_URL                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PIPELINE_CREATED_AT                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PIPELINE_ID                                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PIPELINE_IID                                ""                                        predefined (unknown): the counter of state.json was not read
+CI_PIPELINE_NAME                               <not defined>                             profile default: workflow:name is not given to the synthesis
+CI_PIPELINE_SCHEDULE_DESCRIPTION               <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PIPELINE_SOURCE                             container_registry_push                   predefined (profile)
+CI_PIPELINE_TRIGGERED                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PIPELINE_URL                                <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PROJECT_CLASSIFICATION_LABEL                <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PROJECT_DESCRIPTION                         ""                                        predefined (unknown): the profile does not set it
+CI_PROJECT_DIR                                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_PROJECT_ID                                  ""                                        predefined (unknown): no project id in local.yml and no project path to derive one from
+CI_PROJECT_NAME                                ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_NAMESPACE                           ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_NAMESPACE_ID                        ""                                        predefined (unknown): no project namespace to derive an id from
+CI_PROJECT_NAMESPACE_SLUG                      ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_PATH                                ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_PATH_SLUG                           ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_REPOSITORY_LANGUAGES                ""                                        predefined (unknown): the profile does not set it
+CI_PROJECT_ROOT_NAMESPACE                      ""                                        predefined (unknown): the URL of origin names no project: --no-git was given, so git was not asked
+CI_PROJECT_TITLE                               ""                                        predefined (unknown): the profile does not set it
+CI_PROJECT_TOPICS                              ""                                        predefined (unknown): the profile does not set it
+CI_PROJECT_URL                                 ""                                        predefined (unknown): CI_SERVER_URL or CI_PROJECT_PATH is not known
+CI_PROJECT_VISIBILITY                          ""                                        predefined (unknown): the profile does not set it
+CI_REGISTRY                                    <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_REGISTRY_IMAGE                              <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_REGISTRY_PASSWORD                           <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_REGISTRY_USER                               <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RELEASE_DESCRIPTION                         <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_REPOSITORY_URL                              <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_DESCRIPTION                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_EXECUTABLE_ARCH                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_ID                                   <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_REVISION                             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_SHORT_TOKEN                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_TAGS                                 <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_RUNNER_VERSION                              <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_SERVER                                      <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_SERVER_FQDN                                 ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_HOST                                 ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_NAME                                 GitLab                                    predefined (constant)
+CI_SERVER_PORT                                 ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_PROTOCOL                             ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_REVISION                             local                                     predefined (synthetic)
+CI_SERVER_SHELL_SSH_HOST                       ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_SHELL_SSH_PORT                       22                                        predefined (default): the SSH port of the instance is not configured, 22 is assumed
+CI_SERVER_TLS_CA_FILE                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_SERVER_TLS_CERT_FILE                        <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_SERVER_TLS_KEY_FILE                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_SERVER_URL                                  ""                                        predefined (unknown): gitlab.url is not set in config.yml
+CI_SERVER_VERSION                              18.11.9                                   predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
+CI_SERVER_VERSION_MAJOR                        18                                        predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
+CI_SERVER_VERSION_MINOR                        11                                        predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
+CI_SERVER_VERSION_PATCH                        9                                         predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
+CI_SHARED_ENVIRONMENT                          <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_TEMPLATE_REGISTRY_HOST                      registry.gitlab.com                       predefined (constant)
+CI_TRIGGER_SHORT_TOKEN                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_UPSTREAM_JOB_ID                             <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_UPSTREAM_PIPELINE_ID                        <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+CI_UPSTREAM_PROJECT_ID                         <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+GITLAB_CI                                      true                                      predefined (constant)
+GITLAB_FEATURES                                ""                                        predefined (constant): a Community Edition instance has no licensed features
+GITLAB_USER_EMAIL                              ""                                        predefined (unknown): the profile does not set it
+GITLAB_USER_ID                                 ""                                        predefined (unknown): the profile does not set it
+GITLAB_USER_LOGIN                              ""                                        predefined (unknown): the profile does not set it
+GITLAB_USER_NAME                               ""                                        predefined (unknown): the profile does not set it
+KUBECONFIG                                     <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+TRIGGER_PAYLOAD                                <not defined>                             profile default: not defined in a container_registry_push pipeline while rules are evaluated (SPEC §11.4)
+glci: success, variables 167, warnings 1
+== stderr
+glci: the presence of predefined variables is not measured for source "container_registry_push": the push column of SPEC §11.4 stands in, so which of them are defined is approximate

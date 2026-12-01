@@ -1,0 +1,18 @@
+default:
+  image: alpine:3
+  tags: [glci-acceptance]
+stages: [produce, consume]
+
+producer:
+  stage: produce
+  script:
+    - printf '1A=x\nOK=y\n' > d.env
+  artifacts:
+    reports:
+      dotenv: d.env
+consumer:
+  stage: consume
+  script:
+    - env | grep -E '^(1A|OK)=' || echo "absent"
+    - env | sed -n l | grep -E '^(1A|OK)=' || true
+    - echo "OK=[$OK]"

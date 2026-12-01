@@ -1,0 +1,7 @@
+JOB             main                mr
+lint            ⊘ no rule matched   ✓ ⚠ rules #1
+deploy-staging  ⏱ delayed rules #1  ⊘ no rule matched
+
+✓ created   ⊘ excluded   ⏱ delayed   ⚠ allow_failure
+
+glci: success, profiles 2

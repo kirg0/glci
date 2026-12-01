@@ -1,0 +1,70 @@
+{
+  "signature": {
+    "case": "include.rules-changes",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T14:07:01Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.rules-changes/hit.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nhit-job:\n  script:\n  - echo hit-job\nmiss-job:\n  script:\n  - echo miss-job\njob:\n  script:\n  - echo job\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.rules-changes/hit.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-changes/hit.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-changes/hit.yml",
+        "extra": {
+          "rules": [
+            {
+              "changes": [
+                "cases/include.rules-changes/marker.txt"
+              ]
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      },
+      {
+        "type": "local",
+        "location": "cases/include.rules-changes/miss.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-changes/miss.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b/cases/include.rules-changes/miss.yml",
+        "extra": {
+          "rules": [
+            {
+              "changes": [
+                "no-such-dir/**/*"
+              ]
+            }
+          ]
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "e1b8aac187eac635d4ca9f227e3595c7cc3d3e3b"
+      }
+    ]
+  }
+}

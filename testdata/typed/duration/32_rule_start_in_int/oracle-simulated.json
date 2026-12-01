@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "32_rule_start_in_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  rules:\n    - when: delayed\n      start_in: 60\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a:rules:rule start in should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  rules:\n  - when: delayed\n    start_in: 60\n",
+    "includes": []
+  }
+}

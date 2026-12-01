@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "extends.null-child",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-11-23T13:46:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  image: image-base\n  variables:\n    A: base-a\n  before_script:\n  - echo base\n  cache:\n    key: base-key\n  script:\n  - echo base\nnulled:\n  image:\n  variables:\n    A: base-a\n  before_script:\n  cache:\n  script:\n  - echo base\n  extends: \".base\"\nnulled-var:\n  image: image-base\n  variables:\n    A:\n  before_script:\n  - echo base\n  cache:\n    key: base-key\n  script:\n  - echo base\n  extends: \".base\"\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".base\":\n  image: image-base\n  variables:\n    A: base-a\n  before_script:\n  - echo base\n  cache:\n    key: base-key\n  script:\n  - echo base\nnulled:\n  image:\n  variables:\n    A: base-a\n  before_script:\n  cache:\n  script:\n  - echo base\n  extends: \".base\"\nnulled-var:\n  image: image-base\n  variables:\n    A:\n  before_script:\n  - echo base\n  cache:\n    key: base-key\n  script:\n  - echo base\n  extends: \".base\"\n",
+    "includes": []
+  }
+}

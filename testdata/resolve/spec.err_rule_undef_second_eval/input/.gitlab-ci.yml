@@ -1,0 +1,5 @@
+# Case spec.err_rule_undef_second_eval: verbatim server text of a spec:inputs error.
+include:
+  - local: cases/spec.err_rule_undef_second_eval/comp.yml
+    inputs:
+      m: w

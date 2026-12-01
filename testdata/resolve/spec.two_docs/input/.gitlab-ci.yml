@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    stage:
+      default: beta
+---
+stages:
+  - alpha
+  - beta
+scan:
+  stage: $[[ inputs.stage ]]
+  script:
+    - echo scan

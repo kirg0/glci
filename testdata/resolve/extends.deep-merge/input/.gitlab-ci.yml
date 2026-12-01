@@ -1,0 +1,30 @@
+.base:
+  variables:
+    A: base-a
+    B: base-b
+    C: base-c
+  cache:
+    key: base-key
+    paths:
+      - base/
+    policy: pull
+
+.mid:
+  extends: .base
+  variables:
+    B: mid-b
+    D: mid-d
+  cache:
+    key: mid-key
+    untracked: true
+
+job:
+  extends: .mid
+  variables:
+    C: job-c
+    E: job-e
+  cache:
+    paths:
+      - job/
+  script:
+    - echo run

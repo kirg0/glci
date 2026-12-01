@@ -1,0 +1,3 @@
+why: a pattern that matches nothing is a warning, not an error
+tree: [keep.txt]
+paths: ["missing/*"]
