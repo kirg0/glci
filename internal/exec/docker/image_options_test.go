@@ -5,6 +5,7 @@ package docker
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -131,7 +132,12 @@ func TestUserAppliedToStages(t *testing.T) {
 
 			c := testClient(t)
 			var stdout bytes.Buffer
-			spec := newSpec(t, testfs.TempDir(t))
+			dir := testfs.TempDir(t)
+			// MkdirTemp makes 0700; glci creates job directories 0755, so a non-root user can cd into them
+			if err := os.Chmod(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			spec := newSpec(t, dir)
 			spec.User = tt.user
 			spec.Stdout = &stdout
 			s := createJob(t, c, spec)

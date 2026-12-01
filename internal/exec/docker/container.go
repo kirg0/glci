@@ -170,6 +170,11 @@ type Session struct {
 	name       string
 	keep       bool
 	projectDir string
+	image      string
+	platform   *ocispec.Platform
+	bindSource string
+	labels     map[string]string
+	daemonOS   string
 	fileVars   []exec.FileVar
 	shell      exec.Shell
 	stdout     io.Writer
@@ -280,6 +285,11 @@ func (c *Client) createJob(ctx context.Context, spec JobContainer, warn *warning
 		name:       name,
 		keep:       spec.Keep,
 		projectDir: spec.ProjectDir,
+		image:      spec.Image,
+		platform:   platform,
+		bindSource: source,
+		labels:     spec.labels(),
+		daemonOS:   info.OSType,
 		fileVars:   slices.Clone(spec.FileVars),
 		shell:      shell,
 		stdout:     orDiscard(spec.Stdout),
@@ -296,9 +306,11 @@ func (c *Client) removeLeftovers(ctx context.Context, spec JobContainer, name st
 	if err := c.removeLeftoverServices(ctx, spec); err != nil {
 		return err
 	}
-	_, err := c.api.ContainerRemove(ctx, name, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
-	if err != nil && !cerrdefs.IsNotFound(err) {
-		return fmt.Errorf("remove leftover container %s: %w", name, err)
+	for _, ref := range []string{name, name + reclaimSuffix} {
+		_, err := c.api.ContainerRemove(ctx, ref, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
+		if err != nil && !cerrdefs.IsNotFound(err) {
+			return fmt.Errorf("remove leftover container %s: %w", ref, err)
+		}
 	}
 	if err := removeNetwork(ctx, c.api, name); err != nil {
 		return fmt.Errorf("remove leftover network %s: %w", name, err)

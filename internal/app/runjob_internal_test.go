@@ -57,9 +57,17 @@ type closeCall struct {
 	hasDeadline bool
 }
 
+type reclaimCall struct {
+	ctxErr      error
+	hasDeadline bool
+	runCalls    int
+}
+
 type fakeSession struct {
 	serviceNames []string
 	networkName  string
+	reclaimErr   error
+	onReclaim    func()
 
 	mu       sync.Mutex
 	codes    map[exec.Phase]int
@@ -71,6 +79,7 @@ type fakeSession struct {
 	stdout, stderr io.Writer
 	calls          []phaseCall
 	closes         []closeCall
+	reclaims       []reclaimCall
 }
 
 func (s *fakeSession) Run(ctx context.Context, phase exec.Phase, script []string) (int, error) {
@@ -114,6 +123,18 @@ func (s *fakeSession) Warnings() []error {
 
 func (s *fakeSession) Name() string {
 	return "fake"
+}
+
+func (s *fakeSession) ReclaimWorkspace(ctx context.Context) error {
+	_, ok := ctx.Deadline()
+	s.mu.Lock()
+	s.reclaims = append(s.reclaims, reclaimCall{ctxErr: ctx.Err(), hasDeadline: ok, runCalls: len(s.calls)})
+	s.mu.Unlock()
+	if s.onReclaim != nil {
+		s.onReclaim()
+	}
+
+	return s.reclaimErr
 }
 
 func (s *fakeSession) ServiceNames() []string {

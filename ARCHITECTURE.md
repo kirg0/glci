@@ -609,8 +609,10 @@ The `Session` interface and the `Phase` type are declared in `internal/exec`: `R
 will be declared with the first consumer inside a container. `run` executes a job through the port
 `app.JobRunner func(ctx, *model.ResolvedJob) error`: a job failure wraps `exec.ErrJobFailed`, and
 any other error is the environment's; the real runner under the `docker` tag is the next phase.
-The Docker implementation is `docker.Client.CreateJob` and `docker.Session`; the shared contract
-test is `internal/exec/exectest.Contract`. The first seam to the runtime is the `check.Runtime`
+The Docker implementation is `docker.Client.CreateJob` and `docker.Session`; after the last stage
+`internal/app` calls `docker.Session.ReclaimWorkspace`, which returns the workspace tree to the
+owner of its root through a short container from the job image, before artifacts and cache are
+collected on the host; the shared contract test is `internal/exec/exectest.Contract`. The first seam to the runtime is the `check.Runtime`
 port (§7); it makes it possible to write group A checks and the graph scheduler before the
 executor exists.
 

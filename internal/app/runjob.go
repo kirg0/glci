@@ -28,6 +28,7 @@ const (
 	workspacePrepareTimeout = 5 * time.Minute
 	imagePullTimeout        = 10 * time.Minute
 	containerRemoveTimeout  = time.Minute
+	workspaceReclaimTimeout = 5 * time.Minute
 )
 
 type jobRunContext struct {
@@ -718,6 +719,7 @@ type jobSession interface {
 	exec.Session
 	Warnings() []error
 	Name() string
+	ReclaimWorkspace(ctx context.Context) error
 }
 
 type jobContainerRun struct {
@@ -839,6 +841,11 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 	defer cancel()
 	o, runErr := exec.RunStages(jobCtx, s, p.stages)
 	rc.warnJobErrs(rj.Name, o.Warnings)
+	reclaimCtx, cancelReclaim := context.WithTimeout(context.WithoutCancel(ctx), workspaceReclaimTimeout)
+	if err := s.ReclaimWorkspace(reclaimCtx); err != nil {
+		rc.warnJob(rj.Name, "could not return workspace files to their owner: "+err.Error())
+	}
+	cancelReclaim()
 	verdict := jobVerdict(ctx, jobCtx, p.timeout, o, runErr)
 	if jobCtx.Err() == nil {
 		rc.saveCache(ctx, rj.Name, caches, dir, verdict == nil, out)
