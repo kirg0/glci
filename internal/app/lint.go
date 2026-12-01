@@ -60,6 +60,7 @@ type LintOptions struct {
 	session        *includeSession
 	dialer         check.Dialer
 	lookup         hostLookup
+	parallelism    int
 	childShown     map[string]bool
 	childConfigs   bool
 	baseRefPeers   []ProfileInput

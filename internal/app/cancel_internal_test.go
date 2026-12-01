@@ -75,6 +75,7 @@ func runCheckCancelledOnTheDial(t *testing.T) cancelledCheck {
 		GitLabVersion: gitlabver.LatestKnown().String(),
 		NoGit:         true,
 		dialer:        dialer,
+		parallelism:   len(check.Catalog()),
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())

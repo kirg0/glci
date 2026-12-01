@@ -104,23 +104,26 @@ jobs:
           cache: true
 
       # The tests name images unqualified (alpine:3); without a search
-      # registry rootless podman refuses short names.
+      # registry podman refuses short names.
       - name: Point podman at docker.io for short names
         run: |
-          mkdir -p ~/.config/containers
-          echo 'unqualified-search-registries = ["docker.io"]' > ~/.config/containers/registries.conf
-          podman version
-          podman pull docker.io/library/alpine:3
-          podman pull docker.io/library/debian:stable-slim
+          sudo mkdir -p /etc/containers/registries.conf.d
+          echo 'unqualified-search-registries = ["docker.io"]' | sudo tee /etc/containers/registries.conf.d/99-docker-io.conf
+          sudo podman version
+          sudo podman pull docker.io/library/alpine:3
+          sudo podman pull docker.io/library/debian:stable-slim
 
       # The docker CLI stays on PATH and follows DOCKER_HOST, so the e2e
       # helpers that shell out to `docker` reach podman too; `docker info`
       # fails the step instead of letting requireDaemon skip.
+      # Rootful: on the Ubuntu runner rootless podman cannot tear down its
+      # network namespace (kill network process: permission denied).
       - name: Run the docker-tagged packages against the podman API socket
         run: |
           sock="$RUNNER_TEMP/podman.sock"
-          podman system service --time=0 "unix://$sock" &
+          sudo podman system service --time=0 "unix://$sock" &
           for _ in $(seq 50); do [ -S "$sock" ] && break; sleep 0.2; done
+          sudo chmod 666 "$sock"
           export DOCKER_HOST="unix://$sock"
           docker info --format 'daemon: {{.Name}} {{.ServerVersion}}'
           go test -count=1 -tags docker ./internal/exec/docker/... ./internal/app ./internal/check ./internal/cli

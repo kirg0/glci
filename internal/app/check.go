@@ -176,7 +176,9 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	res.env, res.stored = env, in.stored
 
 	EmitPlan(em, check.PlanResources(plan, env))
-	outcomes, err := check.Run(ctx, plan, env, RunOptionsFor(flags))
+	runOpts := RunOptionsFor(flags)
+	runOpts.Parallelism = opts.parallelism
+	outcomes, err := check.Run(ctx, plan, env, runOpts)
 	res.Checks = outcomes
 	res.storeFailed = IsSecretStoreError(in.Secrets.Err) && slices.ContainsFunc(outcomes, func(o check.Outcome) bool {
 		return o.Spec.ID == check.SecStore && o.Result.Status == check.StatusFail
