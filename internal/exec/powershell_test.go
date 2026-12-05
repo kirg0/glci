@@ -265,6 +265,11 @@ func TestPowerShellScriptRunsInRealPowerShell(t *testing.T) {
 	if err := os.Mkdir(spaced, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
+	// Get-Location prints the long form of a TEMP given with 8.3 names (C:\Users\RUNNER~1).
+	spaced, err = filepath.EvalSymlinks(spaced)
+	if err != nil {
+		t.Fatalf("resolving %s: %v", spaced, err)
+	}
 	missing := fmt.Sprintf(`C:\nope-%d`, time.Now().UnixNano())
 
 	tests := []struct {

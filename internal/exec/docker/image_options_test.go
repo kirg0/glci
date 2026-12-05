@@ -96,14 +96,16 @@ func TestEntrypointEmptyKeepsImageEntrypoint(t *testing.T) {
 	t.Parallel()
 
 	c := testClient(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	imgCtx, cancelImg := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelImg()
 
-	res, err := c.api.ImageInspect(ctx, testImage)
+	res, err := c.api.ImageInspect(imgCtx, testImage)
 	if err != nil {
 		t.Fatalf("ImageInspect: %v", err)
 	}
 	s := createJob(t, c, newSpec(t, testfs.TempDir(t)))
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	insp, err := c.api.ContainerInspect(ctx, s.ID(), client.ContainerInspectOptions{})
 	if err != nil {
 		t.Fatalf("ContainerInspect: %v", err)
@@ -194,9 +196,28 @@ func TestPlatformOtherArchitectureFails(t *testing.T) {
 	s, err := c.CreateJob(context.Background(), spec)
 	if err == nil {
 		removeContainer(t, c, s.ID())
+		if containerdStore(t, c) {
+			t.Skipf("a daemon on the containerd image store creates %s for %s from the image index", testImage, other)
+		}
 		t.Fatalf("CreateJob accepted platform %s, for which no local image exists", other)
 	}
 	assertNoContainer(t, c, spec)
+}
+
+func containerdStore(t *testing.T, c *Client) bool {
+	t.Helper()
+
+	info, err := c.info(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kv := range info.DriverStatus {
+		if kv[0] == "driver-type" && kv[1] == "io.containerd.snapshotter.v1" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func TestPullPolicies(t *testing.T) {

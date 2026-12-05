@@ -132,12 +132,15 @@ func (s *screenRun) serve(cmd *cobra.Command, run func([]tui.Answer) error) erro
 	go first.pump()
 
 	drawn := s.draw(cmd)
+	s.mu.Lock()
+	pending := s.pending
+	s.mu.Unlock()
 	if s.cancel != nil {
 		s.cancel()
 	}
 	close(s.quit)
 	s.mu.Lock()
-	queues, pending := s.queues, s.pending
+	queues := s.queues
 	s.mu.Unlock()
 	if pending > 0 && drawn.panicked == nil {
 		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "glci: canceling the run")

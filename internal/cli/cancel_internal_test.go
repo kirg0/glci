@@ -13,6 +13,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/tui"
 )
 
@@ -169,17 +170,19 @@ func TestScreenQuitBeforeTheEndPrintsTheCancelLineOnce(t *testing.T) {
 func TestScreenQuitAfterTheEndPrintsNothing(t *testing.T) {
 	t.Parallel()
 
-	finished := make(chan struct{})
+	var out <-chan events.Event
 	screen := func(context.Context, io.Reader, io.Writer, tui.Options) error {
-		<-finished
+		for range out {
+		}
 
 		return nil
 	}
 	cmd, s, _ := cancelFixture(t, screen)
+	out = s.queue.out
 	var stderr strings.Builder
 	cmd.SetErr(&stderr)
 
-	if err := s.run(cmd, func() error { close(finished); return nil }); err != nil {
+	if err := s.run(cmd, func() error { return nil }); err != nil {
 		t.Fatalf("run = %v, want nil", err)
 	}
 	if got := stderr.String(); got != "" {

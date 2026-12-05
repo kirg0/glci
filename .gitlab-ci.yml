@@ -33,7 +33,7 @@ test:
   stage: check
   script:
     - go test -race ./...
-    - go test -race -tags docker ./...
+    - go test -race -count=1 -tags docker ./internal/app ./internal/bench ./internal/check ./internal/cli ./internal/exec/docker ./internal/resolve ./internal/tui
 
 metrics:
   stage: check

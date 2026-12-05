@@ -3,7 +3,6 @@ package testnet
 import (
 	"net"
 	"strconv"
-	"syscall"
 	"testing"
 )
 
@@ -19,12 +18,4 @@ func RefusedAddr(tb testing.TB) string {
 	tb.Cleanup(release)
 
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-}
-
-func portOf(sa syscall.Sockaddr) int {
-	if in4, ok := sa.(*syscall.SockaddrInet4); ok {
-		return in4.Port
-	}
-
-	return 0
 }

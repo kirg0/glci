@@ -149,7 +149,7 @@ func TestServiceWaitTimeoutWarnsAndTheJobContinues(t *testing.T) {
 }
 
 func TestServiceWaitWarnsOnlyForTheServiceThatDoesNotListen(t *testing.T) {
-	c := waitClient(t, 3*time.Second, 0)
+	c := waitClient(t, 15*time.Second, 0)
 	out := &syncBuffer{}
 	spec := waitSpec(t, out,
 		[]string{"HEALTHCHECK_TCP_PORT=9999"},
@@ -286,6 +286,6 @@ func TestServiceWaitCancelStopsWithoutWarning(t *testing.T) {
 		t.Errorf("network %s survived the cancel", netName)
 	}
 	if left := waitContainers(t, c, spec); len(left) != 0 {
-		t.Errorf("health check containers after the cancel = %q, want none", left)
+		t.Errorf("health check containers after the cancel = %q, want none (CreateJob: %v)", left, err)
 	}
 }

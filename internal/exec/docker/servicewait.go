@@ -109,7 +109,11 @@ func (w *serviceWaiter) probe(ctx context.Context, p serviceProbe) (logs string,
 	labels[LabelWait] = p.id
 	waitCtx, cancel := context.WithTimeout(ctx, w.timeout)
 	defer cancel()
-	res, err := w.api.ContainerCreate(waitCtx, client.ContainerCreateOptions{
+	// Not cut short: a create abandoned by its context may still finish on the
+	// daemon, and then no ID is left to remove the container by.
+	createCtx, cancelCreate := context.WithTimeout(context.WithoutCancel(ctx), teardownTimeout)
+	defer cancelCreate()
+	res, err := w.api.ContainerCreate(createCtx, client.ContainerCreateOptions{
 		Name: name,
 		Config: &container.Config{
 			Image:  w.helper,

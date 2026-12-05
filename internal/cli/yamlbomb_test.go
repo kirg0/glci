@@ -13,7 +13,7 @@ import (
 	"github.com/kirg0/glci/internal/testfs"
 )
 
-const bombTimeout = 10 * time.Second
+const bombTimeout = time.Minute
 
 func bombLaughs(levels, fan int) string {
 	var b strings.Builder

@@ -35,6 +35,12 @@ vars:
   UNIX_TOOLS:
     sh: '{{if eq OS "windows"}}p=$(git --exec-path 2>/dev/null) && p=${p%/libexec/git-core} && echo "${p%/*}/usr/bin" || true{{end}}'
   WITH_UNIX_TOOLS: '{{if .UNIX_TOOLS}}PATH="$PATH;{{.UNIX_TOOLS}}"{{end}}'
+  TEST_TIMEOUT: '{{.TEST_TIMEOUT | default "10m"}}'
+  TEST_FLAGS: '{{.TEST_FLAGS | default ""}}'
+  TEST_RACE: '{{.TEST_RACE | default "true"}}'
+  # The packages the docker tag changes: those holding a `//go:build docker`
+  # file and those whose tests build on them. Only they run a second time.
+  DOCKER_PACKAGES: ./internal/app ./internal/bench ./internal/check ./internal/cli ./internal/exec/docker ./internal/resolve ./internal/tui
 
 env:
   # Pinned so the local build and CI agree on the toolchain.
@@ -76,12 +82,20 @@ tasks:
       - golangci-lint run --build-tags docker ./...
 
   test:
-    desc: Run all tests with the race detector, without and with the docker tag
+    desc: Run all tests with the race detector, then the packages the docker tag changes with it
     status:
       - test -z '{{.GO_SOURCES}}'
     cmds:
-      - go test -race ./...
-      - go test -race -tags docker ./...
+      - go test {{if eq .TEST_RACE "true"}}-race {{end}}-timeout {{.TEST_TIMEOUT}} {{.TEST_FLAGS}} ./...
+      - task: test:docker
+
+  test:docker:
+    desc: Run the packages the docker tag changes, with the tag
+    status:
+      - test -z '{{.GO_SOURCES}}'
+    cmds:
+      # -count=1: a result against a live daemon is not a result to cache.
+      - go test {{if eq .TEST_RACE "true"}}-race {{end}}-count=1 -timeout {{.TEST_TIMEOUT}} {{.TEST_FLAGS}} -tags docker {{.DOCKER_PACKAGES}}
 
   cover:
     desc: Run tests and write coverage.out

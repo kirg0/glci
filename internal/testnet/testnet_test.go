@@ -3,6 +3,7 @@ package testnet_test
 import (
 	"errors"
 	"net"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -27,6 +28,9 @@ func TestRefusedAddrRefuses(t *testing.T) {
 
 func TestRefusedAddrKeepsItsPortFromListeners(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS != "linux" && runtime.GOOS != "windows" {
+		t.Skip("a BSD stack lets an SO_REUSEADDR listener share a port held by a connected socket, and drops a SYN to a bound socket that does not listen")
+	}
 
 	addr := testnet.RefusedAddr(t)
 

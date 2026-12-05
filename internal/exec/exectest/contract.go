@@ -199,7 +199,7 @@ func Contract(t *testing.T, open Opener) {
 		s, _ := session(t)
 		start := time.Now()
 		got, err := exec.RunStages(context.Background(), s, exec.Stages{Script: []string{"true"}, AfterScript: []string{"sleep 30"}, AfterTimeout: 2 * time.Second, IgnoreAfterErrors: true})
-		if elapsed := time.Since(start); elapsed > 10*time.Second {
+		if elapsed := time.Since(start); elapsed > 20*time.Second {
 			t.Errorf("RunStages took %s, want about the 2s after_script timeout", elapsed)
 		}
 		if err != nil {

@@ -1,18 +1,40 @@
-# The job runs exactly what `task ci` runs locally, so a green run here and a
-# green run on a developer machine mean the same thing, and it prints the
-# metrics on every run. Metrics without a source print n/a and do not turn the
-# job red.
+# Together the `ci` and `lint` jobs run what `task ci` runs locally, so a green
+# run here and a green run on a developer machine mean the same thing, and
+# `ci` prints the metrics on every run. Metrics without a source print n/a and
+# do not turn the job red.
 #
-# Linux only for now; the `podman` job below is the linux × podman cell.
+# The runtime matrix is {linux, windows, macos} × {docker, podman}: `ci` is
+# linux × docker, `podman` is linux × podman, `windows` and `macos` carry the
+# other four cells and run tests only; `lint` vets and lints the code of all
+# three systems from Linux. A cell that cannot reach its runtime fails instead
+# of letting the docker-tagged tests skip.
+#
+# The race detector runs in `ci` only. The code built for Windows alone
+# starts no goroutines, so a race run there repeats the Linux one; on the
+# macOS image a fork under the detector stalls before exec, and the container
+# tests miss their deadlines.
+#
+# macOS cells run nightly and on demand only: hosted Apple Silicon runners
+# have no nested virtualization, so they need the Intel image, where starting
+# the VM alone takes minutes.
 name: CI
 
 on:
   push:
     branches: [master, main]
   pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push supersedes the run in progress on the same ref; the nightly
+# run has a group of its own so that neither cancels the other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
+  cancel-in-progress: true
 
 env:
   # Same pin as go.mod and Taskfile.yml. A `toolchain` line in go.mod cannot
@@ -25,7 +47,7 @@ env:
 
 jobs:
   ci:
-    name: build + vet + lint + test
+    name: build + test
     runs-on: ubuntu-latest
     steps:
       # depth 2 so the previous commit can be built for the binary-size
@@ -39,20 +61,26 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Install task and golangci-lint
-        run: |
-          go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
 
       # internal/exec/docker tests skip when the image is not local; pulling
       # it here keeps that skip from going silent.
       - name: Pull the image of the docker-tagged tests
         run: docker pull alpine:3
 
-      # `task ci` minus `metrics`: metrics run below, after the baseline for
-      # the size gate is known.
-      - name: build, vet, lint, test
-        run: task build vet lint test
+      # `task ci` minus `vet`, `lint` and `metrics`: the first two run in the
+      # `lint` job, metrics below, after the baseline for the size gate is known.
+      - name: build, test
+        run: task build test
 
       # The "> 10 % growth" size gate needs something to compare
       # against. The parent commit is that something; while cmd/glci does not
@@ -92,6 +120,47 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  lint:
+    name: vet + lint for ${{ matrix.goos }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux, windows, darwin]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task and golangci-lint
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-golangci-lint-${{ env.GOLANGCI_LINT_VERSION }}
+
+      - name: Install task and golangci-lint
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+
+      - name: Cache the analysis of golangci-lint
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-lint-${{ matrix.goos }}-${{ env.GOLANGCI_LINT_VERSION }}-${{ github.sha }}
+          restore-keys: golangci-lint-${{ matrix.goos }}-${{ env.GOLANGCI_LINT_VERSION }}-
+
+      # GOOS on this step only: the tools above are built for the runner.
+      - name: vet, lint
+        env:
+          GOOS: ${{ matrix.goos }}
+        run: task vet lint
+
   podman:
     name: docker-tagged tests on podman
     runs-on: ubuntu-latest
@@ -102,6 +171,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
 
       # The tests name images unqualified (alpine:3); without a search
       # registry podman refuses short names.
@@ -126,7 +206,192 @@ jobs:
           sudo chmod 666 "$sock"
           export DOCKER_HOST="unix://$sock"
           docker info --format 'daemon: {{.Name}} {{.ServerVersion}}'
-          go test -count=1 -tags docker ./internal/exec/docker/... ./internal/app ./internal/check ./internal/cli
+          task test:docker TEST_RACE=false
+
+  windows:
+    name: windows × ${{ matrix.runtime }}
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [docker, podman]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PODMAN_VERSION: v6.2.1
+      CONTAINERS_MACHINE_PROVIDER: wsl
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+
+      # The image ships a Windows-containers engine on \\.\pipe\docker_engine;
+      # Linux images do not run there, and the pipe would shadow the runtime
+      # under test.
+      - name: Stop the Windows-containers engine and update WSL
+        shell: pwsh
+        run: |
+          Stop-Service docker -ErrorAction SilentlyContinue
+          Set-Service docker -StartupType Disabled -ErrorAction SilentlyContinue
+          wsl --update
+          wsl --version
+
+      - name: Start Docker Desktop
+        if: matrix.runtime == 'docker'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'DockerDesktopInstaller.exe'
+          Invoke-WebRequest -Uri 'https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe' -OutFile $installer
+          Start-Process -Wait -FilePath $installer -ArgumentList 'install','--quiet','--accept-license','--backend=wsl-2','--always-run-service'
+          $bin = 'C:\Program Files\Docker\Docker\resources\bin'
+          $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          Start-Process 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+          $deadline = (Get-Date).AddMinutes(15)
+          while ((Get-Date) -lt $deadline) {
+            $os = & "$bin\docker.exe" info --format '{{.OSType}}' 2>$null
+            if ($os -eq 'linux') { break }
+            Start-Sleep -Seconds 10
+          }
+          & "$bin\docker.exe" info --format 'daemon: {{.Name}} {{.ServerVersion}} {{.OSType}}'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Start a podman machine
+        if: matrix.runtime == 'podman'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download $env:PODMAN_VERSION -R containers/podman -p podman-installer-windows-amd64.msi -D $env:RUNNER_TEMP
+          Start-Process msiexec -Wait -ArgumentList '/i', (Join-Path $env:RUNNER_TEMP 'podman-installer-windows-amd64.msi'), '/quiet', '/norestart', 'ALLUSERS=1'
+          $exe = Get-ChildItem -Path $env:ProgramFiles, $env:LOCALAPPDATA -Recurse -Filter podman.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error 'podman.exe not found after the install'; exit 1 }
+          $bin = $exe.DirectoryName
+          "podman: $bin"
+          $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & "$bin\podman.exe" machine init --rootful
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$bin\podman.exe" machine start
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$bin\podman.exe" machine inspect
+          & "$bin\podman.exe" system connection list
+          'DOCKER_HOST=npipe:////./pipe/podman-machine-default' | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Pull the images of the docker-tagged tests
+        run: |
+          docker info --format 'daemon: {{.Name}} {{.ServerVersion}} {{.OSType}}'
+          docker pull alpine:3
+          docker pull debian:stable-slim
+
+      - name: test
+        if: matrix.runtime == 'docker'
+        run: task test TEST_TIMEOUT=45m TEST_RACE=false
+
+      - name: Run the docker-tagged packages against podman
+        if: matrix.runtime == 'podman'
+        run: task test:docker TEST_TIMEOUT=45m TEST_RACE=false
+
+  macos:
+    name: macos × ${{ matrix.runtime }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [docker, podman]
+    env:
+      # Podman 6 ships no Intel macOS build; 5.8 is the maintained line that does.
+      PODMAN_VERSION: v5.8.11
+      DOCKER_CLI_VERSION: 29.10.1
+      LIMA_VERSION: v2.3.0
+      COLIMA_VERSION: v0.10.3
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+
+      # Release binaries, not Homebrew: the Intel image has no bottles for the
+      # docker CLI, and brew builds it and Go from source for a quarter hour.
+      - name: Install the docker CLI
+        run: |
+          curl -fsSL "https://download.docker.com/mac/static/stable/x86_64/docker-${DOCKER_CLI_VERSION}.tgz" | tar -xz -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/docker/docker" /usr/local/bin/docker
+          docker --version
+
+      - name: Start Colima
+        if: matrix.runtime == 'docker'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$LIMA_VERSION" -R lima-vm/lima -p "lima-${LIMA_VERSION#v}-Darwin-x86_64.tar.gz" -O - | sudo tar -xz -C /usr/local
+          gh release download "$COLIMA_VERSION" -R abiosoft/colima -p colima-Darwin-x86_64 -O "$RUNNER_TEMP/colima"
+          sudo install -m 0755 "$RUNNER_TEMP/colima" /usr/local/bin/colima
+          colima start --vm-type vz --mount-type virtiofs --cpu 2 --memory 4 --mount /Users/runner:w
+          echo "DOCKER_HOST=unix://$HOME/.colima/default/docker.sock" >> "$GITHUB_ENV"
+
+      - name: Start a podman machine
+        if: matrix.runtime == 'podman'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$PODMAN_VERSION" -R containers/podman -p podman-installer-macos-amd64.pkg -D "$RUNNER_TEMP"
+          sudo installer -pkg "$RUNNER_TEMP/podman-installer-macos-amd64.pkg" -target /
+          echo /opt/podman/bin >> "$GITHUB_PATH"
+          /opt/podman/bin/podman machine init --rootful --cpus 2 --memory 4096
+          /opt/podman/bin/podman machine start
+          sock=$(/opt/podman/bin/podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
+          echo "DOCKER_HOST=unix://$sock" >> "$GITHUB_ENV"
+
+      # Bind mounts reach the VM only under the shared home directory;
+      # the default TMPDIR under /var/folders is outside it.
+      - name: Keep test directories inside the shared home
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Pull the images of the docker-tagged tests
+        run: |
+          docker info --format 'daemon: {{.Name}} {{.ServerVersion}} {{.OSType}}'
+          docker pull alpine:3
+          docker pull debian:stable-slim
+
+      # One package at a time: several packages at once on a 2-CPU VM miss
+      # the 10 s deadlines of the container tests.
+      - name: test
+        if: matrix.runtime == 'docker'
+        run: task test TEST_TIMEOUT=45m TEST_FLAGS=-p=1 TEST_RACE=false
+
+      - name: Run the docker-tagged packages against podman
+        if: matrix.runtime == 'podman'
+        run: task test:docker TEST_TIMEOUT=45m TEST_FLAGS=-p=1 TEST_RACE=false
 
   image:
     name: docker image
@@ -139,7 +404,15 @@ jobs:
           go-version-file: go.mod
           cache: false
 
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
       - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
         run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
 
       - name: Build the image and run glci check inside it
