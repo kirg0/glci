@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to `glci` are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). What the public API covers, and
+which change needs a major, minor or patch release, is described in
+[REFERENCE.md](REFERENCE.md#compatibility-and-versioning).
+
+## [Unreleased]
+
+### Added
+
+- Resolution of `.gitlab-ci.yml` in GitLab's order: anchors, `include` (`local`, `project`,
+  `remote`, `template`, `component`), `spec:inputs` and `$[[ inputs.* ]]`, `extends`,
+  `!reference`, `default`, global keys, `workflow`, `parallel:matrix`, `rules` and `needs`.
+- Profiles that describe a pipeline source, a ref and variables, so `rules` are evaluated the
+  way a push, a merge request, a tag or a schedule would see them.
+- A checklist of configuration, include, job, pipeline, component, secret and environment
+  checks, each with a stable ID and severity, a `--fail-on` threshold and `--skip-checks`.
+- Commands to inspect the result: `lint`, `dump`, `list`, `show`, `graph`, `tree`, `matrix`,
+  `diff` and `vars`.
+- Template and component mode: `--as-template` with fixtures checks a file that is not a
+  pipeline on its own at every consumer.
+- Composition baselines: `baseline write` records the jobs every fixture gets, and
+  `baseline check` or `check --check-baseline` reports what changed.
+- Include management: a local cache, pinned copies and the `includes` commands.
+- An encrypted secret store with a master password and the `secrets` commands.
+- `glci run`: runs the pipeline or the named jobs with their `needs` ancestors in Docker or
+  Podman containers, with artifacts, caches and services.
+- An interactive terminal view, plain text output, the `glci.v1` JSON event stream and a JUnit
+  report.
+- Release archives for Linux, macOS and Windows on amd64 and arm64, a container image for
+  `linux/amd64` and `linux/arm64`, a Homebrew formula and a Scoop manifest.
+
+[Unreleased]: https://github.com/kirg0/glci/commits/main

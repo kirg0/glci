@@ -205,7 +205,7 @@ tasks:
       - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
   dist:
-    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/, verify the binaries and render the Homebrew formula and the Scoop manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag
+    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/, verify the binaries and render the Homebrew formula and the Scoop manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag, whose CHANGELOG.md section becomes dist/release-notes.md
     silent: true
     cmds:
       - |
@@ -219,7 +219,13 @@ tasks:
         if [ -z "$GLCI_RELEASE_TAG" ]; then
           goreleaser release --snapshot --clean
         else
+          if ! go run ./tools/relnotes -tag "$GLCI_RELEASE_TAG" CHANGELOG.md >/dev/null; then
+            echo "dist failed: CHANGELOG.md holds no release notes for ${GLCI_RELEASE_TAG}"
+            exit 1
+          fi
           GORELEASER_CURRENT_TAG="$GLCI_RELEASE_TAG" goreleaser release --clean --skip=publish
+          go run ./tools/relnotes -tag "$GLCI_RELEASE_TAG" -out dist/release-notes.md CHANGELOG.md
+          echo "dist: wrote dist/release-notes.md"
         fi
 
         failures=''

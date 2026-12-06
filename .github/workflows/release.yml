@@ -63,6 +63,7 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/*_checksums.txt
+            dist/release-notes.md
 
   smoke:
     name: smoke on ${{ matrix.goos }}/${{ matrix.goarch }}
@@ -161,7 +162,7 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag dist/*.tar.gz dist/*.zip dist/*_checksums.txt
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes-file dist/release-notes.md dist/*.tar.gz dist/*.zip dist/*_checksums.txt
 
   image:
     name: CI image

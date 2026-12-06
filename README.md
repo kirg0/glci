@@ -278,5 +278,6 @@ In `glci run`:
 
 ## Documentation
 
-[REFERENCE.md](REFERENCE.md) lists every command, flag, configuration key and check.
+[REFERENCE.md](REFERENCE.md) lists every command, flag, configuration key and check, and what
+counts as a breaking change. [CHANGELOG.md](CHANGELOG.md) lists the changes in each release.
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code is laid out.

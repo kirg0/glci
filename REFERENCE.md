@@ -11,6 +11,7 @@ the install instructions and the exit codes are in [README.md](README.md).
 - [.glci/config.yml](#glciconfigyml)
 - [.glci/local.yml](#glcilocalyml)
 - [Checks](#checks)
+- [Compatibility and versioning](#compatibility-and-versioning)
 
 ## Commands
 
@@ -612,3 +613,70 @@ E, jobs of a profile.
 
 (1) Needs a build with container runtime support; otherwise skipped as `not_implemented`.
 (2) Not implemented in this release: skipped as `not_implemented`.
+
+## Compatibility and versioning
+
+Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html): release `vX.Y.Z`
+is version `X.Y.Z`. The first release is `1.0.0`. A pre-release such as `1.1.0-rc.1` makes no
+compatibility promise. Every release is described in [CHANGELOG.md](CHANGELOG.md).
+
+The public API is what other tools build on:
+
+- command names and their positional arguments;
+- flags: names, types, accepted values and defaults;
+- exit codes, their meaning, their order of precedence and the codes each command can return;
+- check IDs with their group and severity, the check statuses and the `Skip` reasons;
+- the `glci.v1` event stream: events, fields, the values of enumerated fields, their order and
+  the stream guarantees; the structure of the JUnit report;
+- the forms of `glci dump` and the formats of `glci graph`;
+- the keys of `.glci/config.yml` and `.glci/local.yml` with their defaults, the fixture format,
+  the baseline format and the format of `.glci/secrets.enc`;
+- the environment variables listed above, as `glci` reads them;
+- the release archives and checksum file names, the image name and its tags, the platforms.
+
+Not part of the API: output meant for people (`plain`, `pretty`, the terminal view, `--explain`,
+`--help`), the free-text fields of events (`detail`, `message`, `hint`, the labels of `fixes`),
+error texts, the content of DOT and Mermaid output, anything under `.glci/` beyond the files
+named above (caches and work directories may be reset by a new version), timings, memory use,
+binary size and the Go packages of the module.
+
+The verdict on a particular configuration is not part of the API. A check status, the jobs
+of a pipeline, `glci dump --form merged` and the exit code for a given configuration may change
+in any release that fixes a defect. `glci` follows GitLab: a configuration that `glci` accepts
+and GitLab rejects is a bug in `glci`, and fixing it is a patch even when the result gets
+stricter.
+
+A major release is needed to:
+
+- remove or rename a command, flag, flag value, check ID, event, event field, value of an
+  enumerated field or configuration key, or to change its type, meaning or default;
+- change the severity or the group of an existing check, in either direction: a lower severity
+  would let a failing check pass someone's `--fail-on` threshold;
+- add an exit code beyond 0-6, change the meaning or the precedence of a code, or let a command
+  return a code it could not return before (except a code that replaces "not implemented"
+  together with the implementation);
+- change the event stream incompatibly, which also changes its `schema` value (`glci.v2`);
+- stop reading a baseline or a secret store written by an earlier release of the same major
+  version;
+- drop a platform, rename the image or the archives, or drop a supported GitLab version.
+
+A minor release may:
+
+- add a command, flag, flag value, configuration key, event, event field or a value of an
+  enumerated field; consumers of the event stream must skip a value they do not know, as they
+  skip an unknown event. Exit codes, severities and check statuses are closed sets: only a
+  major release extends them;
+- add a check with any severity, or implement a check, flag or value that was "not
+  implemented"; the set of checks is therefore the same throughout an `X.Y` line;
+- add a baseline field; a baseline written without it is not compared on it;
+- make a rule of `glci`'s own, one that does not come from GitLab, find more;
+- support a new GitLab version or a new platform;
+- deprecate something. A deprecated feature keeps working until the next major release.
+
+A patch release fixes defects without changing the API, even when the result for some
+configuration gets stricter. A defect is a difference from GitLab, confirmed against a GitLab
+instance or its source, or a difference from the behaviour documented here. A patch release also
+carries security fixes, wording, performance and documentation.
+
+In CI, pin `X.Y` (for example `ghcr.io/kirg0/glci:1.0`) to get fixes only. Pinning `X` also
+brings new checks, which may fail a pipeline that passed before.
