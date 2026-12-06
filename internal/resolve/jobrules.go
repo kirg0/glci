@@ -30,8 +30,8 @@ type JobRulesOptions struct {
 
 	// Nil fails the evaluation of a job with changes:
 	Changes *rules.Changes
-	// Nil: every exists: clause is true, with the reason
-	Exists *rules.Exists
+	// Nil, or nil returned: every exists: clause is true, with the reason
+	Exists func() *rules.Exists
 }
 
 type jobRulesPhase struct {

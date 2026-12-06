@@ -299,7 +299,7 @@ func (f *fetcher) admitted(file string, entries []yamlutil.Entry, env ConfigVari
 		return out
 	}).once()
 
-	d, err := rules.Decide(decisive, ruleContext(c, expanded, f.target, changes, exists))
+	d, err := rules.Decide(decisive, ruleContext(c, expanded, f.target, changes, func() *rules.Exists { return exists }))
 	f.noteDecision(file, list, d, env)
 	if err != nil {
 		at := list[d.Evaluations[len(d.Evaluations)-1].Index].fields[0].Pos

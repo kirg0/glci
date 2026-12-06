@@ -149,9 +149,9 @@ func TestNamedProfileVariablesAndUnset(t *testing.T) {
 		got := app.NamedProfile(p, app.ProfileInput{Profile: "mr-to-main", Named: true})
 
 		wantVars := []vars.Var{
-			{Name: "CI_MERGE_REQUEST_IID", Value: "42", Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
-			{Name: "DEPLOY_ENV", Value: "prod", Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
-			{Name: "EMPTY", Value: "", Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
+			{Name: "CI_MERGE_REQUEST_IID", Value: "42", Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
+			{Name: "DEPLOY_ENV", Value: "prod", Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
+			{Name: "EMPTY", Value: "", Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile mr-to-main"},
 		}
 		if diff := cmp.Diff(wantVars, got.Variables); diff != "" {
 			t.Errorf("run %d: Variables (-want +got):\n%s", run+1, diff)
@@ -245,11 +245,11 @@ func TestFixtureVariablesMergeIntoTheNamedProfile(t *testing.T) {
 	flags := app.ProfileInput{Profile: "mr-to-main", Named: true}
 
 	fromProfile := func(name, value string) vars.Var {
-		return vars.Var{Name: name, Value: value, Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared,
+		return vars.Var{Name: name, Value: value, Level: vars.LevelProfile, Source: vars.SourceDeclared,
 			Origin: "profile mr-to-main"}
 	}
 	fromFixture := func(name, value string) vars.Var {
-		return vars.Var{Name: name, Value: value, Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared,
+		return vars.Var{Name: name, Value: value, Level: vars.LevelProfile, Source: vars.SourceDeclared,
 			Origin: "fixture fixtures/a.yml"}
 	}
 	unsetBy := func(name string) vars.Var {

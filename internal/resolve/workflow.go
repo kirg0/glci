@@ -25,8 +25,8 @@ type WorkflowOptions struct {
 	Strict    bool
 	// Nil fails the evaluation of a rule with changes:
 	Changes *rules.Changes
-	// Nil: every exists: clause is true, with the reason
-	Exists *rules.Exists
+	// Nil, or nil returned: every exists: clause is true, with the reason
+	Exists func() *rules.Exists
 }
 
 type workflowPhase struct {
@@ -101,7 +101,11 @@ func ruleTarget(target gitlabver.Target) gitlabver.Target {
 	return target
 }
 
-func ruleContext(raw vars.Collection, expanded func() vars.Collection, target gitlabver.Target, changes *rules.Changes, exists *rules.Exists) rules.Context {
+func ruleContext(raw vars.Collection, expanded func() vars.Collection, target gitlabver.Target, changes *rules.Changes, existsFn func() *rules.Exists) rules.Context {
+	var exists *rules.Exists
+	if existsFn != nil {
+		exists = existsFn()
+	}
 	if exists == nil {
 		exists = rules.NewExists(nil, "")
 	}

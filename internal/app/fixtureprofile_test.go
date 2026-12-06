@@ -112,8 +112,7 @@ func TestFixtureProfileVariables(t *testing.T) {
 		{Name: "CI_MERGE_REQUEST_IID", Value: "42", Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "fixture fixtures/mr.yml"},
 		{Name: "EMPTY", Value: "", Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "fixture fixtures/mr.yml"},
 	}
-	// Raw ignored: whether a profile value expands is undecided, docs/tails.md 230
-	if diff := cmp.Diff(want, got.Variables, cmpopts.IgnoreFields(vars.Var{}, "Raw")); diff != "" {
+	if diff := cmp.Diff(want, got.Variables); diff != "" {
 		t.Errorf("variables (-want +got):\n%s", diff)
 	}
 
@@ -134,7 +133,7 @@ func TestFixtureProfileByName(t *testing.T) {
 	withDefault := map[string]profile.Profile{"mr-to-main": mr, "default": {Name: "default", Source: "web"}}
 
 	value := func(name, val, of string) vars.Var {
-		return vars.Var{Name: name, Value: val, Raw: true, Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile " + of}
+		return vars.Var{Name: name, Value: val, Level: vars.LevelProfile, Source: vars.SourceDeclared, Origin: "profile " + of}
 	}
 	unset := func(name, of string) vars.Var {
 		return vars.Var{Name: name, Level: vars.LevelProfile, Source: vars.SourceProfile, Origin: "profile " + of}

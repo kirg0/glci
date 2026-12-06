@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/gitctx"
@@ -24,17 +25,20 @@ func runsPast(stopAfter, phase resolve.PhaseID) bool {
 
 func profilePhases(v *runVariables) []resolve.Phase {
 	changes := rules.NewChanges(v.changesBase())
+	exists := sync.OnceValue(v.exists)
 
 	return []resolve.Phase{
 		resolve.NewWorkflowPhase(resolve.WorkflowOptions{
 			Variables: v.collection,
 			Strict:    v.opts.StrictVars,
 			Changes:   changes,
+			Exists:    exists,
 		}),
 		resolve.NewMatrixPhase(),
 		resolve.NewJobRulesPhase(resolve.JobRulesOptions{
 			Variables: v.collection,
 			Changes:   changes,
+			Exists:    exists,
 		}),
 		resolve.NewGraphPhase(),
 	}
@@ -165,7 +169,6 @@ func profileVariable(name, value, origin string) vars.Var {
 	return vars.Var{
 		Name:   name,
 		Value:  value,
-		Raw:    true,
 		Level:  vars.LevelProfile,
 		Source: vars.SourceDeclared,
 		Origin: origin,
