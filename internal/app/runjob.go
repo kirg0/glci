@@ -782,6 +782,9 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 		return err
 	}
 
+	p.workspace.SetAside = func(to string, cause error) {
+		rc.warnJob(rj.Name, fmt.Sprintf("could not remove the old workspace: %v; moved it aside to %s", cause, to))
+	}
 	prepareCtx, cancelPrepare := context.WithTimeout(ctx, workspacePrepareTimeout)
 	dir, err := p.workspace.Prepare(prepareCtx)
 	cancelPrepare()

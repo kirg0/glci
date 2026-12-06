@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -620,5 +621,88 @@ func cleanMatrixFixtures() map[string][]matrixRun {
 			}, argv: command("clean", "--all")},
 			{name: "a flag clean does not honour", code: 3, argv: command("clean", "--pull", "always")},
 		},
+	}
+}
+
+func TestCleanUnremovableBuildsIsCode3WithOneError(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS != "linux" {
+		t.Skipf("GOOS %s: the hint is Linux-only; the Linux CI job makes this test obligatory", runtime.GOOS)
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("euid 0: root ignores directory mode bits, the removal cannot be made to fail")
+	}
+
+	root := testfs.TempDir(t)
+	files := cleanFixture()
+	cleanWritten(t, root, files)
+	locked := filepath.Join(root, ".glci", "builds", "job1", "locked")
+	cleanWritten(t, filepath.Join(root, ".glci", "builds", "job1"), map[string]string{"locked/f": "zzz"})
+	if err := os.Chmod(locked, 0o555); err != nil {
+		t.Fatalf("locking %s: %v", locked, err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	if err := os.Remove(filepath.Join(locked, "f")); err == nil {
+		t.Fatalf("control: a file inside the 0555 directory was removed, the fixture proves nothing")
+	}
+
+	stream := filepath.Join(testfs.TempDir(t), "s.json")
+	got := runCLI(t, []string{"clean", "-C", root, "--json", stream})
+
+	if got.code != 3 {
+		t.Errorf("exit code %d, want 3\nstderr: %s", got.code, got.stderr)
+	}
+	src, err := os.ReadFile(stream)
+	if err != nil {
+		t.Fatalf("reading the stream file: %v", err)
+	}
+	var messages []string
+	errors := -1
+	for _, line := range strings.Split(string(src), "\n") {
+		if !strings.HasPrefix(line, "{") {
+			continue
+		}
+		var env struct {
+			Event string `json:"event"`
+			Data  struct {
+				Message  string         `json:"message"`
+				Counters map[string]int `json:"counters"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &env); err != nil {
+			t.Fatalf("a line of the stream is not JSON: %v\n%s", err, line)
+		}
+		switch env.Event {
+		case "error":
+			messages = append(messages, env.Data.Message)
+		case "pipeline_finished":
+			if n, ok := env.Data.Counters["errors"]; ok {
+				errors = n
+			}
+		}
+	}
+	if errors != 1 {
+		t.Errorf("pipeline_finished counters errors = %d, want 1\nstdout: %s", errors, got.stdout)
+	}
+	if len(messages) != 1 {
+		t.Fatalf("%d error events, want 1: %q", len(messages), messages)
+	}
+	if !strings.Contains(messages[0], "; files there belong to another user, as a job container leaves them when glci run is killed: remove the directory as root, for example: sudo rm -rf '") {
+		t.Errorf("the error event lacks the root-removal hint:\n%s", messages[0])
+	}
+	if !strings.Contains(messages[0], filepath.Join(".glci", "builds")+"'") {
+		t.Errorf("the hint does not end with the quoted path of .glci/builds:\n%s", messages[0])
+	}
+	for _, rel := range []string{".glci/state.json", ".glci/logs", ".glci/artifacts", ".glci/cache"} {
+		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s survived: one failed target must not stop the others (%v)", rel, err)
+		}
+	}
+	snap := cleanSnapshot(t, root)
+	for _, rel := range cleanUntouchable {
+		if snap[rel] != "file:"+files[rel] {
+			t.Errorf("%s changed or is gone", rel)
+		}
 	}
 }

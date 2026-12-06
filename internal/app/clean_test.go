@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -209,4 +210,71 @@ func TestCleanRefusesASymlinkOutOfTheRepository(t *testing.T) {
 			t.Errorf("%s survived the refusal of another target (%v)", rel, err)
 		}
 	}
+}
+
+func cleanLockInside(t *testing.T, dir string) {
+	t.Helper()
+
+	locked := filepath.Join(dir, "locked")
+	cleanPut(t, dir, map[string]string{"locked/f": "zzz"})
+	if err := os.Chmod(locked, 0o555); err != nil {
+		t.Fatalf("locking %s: %v", locked, err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	if err := os.Remove(filepath.Join(locked, "f")); err == nil {
+		t.Fatalf("control: a file inside the 0555 directory %s was removed, the fixture proves nothing", locked)
+	}
+}
+
+func TestCleanNamesRootRemovalForABuildsTreeItCannotRemove(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS != "linux" {
+		t.Skipf("GOOS %s: the hint is Linux-only; the Linux CI job makes this test obligatory", runtime.GOOS)
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("euid 0: root ignores directory mode bits, the removal cannot be made to fail")
+	}
+
+	root := testfs.TempDir(t)
+	cleanPut(t, root, cleanKept, cleanRemovable)
+	cleanLockInside(t, filepath.Join(root, ".glci", "builds", "j"))
+	cleanLockInside(t, filepath.Join(root, ".glci", "artifacts"))
+
+	res := app.Clean(context.Background(), "clean", app.CleanOptions{Root: root}, events.NewEmitter(nil, nil))
+
+	if res.Failed != 2 || res.Err == nil {
+		t.Fatalf("Clean reports %d failures and error %v, want 2 (builds and artifacts) with an error", res.Failed, res.Err)
+	}
+	msg := res.Err.Error()
+	builds := false
+	for _, base := range []string{root, mustEvalSymlinks(t, root)} {
+		path := filepath.Join(base, ".glci", "builds")
+		hint := "; files there belong to another user, as a job container leaves them when glci run is killed: remove the directory as root, for example: sudo rm -rf '" + path + "'"
+		if strings.Contains(msg, "remove "+path+": ") && strings.Contains(msg, hint) {
+			builds = true
+		}
+	}
+	if !builds {
+		t.Errorf("the error of .glci/builds lacks the root-removal hint with the quoted absolute path:\n%s", msg)
+	}
+	if n := strings.Count(msg, "sudo rm -rf"); n != 1 {
+		t.Errorf("%d hints in the error, want 1: only .glci/builds gets one\n%s", n, msg)
+	}
+	for _, rel := range []string{".glci/state.json", ".glci/logs", ".glci/cache"} {
+		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s survived the failure of another target (%v)", rel, err)
+		}
+	}
+}
+
+func mustEvalSymlinks(t *testing.T, path string) string {
+	t.Helper()
+
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%s): %v", path, err)
+	}
+
+	return resolved
 }

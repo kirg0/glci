@@ -134,6 +134,7 @@ type Workspace struct {
 	CleanFlags []string
 	Submodules SubmoduleStrategy
 	Offline    bool
+	SetAside   func(to string, cause error)
 	owned      func(fs.FileInfo) bool
 }
 
@@ -201,7 +202,7 @@ func (w Workspace) fill(ctx context.Context, builds *os.Root, dir string) error 
 	case GitNone:
 		return builds.MkdirAll(w.jobRel(), 0o755)
 	case GitEmpty:
-		return recreateEmpty(builds, w.jobRel())
+		return w.recreateEmpty(ctx, builds)
 	case GitClone:
 		return w.clone(ctx, builds)
 	case GitFetch:
@@ -302,7 +303,7 @@ func (w Workspace) clone(ctx context.Context, builds *os.Root) error {
 	if err := builds.MkdirAll(w.pipelineRel(), 0o755); err != nil {
 		return err
 	}
-	if err := builds.RemoveAll(w.jobRel()); err != nil {
+	if err := w.clearJobDir(ctx, builds); err != nil {
 		return err
 	}
 	args := []string{"clone", "--no-checkout", "-q"}
@@ -386,7 +387,7 @@ func (w Workspace) reuse(ctx context.Context, builds *os.Root) (bool, error) {
 	if err := builds.MkdirAll(w.pipelineRel(), 0o755); err != nil {
 		return false, err
 	}
-	if err := builds.RemoveAll(w.jobRel()); err != nil {
+	if err := w.clearJobDir(ctx, builds); err != nil {
 		return false, err
 	}
 	if err := renameWithin(ctx, builds, prev, w.jobRel(), renameRetryWindow); err != nil {
@@ -461,11 +462,27 @@ func isRealDir(root *os.Root, rel string) bool {
 	return err == nil && info.IsDir()
 }
 
-func recreateEmpty(root *os.Root, rel string) error {
-	if err := root.RemoveAll(rel); err != nil {
+func (w Workspace) recreateEmpty(ctx context.Context, builds *os.Root) error {
+	if err := w.clearJobDir(ctx, builds); err != nil {
 		return err
 	}
-	return root.MkdirAll(rel, 0o755)
+	return builds.MkdirAll(w.jobRel(), 0o755)
+}
+
+func (w Workspace) clearJobDir(ctx context.Context, builds *os.Root) error {
+	rel := w.jobRel()
+	err := builds.RemoveAll(rel)
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	aside := rel + ".aside-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	if rerr := renameWithin(ctx, builds, rel, aside, renameRetryWindow); rerr != nil {
+		return errors.Join(err, rerr)
+	}
+	if w.SetAside != nil {
+		w.SetAside(filepath.Join(w.BuildsRoot, aside), err)
+	}
+	return nil
 }
 
 func openRootCreating(dir string) (*os.Root, error) {
