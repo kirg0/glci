@@ -2,7 +2,8 @@
 # each image architecture on its own platform, publishes a draft release and
 # pushes the image to ghcr.io, both with build provenance. Started by hand on
 # any ref, the workflow stops after the smoke runs. A published stable release
-# moves the floating image tags without rebuilding.
+# moves the floating image tags without rebuilding; the newest one also opens a
+# pull request that moves the Homebrew formula and the Scoop manifest to it.
 name: Release
 
 on:
@@ -341,15 +342,20 @@ jobs:
           subject-digest: ${{ needs.image.outputs.digest }}
           push-to-registry: true
 
-  promote-image:
-    name: move the floating image tags
+  release-kind:
+    name: classify the release
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    outputs:
+      stable: ${{ steps.kind.outputs.stable }}
+      floating: ${{ steps.kind.outputs.floating }}
+      latest: ${{ steps.kind.outputs.latest }}
     steps:
-      - name: Stable or pre-release
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Stable or pre-release, and the floating tags it moves
         id: kind
         env:
           TAG: ${{ github.event.release.tag_name }}
@@ -357,24 +363,15 @@ jobs:
           case "$TAG" in
             *-*)
               echo "${TAG} is a pre-release - no floating tag moves"
-              echo "stable=false" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "stable=true" >> "$GITHUB_OUTPUT"
+              {
+                echo "stable=false"
+                echo "floating="
+                echo "latest=false"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
               ;;
           esac
 
-      - uses: actions/checkout@v5
-        if: steps.kind.outputs.stable == 'true'
-        with:
-          fetch-depth: 0
-
-      - name: Retag
-        if: steps.kind.outputs.stable == 'true'
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
           re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
           if ! [[ "$TAG" =~ $re ]]; then
             echo "release tag ${TAG} is not v<major>.<minor>.<patch>"
@@ -388,6 +385,7 @@ jobs:
           }
 
           floating=()
+          latest=false
           if [ "$(highest "^v${major}\.${minor}\.")" = "$TAG" ]; then
             floating+=("${major}.${minor}")
           fi
@@ -396,14 +394,90 @@ jobs:
           fi
           if [ "$(highest '^v')" = "$TAG" ]; then
             floating+=(latest)
+            latest=true
           fi
           if [ "${#floating[@]}" -eq 0 ]; then
             echo "${TAG} is not the highest stable release on any line - no floating tag moves"
-            exit 0
+          else
+            echo "floating tags: ${floating[*]}"
           fi
+          {
+            echo "stable=true"
+            echo "floating=${floating[*]}"
+            echo "latest=${latest}"
+          } >> "$GITHUB_OUTPUT"
 
+  promote-image:
+    name: move the floating image tags
+    needs: release-kind
+    if: needs.release-kind.outputs.floating != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Retag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          FLOATING: ${{ needs.release-kind.outputs.floating }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
           printf '%s' "$GITHUB_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for tag in "${floating[@]}"; do
+          for tag in $FLOATING; do
             echo "ghcr.io/kirg0/glci:${tag} -> ${TAG#v}"
             skopeo copy --all --preserve-digests "docker://ghcr.io/kirg0/glci:${TAG#v}" "docker://ghcr.io/kirg0/glci:${tag}"
           done
+
+  packages:
+    name: Homebrew formula and Scoop manifest
+    needs: release-kind
+    if: needs.release-kind.outputs.latest == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Render from the release checksums
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --pattern 'glci_*_checksums.txt' --dir "$RUNNER_TEMP/checksums"
+          checksums=$(ls "$RUNNER_TEMP"/checksums/glci_*_checksums.txt)
+          go run ./tools/pkgmeta -checksums "$checksums" -version "${TAG#v}" -out .
+          ruby -c Formula/glci.rb
+
+      - name: Open the pull request
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${TAG#v}
+          branch="pkgmeta/v${version}"
+          git add Formula/glci.rb bucket/glci.json
+          if git diff --cached --quiet; then
+            echo "main already carries the formula and the manifest of ${version}"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update the Homebrew formula and the Scoop manifest to ${version}"
+          git push --force origin "HEAD:refs/heads/${branch}"
+          open=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
+          if [ -n "$open" ]; then
+            echo "pull request #${open} from ${branch} is already open"
+            exit 0
+          fi
+          gh pr create --base main --head "$branch" \
+            --title "Update the Homebrew formula and the Scoop manifest to ${version}" \
+            --body "Rendered by tools/pkgmeta from the checksums of release ${TAG}."

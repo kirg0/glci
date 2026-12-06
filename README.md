@@ -31,6 +31,22 @@ It is alpine with `git` and a static binary at `/usr/local/bin/glci`. There is n
 A pre-release gets only its exact tag. The [Dockerfile](Dockerfile) builds the same image
 if your runners cannot pull from `ghcr.io`.
 
+With Homebrew on macOS or Linux:
+
+```sh
+brew tap kirg0/glci https://github.com/kirg0/glci
+brew install kirg0/glci/glci
+```
+
+With Scoop on Windows:
+
+```sh
+scoop bucket add glci https://github.com/kirg0/glci
+scoop install glci/glci
+```
+
+They follow the newest stable release; a pre-release is not packaged.
+
 ## Usage
 
 ```sh
