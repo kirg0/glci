@@ -157,8 +157,9 @@ func profilesStream(t *testing.T, depth report.ColorDepth) string {
 	ch <- psFinished()
 
 	// bubbletea sends its own 0x0 size from a goroutine, which can land after a single report and blank the screen for good
+	// The profile name is in the header from profile_started on, before any colored cell; a job name comes only with the matrix
 	deadline := time.Now().Add(5 * time.Second)
-	for !strings.Contains(out.String(), "zzz-a") {
+	for !strings.Contains(out.String(), "build") {
 		if time.Now().After(deadline) {
 			t.Fatalf("the matrix never reached the output, got %q", out.String())
 		}
