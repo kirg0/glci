@@ -1,14 +1,20 @@
 package app
 
-import "runtime/debug"
+import (
+	"runtime/debug"
+	"strings"
+)
 
 const devVersion = "dev"
 
 func Version() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
+	return parseVersion(debug.ReadBuildInfo())
+}
+
+func parseVersion(bi *debug.BuildInfo, ok bool) string {
+	if !ok || bi == nil || bi.Main.Version == "" || bi.Main.Version == "(devel)" {
 		return devVersion
 	}
 
-	return info.Main.Version
+	return strings.TrimPrefix(bi.Main.Version, "v")
 }

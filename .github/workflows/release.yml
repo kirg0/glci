@@ -1,0 +1,157 @@
+# A pushed v* tag builds the archives, runs each binary on its own platform
+# and publishes a draft release with build provenance. Started by hand on any
+# ref, the workflow stops after the smoke runs with snapshot archives.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: go1.26.3
+  GOFLAGS: -mod=readonly
+  TASK_VERSION: v3.52.0
+  GORELEASER_VERSION: v2.20.5
+
+jobs:
+  build:
+    name: release archives
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task and goreleaser
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}
+
+      - name: Install task and goreleaser
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+          GOTOOLCHAIN=auto go install github.com/goreleaser/goreleaser/v2@${GORELEASER_VERSION}
+
+      - name: dist
+        env:
+          GLCI_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        run: task dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          if-no-files-found: error
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*_checksums.txt
+
+  smoke:
+    name: smoke on ${{ matrix.goos }}/${{ matrix.goarch }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, goos: linux, goarch: amd64, ext: tar.gz }
+          - { runner: ubuntu-24.04-arm, goos: linux, goarch: arm64, ext: tar.gz }
+          - { runner: windows-2025, goos: windows, goarch: amd64, ext: zip }
+          - { runner: windows-11-arm, goos: windows, goarch: arm64, ext: zip }
+          - { runner: macos-15-intel, goos: darwin, goarch: amd64, ext: tar.gz }
+          - { runner: macos-15, goos: darwin, goarch: arm64, ext: tar.gz }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      # Git Bash's tar does not read zip.
+      - name: Unpack
+        run: |
+          archive=$(ls dist/glci_*_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.ext }})
+          mkdir -p "$RUNNER_TEMP/glci"
+          if [ "${{ matrix.ext }}" = zip ]; then
+            pwsh -NoProfile -Command "Expand-Archive -Path '$archive' -DestinationPath '$RUNNER_TEMP/glci'"
+          else
+            tar -xzf "$archive" -C "$RUNNER_TEMP/glci"
+          fi
+
+      # lint ends in 0, 2 or 3 depending on the configuration and the
+      # environment; 5 is an internal error, a panic among them.
+      - name: glci lint reports its version
+        run: |
+          status=0
+          out="$RUNNER_TEMP/lint.json"
+          "$RUNNER_TEMP/glci/glci" lint --output json > "$out" || status=$?
+          cat "$out"
+          if [ "$status" -eq 5 ]; then
+            echo "glci lint ended with an internal error"
+            exit 1
+          fi
+          version=$(sed -n 's/.*"event":"run_started".*"version":"\([^"]*\)".*/\1/p' "$out")
+          echo "version: ${version}"
+          if [ -z "$version" ] || [ "$version" = dev ]; then
+            echo "the binary carries no version"
+            exit 1
+          fi
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
+                echo "version ${version}, want ${GITHUB_REF_NAME#v}"
+                exit 1
+              fi
+              ;;
+          esac
+
+  publish:
+    name: draft release
+    needs: smoke
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: The tag is on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag dist/*.tar.gz dist/*.zip dist/*_checksums.txt

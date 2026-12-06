@@ -13,6 +13,9 @@
 # linux × docker only: the runtime VMs of the other cells have too little
 # memory for its five parallel jobs.
 #
+# `dist` builds the release archives for all six platforms as a snapshot, so a
+# broken release build shows up before a tag is pushed.
+#
 # The race detector runs in `ci` only. The code built for Windows alone
 # starts no goroutines, so a race run there repeats the Linux one; on the
 # macOS image a fork under the detector stalls before exec, and the container
@@ -48,6 +51,7 @@ env:
   TASK_VERSION: v3.52.0
   # The v2 configuration schema of .golangci.yml is not readable by v1.
   GOLANGCI_LINT_VERSION: v2.12.2
+  GORELEASER_VERSION: v2.20.5
 
 jobs:
   ci:
@@ -101,13 +105,13 @@ jobs:
           }
           git worktree add ../baseline "$parent" >/dev/null
           if [ -d ../baseline/cmd/glci ]; then
-            (cd ../baseline && go build -trimpath -ldflags='-s -w' -o glci-baseline ./cmd/glci)
+            (cd ../baseline && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o glci-baseline ./cmd/glci)
             echo "GLCI_SIZE_BASELINE_BYTES=$(wc -c < ../baseline/glci-baseline)" >> "$GITHUB_ENV"
           else
             echo "baseline: parent commit has no cmd/glci - size gate is off"
           fi
           if [ -d ../baseline/cmd/glci ] && [ -f ../baseline/internal/app/wire_docker.go ]; then
-            (cd ../baseline && go build -tags docker -trimpath -ldflags='-s -w' -o glci-docker-baseline ./cmd/glci)
+            (cd ../baseline && CGO_ENABLED=0 go build -tags docker -trimpath -ldflags='-s -w' -o glci-docker-baseline ./cmd/glci)
             echo "GLCI_SIZE_DOCKER_BASELINE_BYTES=$(wc -c < ../baseline/glci-docker-baseline)" >> "$GITHUB_ENV"
           else
             echo "baseline: parent commit has no internal/app/wire_docker.go - docker size gate is off"
@@ -150,6 +154,39 @@ jobs:
 
       - name: glci run
         run: task selfhost
+
+  dist:
+    name: release archives (snapshot)
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: the module version stamped into the binaries comes
+      # from the tags.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task and goreleaser
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}
+
+      # goreleaser needs a newer Go than the pinned one to build itself; the
+      # glci binaries it builds still use the pin from the environment.
+      - name: Install task and goreleaser
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+          GOTOOLCHAIN=auto go install github.com/goreleaser/goreleaser/v2@${GORELEASER_VERSION}
+
+      - name: dist
+        run: task dist
 
   lint:
     name: vet + lint for ${{ matrix.goos }}

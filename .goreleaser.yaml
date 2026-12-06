@@ -1,0 +1,48 @@
+# Builds and packs the release archives. Publishing is done by the release
+# workflow with gh, so goreleaser never talks to GitHub.
+version: 2
+
+project_name: glci
+
+builds:
+  - id: glci
+    main: ./cmd/glci
+    binary: glci
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+    tags:
+      - docker
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    mod_timestamp: '{{ .CommitTimestamp }}'
+
+archives:
+  - id: glci
+    ids: [glci]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - src: LICENSE
+        info:
+          mtime: '{{ .CommitDate }}'
+      - src: README.md
+        info:
+          mtime: '{{ .CommitDate }}'
+      - src: NOTICE
+        info:
+          mtime: '{{ .CommitDate }}'
+
+checksum:
+  algorithm: sha256
+
+changelog:
+  disable: true
+
+release:
+  disable: true

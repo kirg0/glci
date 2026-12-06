@@ -41,6 +41,9 @@ vars:
   # The packages the docker tag changes: those holding a `//go:build docker`
   # file and those whose tests build on them. Only they run a second time.
   DOCKER_PACKAGES: ./internal/app ./internal/bench ./internal/check ./internal/cli ./internal/exec/docker ./internal/resolve ./internal/tui
+  # SPEC 25.3: 25 MiB without the Docker SDK, 60 MiB with it.
+  SIZE_BUDGET_BYTES: 26214400
+  SIZE_DOCKER_BUDGET_BYTES: 62914560
 
 env:
   # Pinned so the local build and CI agree on the toolchain.
@@ -178,6 +181,56 @@ tasks:
       - go build -tags docker -o {{.BIN}} ./cmd/glci
       - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
+  dist:
+    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/ and verify the binaries - a snapshot unless GLCI_RELEASE_TAG names the tag
+    silent: true
+    cmds:
+      - |
+        {{.WITH_UNIX_TOOLS}}
+        if ! command -v goreleaser >/dev/null 2>&1; then
+          echo "dist: goreleaser is not on PATH"
+          if [ "$CI" = true ]; then exit 1; fi
+          exit 0
+        fi
+        goreleaser check
+        if [ -z "$GLCI_RELEASE_TAG" ]; then
+          goreleaser release --snapshot --clean
+        else
+          GORELEASER_CURRENT_TAG="$GLCI_RELEASE_TAG" goreleaser release --clean --skip=publish
+        fi
+
+        failures=''
+        count=0
+        for bin in dist/*/glci dist/*/glci.exe; do
+          [ -f "$bin" ] || continue
+          count=$((count + 1))
+          info=$(go version -m "$bin")
+          for want in -tags=docker CGO_ENABLED=0 -trimpath=true; do
+            if ! printf '%s\n' "$info" | awk -v w="$want" '$1 == "build" && $2 == w { found = 1 } END { exit !found }'; then
+              failures="${failures}${bin}: build setting ${want} is missing\n"
+            fi
+          done
+          size=$(wc -c < "$bin")
+          echo "dist: ${bin} = ${size} bytes"
+          if [ "$size" -gt {{.SIZE_DOCKER_BUDGET_BYTES}} ]; then
+            failures="${failures}${bin}: ${size} bytes exceed the budget of {{.SIZE_DOCKER_BUDGET_BYTES}}\n"
+          fi
+          if [ -n "$GLCI_RELEASE_TAG" ]; then
+            mod=$(printf '%s\n' "$info" | awk '$1 == "mod" { print $3 }')
+            if [ "$mod" != "$GLCI_RELEASE_TAG" ]; then
+              failures="${failures}${bin}: module version ${mod}, want ${GLCI_RELEASE_TAG}\n"
+            fi
+          fi
+        done
+        if [ "$count" -ne 6 ]; then
+          failures="${failures}found ${count} binaries in dist/, want 6\n"
+        fi
+
+        if [ -n "$failures" ]; then
+          printf "dist failed:\n%b" "$failures"
+          exit 1
+        fi
+
   metrics:
     desc: Print and gate the pipeline metrics - binary size without and with the docker tag, startup, resolve, check hot and cold, matrix ratio, peak memory
     # A metric with no source prints n/a instead of failing. The
@@ -185,10 +238,6 @@ tasks:
     # value, and only when a baseline is supplied through
     # GLCI_SIZE_BASELINE_BYTES and GLCI_SIZE_DOCKER_BASELINE_BYTES (CI sets
     # them from the previous commit).
-    vars:
-      # SPEC 25.3: 25 MiB without the Docker SDK, 60 MiB with it.
-      SIZE_BUDGET_BYTES: 26214400
-      SIZE_DOCKER_BUDGET_BYTES: 62914560
     silent: true
     cmds:
       # One block on purpose: a breached budget must not swallow the metrics
@@ -202,7 +251,7 @@ tasks:
           echo "metric: binary_size = n/a (cmd/glci does not exist yet)"
         else
           mkdir -p .metrics
-          go build -trimpath -ldflags='-s -w' -o .metrics/glci{{exeExt}} ./cmd/glci
+          CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o .metrics/glci{{exeExt}} ./cmd/glci
           size=$(wc -c < .metrics/glci{{exeExt}})
           echo "metric: binary_size = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_BUDGET_BYTES}})"
           if [ "$size" -gt {{.SIZE_BUDGET_BYTES}} ]; then
@@ -221,7 +270,7 @@ tasks:
           echo "metric: binary_size_docker = n/a (cmd/glci does not exist yet)"
         else
           mkdir -p .metrics
-          go build -tags docker -trimpath -ldflags='-s -w' -o .metrics/glci-docker{{exeExt}} ./cmd/glci
+          CGO_ENABLED=0 go build -tags docker -trimpath -ldflags='-s -w' -o .metrics/glci-docker{{exeExt}} ./cmd/glci
           size=$(wc -c < .metrics/glci-docker{{exeExt}})
           echo "metric: binary_size_docker = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_DOCKER_BUDGET_BYTES}})"
           if [ "$size" -gt {{.SIZE_DOCKER_BUDGET_BYTES}} ]; then
