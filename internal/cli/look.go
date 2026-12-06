@@ -15,8 +15,14 @@ type look struct {
 	depth report.ColorDepth
 }
 
+const formJSONBrief = "json-brief"
+
 func linear(form string) bool {
 	return form == "" || form == "plain" || form == "pretty"
+}
+
+func ndjson(form string) bool {
+	return form == "json" || form == formJSONBrief
 }
 
 func outputLook(cmd *cobra.Command, out io.Writer) (look, error) {

@@ -159,7 +159,7 @@ func Run(ctx context.Context, opts LintOptions, flags CheckFlags, rf RunFlags, n
 		case exec.JobFailedAllowed:
 			warn(fmt.Sprintf("job %q: failed, allowed to fail", name(i)))
 		case exec.JobResolvedNotRun:
-			em.Emit(events.TypeJobFinished, events.JobFinished{Name: name(i), Status: jobResolvedNotRun})
+			em.Emit(events.TypeJobFinished, events.JobFinished{Name: name(i), Status: events.JobResolvedNotRun})
 		}
 	}
 	out.TestSuites = junit.suites(jobs.jobs)

@@ -17,4 +17,12 @@ type JobFinished struct {
 	Status     string `json:"status"`
 	ExitCode   int    `json:"exit_code"`
 	DurationMS int64  `json:"duration_ms"`
+	Log        string `json:"log"`
 }
+
+const (
+	JobSuccess        = "success"
+	JobFailed         = "failed"
+	JobCanceled       = "canceled"
+	JobResolvedNotRun = "resolved_not_run"
+)

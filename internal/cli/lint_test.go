@@ -148,7 +148,7 @@ func TestLintRefusesAnOutputFormItDoesNotHave(t *testing.T) {
 		{
 			name:   "a form that is not a form",
 			value:  "yaml",
-			stderr: "glci: invalid value \"yaml\" for --output: one of tui, pretty, plain, json\n",
+			stderr: "glci: invalid value \"yaml\" for --output: one of tui, pretty, plain, json, json-brief\n",
 		},
 	}
 

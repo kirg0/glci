@@ -760,7 +760,7 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 	var started time.Time
 	defer func() {
 		if !started.IsZero() {
-			rc.jobFinished(ctx, rj.Name, started, err)
+			rc.jobFinished(ctx, rj, started, err)
 		}
 	}()
 	rc.junit.forget(rj)
@@ -877,29 +877,22 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 	return rc.saveDotenv(ctx, rj, p.artifacts, dir, verdict)
 }
 
-const (
-	jobSuccess  = "success"
-	jobFailed   = "failed"
-	jobCanceled = "canceled"
-	// SPEC §13.4: neither success nor failure, and no job_started precedes it
-	jobResolvedNotRun = "resolved_not_run"
-)
-
-func (rc jobRunContext) jobFinished(ctx context.Context, job string, started time.Time, err error) {
-	status := jobSuccess
+func (rc jobRunContext) jobFinished(ctx context.Context, rj *model.ResolvedJob, started time.Time, err error) {
+	status := events.JobSuccess
 	switch {
 	case err == nil:
 	case ctx.Err() != nil:
-		status = jobCanceled
+		status = events.JobCanceled
 	default:
-		status = jobFailed
+		status = events.JobFailed
 	}
 	f, _ := exec.FailureOf(err)
 	rc.events.Emit(events.TypeJobFinished, events.JobFinished{
-		Name:       job,
+		Name:       rj.Name,
 		Status:     status,
 		ExitCode:   f.ExitCode,
 		DurationMS: time.Since(started).Milliseconds(),
+		Log:        rc.logs.path(rj),
 	})
 }
 

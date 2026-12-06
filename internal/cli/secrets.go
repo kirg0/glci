@@ -146,7 +146,7 @@ func textOnlyOutput(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	if form == "json" {
+	if ndjson(form) {
 		return NotImplementedError{Kind: NotImplementedValue, Name: "output", Value: form}
 	}
 

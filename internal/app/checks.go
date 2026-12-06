@@ -471,6 +471,9 @@ func checksFinished(outcomes []check.Outcome) events.ChecksFinished {
 			c.Warn++
 		case check.StatusSkip:
 			c.Skip++
+			if r := o.Result.Reason; r != check.SkipReasonNotApplicable && r != check.SkipReasonTemplateMode {
+				c.Unverified = append(c.Unverified, events.UnverifiedCheck{ID: o.Spec.ID.String(), Reason: r.String()})
+			}
 		case check.StatusNeedsInput:
 			c.NeedsInput++
 		}

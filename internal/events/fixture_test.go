@@ -35,7 +35,7 @@ func TestForFixtureStampsTheEventsOfTheSection(t *testing.T) {
 			name: "checks_finished",
 			typ:  events.TypeChecksFinished,
 			data: events.ChecksFinished{Pass: 2, Fail: 1},
-			want: `{"pass":2,"fail":1,"warn":0,"skip":0,"needs_input":0,"fixture":"fx/a.yml"}`,
+			want: `{"pass":2,"fail":1,"warn":0,"skip":0,"needs_input":0,"unverified":[],"fixture":"fx/a.yml"}`,
 		},
 		{
 			name: "pipeline_resolved",

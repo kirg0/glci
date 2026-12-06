@@ -85,9 +85,9 @@ func globalFlags() []FlagSpec {
 
 		{Name: "check-baseline", Type: FlagString, Default: "", Usage: "compare the pipeline composition against this baseline", Implemented: true},
 
-		{Name: "output", Type: FlagString, Default: "", Usage: "output form: tui, pretty, plain or json", Implemented: true},
+		{Name: "output", Type: FlagString, Default: "", Usage: "output form: tui, pretty, plain, json or json-brief", Implemented: true},
 		{Name: "tree-view", Type: FlagString, Default: "", Usage: "tree view: stages or graph; defaults to the width of the terminal", Implemented: true},
-		{Name: "json", Type: FlagString, Default: "", Usage: "write the glci.v1 event stream to this file", Implemented: true},
+		{Name: "json", Type: FlagString, Default: "", Usage: "write the full glci.v1 event stream to this file", Implemented: true},
 		{Name: "junit", Type: FlagString, Default: "", Usage: "write a JUnit XML report to this file", Implemented: true},
 		{Name: "no-color", Type: FlagBool, Default: false, Usage: "disable colour, as NO_COLOR does", Implemented: true},
 

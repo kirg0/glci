@@ -595,8 +595,9 @@ type Event struct {
 }
 ```
 
-Consumers: `events.NDJSON` (stdout/`--json PATH`, overwrite, not append), `report.Plain`,
-`report.Pretty`, `tui` (through a channel), `report.JUnit` (an aggregator at the end).
+Consumers: `events.NDJSON` (stdout/`--json PATH`, overwrite, not append; behind the
+`events.Brief` filter for `--output json-brief`), `report.Plain`, `report.Pretty`, `tui`
+(through a channel), `report.JUnit` (an aggregator at the end).
 
 Compatibility rules: the schema is versioned; after 0.1 it changes **only by adding fields**; a
 consumer ignores unknown events; nothing structured goes to stderr. A golden test on the stream of

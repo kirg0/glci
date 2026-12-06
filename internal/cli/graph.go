@@ -101,7 +101,7 @@ func graphRefusesStream(cmd *cobra.Command) error {
 	if err != nil {
 		return UsageError{Msg: err.Error()}
 	}
-	if form == "json" {
+	if ndjson(form) {
 		return NotImplementedError{Kind: NotImplementedValue, Name: "output", Value: form}
 	}
 	path, err := cmd.Flags().GetString("json")

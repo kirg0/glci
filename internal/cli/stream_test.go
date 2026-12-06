@@ -670,6 +670,7 @@ func TestEveryJSONStreamCaseIsListed(t *testing.T) {
 		table = append(table, row.Name)
 	}
 	table = append(table, runStreamGoldens...)
+	table = append(table, briefStreamGoldens...)
 	slices.Sort(table)
 
 	disk := goldenCases(t, streamGoldenDir)

@@ -135,6 +135,19 @@ func (l *jobLogs) open(rj *model.ResolvedJob) (*os.File, error) {
 	return f, nil
 }
 
+func (l *jobLogs) path(rj *model.ResolvedJob) string {
+	if l == nil {
+		return ""
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.opened[rj] {
+		return ""
+	}
+
+	return filepath.ToSlash(filepath.Join(l.dir, l.files[rj]))
+}
+
 const streamOutput = "output"
 
 func (rc jobRunContext) jobOutput(rj *model.ResolvedJob, masked []string, maskAll bool) io.WriteCloser {

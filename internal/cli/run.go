@@ -120,7 +120,13 @@ func runFlags(cmd *cobra.Command) (app.RunFlags, error) {
 		}
 		rf.PipelineID = n
 	}
-	rf.Output = cmd.ErrOrStderr()
+	form, err := outputForm(cmd)
+	if err != nil {
+		return app.RunFlags{}, err
+	}
+	if form != formJSONBrief {
+		rf.Output = cmd.ErrOrStderr()
+	}
 
 	return rf, nil
 }

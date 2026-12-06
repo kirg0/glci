@@ -35,5 +35,5 @@
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"job.excluded","group":"E","severity":"info","status":"skip","reason":"not_applicable","detail":"workflow:rules create no pipeline in this profile, so it has no jobs","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"job.needs.excluded","group":"E","severity":"block","status":"skip","reason":"not_applicable","detail":"workflow:rules create no pipeline in this profile, so it has no jobs","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"pipe.empty","group":"E","severity":"block","status":"fail","reason":"","detail":"workflow:rules create no pipeline in this profile","duration_ms":0,"fixes":[]}}
-{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":25,"fail":1,"warn":0,"skip":8,"needs_input":0}}
+{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":25,"fail":1,"warn":0,"skip":8,"needs_input":0,"unverified":[{"id":"cfg.inherit","reason":"not_implemented"}]}}
 {"schema":"glci.v1","event":"pipeline_finished","ts":"2026-07-27T10:00:00Z","data":{"status":"failed","exit_code":4,"duration_ms":0,"counters":{"checks_failed":1,"errors":0,"jobs":0,"stages":0,"warnings":0}}}

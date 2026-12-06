@@ -79,7 +79,20 @@ func TestChecksFinishedLine(t *testing.T) {
 	t.Parallel()
 
 	got := ndjsonLine(t, events.TypeChecksFinished, events.ChecksFinished{Pass: 3, Fail: 1, Skip: 80})
-	want := `{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":3,"fail":1,"warn":0,"skip":80,"needs_input":0}}`
+	want := `{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":3,"fail":1,"warn":0,"skip":80,"needs_input":0,"unverified":[]}}`
+	if got != want {
+		t.Errorf("line =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestChecksFinishedLineListsTheUnverified(t *testing.T) {
+	t.Parallel()
+
+	got := ndjsonLine(t, events.TypeChecksFinished, events.ChecksFinished{
+		Skip:       2,
+		Unverified: []events.UnverifiedCheck{{ID: "zzz.one", Reason: "not_implemented"}, {ID: "zzz.two", Reason: "user_skipped"}},
+	})
+	want := `{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":0,"fail":0,"warn":0,"skip":2,"needs_input":0,"unverified":[{"id":"zzz.one","reason":"not_implemented"},{"id":"zzz.two","reason":"user_skipped"}]}}`
 	if got != want {
 		t.Errorf("line =\n%s\nwant\n%s", got, want)
 	}

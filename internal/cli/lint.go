@@ -215,9 +215,11 @@ func sinkFor(cmd *cobra.Command, form string, out io.Writer) (events.Sink, error
 		return report.NewPretty(out, cmd.ErrOrStderr(), l.style, l.depth), nil
 	case "json":
 		return watchStream(cmd, events.NewNDJSON(out), nil), nil
+	case formJSONBrief:
+		return watchStream(cmd, events.Brief(events.NewNDJSON(out)), nil), nil
 	case "tui":
 		return nil, NotImplementedError{Kind: NotImplementedValue, Name: "output", Value: form}
 	default:
-		return nil, UsageError{Msg: fmt.Sprintf("invalid value %q for --output: one of tui, pretty, plain, json", form)}
+		return nil, UsageError{Msg: fmt.Sprintf("invalid value %q for --output: one of tui, pretty, plain, json, json-brief", form)}
 	}
 }

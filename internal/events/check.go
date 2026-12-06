@@ -80,11 +80,26 @@ type FixField struct {
 }
 
 type ChecksFinished struct {
-	Pass       int    `json:"pass"`
-	Fail       int    `json:"fail"`
-	Warn       int    `json:"warn"`
-	Skip       int    `json:"skip"`
-	NeedsInput int    `json:"needs_input"`
-	Fixture    string `json:"fixture,omitempty"`
-	Profile    string `json:"profile,omitempty"`
+	Pass       int               `json:"pass"`
+	Fail       int               `json:"fail"`
+	Warn       int               `json:"warn"`
+	Skip       int               `json:"skip"`
+	NeedsInput int               `json:"needs_input"`
+	Unverified []UnverifiedCheck `json:"unverified"`
+	Fixture    string            `json:"fixture,omitempty"`
+	Profile    string            `json:"profile,omitempty"`
+}
+
+func (c ChecksFinished) MarshalJSON() ([]byte, error) {
+	type plain ChecksFinished
+	if c.Unverified == nil {
+		c.Unverified = []UnverifiedCheck{}
+	}
+
+	return json.Marshal(plain(c))
+}
+
+type UnverifiedCheck struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
 }

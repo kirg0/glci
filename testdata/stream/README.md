@@ -24,6 +24,7 @@ testdata/stream/
 
 ```
 go test ./internal/cli -run TestJSONStreamMatchesTheGolden -update
+go test ./internal/cli -run TestCheckBriefStreamMatchesTheGolden -update
 go test ./internal/app -run TestCheckStreamMatchesTheGolden -update
 go test -tags docker ./internal/cli -run TestRunStreamMatchesTheGolden -update
 ```
@@ -57,4 +58,5 @@ go test -tags docker ./internal/cli -run TestRunStreamMatchesTheGolden -update
 | `cli/tree_not_created` | `workflow:rules` не создали пайплайн: `created: false`, `pipe.empty` провален на `block`, `failed`/4 |
 | `cli/tree_all_excluded` | `workflow` пропускает пайплайн, правила исключают все джобы: `pipeline_resolved` с `created: true` и исключённой джобой, `pipe.empty` провален на `block`, `failed`/4; контраст — `cli/tree_not_created` |
 | `cli/run_two_stages` | проекция потока `run --output json` в stdout через контейнер (тег `docker`, `--concurrency 1`): без `checks_planned`, `check_result`, `checks_finished` — их текст зависит от машины (диск, порт прокси, путь рантайма, HEAD); две стадии, по тройке `job_started`/`job_log`/`job_finished` на джобу; masked-секрет печатается в stdout и в stderr контейнера и приходит в `job_log` как `[MASKED]` с `stream` `output` (один маскирующий writer на оба потока); строки `cases.yaml` нет — кейс гоняет `internal/cli/stream_run_docker_test.go`, форму закреплённого файла держит `TestRunStreamGoldenHoldsTheJobEventContract` без докера (ADR-0323 D8) |
+| `cli/check_brief` | `check --output json-brief` в stdout: без `pipeline_resolved`, `checks_planned` и `check_result` со статусами `pass` и `skip`; остаются `run_started`, два провала (`var.undefined`, `job.excluded`), `checks_finished` с `unverified[]` (`not_implemented`, `user_skipped`, `offline`) и `pipeline_finished`; строки `cases.yaml` нет — кейс гоняет `internal/cli/jsonbrief_golden_nodocker_test.go` (без тега `docker`: с ним порядок `unverified[]` другой, реализованные проверки среды идут иначе), флаги `--offline` и `--skip-checks env.ci` убирают из счётчиков то, что зависит от машины |
 | `app/checks_group_b` | поток проверок группы B за резолвом: `checks_planned` до первой `check_result`, по строке на каждую проверку плана, `skip`/`not_implemented` у ненаписанных, `skip`/`user_skipped` у отключённой, `fixes` — `[]`, `checks_finished` последним; `pipeline_finished` печатает `internal/cli`, в этом потоке его нет |

@@ -173,11 +173,13 @@ code 3, and the checks marked (1) below are skipped.
 
 | Flag | Meaning |
 |---|---|
-| `--output` | `tui`, `pretty`, `plain` or `json` (the `glci.v1` event stream on stdout). By default a command with a full-screen view uses `tui` in a terminal; everything else prints `plain` |
+| `--output` | `tui`, `pretty`, `plain`, `json` (the `glci.v1` event stream on stdout) or `json-brief` (the same stream cut down to the verdict and what went wrong, see below). By default a command with a full-screen view uses `tui` in a terminal; everything else prints `plain` |
 | `--tree-view` | `stages` (stage columns) or `graph`; by default columns, stacked below 100 terminal columns |
-| `--json` | write the `glci.v1` event stream to this file as well; relative to the current directory, not to `-C` |
+| `--json` | write the full `glci.v1` event stream to this file as well, whatever `--output` says; relative to the current directory, not to `-C` |
 | `--junit` | write a JUnit XML report, one test case per check; only commands that run checks accept it |
 | `--no-color` | no colour. `NO_COLOR` does the same; an explicit `--no-color=false` wins over it |
+
+`--output json-brief` is for AI agents and scripts that read the result into a small context. Every line it prints is a line of the `--output json` stream, in the same order. It leaves out `pipeline_resolved`, `job_log`, `job_started`, `checks_planned`, `fixture_started`, `profile_started`, passed and skipped checks, and `job_finished` of jobs that succeeded or never ran. Everything else stays, so `run_started` still comes first and `pipeline_finished` last. Skipped checks that had something to check are listed in `checks_finished.unverified`. Under `glci run` the output of jobs is not printed to stderr; it stays in the job log files, and `job_finished.log` names the file. Add `--json PATH` to get the full stream in a file from the same run.
 
 ### Command flags
 

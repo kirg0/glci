@@ -12,6 +12,13 @@ which change needs a major, minor or patch release, is described in
 
 - `--version` prints `glci <version>` and exits with code 0, after any command and without
   reading the configuration.
+- `--output json-brief` prints a shorter `glci.v1` event stream for AI agents and scripts:
+  the verdict and what failed, without `pipeline_resolved`, `job_log`, passed and skipped
+  checks and a few other events. `--json PATH` still writes the full stream. Under `glci run`
+  the output of jobs goes only to the job log files.
+- `checks_finished` has an `unverified` field: the checks of the section that were skipped
+  although there was something for them to check.
+- `job_finished` has a `log` field: the path of the job's log file.
 
 ## [1.0.0] - 2026-12-06
 

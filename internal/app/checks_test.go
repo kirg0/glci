@@ -80,7 +80,11 @@ func TestEmitChecksStreamsResultsThenCounters(t *testing.T) {
 	if !ok {
 		t.Fatalf("checks_finished carries %T, want events.ChecksFinished", rec.got[len(outcomes)].Data)
 	}
-	wantFin := events.ChecksFinished{Pass: 1, Fail: 1, Warn: 1, Skip: 3, NeedsInput: 1}
+	wantFin := events.ChecksFinished{Pass: 1, Fail: 1, Warn: 1, Skip: 3, NeedsInput: 1, Unverified: []events.UnverifiedCheck{
+		{ID: "cfg.schema", Reason: "depends_failed"},
+		{ID: "run.images", Reason: "not_implemented"},
+		{ID: "run.cache", Reason: "user_skipped"},
+	}}
 	if diff := cmp.Diff(wantFin, fin); diff != "" {
 		t.Errorf("checks_finished (-want +got):\n%s", diff)
 	}
@@ -98,8 +102,20 @@ func TestEmitChecksWithoutOutcomes(t *testing.T) {
 	if diff := cmp.Diff([]events.Type{events.TypeChecksFinished}, rec.types()); diff != "" {
 		t.Fatalf("event types (-want +got):\n%s", diff)
 	}
-	if got := rec.got[0].Data; got != (events.ChecksFinished{}) {
-		t.Errorf("checks_finished = %+v, want all zero", got)
+	if diff := cmp.Diff(events.ChecksFinished{}, rec.got[0].Data); diff != "" {
+		t.Errorf("checks_finished (-want +got):\n%s", diff)
+	}
+}
+
+func TestEmitChecksWithoutOutcomesWritesAnEmptyUnverifiedArray(t *testing.T) {
+	t.Parallel()
+
+	var buf strings.Builder
+	app.EmitMaskedChecks(emitter(events.NewNDJSON(&buf)), nil, nil)
+
+	want := `{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":0,"fail":0,"warn":0,"skip":0,"needs_input":0,"unverified":[]}}` + "\n"
+	if got := buf.String(); got != want {
+		t.Errorf("stream =\n%s\nwant\n%s", got, want)
 	}
 }
 
@@ -149,7 +165,7 @@ func TestEmitChecksOverTheRegistryWritesNDJSON(t *testing.T) {
 	}
 
 	wantLast := `{"schema":"glci.v1","event":"checks_finished","ts":"2026-07-27T10:00:00Z","data":{"pass":0,"fail":0,"warn":0,"skip":` +
-		strconv.Itoa(len(plan)) + `,"needs_input":0}}`
+		strconv.Itoa(len(plan)) + `,"needs_input":0,"unverified":` + unverifiedJSON(plan) + `}}`
 	if got := lines[len(lines)-1]; got != wantLast {
 		t.Errorf("last line =\n%s\nwant\n%s", got, wantLast)
 	}
@@ -272,4 +288,15 @@ func TestNewCheckEnvReadsTheConfiguration(t *testing.T) {
 			t.Error("a network probe ran under --offline")
 		}
 	})
+}
+
+func unverifiedJSON(plan []check.Step) string {
+	items := []string{}
+	for _, e := range plan {
+		if !e.Implemented {
+			items = append(items, `{"id":"`+string(e.ID)+`","reason":"not_implemented"}`)
+		}
+	}
+
+	return "[" + strings.Join(items, ",") + "]"
 }

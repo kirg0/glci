@@ -110,7 +110,7 @@ func TestRunJobEmitsTheTripleOfAnAttempt(t *testing.T) {
 		`job_started {"name":"build","instance":2,"image":"zzz/img:1"}`,
 		`job_log {"name":"build","stream":"output","text":"out line"}`,
 		`job_log {"name":"build","stream":"output","text":"err line"}`,
-		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`,
+		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":".glci/logs/4/build.log"}`,
 	}
 	if diff := cmp.Diff(want, rec.lines(t)); diff != "" {
 		t.Errorf("events (-want +got) (ADR-0323 D2, D4, D6):\n%s", diff)
@@ -372,13 +372,13 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 		{
 			name:  "script exits 0",
 			setup: jobSetup{},
-			want:  []string{started, `job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`},
+			want:  []string{started, `job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":""}`},
 			why:   "control: a clean script",
 		},
 		{
 			name:  "script exits 3",
 			setup: jobSetup{session: func(s *fakeSession) { s.codes = map[exec.Phase]int{exec.PhaseScript: 3} }},
-			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":3,"duration_ms":0}`},
+			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":3,"duration_ms":0,"log":""}`},
 			why:   "ADR-0323 D4: exit_code is the script's code",
 		},
 		{
@@ -387,7 +387,7 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 				rj:      func(rj *model.ResolvedJob) { rj.AfterScript = []string{"zzz-after"} },
 				session: func(s *fakeSession) { s.codes = map[exec.Phase]int{exec.PhaseAfter: 2} },
 			},
-			want: []string{started, `job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`},
+			want: []string{started, `job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":""}`},
 			why:  "ADR-0318 D7: after_script errors are ignored by default, the job is a success",
 		},
 		{
@@ -396,7 +396,7 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 				rj:      func(rj *model.ResolvedJob) { rj.Timeout = 40 * time.Millisecond },
 				session: block,
 			},
-			want: []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0}`},
+			want: []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0,"log":""}`},
 			why:  "ADR-0323 D4: a timeout has no exit code, 0",
 		},
 		{
@@ -410,19 +410,19 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 					return ctx, cancel
 				},
 			},
-			want: []string{started, `job_finished {"name":"build","status":"canceled","exit_code":0,"duration_ms":0}`},
+			want: []string{started, `job_finished {"name":"build","status":"canceled","exit_code":0,"duration_ms":0,"log":""}`},
 			why:  "ADR-0323 D4: the run's context cancelled at exit is canceled",
 		},
 		{
 			name:  "container is not created",
 			setup: jobSetup{jobs: func(f *fakeJobs) { f.createErr = errors.New("zzz cannot create") }},
-			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0}`},
+			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0,"log":""}`},
 			why:   "ADR-0323 D4: an environment error is failed, no exit code",
 		},
 		{
 			name:  "workspace is not prepared",
 			setup: jobSetup{rc: func(rc *jobRunContext) { rc.repo = rc.buildsRoot + "/zzz-missing" }},
-			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0}`},
+			want:  []string{started, `job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0,"log":""}`},
 			why:   "ADR-0323 D2: job_started comes before the workspace is prepared",
 		},
 		{
@@ -430,7 +430,7 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 			setup: jobSetup{rj: func(rj *model.ResolvedJob) { rj.Image = nil }},
 			want: []string{
 				`job_started {"name":"build","instance":0,"image":""}`,
-				`job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0}`,
+				`job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0,"log":""}`,
 			},
 			why: "ADR-0323 D2: a plan error is job_started with an empty image, then job_finished",
 		},
@@ -439,7 +439,7 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 			setup: jobSetup{rj: func(rj *model.ResolvedJob) { rj.Image.Name = "$ZZZ_UNSET_IMAGE" }},
 			want: []string{
 				`job_started {"name":"build","instance":0,"image":""}`,
-				`job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0}`,
+				`job_finished {"name":"build","status":"failed","exit_code":0,"duration_ms":0,"log":""}`,
 			},
 			why: "ADR-0323 D2: the image is the expanded one, not the raw $VAR",
 		},
@@ -451,7 +451,7 @@ func TestRunJobEventsFollowTheVerdict(t *testing.T) {
 			}},
 			want: []string{
 				`job_started {"name":"build","instance":0,"image":"zzz.example/img:1"}`,
-				`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`,
+				`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":""}`,
 			},
 			why: "ADR-0323 D2: image is the one after variable expansion",
 		},
@@ -503,10 +503,10 @@ func TestRunJobEmitsATripleForEveryAttempt(t *testing.T) {
 	want := []string{
 		`job_started {"name":"build","instance":0,"image":"zzz/img:1"}`,
 		`job_log {"name":"build","stream":"output","text":"first"}`,
-		`job_finished {"name":"build","status":"failed","exit_code":1,"duration_ms":0}`,
+		`job_finished {"name":"build","status":"failed","exit_code":1,"duration_ms":0,"log":".glci/logs/4/build.log"}`,
 		`job_started {"name":"build","instance":0,"image":"zzz/img:1"}`,
 		`job_log {"name":"build","stream":"output","text":"second"}`,
-		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`,
+		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":".glci/logs/4/build.log"}`,
 	}
 	if diff := cmp.Diff(want, rec.lines(t)); diff != "" {
 		t.Errorf("events (-want +got) (ADR-0323 D3: a retry is a new attempt with its own triple):\n%s", diff)
@@ -574,7 +574,7 @@ func TestRunJobMasksATornSecretInTheEventsTheConsoleAndTheFileAlike(t *testing.T
 	if diff := cmp.Diff([]string{
 		`job_started {"name":"build","instance":0,"image":"zzz/img:1"}`,
 		`job_log {"name":"build","stream":"output","text":"token=[MASKED] done"}`,
-		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0}`,
+		`job_finished {"name":"build","status":"success","exit_code":0,"duration_ms":0,"log":".glci/logs/4/build.log"}`,
 	}, rec.lines(t)); diff != "" {
 		t.Errorf("events (-want +got):\n%s", diff)
 	}
