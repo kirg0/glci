@@ -28,9 +28,9 @@ docker pull ghcr.io/kirg0/glci:1.0
 ```
 
 It is alpine with `git` and a static binary at `/usr/local/bin/glci`. There is no
-`ENTRYPOINT`, so the image works as a plain `image:` of a job. The binary in it is built
-for checking and has no container runtime, so `glci run` is not available there. Release `vX.Y.Z` is tagged
-`X.Y.Z`. The tags `X.Y`, `X` and `latest` follow the newest stable release in their line.
+`ENTRYPOINT`, so the image works as a plain `image:` of a job. Its binary has no container
+runtime: the image is for checking, and `glci run` does not work in it. Release `vX.Y.Z` is
+tagged `X.Y.Z`. The tags `X.Y`, `X` and `latest` follow the newest stable release in their line.
 A pre-release gets only its exact tag. The [Dockerfile](Dockerfile) builds the same image
 if your runners cannot pull from `ghcr.io`.
 
@@ -240,47 +240,43 @@ The workaround is to trust the checkout in the job, not in the image:
 
 Where glci knowingly behaves differently from GitLab:
 
-- Inside GitLab CI, glci takes the predefined variables from the
-  environment, but only the names it knows as predefined. Any other `CI_*` name stays
-  undefined.
-- For `only` and `except`, glci evaluates `refs`, `variables`, `changes` and `kubernetes`
-  in this fixed order, GitLab in the order they are written. The result differs only when a
+- Inside GitLab CI, glci takes the predefined variables from the environment, but only the
+  names it knows as predefined. Any other `CI_*` name stays undefined.
+- For `only` and `except`, glci evaluates `refs`, `variables`, `changes` and `kubernetes` in
+  this fixed order, GitLab in the order they are written. The results differ only when a
   `variables` expression raises an error.
-- The `description` of an input may be any scalar in glci; GitLab rejects `1.5` and `true`.
-- Where `$[[ inputs.X ]]` or the `regex` of a string
-  input turns an array or a mapping into text, glci sorts the keys, prints non-string keys as
-  strings, and escapes strings differently from Ruby's `inspect`.
-- The limit on the number of `parallel` and
-  `parallel:matrix` jobs depends on the profile, so `glci lint` does not report it;
-  `glci check` does.
-- GitLab accepts `1A` in `variables:`, and the runner
-  then fails to export it. glci reports this for `reports:dotenv` only.
-- glci estimates the compressed size of `reports:dotenv` with its own gzip, so a
-  file of random letters and digits can pass in glci and fail in GitLab.
-- The CI/CD catalog publishes releases, while `comp.version` looks at git tags, so a tag
+- glci accepts any scalar as the `description` of an input; GitLab rejects `1.5` and `true`.
+- When `$[[ inputs.X ]]` or the `regex` of a string input turns an array or a mapping into
+  text, glci sorts the keys, prints non-string keys as strings and escapes strings its own
+  way, where GitLab uses Ruby's `inspect`.
+- The limit on `parallel` and `parallel:matrix` depends on the profile, so `glci lint` does not
+  report it; `glci check` does.
+- GitLab accepts a variable named `1A` in `variables:`, and the runner then fails to export
+  it. glci reports such a name in `reports:dotenv` only.
+- glci estimates the compressed size of `reports:dotenv` with Go's gzip, so a file of random
+  letters and digits can pass in glci and fail in GitLab.
+- The CI/CD catalog publishes releases, but `comp.version` looks at git tags, so a tag
   without a release passes. Branches and SHAs are not checked.
-- To protect itself from hostile YAML, glci rejects a document nested more than 1000 deep, with more than
-  100 anchors or 500 000 alias nodes in a file, or more than 500 000 nodes produced by
-  `!reference`; GitLab's verdict on such a document is not known. A job expands to at most
-  16 384 `parallel:matrix` instances or `needs` entries. References to variables in `script`
-  nested deeper than 64 shell levels are not scanned.
+- glci refuses YAML nested more than 1000 deep, a file with more than 100 anchors or 500 000
+  alias nodes, and `!reference` chains that produce more than 500 000 nodes. What GitLab does
+  with such a document is not known. A job expands to at most 16 384 `parallel:matrix`
+  instances or `needs` entries, and variable references in `script` nested deeper than 64
+  shell levels are not scanned.
 
-`glci run`:
+In `glci run`:
 
-- File variables are written to a different path than the runner's
-  `<CI_PROJECT_DIR>.tmp/<KEY>`.
+- File variables are written to another path than the runner's `<CI_PROJECT_DIR>.tmp/<KEY>`.
 - A retry keeps the `CI_JOB_ID` and the workspace of the job; in GitLab it is a new job.
 - A `runner_system_failure` after the last retry cancels the whole run with code 3, even
-  under `allow_failure`; in GitLab it is a failed job that `allow_failure` forgives.
-- Cache keys get no `-protected` or `-non_protected` suffix, and `cache:unprotect` is
-  accepted without effect.
-- The expiry of `reports:dotenv` artifacts is not checked.
-- On Linux, a `run` killed hard (a second Ctrl-C, SIGKILL) can leave a job
-  directory with files owned by root. The next `run` moves it aside as `*.aside-*`, and
-  `glci clean` cannot remove it; remove it as root.
+  under `allow_failure`. In GitLab it is a failed job, and `allow_failure` forgives it.
+- Cache keys get no `-protected` or `-non_protected` suffix, and `cache:unprotect` has no
+  effect.
+- Nothing checks whether a `reports:dotenv` artifact has expired.
+- On Linux, a `run` killed hard (a second Ctrl-C, SIGKILL) can leave a job directory with
+  files owned by root. The next `run` moves it aside as `*.aside-*`, and `glci clean` cannot
+  remove it; remove it as root.
 
 ## Documentation
 
-Every command, flag, configuration key and check is described in
-[REFERENCE.md](REFERENCE.md). The layout of the code is described in
-[ARCHITECTURE.md](ARCHITECTURE.md).
+[REFERENCE.md](REFERENCE.md) lists every command, flag, configuration key and check.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the code is laid out.

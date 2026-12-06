@@ -1,7 +1,7 @@
 # glci reference
 
-Every command, flag, configuration key and check of `glci`. The overview, the install
-instructions and the exit codes are in [README.md](README.md).
+This file lists every command, flag, configuration key and check of `glci`. The overview,
+the install instructions and the exit codes are in [README.md](README.md).
 
 - [Commands](#commands)
 - [Flags](#flags)
@@ -81,11 +81,11 @@ Command notes:
 
 ## Flags
 
-The flags below are registered on every command, but not every command reads every flag.
-The column "Read by" names the commands that read a flag when only some of them do; using it
-with another command is code 3 and `flag --NAME is not implemented in this release`. Commands
-that do not resolve a pipeline accept only a few of the flags, and refuse the others with code
-3 and `flag --NAME does not apply to command "..."`:
+Every command has the flags below in its `--help`, but not every command reads all of them.
+Where only some commands read a flag, the column "Read by" names them, and any other command
+stops with code 3 and `flag --NAME is not implemented in this release`. A few commands also
+refuse flags that make no sense for them, with code 3 and
+`flag --NAME does not apply to command "..."`:
 
 | Command | Global flags it accepts |
 |---|---|
@@ -248,10 +248,10 @@ overridden. `var.shadow` warns when a variable overrides another predefined name
 
 ## .glci/config.yml
 
-Committed. It holds declarations and settings, never secret values. An unknown key, a value
-of the wrong type or a broken file stops every command with code 3 before any check runs.
-A scalar in a string field is taken as written: `version: 17.10` is `"17.10"`, `010` is
-`"010"`. An integer field takes only a YAML integer.
+The file is committed, so it holds declarations and settings and never a secret value. An
+unknown key, a value of the wrong type or a broken file stops every command with code 3
+before any check runs. A scalar in a string field is taken as written: `gitlab.version: 17.10`
+is `"17.10"`, and a `default` of `010` is `"010"`. An integer field takes only a YAML integer.
 
 ```yaml
 version: 1
@@ -293,8 +293,9 @@ target version.
 
 ### includes
 
-How to fetch an include that cannot be fetched as it is. Rules are tried in order and the
-first match wins; without a match the strategy is `direct`. `include:local` is never matched.
+Rules for fetching an include that cannot be fetched as written. glci tries them in order and
+takes the first match; without a match the strategy is `direct`. `include:local` is never
+matched.
 
 ```yaml
 includes:
@@ -371,8 +372,8 @@ variables:
 
 | Key | Meaning |
 |---|---|
-| `variables.<name>.description` | free text for the reader of the file |
-| `variables.<name>.required` | marks the variable as one the pipeline needs; for the reader of the file in this release |
+| `variables.<name>.description` | free text |
+| `variables.<name>.required` | marks the variable as one the pipeline needs; glci does not act on it in this release |
 | `variables.<name>.default` | the value, on level 5 of the precedence. The input form of `glci check` saves answers here |
 | `variables.<name>.protected` | the variable is protected in GitLab; `var.protected` reports it when the ref of the profile is not protected |
 
