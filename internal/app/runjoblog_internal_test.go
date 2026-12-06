@@ -66,6 +66,8 @@ func (s *chunkSession) Warnings() []error { return nil }
 
 func (s *chunkSession) Name() string { return "chunk" }
 
+func (s *chunkSession) ClaimWorkspace(context.Context) error { return nil }
+
 func (s *chunkSession) ReclaimWorkspace(context.Context) error { return nil }
 
 type warnList struct {

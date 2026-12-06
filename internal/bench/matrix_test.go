@@ -146,6 +146,9 @@ func checkBudgetPremise(t *testing.T, dir string) {
 
 // Not parallel: a timing shares the machine with nothing else of this package
 func TestMatrixOfTenProfilesStaysWithinTheBudget(t *testing.T) {
+	if raceDetector {
+		t.Skip("the budget is of the build without the race detector")
+	}
 	if len(tenProfiles) != 10 {
 		t.Fatalf("tenProfiles holds %d names; SPEC §25.1 budgets ten", len(tenProfiles))
 	}

@@ -9,6 +9,10 @@
 # three systems from Linux. A cell that cannot reach its runtime fails instead
 # of letting the docker-tagged tests skip.
 #
+# `selfhost` builds glci and runs .gitlab-ci.yml through `glci run`, on
+# linux × docker only: the runtime VMs of the other cells have too little
+# memory for its five parallel jobs.
+#
 # The race detector runs in `ci` only. The code built for Windows alone
 # starts no goroutines, so a race run there repeats the Linux one; on the
 # macOS image a fork under the detector stalls before exec, and the container
@@ -119,6 +123,32 @@ jobs:
             cat metrics.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  selfhost:
+    name: glci run .gitlab-ci.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+
+      - name: glci run
+        run: task selfhost
 
   lint:
     name: vet + lint for ${{ matrix.goos }}

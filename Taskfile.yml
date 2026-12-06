@@ -140,7 +140,7 @@ tasks:
         go test -bench . -benchmem -v ./internal/bench/...
 
   fuzz:
-    desc: Run every fuzz target for FUZZTIME each (default 30s); not part of ci or dogfood
+    desc: Run every fuzz target for FUZZTIME each (default 30s); not part of ci or selfhost
     vars:
       FUZZTIME: '{{.FUZZTIME | default "30s"}}'
     cmds:
@@ -171,6 +171,12 @@ tasks:
           glci check --output plain > /dev/null
         '
         echo "image: glci check passed inside glci:dev"
+
+  selfhost:
+    desc: Build glci with the docker tag and run .gitlab-ci.yml through glci run - task selfhost -- [job...] [flags]
+    cmds:
+      - go build -tags docker -o {{.BIN}} ./cmd/glci
+      - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
   metrics:
     desc: Print the pipeline metrics - binary size without and with the docker tag, resolve time

@@ -134,6 +134,7 @@ type Workspace struct {
 	CleanFlags []string
 	Submodules SubmoduleStrategy
 	Offline    bool
+	owned      func(fs.FileInfo) bool
 }
 
 func (w Workspace) Dir() (string, error) {
@@ -172,6 +173,9 @@ func (w Workspace) Prepare(ctx context.Context) (string, error) {
 	builds, err := openRootCreating(w.BuildsRoot)
 	if err != nil {
 		return "", fmt.Errorf("workspace of job %q: %w", w.Job, err)
+	}
+	if err := restrictBuildsRoot(builds); err != nil {
+		return "", errors.Join(fmt.Errorf("workspace of job %q, restrict %s: %w", w.Job, w.BuildsRoot, err), builds.Close())
 	}
 	if err := errors.Join(w.fill(ctx, builds, dir), builds.Close()); err != nil {
 		return "", fmt.Errorf("workspace of job %q, GIT_STRATEGY %s: %w", w.Job, w.Strategy, err)
@@ -372,7 +376,7 @@ func (w Workspace) fetch(ctx context.Context, builds *os.Root, dir string) error
 }
 
 func (w Workspace) reuse(ctx context.Context, builds *os.Root) (bool, error) {
-	if cloneDone(builds, w.jobRel()) {
+	if w.reusable(builds, w.jobRel()) {
 		return true, nil
 	}
 	prev, ok, err := w.previousRun(builds)
@@ -415,22 +419,36 @@ func (w Workspace) previousRun(builds *os.Root) (string, bool, error) {
 	name := JobDirName(w.Job)
 	for _, id := range slices.Backward(ids) {
 		rel := filepath.Join(strconv.Itoa(id), name)
-		if cloneDone(builds, rel) {
+		if w.reusable(builds, rel) {
 			return rel, true, nil
 		}
 	}
 	return "", false, nil
 }
 
+func (w Workspace) reusable(builds *os.Root, rel string) bool {
+	if !cloneDone(builds, rel) {
+		return false
+	}
+	info, err := builds.Lstat(rel)
+	if err != nil {
+		return false
+	}
+	owned := w.owned
+	if owned == nil {
+		owned = ownedByEuid
+	}
+	return owned(info)
+}
+
 func (w Workspace) source() string {
-	if w.Depth == 0 {
-		return w.Repo
-	}
-	p := filepath.ToSlash(w.Repo)
-	if !strings.HasPrefix(p, "/") {
-		p = "/" + p
-	}
-	return (&url.URL{Scheme: "file", Path: p}).String()
+	return fileURL(w.Repo)
+}
+
+// A drive path stays file://C:/...: Git for Windows hands file:///C:/... to upload-pack through sh,
+// which leaves /C:/ unconverted when the path holds '[', ']' or an apostrophe
+func fileURL(path string) string {
+	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()
 }
 
 func present(root *os.Root, rel string) bool {

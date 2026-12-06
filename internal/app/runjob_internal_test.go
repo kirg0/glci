@@ -63,9 +63,17 @@ type reclaimCall struct {
 	runCalls    int
 }
 
+type claimCall struct {
+	ctxErr      error
+	hasDeadline bool
+	runCalls    int
+	reclaims    int
+}
+
 type fakeSession struct {
 	serviceNames []string
 	networkName  string
+	claimErr     error
 	reclaimErr   error
 	onReclaim    func()
 
@@ -80,6 +88,7 @@ type fakeSession struct {
 	calls          []phaseCall
 	closes         []closeCall
 	reclaims       []reclaimCall
+	claims         []claimCall
 }
 
 func (s *fakeSession) Run(ctx context.Context, phase exec.Phase, script []string) (int, error) {
@@ -123,6 +132,15 @@ func (s *fakeSession) Warnings() []error {
 
 func (s *fakeSession) Name() string {
 	return "fake"
+}
+
+func (s *fakeSession) ClaimWorkspace(ctx context.Context) error {
+	_, ok := ctx.Deadline()
+	s.mu.Lock()
+	s.claims = append(s.claims, claimCall{ctxErr: ctx.Err(), hasDeadline: ok, runCalls: len(s.calls), reclaims: len(s.reclaims)})
+	s.mu.Unlock()
+
+	return s.claimErr
 }
 
 func (s *fakeSession) ReclaimWorkspace(ctx context.Context) error {

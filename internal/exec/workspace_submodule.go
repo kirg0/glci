@@ -126,7 +126,7 @@ func (w Workspace) updateSubmodules(ctx context.Context, job *os.Root, top, pare
 		if err := w.checkSubmoduleCopy(ctx, src, rel, l.sha); err != nil {
 			return err
 		}
-		if err := runJobGit(ctx, "-C", here, "config", "submodule."+name+".url", src); err != nil {
+		if err := runJobGit(ctx, "-C", here, "config", "submodule."+name+".url", fileURL(src)); err != nil {
 			return fmt.Errorf("submodule %q: %w", rel, err)
 		}
 		paths = append(paths, ":(literal)"+l.path)

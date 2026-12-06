@@ -84,9 +84,21 @@ func requireDaemon(t *testing.T) {
 func e2eRepo(t *testing.T, config string) string {
 	t.Helper()
 
+	return e2eRepoFiles(t, map[string]string{".gitlab-ci.yml": config})
+}
+
+func e2eRepoFiles(t *testing.T, files map[string]string) string {
+	t.Helper()
+
 	root := testfs.TempDir(t)
-	if err := os.WriteFile(filepath.Join(root, ".gitlab-ci.yml"), []byte(config), 0o600); err != nil {
-		t.Fatalf("writing .gitlab-ci.yml: %v", err)
+	for name, body := range files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("creating the directory of %s: %v", name, err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatalf("writing %s: %v", name, err)
+		}
 	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
@@ -111,13 +123,20 @@ type e2eRun struct {
 	err      error
 	output   string
 	pipeline int
+	root     string
 }
 
 func runE2E(t *testing.T, config string, rf app.RunFlags) e2eRun {
 	t.Helper()
 
+	return runE2EFiles(t, map[string]string{".gitlab-ci.yml": config}, rf)
+}
+
+func runE2EFiles(t *testing.T, files map[string]string, rf app.RunFlags) e2eRun {
+	t.Helper()
+
 	requireDaemon(t)
-	root := e2eRepo(t, config)
+	root := e2eRepoFiles(t, files)
 	pipeline := int(time.Now().UnixNano()%900_000_000) + 1_000_000
 	out := &e2eOutput{}
 	rf.PipelineID = pipeline
@@ -132,7 +151,7 @@ func runE2E(t *testing.T, config string, rf app.RunFlags) e2eRun {
 	// reg.auth and reg.ratelimit resolve Docker Hub names, which the package's name guard forbids
 	res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, nil, emitter(&recorder{}))
 
-	return e2eRun{res: res, err: err, output: out.String(), pipeline: pipeline}
+	return e2eRun{res: res, err: err, output: out.String(), pipeline: pipeline, root: root}
 }
 
 const pullNever = config.Pull("never")

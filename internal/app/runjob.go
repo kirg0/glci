@@ -719,6 +719,7 @@ type jobSession interface {
 	exec.Session
 	Warnings() []error
 	Name() string
+	ClaimWorkspace(ctx context.Context) error
 	ReclaimWorkspace(ctx context.Context) error
 }
 
@@ -836,6 +837,13 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 		err = rc.cleanup(rj.Name, err, closeErr)
 	}()
 	rc.warnJobErrs(rj.Name, s.Warnings())
+	if rc.mode != exec.WorkspaceShared {
+		claimCtx, cancelClaim := context.WithTimeout(context.WithoutCancel(ctx), workspaceReclaimTimeout)
+		if err := s.ClaimWorkspace(claimCtx); err != nil {
+			rc.warnJob(rj.Name, "could not hand workspace files to the job: "+err.Error())
+		}
+		cancelClaim()
+	}
 
 	jobCtx, cancel := context.WithTimeout(ctx, p.timeout)
 	defer cancel()

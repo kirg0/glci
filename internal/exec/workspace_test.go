@@ -851,11 +851,7 @@ func TestPrepareSeesGlobalGitConfig(t *testing.T) {
 
 	work := testfs.TempDir(t)
 	aliasDir := filepath.Join(work, "alias-repo")
-	alias := filepath.ToSlash(aliasDir)
-	if !strings.HasPrefix(alias, "/") {
-		alias = "/" + alias
-	}
-	alias = "file://" + alias
+	alias := fileURL(aliasDir)
 	cfg := filepath.Join(work, "gitconfig")
 	body := "[url \"" + filepath.ToSlash(repo) + "\"]\n\tinsteadOf = " + alias + "\n"
 	if err := os.WriteFile(cfg, []byte(body), 0o644); err != nil {

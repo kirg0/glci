@@ -183,6 +183,7 @@ type Session struct {
 	services   *serviceNet
 	jobClosed  bool
 	closed     bool
+	prevOwner  string
 	wait       func(ctx context.Context, cond container.WaitCondition) client.ContainerWaitResult
 }
 
@@ -306,7 +307,7 @@ func (c *Client) removeLeftovers(ctx context.Context, spec JobContainer, name st
 	if err := c.removeLeftoverServices(ctx, spec); err != nil {
 		return err
 	}
-	for _, ref := range []string{name, name + reclaimSuffix} {
+	for _, ref := range []string{name, name + claimSuffix, name + reclaimSuffix} {
 		_, err := c.api.ContainerRemove(ctx, ref, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
 		if err != nil && !cerrdefs.IsNotFound(err) {
 			return fmt.Errorf("remove leftover container %s: %w", ref, err)
