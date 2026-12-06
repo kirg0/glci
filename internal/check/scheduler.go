@@ -19,6 +19,7 @@ type RunOptions struct {
 	Parallelism    int
 	Now            func() time.Time
 	NonInteractive bool
+	Completed      func(ID)
 }
 
 type Outcome struct {
@@ -46,7 +47,7 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 		now = time.Now
 	}
 
-	s := &scheduler{plan: plan, graph: g, results: make([]Result, len(plan)), done: make([]bool, len(plan)), nonInteractive: opts.NonInteractive}
+	s := &scheduler{plan: plan, graph: g, results: make([]Result, len(plan)), done: make([]bool, len(plan)), nonInteractive: opts.NonInteractive, completed: opts.Completed}
 	s.asTemplate = env != nil && env.opts.AsTemplate
 	for i, p := range g.pending {
 		if p == 0 {
@@ -178,6 +179,7 @@ type scheduler struct {
 
 	nonInteractive bool
 	asTemplate     bool
+	completed      func(ID)
 }
 
 func (s *scheduler) decide(i int) (Result, bool) {
@@ -227,6 +229,9 @@ func (s *scheduler) complete(i int, r Result) {
 		if s.graph.pending[d] == 0 {
 			s.ready = insertSorted(s.ready, d)
 		}
+	}
+	if s.completed != nil {
+		s.completed(s.plan[i].ID)
 	}
 }
 

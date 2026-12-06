@@ -61,6 +61,7 @@ type LintOptions struct {
 	dialer         check.Dialer
 	lookup         hostLookup
 	parallelism    int
+	checkDone      func(check.ID)
 	childShown     map[string]bool
 	childConfigs   bool
 	baseRefPeers   []ProfileInput

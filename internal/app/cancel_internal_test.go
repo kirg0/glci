@@ -67,6 +67,8 @@ func runCheckCancelledOnTheDial(t *testing.T) cancelledCheck {
 		t.Fatal(err)
 	}
 	dialer := &blockingDialer{dialing: make(chan struct{})}
+	fileChecked := make(chan struct{})
+	var fileOnce sync.Once
 	opts := LintOptions{
 		File:          ".gitlab-ci.yml",
 		Root:          root,
@@ -76,6 +78,11 @@ func runCheckCancelledOnTheDial(t *testing.T) cancelledCheck {
 		NoGit:         true,
 		dialer:        dialer,
 		parallelism:   len(check.Catalog()),
+		checkDone: func(id check.ID) {
+			if id == check.CfgFile {
+				fileOnce.Do(func() { close(fileChecked) })
+			}
+		},
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -91,10 +98,15 @@ func runCheckCancelledOnTheDial(t *testing.T) cancelledCheck {
 		done <- result{res, err}
 	}()
 
-	select {
-	case <-dialer.dialing:
-	case <-time.After(30 * time.Second):
-		t.Fatal("the network check never dialed")
+	for _, wait := range []struct {
+		ch   <-chan struct{}
+		what string
+	}{{dialer.dialing, "the network check never dialed"}, {fileChecked, "cfg.file never finished while the dial was held"}} {
+		select {
+		case <-wait.ch:
+		case <-time.After(30 * time.Second):
+			t.Fatal(wait.what)
+		}
 	}
 	cancel()
 
