@@ -19,16 +19,17 @@ From a checkout of this repository, with the Go toolchain pinned in `go.mod`:
 go install ./cmd/glci
 ```
 
-Or build the CI image from the [Dockerfile](Dockerfile): alpine with `git` and a static
-binary at `/usr/local/bin/glci`, no `ENTRYPOINT`, so it works as a plain `image:` of a job.
+For CI, each release publishes an image for `linux/amd64` and `linux/arm64`:
 
 ```sh
-docker build -t registry.example.com/tools/glci:0.1 .
-docker push registry.example.com/tools/glci:0.1
+docker pull ghcr.io/kirg0/glci:1.0
 ```
 
-No public image is published yet: push it to a registry your runners can pull from, and use
-that name in `image:` below.
+It is alpine with `git` and a static binary at `/usr/local/bin/glci`. There is no
+`ENTRYPOINT`, so the image works as a plain `image:` of a job. Release `vX.Y.Z` is tagged
+`X.Y.Z`. The tags `X.Y`, `X` and `latest` follow the newest stable release in their line.
+A pre-release gets only its exact tag. The [Dockerfile](Dockerfile) builds the same image
+if your runners cannot pull from `ghcr.io`.
 
 ## Usage
 
@@ -158,7 +159,7 @@ appended to `report.json`.
 
 ```yaml
 validate-template:
-  image: registry.example.com/tools/glci:0.1   # your build of the Dockerfile, see Install
+  image: ghcr.io/kirg0/glci:1.0
   variables:
     GLCI_CACHE_DIR: "$CI_PROJECT_DIR/.cache/glci"
     GIT_DEPTH: 0                      # depth > 0: runner fetches only the pipeline's branch, no default branch to merge-base

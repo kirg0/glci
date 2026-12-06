@@ -156,24 +156,47 @@ tasks:
       - go test -run '^$' -fuzz '^FuzzParseDocument$' -fuzztime {{.FUZZTIME}} ./internal/yamlutil
 
   image:
-    desc: Build the CI image and run glci check inside it on a fresh repository
+    desc: Run glci check inside the CI image on a fresh repository - GLCI_IMAGE names a ready image (default - build glci:dev), GLCI_IMAGE_VERSION the version it must report (default dev)
     cmds:
       - |
         if ! docker info >/dev/null 2>&1; then
-          echo "image: no reachable docker daemon - skipping"
+          echo "image: no reachable docker daemon"
+          if [ "$CI" = true ]; then exit 1; fi
           exit 0
         fi
-        docker build -t glci:dev .
+        image="$GLCI_IMAGE"
+        want="${GLCI_IMAGE_VERSION:-dev}"
+        if [ -z "$image" ]; then
+          image=glci:dev
+          docker build --build-arg GLCI_VERSION="$GLCI_IMAGE_VERSION" -t "$image" .
+        fi
         # MSYS_NO_PATHCONV keeps Git Bash from rewriting the in-container
         # paths into Windows ones.
-        MSYS_NO_PATHCONV=1 docker run --rm glci:dev sh -ec '
+        MSYS_NO_PATHCONV=1 docker run --rm -e WANT_VERSION="$want" -e SIZE_BUDGET={{.SIZE_BUDGET_BYTES}} "$image" sh -ec '
           mkdir /r && cd /r
           git init -q -b main
           printf "job:\n  script: [echo ok]\n" > .gitlab-ci.yml
           git add . && git -c user.name=glci -c user.email=glci@localhost commit -qm smoke
-          glci check --output plain > /dev/null
+          status=0
+          glci check --output json > /tmp/check.json || status=$?
+          if [ "$status" -ne 0 ]; then
+            cat /tmp/check.json
+            echo "glci check ended with ${status}, want 0"
+            exit 1
+          fi
+          version=$(sed -n "s/.*\"event\":\"run_started\".*\"version\":\"\([^\"]*\)\".*/\1/p" /tmp/check.json)
+          if [ "$version" != "$WANT_VERSION" ]; then
+            echo "glci reports version \"${version}\", want \"${WANT_VERSION}\""
+            exit 1
+          fi
+          size=$(stat -c %s /usr/local/bin/glci)
+          echo "image: /usr/local/bin/glci = ${size} bytes (budget ${SIZE_BUDGET})"
+          if [ "$size" -gt "$SIZE_BUDGET" ]; then
+            echo "the binary exceeds the budget of ${SIZE_BUDGET} bytes"
+            exit 1
+          fi
         '
-        echo "image: glci check passed inside glci:dev"
+        echo "image: glci check passed inside ${image}, version ${want}"
 
   selfhost:
     desc: Build glci with the docker tag and run .gitlab-ci.yml through glci run - task selfhost -- [job...] [flags]
@@ -232,7 +255,7 @@ tasks:
         fi
 
   metrics:
-    desc: Print and gate the pipeline metrics - binary size without and with the docker tag, startup, resolve, check hot and cold, matrix ratio, peak memory
+    desc: Print and gate the pipeline metrics - binary size without and with the docker tag and for linux/arm64, startup, resolve, check hot and cold, matrix ratio, peak memory
     # A metric with no source prints n/a instead of failing. The
     # "> 10 % growth" gate of SPEC 25.3 applies only to metrics that have a
     # value, and only when a baseline is supplied through
@@ -282,6 +305,18 @@ tasks:
             if [ "$size" -gt "$limit" ]; then
               failures="${failures}docker binary grew more than 10 % over the baseline\n"
             fi
+          fi
+        fi
+
+        if [ ! -d cmd/glci ]; then
+          echo "metric: binary_size_linux_arm64 = n/a (cmd/glci does not exist yet)"
+        else
+          mkdir -p .metrics
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o .metrics/glci-linux-arm64 ./cmd/glci
+          size=$(wc -c < .metrics/glci-linux-arm64)
+          echo "metric: binary_size_linux_arm64 = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_BUDGET_BYTES}})"
+          if [ "$size" -gt {{.SIZE_BUDGET_BYTES}} ]; then
+            failures="${failures}linux/arm64 binary exceeds the budget of {{.SIZE_BUDGET_BYTES}} bytes\n"
           fi
         fi
 

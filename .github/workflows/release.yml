@@ -1,12 +1,16 @@
-# A pushed v* tag builds the archives, runs each binary on its own platform
-# and publishes a draft release with build provenance. Started by hand on any
-# ref, the workflow stops after the smoke runs with snapshot archives.
+# A pushed v* tag builds the archives and the CI image, runs each binary and
+# each image architecture on its own platform, publishes a draft release and
+# pushes the image to ghcr.io, both with build provenance. Started by hand on
+# any ref, the workflow stops after the smoke runs. A published stable release
+# moves the floating image tags without rebuilding.
 name: Release
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -20,6 +24,7 @@ env:
 jobs:
   build:
     name: release archives
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -61,6 +66,7 @@ jobs:
   smoke:
     name: smoke on ${{ matrix.goos }}/${{ matrix.goarch }}
     needs: build
+    if: github.event_name != 'release'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -123,7 +129,7 @@ jobs:
 
   publish:
     name: draft release
-    needs: smoke
+    needs: [smoke, image-smoke]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -155,3 +161,249 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag dist/*.tar.gz dist/*.zip dist/*_checksums.txt
+
+  image:
+    name: CI image
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+              if ! [[ "$GITHUB_REF_NAME" =~ $re ]]; then
+                echo "tag ${GITHUB_REF_NAME} is not v<major>.<minor>.<patch>[-<pre-release>]"
+                exit 1
+              fi
+              version=${GITHUB_REF_NAME#v}
+              ;;
+            *)
+              version=$(git describe --tags --always)
+              version=${version#v}
+              ;;
+          esac
+          echo "version: ${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for linux/amd64 and linux/arm64
+        id: build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --provenance=false \
+            --sbom=false \
+            --build-arg GLCI_VERSION="$VERSION" \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --output type=oci,dest=glci-image.tar \
+            --metadata-file meta.json \
+            .
+          digest=$(jq -r '."containerimage.digest" // empty' meta.json)
+          case "$digest" in
+            sha256:*) ;;
+            *)
+              cat meta.json
+              echo "the build metadata carries no image digest"
+              exit 1
+              ;;
+          esac
+          echo "digest: ${digest}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: glci-image
+          if-no-files-found: error
+          path: glci-image.tar
+
+  image-smoke:
+    name: image smoke on linux/${{ matrix.arch }}
+    needs: image
+    if: github.event_name != 'release'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The arm64 runner shares runner.os with the amd64 one; the key keeps
+      # their binaries apart.
+      - name: Cache task
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: go-bin-${{ runner.os }}-${{ runner.arch }}-task-${{ env.TASK_VERSION }}
+
+      - name: Install task
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: glci-image
+
+      - name: Load the image for this architecture
+        env:
+          WANT_ARCH: ${{ matrix.arch }}
+        run: |
+          if ! command -v skopeo >/dev/null 2>&1; then
+            sudo apt-get update -q
+            sudo apt-get install -yq skopeo
+          fi
+          skopeo copy oci-archive:glci-image.tar docker-daemon:glci:smoke
+          arch=$(docker image inspect -f '{{.Architecture}}' glci:smoke)
+          echo "architecture: ${arch}"
+          if [ "$arch" != "$WANT_ARCH" ]; then
+            echo "the loaded image is ${arch}, want ${WANT_ARCH}"
+            exit 1
+          fi
+
+      - name: glci check inside the image
+        env:
+          GLCI_IMAGE: glci:smoke
+          GLCI_IMAGE_VERSION: ${{ needs.image.outputs.version }}
+        run: task image
+
+  publish-image:
+    name: push the CI image
+    needs: [image, image-smoke, smoke]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: The tag is on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: glci-image
+
+      # The Docker config file is where the attestation step looks for the
+      # registry credentials.
+      - name: Log in to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/.docker"
+          printf '%s' "$GITHUB_TOKEN" | skopeo login ghcr.io --authfile "$HOME/.docker/config.json" -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push and compare the digest
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          skopeo copy --authfile "$HOME/.docker/config.json" --all --preserve-digests oci-archive:glci-image.tar "docker://ghcr.io/kirg0/glci:${VERSION}"
+          pushed="sha256:$(skopeo inspect --authfile "$HOME/.docker/config.json" --raw "docker://ghcr.io/kirg0/glci:${VERSION}" | sha256sum | cut -d' ' -f1)"
+          echo "pushed: ${pushed}"
+          if [ "$pushed" != "$DIGEST" ]; then
+            echo "the registry holds ${pushed}, the build produced ${DIGEST}"
+            exit 1
+          fi
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/kirg0/glci
+          subject-digest: ${{ needs.image.outputs.digest }}
+          push-to-registry: true
+
+  promote-image:
+    name: move the floating image tags
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Stable or pre-release
+        id: kind
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          case "$TAG" in
+            *-*)
+              echo "${TAG} is a pre-release - no floating tag moves"
+              echo "stable=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "stable=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - uses: actions/checkout@v5
+        if: steps.kind.outputs.stable == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Retag
+        if: steps.kind.outputs.stable == 'true'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if ! [[ "$TAG" =~ $re ]]; then
+            echo "release tag ${TAG} is not v<major>.<minor>.<patch>"
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}
+          minor=${BASH_REMATCH[2]}
+          stable=$(git tag -l 'v*' --sort=-v:refname | grep -E "$re" || true)
+          highest() {
+            printf '%s\n' "$stable" | grep -E "$1" | head -n 1 || true
+          }
+
+          floating=()
+          if [ "$(highest "^v${major}\.${minor}\.")" = "$TAG" ]; then
+            floating+=("${major}.${minor}")
+          fi
+          if [ "$major" -ge 1 ] && [ "$(highest "^v${major}\.")" = "$TAG" ]; then
+            floating+=("$major")
+          fi
+          if [ "$(highest '^v')" = "$TAG" ]; then
+            floating+=(latest)
+          fi
+          if [ "${#floating[@]}" -eq 0 ]; then
+            echo "${TAG} is not the highest stable release on any line - no floating tag moves"
+            exit 0
+          fi
+
+          printf '%s' "$GITHUB_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "${floating[@]}"; do
+            echo "ghcr.io/kirg0/glci:${tag} -> ${TAG#v}"
+            skopeo copy --all --preserve-digests "docker://ghcr.io/kirg0/glci:${TAG#v}" "docker://ghcr.io/kirg0/glci:${tag}"
+          done
