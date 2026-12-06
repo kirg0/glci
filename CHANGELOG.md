@@ -8,6 +8,8 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
 - Resolution of `.gitlab-ci.yml` in GitLab's order: anchors, `include` (`local`, `project`,
@@ -32,4 +34,5 @@ which change needs a major, minor or patch release, is described in
 - Release archives for Linux, macOS and Windows on amd64 and arm64, a container image for
   `linux/amd64` and `linux/arm64`, a Homebrew formula and a Scoop manifest.
 
-[Unreleased]: https://github.com/kirg0/glci/commits/main
+[Unreleased]: https://github.com/kirg0/glci/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kirg0/glci/releases/tag/v1.0.0
