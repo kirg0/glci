@@ -69,6 +69,10 @@ func refuseRunProfile(cmd *cobra.Command, reason string) error {
 
 func refuseFlags(cmd *cobra.Command, reason string, foreign func(FlagSpec) bool) error {
 	for _, spec := range Flags() {
+		// --version=true exits before any command runs, so only --version=false reaches here: an off switch, not a foreign flag
+		if spec.Name == "version" {
+			continue
+		}
 		if foreign(spec) && cmd.Flags().Changed(spec.Name) {
 			return UsageError{Msg: fmt.Sprintf("flag --%s does not apply to command %q: %s", spec.Name, commandPathOf(cmd), reason)}
 		}

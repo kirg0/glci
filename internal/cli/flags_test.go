@@ -409,6 +409,7 @@ func honouredFlags() map[string]bool {
 		"--json":                 true,
 		"--junit":                true,
 		"--no-color":             true,
+		"--version":              true,
 		"--tree-view":            true,
 		"dump --form":            true,
 		"graph --format":         true,

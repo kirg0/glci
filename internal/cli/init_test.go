@@ -77,7 +77,7 @@ func initCreated(t *testing.T, dir string) []string {
 func TestInitRefusesTheFlagsItDoesNotHonour(t *testing.T) {
 	t.Parallel()
 
-	honoured := []string{"cwd", "non-interactive", "no-color", "output", "file"}
+	honoured := []string{"cwd", "non-interactive", "no-color", "output", "file", "version"}
 	t.Log("expectation from the honoured list of runInit: cwd, non-interactive, no-color, output and file are read among the global flags")
 
 	checked := 0

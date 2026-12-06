@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/report"
 )
@@ -114,7 +115,7 @@ func registerCommands(root *cobra.Command) {
 		cmd := &cobra.Command{
 			Use:           usageLine(leaf, spec.Args),
 			Short:         spec.Short,
-			Args:          argsRuleFor(spec),
+			Args:          skipOnVersion(argsRuleFor(spec)),
 			SilenceUsage:  true,
 			SilenceErrors: true,
 			RunE:          runnerFor(spec),
@@ -181,8 +182,30 @@ func argsRuleFor(spec CommandSpec) cobra.PositionalArgs {
 	return cobra.ArbitraryArgs
 }
 
+func skipOnVersion(rule cobra.PositionalArgs) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if versionRequested(cmd) {
+			return nil
+		}
+
+		return rule(cmd, args)
+	}
+}
+
+func versionRequested(cmd *cobra.Command) bool {
+	on, err := cmd.Flags().GetBool("version")
+
+	return err == nil && on
+}
+
 func runnerFor(spec CommandSpec) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
+		// Not cobra's Version field: its template runs text/template, whose MethodByName keeps every method in the binary
+		if versionRequested(cmd) {
+			_, err := fmt.Fprintf(cmd.OutOrStdout(), "glci %s\n", app.Version())
+
+			return err
+		}
 		if !spec.Implemented {
 			return NotImplementedError{Kind: NotImplementedCommand, Name: spec.Name}
 		}

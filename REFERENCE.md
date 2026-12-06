@@ -20,7 +20,8 @@ glci [command] [flags] [job...]
 ```
 
 `run` is the default command. A word in the position of a command that names no command is
-taken as a job name and goes to `run`, so `glci build` runs the job `build`. A job name that
+taken as a job name and goes to `run`, so `glci build` runs the job `build`, and `glci version`
+runs a job named `version` (the version is printed by `--version`). A job name that
 is not in the pipeline stops `run` with code 3 before any job starts.
 
 | Command | What it does | Exit codes |
@@ -194,6 +195,14 @@ code 3, and the checks marked (1) below are skipped.
 | `--max` | `glci profiles suggest` | maximum number of profiles, the base one included; `0` is no limit |
 
 `-h`, `--help` print the help of any command.
+
+`--version` prints one line, `glci <version>`, to stdout and exits with code 0. It can follow
+any command, and the command does not run: no file is read or created, no event stream is
+written whatever `--output` says. Nothing else on the command line is checked either: not the
+values of the other flags, not the positional arguments, and not whether the command or a flag
+is implemented. A command line that does not parse, such as an unknown flag or a value of the
+wrong type, still exits with code 3. `--help` takes precedence over `--version`, and
+`--version=false` turns the flag off. The flag has no short form.
 
 ## Not implemented in this release
 
@@ -623,7 +632,7 @@ compatibility promise. Every release is described in [CHANGELOG.md](CHANGELOG.md
 The public API is what other tools build on:
 
 - command names and their positional arguments;
-- flags: names, types, accepted values and defaults;
+- flags: names, types, accepted values and defaults, and the `glci --version` line;
 - exit codes, their meaning, their order of precedence and the codes each command can return;
 - check IDs with their group and severity, the check statuses and the `Skip` reasons;
 - the `glci.v1` event stream: events, fields, the values of enumerated fields, their order and

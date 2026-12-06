@@ -90,6 +90,8 @@ func globalFlags() []FlagSpec {
 		{Name: "json", Type: FlagString, Default: "", Usage: "write the glci.v1 event stream to this file", Implemented: true},
 		{Name: "junit", Type: FlagString, Default: "", Usage: "write a JUnit XML report to this file", Implemented: true},
 		{Name: "no-color", Type: FlagBool, Default: false, Usage: "disable colour, as NO_COLOR does", Implemented: true},
+
+		{Name: "version", Type: FlagBool, Default: false, Usage: "print the version of glci and exit", Implemented: true},
 	}
 }
 

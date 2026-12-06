@@ -8,6 +8,11 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `--version` prints `glci <version>` and exits with code 0, after any command and without
+  reading the configuration.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

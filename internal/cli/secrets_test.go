@@ -326,7 +326,7 @@ func TestSecretsCommandLines(t *testing.T) {
 func TestSecretsCommandsRefuseTheFlagsOfOtherCommands(t *testing.T) {
 	t.Parallel()
 
-	honoured := []string{"cwd", "non-interactive", "no-color", "output"}
+	honoured := []string{"cwd", "non-interactive", "no-color", "output", "version"}
 	t.Log("expectation from D10 of ADR-0270: a secrets command reads cwd, non-interactive, no-color and output among the global flags")
 
 	checked := 0
