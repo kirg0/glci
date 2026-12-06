@@ -115,6 +115,7 @@ jobs:
           git worktree remove --force ../baseline
 
       - name: Metrics
+        shell: bash
         run: |
           task metrics | tee metrics.txt
           {

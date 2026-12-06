@@ -64,16 +64,20 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 
 	collection := p.opts.Variables.once()
 	var overlay *vars.Overlay
-	environments := map[vars.Environment]*vars.Overlay{}
-	jobLayer := func(job, matrix model.Variables, env *model.Environment) (vars.Collection, func() vars.Collection) {
+	jobOverlay := func() *vars.Overlay {
 		if overlay == nil {
 			overlay = vars.NewOverlay(collection.get(), vars.LevelJob)
 		}
+
+		return overlay
+	}
+	environments := map[vars.Environment]*vars.Overlay{}
+	jobLayer := func(job, matrix model.Variables, env *model.Environment) (vars.Collection, func() vars.Collection) {
 		layers := []vars.Declared{
 			{Block: job, Origin: originJobVariables},
 			{Block: matrix, Origin: originMatrixVariables},
 		}
-		raw, expanded := overlay.Over(layers...)
+		raw, expanded := jobOverlay().Over(layers...)
 		if env == nil || env.Name == "" {
 			return raw, expanded
 		}
@@ -88,9 +92,16 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 
 		return o.Over(layers...)
 	}
+	acyclic := func(env model.Variables) bool {
+		return jobOverlay().Acyclic(
+			vars.Declared{Block: env, Origin: originJobVariables},
+			vars.Declared{Block: model.Variables{}, Origin: originMatrixVariables},
+		)
+	}
 	run := jobRun{
 		collection:    collection,
 		layer:         jobLayer,
+		acyclic:       acyclic,
 		conditions:    rules.NewConditions(ruleTarget(st.Target)),
 		workflowRules: pipe.Workflow != nil && pipe.Workflow.Rules != nil,
 	}
@@ -119,6 +130,9 @@ func circularVariables(rj *model.ResolvedJob, run jobRun) errs.List {
 	if !rj.Included || rj.Err != nil {
 		return diags
 	}
+	if run.acyclic(rj.Env) {
+		return diags
+	}
 	raw, _ := run.layer(rj.Env, model.Variables{}, nil)
 	_, cycles := raw.ExpandAll(vars.Options{})
 	for _, e := range cycles.Errs {
@@ -131,6 +145,7 @@ func circularVariables(rj *model.ResolvedJob, run jobRun) errs.List {
 type jobRun struct {
 	collection    ConfigVariables
 	layer         func(job, matrix model.Variables, env *model.Environment) (vars.Collection, func() vars.Collection)
+	acyclic       func(model.Variables) bool
 	conditions    *rules.Conditions
 	workflowRules bool
 }

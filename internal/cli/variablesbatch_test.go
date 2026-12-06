@@ -162,6 +162,31 @@ func TestVarExpandFailsAnIncludedJobWithACycle(t *testing.T) {
 		}
 	})
 
+	closed := []struct {
+		name string
+		ci   string
+	}{
+		{"root and job variables", "variables:\n  A: $B\nj:\n  script: [make]\n  variables:\n    B: $A\n"},
+		{"rules variables", "j:\n  script: [make]\n  variables:\n    A: $B\n  rules:\n    - when: always\n      variables:\n        B: $A\n"},
+	}
+	for _, tc := range closed {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := treeDir(t, map[string]string{".gitlab-ci.yml": tc.ci})
+			got := runCLI(t, variablesArgs("list", dir))
+			if got.code != 2 {
+				t.Errorf("exit code = %d, want 2\nstdout: %s\nstderr: %s", got.code, got.stdout, got.stderr)
+			}
+			if !strings.Contains(got.stderr, "var.expand: j: circular variable reference detected: B, A") {
+				t.Errorf("stderr lacks the circular reference of B, A:\n%s", got.stderr)
+			}
+			if n := strings.Count(got.stderr, "var.expand"); n != 1 {
+				t.Errorf("stderr names var.expand %d times, want once:\n%s", n, got.stderr)
+			}
+		})
+	}
+
 	t.Run("check", func(t *testing.T) {
 		t.Parallel()
 

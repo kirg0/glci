@@ -179,7 +179,7 @@ tasks:
       - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
   metrics:
-    desc: Print the pipeline metrics - binary size without and with the docker tag, resolve time
+    desc: Print and gate the pipeline metrics - binary size without and with the docker tag, startup, resolve, check hot and cold, matrix ratio, peak memory
     # A metric with no source prints n/a instead of failing. The
     # "> 10 % growth" gate of SPEC 25.3 applies only to metrics that have a
     # value, and only when a baseline is supplied through
@@ -236,22 +236,17 @@ tasks:
           fi
         fi
 
-        # BenchmarkResolve lives in internal/bench, not internal/resolve: the
-        # benchmark is a budget of the whole pipeline, not of one package. The
-        # path used to point at internal/resolve, which has no benchmarks, so
-        # the grep matched nothing and the metric vanished instead of saying
-        # n/a. A metric that can disappear is worse than one that says n/a.
         if [ ! -f testdata/bench/big.yml ] || [ ! -d internal/bench ]; then
-          echo "metric: resolve_time = n/a (testdata/bench/big.yml is not generated yet)"
+          for name in startup_time resolve_time check_hot_time check_cold_time matrix_ratio peak_memory; do
+            echo "metric: ${name} = n/a (testdata/bench/big.yml is not generated yet)"
+          done
         else
-          resolve_time=$(go test -run '^$' -bench BenchmarkResolve -benchtime 10x ./internal/bench/... \
-            | grep -E '^BenchmarkResolve' | head -n 1)
-          if [ -n "$resolve_time" ]; then
-            echo "$resolve_time" | while read -r name iter nsop rest; do
-              echo "metric: resolve_time = ${nsop} ns/op ($name, $iter iterations)"
-            done
-          else
-            echo "metric: resolve_time = n/a (BenchmarkResolve did not run)"
+          budget_status=0
+          budget_out=$(go test -count=1 -run 'StaysWithinTheBudget$' -v ./internal/bench -args -budgets 2>&1) || budget_status=$?
+          echo "$budget_out" | grep -oE 'metric: .*'
+          if [ "$budget_status" -ne 0 ]; then
+            echo "$budget_out"
+            failures="${failures}a performance budget is breached\n"
           fi
         fi
 

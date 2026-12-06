@@ -664,7 +664,7 @@ endpoint and in special cases; the special cases live in one file, `quirks.go`.
 | CLI | 17 commands, flags, exit codes, per-command exit code matrix | table tests over `runCLI`, the cobra command tree in process |
 | architectural invariants | imports, layers, registry completeness, ID uniqueness | ordinary `go test` over `go/packages` in the owning package |
 | TUI | `View()` snapshots at 80/120/200 columns, color pinned by `Depth` | `teatest/v2` + `x/exp/golden` in `internal/tui`, `go test ./internal/tui -update` |
-| budgets | resolve time on `testdata/bench/big.yml` | `go test -bench`, threshold in CI |
+| budgets | start, P1–P8, check hot and cold, matrix ratio, peak memory on testdata/bench/big.yml | gate tests in internal/bench, run by task metrics without the race detector |
 
 Three properties set this suite apart:
 

@@ -67,11 +67,11 @@ func baseArgs(command, dir string) []string {
 }
 
 func matrixArgs(dir string) []string {
-	return append(baseArgs("matrix", dir), tenProfiles...)
+	return append(append(baseArgs("matrix", dir), "--offline"), tenProfiles...)
 }
 
 func checkArgs(dir string) []string {
-	return append(baseArgs("check", dir), "--profile", tenProfiles[0])
+	return append(baseArgs("check", dir), "--offline", "--profile", tenProfiles[0])
 }
 
 func runGLCI(args []string) (int, string, string) {
@@ -173,6 +173,8 @@ func TestMatrixOfTenProfilesStaysWithinTheBudget(t *testing.T) {
 	ratio := float64(best["matrix"]) / float64(best["check"])
 	t.Logf("matrix of %d profiles = %.2f x one check (%v against %v, the minimum of %d interleaved runs each); budget %.1f x (SPEC §25.1)",
 		len(tenProfiles), ratio, best["matrix"], best["check"], budgetRounds, matrixBudget)
+	t.Logf("metric: matrix_ratio = %.2f x (budget %.1f x, matrix %d against check %d)",
+		ratio, matrixBudget, best["matrix"].Milliseconds(), best["check"].Milliseconds())
 	if ratio > matrixBudget {
 		t.Errorf("matrix of %d profiles costs %.2f x one check, over the budget of %.1f x (SPEC §25.1, ADR-0253 D6)",
 			len(tenProfiles), ratio, matrixBudget)

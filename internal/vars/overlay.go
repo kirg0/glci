@@ -72,6 +72,77 @@ func (o *Overlay) Over(layers ...Declared) (raw Collection, expanded func() Coll
 		return o.slow(layers)
 	}
 
+	effective, declared := o.effective(layers)
+	if len(effective) == 0 {
+		return o.base, func() Collection { return o.expanded }
+	}
+
+	raw = o.laid(effective, declared)
+
+	return raw, once(func() Collection {
+		if out, ok := o.expand(raw, effective); ok {
+			return out
+		}
+		out, _ := raw.ExpandAll(Options{})
+
+		return out
+	})
+}
+
+// A cycle through the layer passes through one of its effective names, and every name on it reaches that name
+// through users. False means unproven, not cyclic: the caller expands the layer whole.
+func (o *Overlay) Acyclic(layers ...Declared) bool {
+	if !o.fast {
+		return false
+	}
+
+	effective, declared := o.effective(layers)
+	affected := o.affected(effective)
+	const (
+		visiting = iota + 1
+		done
+	)
+	state := make(map[string]int, len(affected))
+	var cyclic func(name string) bool
+	cyclic = func(name string) bool {
+		if !affected[name] {
+			return false
+		}
+		switch state[name] {
+		case visiting:
+			return true
+		case done:
+			return false
+		}
+		v, ok := declared[name]
+		if !ok {
+			if v, ok = o.base.vars[name]; !ok {
+				return false
+			}
+		}
+		state[name] = visiting
+		if !v.Raw {
+			for _, r := range Refs(v.Value, SideGitLab) {
+				if cyclic(r.Name) {
+					return true
+				}
+			}
+		}
+		state[name] = done
+
+		return false
+	}
+	for _, n := range effective {
+		if cyclic(n) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// declared holds only the effective names: the others keep their base value
+func (o *Overlay) effective(layers []Declared) ([]string, map[string]Var) {
 	var names []string
 	declared := map[string]Var{}
 	for _, d := range layers {
@@ -90,27 +161,39 @@ func (o *Overlay) Over(layers ...Declared) (raw Collection, expanded func() Coll
 	var effective []string
 	for _, n := range names {
 		if v, ok := o.base.vars[n]; ok && v.Level < o.level {
+			delete(declared, n)
+
 			continue
 		}
 		if at, gone := o.removed[n]; gone && at < o.level {
+			delete(declared, n)
+
 			continue
 		}
 		effective = append(effective, n)
 	}
-	if len(effective) == 0 {
-		return o.base, func() Collection { return o.expanded }
+
+	return effective, declared
+}
+
+func (o *Overlay) affected(effective []string) map[string]bool {
+	affected := make(map[string]bool, len(effective))
+	queue := append([]string(nil), effective...)
+	for _, n := range effective {
+		affected[n] = true
+	}
+	for len(queue) > 0 {
+		n := queue[0]
+		queue = queue[1:]
+		for _, u := range o.users[n] {
+			if !affected[u] {
+				affected[u] = true
+				queue = append(queue, u)
+			}
+		}
 	}
 
-	raw = o.laid(effective, declared)
-
-	return raw, once(func() Collection {
-		if out, ok := o.expand(raw, effective); ok {
-			return out
-		}
-		out, _ := raw.ExpandAll(Options{})
-
-		return out
-	})
+	return affected
 }
 
 func (o *Overlay) slow(layers []Declared) (Collection, func() Collection) {
@@ -181,21 +264,7 @@ func (o *Overlay) laid(effective []string, declared map[string]Var) Collection {
 // A name that reaches none of the layer keeps its base value: the base has no cycle, so the value does not depend on
 // the order of the walk. A cycle through the layer makes the answer order-dependent, and the caller walks it whole
 func (o *Overlay) expand(raw Collection, effective []string) (Collection, bool) {
-	affected := make(map[string]bool, len(effective))
-	queue := append([]string(nil), effective...)
-	for _, n := range effective {
-		affected[n] = true
-	}
-	for len(queue) > 0 {
-		n := queue[0]
-		queue = queue[1:]
-		for _, u := range o.users[n] {
-			if !affected[u] {
-				affected[u] = true
-				queue = append(queue, u)
-			}
-		}
-	}
+	affected := o.affected(effective)
 
 	const (
 		visiting = iota + 1
