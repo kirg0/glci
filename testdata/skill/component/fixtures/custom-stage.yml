@@ -1,0 +1,8 @@
+stages: [build, verify]
+
+include:
+  - local: templates/go-build.yml
+    inputs:
+      image: golang:1.26-alpine
+      stage: verify
+      race: true

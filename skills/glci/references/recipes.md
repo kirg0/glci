@@ -6,6 +6,7 @@
 ## R1. Why is a job not in the merge request pipeline?
 
 ```sh
+# expect: exit 0 in testdata/skill/pipeline
 glci show deploy --source merge_request_event --ref feature/x --var CI_MERGE_REQUEST_TARGET_BRANCH_NAME=main --output json-brief; echo "exit=$?"
 ```
 
@@ -27,12 +28,14 @@ For the whole pipeline, run `glci list` (or `glci tree --non-interactive`) with 
 Before the edit:
 
 ```sh
+# expect: exit 0 in testdata/skill/pipeline
 glci baseline write --to "$tmp/before.json" --output json-brief; echo "exit=$?"
 ```
 
 After the edit:
 
 ```sh
+# expect: exit 0 in testdata/skill/pipeline
 glci baseline check --from "$tmp/before.json" --output json-brief; echo "exit=$?"
 ```
 
@@ -49,6 +52,7 @@ but not `script`. To
 compare scripts and the other keys, diff the typed dump:
 
 ```sh
+# expect: exit 0 in testdata/skill/pipeline
 glci dump --output json-brief > "$tmp/before.yml"
 # ... edit ...
 glci dump --output json-brief > "$tmp/after.yml"
@@ -61,6 +65,7 @@ key of the jobs that inherit; any other line in the diff is a change of behaviou
 ## R3. Check a template or a component
 
 ```sh
+# expect: exit 0 in testdata/skill/component
 glci check --as-template -f 'templates/*.yml' --fixtures 'fixtures/*.yml' --non-interactive --output json-brief; echo "exit=$?"
 ```
 
@@ -86,7 +91,8 @@ template:
 ## R4. Test `rules:changes`
 
 ```sh
-glci show docs --changed docs/index.md --output json-brief; echo "exit=$?"
+# expect: exit 0 in testdata/skill/pipeline
+glci show docs --changed doc/index.md --output json-brief; echo "exit=$?"
 glci tree --base-ref origin/main --non-interactive --output plain; echo "exit=$?"
 ```
 
@@ -145,6 +151,7 @@ docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/kirg0/glci:1 sh -c 'git config 
 ## R8. Monorepo
 
 ```sh
+# expect: exit 0 in testdata/skill/monorepo
 glci check -C services/api --non-interactive --output json-brief; echo "exit=$?"
 ```
 

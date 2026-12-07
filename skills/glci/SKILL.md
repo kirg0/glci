@@ -70,10 +70,13 @@ The profiles of the project are listed by `glci profiles list --output json-brie
 Run commands with `--output json-brief` and read the exit code of the glci process itself:
 
 ```sh
+# expect: exit 0 in testdata/skill/pipeline
 glci check --non-interactive --output json-brief; echo "exit=$?"
 ```
 
 In PowerShell, the code is in `$LASTEXITCODE`.
+
+`$tmp` below is a temporary directory of your own, such as `tmp=$(mktemp -d)`.
 
 - No pipe, so the code is glci's own. stdout is small enough to read in full: `run_started`
   first, one line per problem (`error`, `check_result` with `status` `fail`, `warn` or
@@ -97,14 +100,14 @@ the full stream to a file, keep the exit code, and filter the file. A pipe such 
 `glci … | jq` loses glci's exit code.
 
 ```sh
-out="${TMPDIR:-/tmp}/glci-$$.ndjson"
-glci check --non-interactive --output json > "$out"; echo "exit=$?"
+# expect: exit 0 in testdata/skill/pipeline
+glci check --non-interactive --output json > "$tmp/glci.ndjson"; echo "exit=$?"
 jq -c 'select(.event=="error" or .event=="pipeline_finished"
-  or (.event=="check_result" and (.data.status=="fail" or .data.status=="warn" or .data.status=="needs_input")))' "$out"
+  or (.event=="check_result" and (.data.status=="fail" or .data.status=="warn" or .data.status=="needs_input")))' "$tmp/glci.ndjson"
 ```
 
 Without `jq`, use
-`grep -E '"event":"(error|pipeline_finished)"|"status":"(fail|warn|needs_input)"' "$out"`. The
+`grep -E '"event":"(error|pipeline_finished)"|"status":"(fail|warn|needs_input)"' "$tmp/glci.ndjson"`. The
 grep pattern is a heuristic: nothing promises how the JSON is spaced. The verdict is still the
 exit code.
 

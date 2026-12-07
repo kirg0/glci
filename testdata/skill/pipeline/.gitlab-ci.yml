@@ -1,0 +1,24 @@
+stages: [test, deploy]
+
+test:
+  stage: test
+  image: alpine:3.20
+  script:
+    - echo test
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  script:
+    - echo deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+docs:
+  stage: test
+  image: alpine:3.20
+  script:
+    - echo docs
+  rules:
+    - changes:
+        - doc/**
