@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"fmt"
 	"os"
 	"reflect"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/cli"
 	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
 )
 
 const referenceFile = "../../REFERENCE.md"
@@ -292,6 +294,310 @@ func TestReferenceNamesEveryCheck(t *testing.T) {
 		}
 		if len(unknown) > 0 {
 			t.Errorf("%s names checks the catalog does not hold:\n%s", referenceFile, strings.Join(unknown, "\n"))
+		}
+	})
+}
+
+var referenceEventShapes = map[events.Type]any{
+	events.TypeRunStarted:       events.RunStarted{},
+	events.TypeFixtureStarted:   events.FixtureStarted{},
+	events.TypeProfileStarted:   events.ProfileStarted{},
+	events.TypeChecksPlanned:    events.ChecksPlanned{},
+	events.TypeCheckResult:      events.CheckResult{},
+	events.TypeChecksFinished:   events.ChecksFinished{},
+	events.TypePipelineResolved: events.PipelineResolved{},
+	events.TypeJobShown:         events.JobShown{},
+	events.TypeVariableListed:   events.VariableListed{},
+	events.TypeProfileListed:    events.ProfileListed{},
+	events.TypeProfileSuggested: events.ProfileSuggested{},
+	events.TypeBranchUncovered:  events.BranchUncovered{},
+	events.TypeProfileDiff:      events.ProfileDiff{},
+	events.TypeBaselineDiff:     events.BaselineDiff{},
+	events.TypePathRemoved:      events.PathRemoved{},
+	events.TypeJobStarted:       events.JobStarted{},
+	events.TypeJobLog:           events.JobLog{},
+	events.TypeJobFinished:      events.JobFinished{},
+	events.TypeError:            events.Error{},
+	events.TypePipelineFinished: events.PipelineFinished{},
+}
+
+const (
+	eventsTableHeader = "| Event | When | In `json-brief` |"
+	fieldsTableHeader = "| Field | Type | Meaning |"
+)
+
+type referenceStream struct {
+	events   map[string][]string
+	headings []string
+	fields   map[string][][]string
+}
+
+func tableCells(row string) []string {
+	parts := strings.Split(strings.Trim(row, "| "), "|")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+
+	return parts
+}
+
+func eventStreamSection(t *testing.T, doc string) referenceStream {
+	t.Helper()
+
+	_, rest, found := strings.Cut(doc, "\n## Event stream\n")
+	if !found {
+		t.Fatalf("%s has no \"## Event stream\" section", referenceFile)
+	}
+	if before, _, more := strings.Cut(rest, "\n## "); more {
+		rest = before
+	}
+
+	out := referenceStream{events: map[string][]string{}, fields: map[string][][]string{}}
+	heading := regexp.MustCompile("^#### `([a-z_]+)`$")
+	event, header := "", ""
+	for line := range strings.SplitSeq(rest, "\n") {
+		switch {
+		case strings.HasPrefix(line, "#"):
+			event = ""
+			if m := heading.FindStringSubmatch(line); m != nil {
+				event = m[1]
+				out.headings = append(out.headings, event)
+			}
+		case !strings.HasPrefix(line, "|"):
+			header = ""
+		case header == "":
+			header = line
+		case strings.HasPrefix(line, "|---"):
+		case header == eventsTableHeader:
+			c := tableCells(line)
+			out.events[strings.Trim(c[0], "`")] = c[1:]
+		case header == fieldsTableHeader && event != "":
+			out.fields[event] = append(out.fields[event], tableCells(line))
+		}
+	}
+
+	return out
+}
+
+func jsonFields(t reflect.Type) map[string]reflect.StructField {
+	out := map[string]reflect.StructField{}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if !f.IsExported() || name == "-" {
+			continue
+		}
+		if name == "" {
+			name = f.Name
+		}
+		out[name] = f
+	}
+
+	return out
+}
+
+func derefType(t reflect.Type) reflect.Type {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+
+	return t
+}
+
+func resolveJSONPath(t reflect.Type, path string) (reflect.Type, error) {
+	for seg := range strings.SplitSeq(path, ".") {
+		if t = derefType(t); t.Kind() != reflect.Struct {
+			return nil, fmt.Errorf("%q is not an object before %q", t, seg)
+		}
+		name, list := strings.CutSuffix(seg, "[]")
+		f, ok := jsonFields(t)[name]
+		if !ok {
+			return nil, fmt.Errorf("%s has no field %q", t, name)
+		}
+		t = derefType(f.Type)
+		if list {
+			if t.Kind() != reflect.Slice {
+				return nil, fmt.Errorf("%q is not an array", name)
+			}
+			t = t.Elem()
+		}
+	}
+
+	return t, nil
+}
+
+func jsonTypeName(t reflect.Type) string {
+	t = derefType(t)
+	switch t.Kind() {
+	case reflect.String:
+		return "string"
+	case reflect.Bool:
+		return "boolean"
+	case reflect.Int, reflect.Int64:
+		return "integer"
+	case reflect.Struct, reflect.Map:
+		return "object"
+	case reflect.Slice:
+		return "array of " + jsonTypeName(t.Elem()) + "s"
+	default:
+		return t.Kind().String()
+	}
+}
+
+type briefRecorder []events.Event
+
+func (r *briefRecorder) Emit(ev events.Event) { *r = append(*r, ev) }
+
+func briefPasses(t *testing.T, typ events.Type, status string) bool {
+	t.Helper()
+
+	data := reflect.New(reflect.TypeOf(referenceEventShapes[typ])).Elem()
+	if status != "" {
+		f, ok := jsonFields(data.Type())["status"]
+		if !ok {
+			t.Fatalf("`%s` has no status field", typ)
+		}
+		data.FieldByIndex(f.Index).SetString(status)
+	}
+	var got briefRecorder
+	events.Brief(&got).Emit(events.Event{Schema: events.Schema, Type: typ, Data: data.Interface()})
+
+	return len(got) == 1
+}
+
+func codeSpans(s string) []string {
+	var out []string
+	for _, m := range regexp.MustCompile("`([^`]+)`").FindAllStringSubmatch(s, -1) {
+		out = append(out, m[1])
+	}
+
+	return out
+}
+
+func TestReferenceDescribesEveryEvent(t *testing.T) {
+	t.Parallel()
+
+	stream := eventStreamSection(t, readReference(t))
+	catalog := events.Types()
+
+	t.Run("the shapes of this test cover the catalog", func(t *testing.T) {
+		t.Parallel()
+
+		for _, typ := range catalog {
+			if _, ok := referenceEventShapes[typ]; !ok {
+				t.Errorf("`%s` has no entry in referenceEventShapes", typ)
+			}
+		}
+		if len(referenceEventShapes) != len(catalog) {
+			t.Errorf("referenceEventShapes holds %d events, the catalog %d", len(referenceEventShapes), len(catalog))
+		}
+	})
+
+	t.Run("every event has a row and a field table", func(t *testing.T) {
+		t.Parallel()
+
+		var problems []string
+		for _, typ := range catalog {
+			if _, ok := stream.events[string(typ)]; !ok {
+				problems = append(problems, "`"+string(typ)+"`: no row in the events table")
+			}
+			if len(stream.fields[string(typ)]) == 0 {
+				problems = append(problems, "`"+string(typ)+"`: no field table")
+			}
+		}
+		known := func(name string) bool { return slices.Contains(catalog, events.Type(name)) }
+		for name := range stream.events {
+			if !known(name) {
+				problems = append(problems, "`"+name+"`: a row for an event the catalog does not hold")
+			}
+		}
+		for _, name := range stream.headings {
+			if !known(name) {
+				problems = append(problems, "`"+name+"`: a field table for an event the catalog does not hold")
+			}
+		}
+		if len(problems) > 0 {
+			t.Errorf("%s: %d problems in \"Event stream\":\n%s", referenceFile, len(problems), strings.Join(problems, "\n"))
+		}
+	})
+
+	t.Run("every field is named with its type", func(t *testing.T) {
+		t.Parallel()
+
+		var problems []string
+		for _, typ := range catalog {
+			shape, ok := referenceEventShapes[typ]
+			if !ok {
+				continue
+			}
+			root := reflect.TypeOf(shape)
+			named := map[string]bool{}
+			for _, row := range stream.fields[string(typ)] {
+				path := strings.Trim(row[0], "`")
+				top, _, _ := strings.Cut(path, ".")
+				named[strings.TrimSuffix(top, "[]")] = true
+				got, err := resolveJSONPath(root, path)
+				if err != nil {
+					problems = append(problems, fmt.Sprintf("`%s` `%s`: %v", typ, path, err))
+
+					continue
+				}
+				if want := jsonTypeName(got); len(row) < 2 || row[1] != want {
+					problems = append(problems, fmt.Sprintf("`%s` `%s`: type is %s", typ, path, want))
+				}
+			}
+			for name := range jsonFields(root) {
+				if !named[name] {
+					problems = append(problems, fmt.Sprintf("`%s` `%s`: no row", typ, name))
+				}
+			}
+		}
+		if len(problems) > 0 {
+			t.Errorf("%s: %d problems in the field tables:\n%s", referenceFile, len(problems), strings.Join(problems, "\n"))
+		}
+	})
+
+	t.Run("the json-brief column matches the filter", func(t *testing.T) {
+		t.Parallel()
+
+		var problems []string
+		for _, typ := range catalog {
+			row, ok := stream.events[string(typ)]
+			if !ok || len(row) < 2 {
+				continue
+			}
+			switch cell := row[1]; {
+			case cell == "yes" || cell == "no":
+				if briefPasses(t, typ, "") != (cell == "yes") {
+					problems = append(problems, fmt.Sprintf("`%s`: the table says %q", typ, cell))
+				}
+			case strings.HasPrefix(cell, "only with `status` "):
+				kept := codeSpans(strings.TrimPrefix(cell, "only with `status` "))
+				var statuses []string
+				for _, f := range stream.fields[string(typ)] {
+					if f[0] == "`status`" && len(f) > 2 {
+						statuses = codeSpans(f[2])
+					}
+				}
+				if len(statuses) == 0 {
+					problems = append(problems, fmt.Sprintf("`%s`: no values listed for `status`", typ))
+				}
+				for _, s := range kept {
+					if !slices.Contains(statuses, s) {
+						problems = append(problems, fmt.Sprintf("`%s`: keeps status %q that the field table does not list", typ, s))
+					}
+				}
+				for _, s := range statuses {
+					if briefPasses(t, typ, s) != slices.Contains(kept, s) {
+						problems = append(problems, fmt.Sprintf("`%s` with status %q: the table disagrees with the filter", typ, s))
+					}
+				}
+			default:
+				problems = append(problems, fmt.Sprintf("`%s`: %q is neither yes, no nor \"only with `status` ...\"", typ, cell))
+			}
+		}
+		if len(problems) > 0 {
+			t.Errorf("%s: %d problems in the json-brief column:\n%s", referenceFile, len(problems), strings.Join(problems, "\n"))
 		}
 	})
 }

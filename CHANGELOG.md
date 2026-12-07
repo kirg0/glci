@@ -19,6 +19,8 @@ which change needs a major, minor or patch release, is described in
 - `checks_finished` has an `unverified` field: the checks of the section that were skipped
   although there was something for them to check.
 - `job_finished` has a `log` field: the path of the job's log file.
+- `REFERENCE.md` describes the `glci.v1` event stream: every event with its fields, the values
+  of enumerated fields, which events `--output json-brief` keeps, and the stream guarantees.
 
 ## [1.0.0] - 2026-12-06
 

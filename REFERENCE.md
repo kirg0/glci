@@ -11,6 +11,7 @@ the install instructions and the exit codes are in [README.md](README.md).
 - [.glci/config.yml](#glciconfigyml)
 - [.glci/local.yml](#glcilocalyml)
 - [Checks](#checks)
+- [Event stream](#event-stream)
 - [Compatibility and versioning](#compatibility-and-versioning)
 
 ## Commands
@@ -173,13 +174,13 @@ code 3, and the checks marked (1) below are skipped.
 
 | Flag | Meaning |
 |---|---|
-| `--output` | `tui`, `pretty`, `plain`, `json` (the `glci.v1` event stream on stdout) or `json-brief` (the same stream cut down to the verdict and what went wrong, see below). By default a command with a full-screen view uses `tui` in a terminal; everything else prints `plain` |
+| `--output` | `tui`, `pretty`, `plain`, `json` (the [`glci.v1` event stream](#event-stream) on stdout) or `json-brief` (the same stream cut down to the verdict and what went wrong, see below). By default a command with a full-screen view uses `tui` in a terminal; everything else prints `plain` |
 | `--tree-view` | `stages` (stage columns) or `graph`; by default columns, stacked below 100 terminal columns |
 | `--json` | write the full `glci.v1` event stream to this file as well, whatever `--output` says; relative to the current directory, not to `-C` |
 | `--junit` | write a JUnit XML report, one test case per check; only commands that run checks accept it |
 | `--no-color` | no colour. `NO_COLOR` does the same; an explicit `--no-color=false` wins over it |
 
-`--output json-brief` is for AI agents and scripts that read the result into a small context. Every line it prints is a line of the `--output json` stream, in the same order. It leaves out `pipeline_resolved`, `job_log`, `job_started`, `checks_planned`, `fixture_started`, `profile_started`, passed and skipped checks, and `job_finished` of jobs that succeeded or never ran. Everything else stays, so `run_started` still comes first and `pipeline_finished` last. Skipped checks that had something to check are listed in `checks_finished.unverified`. Under `glci run` the output of jobs is not printed to stderr; it stays in the job log files, and `job_finished.log` names the file. Add `--json PATH` to get the full stream in a file from the same run.
+`--output json-brief` is for AI agents and scripts that read the result into a small context. Every line it prints is a line of the `--output json` stream, in the same order. It leaves out the events that list the pipeline and the progress of the run, passed and skipped checks, and `job_finished` of jobs that succeeded or never ran; the [events table](#events) has the full list. `run_started` still comes first and `pipeline_finished` last. Skipped checks that had something to check are listed in `checks_finished.unverified`. Under `glci run` the output of jobs is not printed to stderr; it stays in the job log files, and `job_finished.log` names the file. Add `--json PATH` to get the full stream in a file from the same run.
 
 ### Command flags
 
@@ -624,6 +625,420 @@ E, jobs of a profile.
 
 (1) Needs a build with container runtime support; otherwise skipped as `not_implemented`.
 (2) Not implemented in this release: skipped as `not_implemented`.
+
+## Event stream
+
+`--output json` prints the `glci.v1` event stream, and `--json PATH` writes it to a file
+whatever `--output` says. The stream is NDJSON: one JSON object per line. It goes to stdout,
+except for `glci dump` and `glci profiles suggest`: they print a document on stdout and the
+stream on stderr. `glci includes` writes the stream only to the `--json` file. `glci graph`,
+`glci init` and `glci secrets` do not write it. `--output json-brief` prints some of the lines
+of the stream; the last column of the [events table](#events) says which.
+
+Every line wraps the data of one event:
+
+```json
+{"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.yaml","group":"B","severity":"block","status":"pass","reason":"","detail":"","duration_ms":0,"fixes":[]}}
+```
+
+| Key | Value |
+|---|---|
+| `schema` | `glci.v1`, on every line |
+| `event` | the name of the event |
+| `ts` | when the event was written: RFC 3339, UTC, whole seconds |
+| `data` | an object with the fields of the event |
+
+### Stream guarantees
+
+- A run writes one stream. `run_started` is its first line and `pipeline_finished` its last.
+- `--json PATH` overwrites the file. Two runs that append to one file leave two streams in it,
+  and a reader may reject such a file. To collect several runs in one report, run once with
+  `--fixtures`.
+- A reader must skip an event, a field or a value of an enumerated field it does not know:
+  minor releases add them. A change that breaks a reader of `glci.v1` comes only with a new `schema`
+  value, in a major release.
+- The verdict of the run is `status` and `exit_code` of `pipeline_finished`. An `error` event
+  does not mean the run failed: warnings and notes come as `error` too.
+- A command that runs checks gives one `check_result` for every check of its groups, in plan
+  order: group A to E, and within a group a check after the checks it depends on. A check that
+  is not implemented comes as `skip` with `not_implemented`, a check turned off by
+  `--skip-checks` or `checks.skip` as `skip` with `user_skipped`. The counts in
+  `checks_finished` therefore compare across the releases of one `X.Y` line. `--output
+  json-brief` leaves out passed and skipped checks, so there only the counts compare.
+- Under `--fixtures` the events of each fixture follow its `fixture_started` and carry its path
+  in `fixture`. Diagnostics of the whole run, such as errors in `.glci/config.yml`, come once,
+  before the first `fixture_started`, without `fixture`. One `pipeline_finished` ends the run
+  with the worst exit code of the fixtures.
+- In `glci matrix` and `glci diff` the events of each profile follow its `profile_started` and
+  carry `profile`. `glci matrix` ends with a section for the whole set of profiles
+  (`cfg.unreachable`), whose check events have no `profile`.
+- In `glci run` every attempt of a job gives `job_started`, the `job_log` lines of its output
+  and `job_finished`. Attempts of different jobs interleave. A retry is a new attempt with the
+  same `name`. A trigger job is not run: it gives one `job_finished` with `resolved_not_run`
+  and no `job_started`.
+- A cancelled run (Ctrl-C, SIGTERM, `q`) ends with an `error` whose `code` is empty and whose
+  message is `canceled`, then `pipeline_finished` with `failed` and exit code 3. Checks that
+  finished come as `check_result`, but `checks_finished` does not come. An interrupted job
+  attempt ends with a `canceled` `job_finished`; jobs that had not started give no events.
+- An internal error after `run_started` ends the stream with an `error` whose `code` is empty
+  and whose message starts with `internal error:`, then `pipeline_finished` with `failed`, exit
+  code 5 and empty `counters`. An internal error before `run_started` leaves the stream empty.
+
+### Events
+
+| Event | When | In `json-brief` |
+|---|---|---|
+| `run_started` | first, once per run | yes |
+| `fixture_started` | under `--fixtures`, before the events of each fixture | no |
+| `profile_started` | `glci matrix` and `glci diff`: before the events of each profile. `glci baseline write`, `glci baseline check` and `glci diff --baseline` with two or more profiles and no fixtures: before each profile | no |
+| `checks_planned` | commands that run checks (`check`, `tree`, `run`, `matrix`): before the first `check_result` of a section | no |
+| `check_result` | one per check, in plan order | only with `status` `fail`, `warn` or `needs_input` |
+| `checks_finished` | after the last `check_result` of a section | yes |
+| `pipeline_resolved` | `list`, `show`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
+| `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
+| `variable_listed` | `glci vars`: one per variable, by name | yes |
+| `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
+| `profile_suggested` | `glci profiles suggest`: one per suggested profile, in the order of choice | yes |
+| `branch_uncovered` | `glci profiles suggest`: after `profile_suggested`, one per branch that no suggested profile covers | yes |
+| `profile_diff` | `glci diff A B`: once, after the events of both profiles, when both resolved | yes |
+| `baseline_diff` | `glci check --check-baseline`, `glci baseline check` and `glci diff --baseline`: one per baseline entry that differs or is on one side only | yes |
+| `path_removed` | `glci clean`: one per removed path | yes |
+| `job_started` | `glci run`: when an attempt of a job starts | no |
+| `job_log` | `glci run`: one per line of job output | no |
+| `job_finished` | `glci run`: the last event of an attempt | only with `status` `failed` or `canceled` |
+| `error` | a diagnostic, blocking or not | yes |
+| `pipeline_finished` | last, once per run | yes |
+
+### Fields
+
+A field marked "absent when ..." is left out of `data`, never written as `null`. "Text for
+people" means the value may change in any release.
+
+#### `run_started`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `version` | string | the version of `glci` |
+| `command` | string | the command, with its subcommand, such as `check` or `baseline write` |
+| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix` and `glci diff` |
+| `config_hash` | string | SHA-256 in hex of the configuration file that was read; empty when no single file was read, as with a glob or several files in `-f` |
+
+#### `fixture_started`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | string | the path of the fixture |
+| `profile` | string | the profile of the fixture, in the form of `run_started.profile` |
+
+#### `profile_started`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `profile` | string | the name of the profile |
+| `resolve` | string | `run`: the configuration was read and merged for this profile; `fork`: that part was copied from the first profile |
+
+#### `checks_planned`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `resources` | array of strings | what the planned checks will query, such as `git:context` or `image:alpine:3`, sorted; always an array |
+| `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`: the profile; absent in the section of the whole set and in other commands |
+
+#### `check_result`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | the check ID, see [Checks](#checks) |
+| `group` | string | `A`, `B`, `C`, `D` or `E` |
+| `severity` | string | `block`, `warn` or `info` |
+| `status` | string | `pass`, `fail`, `warn`, `skip` or `needs_input` |
+| `reason` | string | for `skip`: `depends_failed`, `not_applicable`, `offline`, `template_mode`, `not_implemented` or `user_skipped`; empty otherwise |
+| `detail` | string | text for people |
+| `duration_ms` | integer | how long the check ran, in milliseconds |
+| `fixes` | array of objects | what would fix the check, the way `glci check` offers it in a terminal; always an array |
+| `fixes[].kind` | string | `prompt_value` asks for a value, `prompt_secret` for a secret, `prompt_choice` offers a menu, `run_action` runs an action, `manual` is a step to take by hand |
+| `fixes[].field` | string | the name of what the fix asks for, such as a variable |
+| `fixes[].label` | string | text for people |
+| `fixes[].hint` | string | text for people |
+| `fixes[].store` | string | where the answer goes: `config` (`.glci/config.yml`), `secrets` (`.glci/secrets.enc`), `local` (`.glci/local.yml`) or `session` (this run only) |
+| `fixes[].choices` | array of objects | `prompt_choice` only: the options of the menu; absent when empty |
+| `fixes[].choices[].value` | string | the value an option stands for |
+| `fixes[].choices[].label` | string | text for people |
+| `fixes[].choices[].hint` | string | text for people |
+| `fixes[].choices[].fields` | array of objects | what the form asks for under this option |
+| `fixes[].choices[].fields[].field` | string | the name of what is asked for |
+| `fixes[].choices[].fields[].label` | string | text for people |
+| `fixes[].choices[].fields[].hint` | string | text for people |
+| `fixes[].choices[].fields[].required` | boolean | whether an answer is required |
+| `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`: the profile; absent in the section of the whole set and in other commands |
+
+#### `checks_finished`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pass` | integer | checks with `pass` |
+| `fail` | integer | checks with `fail` |
+| `warn` | integer | checks with `warn` |
+| `skip` | integer | checks with `skip` |
+| `needs_input` | integer | checks with `needs_input` |
+| `unverified` | array of objects | skipped checks that had something to check: every `skip` except `not_applicable` and `template_mode`, in plan order; always an array |
+| `unverified[].id` | string | the check ID |
+| `unverified[].reason` | string | the reason of the `skip` |
+| `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`: the profile; absent in the section of the whole set and in other commands |
+
+#### `pipeline_resolved`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `created` | boolean | whether `workflow:rules` creates the pipeline. With `false`, `stages` and `jobs` are empty and the exit code is 0 |
+| `stages` | array of strings | the stages in effect, `.pre` and `.post` included |
+| `jobs` | array of objects | every job instance in the order of the configuration, with `parallel` expanded and excluded instances included |
+| `jobs[].name` | string | the name of the instance, such as `build 1/2` |
+| `jobs[].stage` | string | the stage |
+| `jobs[].when` | string | the `when` in effect: `on_success`, `on_failure`, `always`, `manual`, `delayed` or `never`. An instance excluded by `only` or `except` keeps its `when`, so read `included` |
+| `jobs[].included` | boolean | whether GitLab creates the job in this pipeline |
+| `jobs[].bridge` | boolean | whether the job is a trigger job |
+| `jobs[].needs` | array of strings | the jobs of this pipeline that the job needs, in the order written; needs on other projects and pipelines are left out; always an array |
+| `jobs[].allow_failure` | boolean | the `allow_failure` in effect |
+| `jobs[].allow_failure_exit_codes` | array of integers | `allow_failure:exit_codes`; absent when there are none |
+| `jobs[].rule_decision` | object | what decided whether the job is created |
+| `jobs[].rule_decision.kind` | string | `rules`, `only_except`, or `default` when the job has neither |
+| `jobs[].rule_decision.matched` | boolean | whether a rule matched |
+| `jobs[].rule_decision.index` | integer | the 0-based index of the rule that matched; `-1` when none matched, and always for `only_except` and `default` |
+| `jobs[].downstream` | object | an included trigger job with `trigger:include` whose child pipeline was resolved; absent otherwise |
+| `jobs[].downstream.summary` | string | `<target>: <summary>`, text for people |
+| `jobs[].downstream.pipeline` | object | the child pipeline with `created`, `stages` and `jobs` as in this event, at most two levels deep; absent for `trigger:project`, an artifact, a deeper child and a child that did not resolve |
+| `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`, `glci diff`, and the baseline commands with two or more profiles and no fixtures: the profile; absent otherwise |
+
+#### `job_shown`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the instance |
+| `job` | string | the name of the job in the configuration |
+| `instance` | integer | the 1-based number of the `parallel` instance; `0` for a job without `parallel` |
+| `total` | integer | the number of instances; `0` for a job without `parallel` |
+| `stage` | string | as in `pipeline_resolved.jobs[]` |
+| `included` | boolean | as in `pipeline_resolved.jobs[]` |
+| `when` | string | as in `pipeline_resolved.jobs[]` |
+| `allow_failure` | boolean | as in `pipeline_resolved.jobs[]` |
+| `allow_failure_exit_codes` | array of integers | as in `pipeline_resolved.jobs[]` |
+| `needs` | array of strings | as in `pipeline_resolved.jobs[]` |
+| `start_in` | string | the delay of a `delayed` job, such as `30m0s`; absent otherwise |
+| `interruptible` | boolean | the `interruptible` in effect; absent when the job does not set it |
+| `error` | string | why the job is invalid, text for people; absent when it is valid |
+| `config` | string | the job as YAML, the same text as its entry in `glci dump --form typed` |
+| `origins` | array of objects | where each key of the job comes from, the same lines that `--explain` prints; always an array |
+| `origins[].path` | string | the path of the key inside the job |
+| `origins[].line` | integer | the 1-based line of the key in `config`; `0` when it is not found there |
+| `origins[].kind` | string | `root`, `include:local`, `include:remote`, `include:template`, `include:project`, `extends`, `!reference`, `default`, `global`, `flag` or `env` |
+| `origins[].where` | string | `file:line` the key comes from |
+| `rule_decision` | object | as in `pipeline_resolved.jobs[]`, with the conditions and the values of their variables |
+| `rule_decision.kind` | string | as in `pipeline_resolved.jobs[]` |
+| `rule_decision.matched` | boolean | as in `pipeline_resolved.jobs[]` |
+| `rule_decision.index` | integer | as in `pipeline_resolved.jobs[]` |
+| `rule_decision.rules` | array of objects | `rules` only: one per rule, evaluated or not; absent otherwise |
+| `rule_decision.rules[].index` | integer | the 0-based index of the rule |
+| `rule_decision.rules[].evaluated` | boolean | whether the rule was evaluated; rules after the one that matched are not |
+| `rule_decision.rules[].satisfied` | boolean | whether the rule matched |
+| `rule_decision.rules[].condition` | string | the `if` expression |
+| `rule_decision.rules[].clauses` | array of objects | one per clause of the rule; absent for a rule that was not evaluated |
+| `rule_decision.rules[].clauses[].kind` | string | `if`, `changes` or `exists` |
+| `rule_decision.rules[].clauses[].satisfied` | boolean | whether the clause holds |
+| `rule_decision.rules[].clauses[].reason` | string | text for people; absent when empty |
+| `rule_decision.rules[].clauses[].pattern` | string | `changes` and `exists`: the pattern that decided; absent when empty |
+| `rule_decision.rules[].clauses[].path` | string | `changes` and `exists`: the file that decided; absent when empty |
+| `rule_decision.rules[].variables` | array of objects | the variables and inputs the condition reads; absent when there are none |
+| `rule_decision.rules[].variables[].name` | string | the name |
+| `rule_decision.rules[].variables[].input` | boolean | whether it is an input of `spec:inputs` rather than a variable |
+| `rule_decision.rules[].variables[].defined` | boolean | whether it is defined |
+| `rule_decision.rules[].variables[].value` | string | the value; empty when it is undefined or masked |
+| `rule_decision.rules[].variables[].masked` | boolean | whether the value is masked |
+| `rule_decision.policy` | object | `only_except` only: the verdicts of `only` and `except`; absent otherwise |
+| `rule_decision.policy.only` | array of objects | one per kind of `only` condition; always an array |
+| `rule_decision.policy.only[].kind` | string | `refs`, `variables`, `changes` or `kubernetes` |
+| `rule_decision.policy.only[].satisfied` | boolean | whether the condition holds |
+| `rule_decision.policy.only[].match` | string | the entry that matched; absent when empty |
+| `rule_decision.policy.only[].path` | string | `changes`: the file that matched; absent when empty |
+| `rule_decision.policy.only[].reason` | string | text for people; absent when empty |
+| `rule_decision.policy.only[].variables` | array of objects | as `rule_decision.rules[].variables` |
+| `rule_decision.policy.except` | array of objects | the same for `except` |
+
+#### `variable_listed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the variable |
+| `value` | string | the value as declared, references not expanded; empty when the variable is undefined or masked |
+| `defined` | boolean | whether the variable is defined |
+| `masked` | boolean | whether the value is masked |
+| `level` | string | the level of [variable precedence](#variable-precedence) the value comes from: `--var`, `--var-file`, `profile`, `secret`, `config`, `dotenv`, `rules:variables`, `job`, `global`, `host environment` or `predefined` |
+| `source` | string | where `glci` took the value from: `declared`, `constant`, `git`, `profile`, `flag`, `environment`, `local.yml`, `config`, `asked`, `default`, `derived`, `state`, `clock`, `job`, `synthetic`, `synthesized merge request`, `secrets.enc` or `dotenv report` |
+| `origin` | string | where the value is declared, such as a file or `profile <name>`; text for people |
+| `reason` | string | for a predefined variable: how the value was derived or why it is undefined; text for people; absent when empty |
+
+#### `profile_listed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the profile |
+| `source` | string | its `source` |
+| `ref` | string | its `ref` |
+| `unset` | integer | how many variables its `unset` removes |
+
+#### `profile_suggested`
+
+The fields that share a name with a key of `profiles.<name>` in `.glci/config.yml` hold the
+value of that key.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the profile |
+| `description` | string | text for people |
+| `source` | string | the pipeline source |
+| `ref` | string | the ref |
+| `tag` | boolean | whether the ref is a tag |
+| `protected` | boolean | whether the ref is protected |
+| `base_ref` | string | the ref that `changes` is compared against |
+| `changes` | array of strings | the changed files; `null` when not set, `[]` when set empty |
+| `variables` | array of objects | the variables of the profile, in order |
+| `variables[].name` | string | the name |
+| `variables[].value` | string | the value |
+| `unset` | array of strings | the variables the profile removes |
+| `manual` | array of strings | the manual jobs treated as started |
+| `covers` | array of objects | the branches of `rules` that the profile covers |
+| `covers[].job` | string | the job the branch belongs to |
+| `covers[].workflow` | boolean | whether the branch is in `workflow:rules` |
+| `covers[].rule` | integer | the 1-based number of the rule; `0` for the branch where no rule matches |
+
+#### `branch_uncovered`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `job` | string | as in `profile_suggested.covers[]` |
+| `workflow` | boolean | as in `profile_suggested.covers[]` |
+| `rule` | integer | as in `profile_suggested.covers[]` |
+
+#### `profile_diff`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `a` | string | the first profile |
+| `b` | string | the second profile |
+| `rows` | array of objects | one per job instance that differs between the profiles; always an array |
+| `rows[].name` | string | the name of the instance |
+| `rows[].a` | object | the instance in the first profile |
+| `rows[].a.present` | boolean | whether the profile has the instance. Without it, `created` still holds and the rest is zero |
+| `rows[].a.created` | boolean | whether the profile creates the pipeline |
+| `rows[].a.included` | boolean | as in `pipeline_resolved.jobs[]` |
+| `rows[].a.when` | string | as in `pipeline_resolved.jobs[]` |
+| `rows[].a.allow_failure` | boolean | as in `pipeline_resolved.jobs[]` |
+| `rows[].a.rule_decision` | object | as in `pipeline_resolved.jobs[]`; absent when `present` is `false` |
+| `rows[].b` | object | the same for the second profile |
+
+#### `baseline_diff`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `baseline` | string | the baseline as it was given: a path, or a git revision for `glci diff --baseline` |
+| `fixture` | string | under fixtures: the fixture of the entry; absent otherwise |
+| `profile` | string | the profile of the entry |
+| `pair` | string | `both`: the entry is in the run and in the baseline; `run_only`: in the run only; `baseline_only`: in the baseline only |
+| `added` | array of objects | what the run has and the baseline does not; always an array |
+| `added[].job` | string | the job; absent for `stages` |
+| `added[].field` | string | `job`, `stages` or `needs` |
+| `added[].value` | string | the stage, or the job that is needed; absent for `job` |
+| `removed` | array of objects | what the baseline has and the run does not, with the fields of `added`; always an array |
+| `changed` | array of objects | what differs; always an array |
+| `changed[].job` | string | the job; absent for `stages` |
+| `changed[].field` | string | `stages`, `stage`, `when`, `allow_failure`, `parallel`, `needs.optional` or `needs.artifacts` |
+| `changed[].need` | string | `needs.optional` and `needs.artifacts`: the job that is needed; absent otherwise |
+| `changed[].from` | string | the value in the baseline |
+| `changed[].to` | string | the value in the run |
+
+#### `path_removed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | string | the removed path: relative, with `/`, inside the repository; absolute under `GLCI_CACHE_DIR` |
+| `kind` | string | `file` or `dir` |
+
+#### `job_started`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the instance |
+| `instance` | integer | as in `job_shown` |
+| `image` | string | the image, variables expanded; empty when the job could not be prepared |
+
+#### `job_log`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the instance |
+| `stream` | string | `output` |
+| `text` | string | one line of output without the line break, masked |
+
+#### `job_finished`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the instance |
+| `status` | string | `success`, `failed`, `canceled`, or `resolved_not_run` for a trigger job, which is resolved and never run |
+| `exit_code` | integer | the exit code of the job; `0` when there is none |
+| `duration_ms` | integer | how long the attempt ran, in milliseconds |
+| `log` | string | the log file of the job, relative to the project root, with `/`; attempts append to one file. Empty for `resolved_not_run` and when the file could not be opened |
+
+#### `error`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `code` | string | the check ID of the diagnostic, see [Checks](#checks); empty for an internal error, a cancellation and the few notes that belong to no check |
+| `message` | string | text for people |
+| `severity` | string | `block`, `warn` or `info`: the weight of the finding for `--fail-on`, the severity `glci check` shows for it. A note may weigh less than its check. Absent when `code` is empty |
+| `hint` | string | text for people; absent when there is none |
+| `pos` | object | where the problem is; absent when the file is not known |
+| `pos.file` | string | the file |
+| `pos.line` | integer | the 1-based line; `0` together with `col` `0` means the file as a whole |
+| `pos.col` | integer | the 1-based column |
+| `fixture` | string | under `--fixtures`, for a diagnostic of a fixture: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`, `glci diff`, and the baseline commands with two or more profiles and no fixtures: the profile; absent otherwise |
+
+An `error` does not say whether it stopped resolving; the counters `errors` and `warnings` of
+`pipeline_finished` do.
+
+#### `pipeline_finished`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `status` | string | `success` or `failed` |
+| `exit_code` | integer | the exit code of `glci` |
+| `duration_ms` | integer | how long the run took, in milliseconds |
+| `counters` | object | counts by name, see below; the names depend on the command |
+
+| Counter | Meaning | Commands |
+|---|---|---|
+| `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store | every command |
+| `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` |
+| `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `tree`, `run`, `check`, without fixtures |
+| `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `tree`, `run`, `check`, without fixtures |
+| `checks_failed` | checks that give code 4 at the `--fail-on` in effect; with `--fail-on warn` a `warn` counts as well | `check`, `tree`, `run`, `matrix` |
+| `sections` | fixture sections | `check` and `tree` under `--fixtures`, once the set has started |
+| `profiles` | profiles: the columns of `matrix` and `diff`, the profiles of the set, the profiles `suggest` chose | `matrix`, `diff A B`, `profiles list`, `profiles suggest` |
+| `entries` | baseline entries in the run | `baseline write` once the baseline is written, `baseline check`, `diff --baseline` |
+| `baseline_diffs` | `baseline_diff` events | `check --check-baseline`, `baseline check`, `diff --baseline` |
+| `variables` | `variable_listed` events | `vars` |
+| `removed` | `path_removed` events | `clean` |
+| `branches_covered` | branches of `rules` that the suggested profiles cover | `profiles suggest` |
+| `branches_total` | all branches of `rules` | `profiles suggest` |
+
+A counter a command does not have is absent, not `0`. `jobs` and `stages` are `0` when
+`created` is `false` or resolving stopped with an error. After an internal error `counters`
+is `{}`.
 
 ## Compatibility and versioning
 
