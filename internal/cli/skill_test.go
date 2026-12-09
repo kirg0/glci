@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -25,6 +26,8 @@ import (
 const (
 	skillDir      = "../../skills/glci"
 	skillCasesDir = "../../testdata/skill"
+	pluginDir     = "../../.claude-plugin"
+	formulaFile   = "../../Formula/glci.rb"
 )
 
 type skillFile struct {
@@ -1256,5 +1259,66 @@ func TestSkillNamesNoPrivateSource(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+var formulaVersionRe = regexp.MustCompile(`(?m)^\s*version "([^"]*)"\s*$`)
+
+func decodePluginFile(t *testing.T, name string, v any) {
+	t.Helper()
+	path := filepath.Join(pluginDir, name)
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading %s: %v", path, err)
+	}
+	if err := json.Unmarshal(src, v); err != nil {
+		t.Fatalf("%s is not valid JSON: %v", path, err)
+	}
+}
+
+func TestSkillPlugin(t *testing.T) {
+	t.Parallel()
+
+	var market struct {
+		Name    string `json:"name"`
+		Plugins []struct {
+			Name   string `json:"name"`
+			Source string `json:"source"`
+		} `json:"plugins"`
+	}
+	var manifest struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	}
+	decodePluginFile(t, "marketplace.json", &market)
+	decodePluginFile(t, "plugin.json", &manifest)
+
+	if market.Name != "glci" {
+		t.Errorf("marketplace.json name = %q, want %q: the plugin id is glci@glci", market.Name, "glci")
+	}
+	if len(market.Plugins) != 1 {
+		t.Fatalf("marketplace.json lists %d plugins, want exactly one", len(market.Plugins))
+	}
+	entry := market.Plugins[0]
+	if entry.Name != "glci" {
+		t.Errorf("marketplace.json plugins[0].name = %q, want %q", entry.Name, "glci")
+	}
+	if entry.Source != "./" {
+		t.Errorf("marketplace.json plugins[0].source = %q, want %q: the plugin is the repository root", entry.Source, "./")
+	}
+	if manifest.Name != entry.Name {
+		t.Errorf("plugin.json name = %q, marketplace entry name = %q: install by name finds no plugin unless they match", manifest.Name, entry.Name)
+	}
+
+	formula, err := os.ReadFile(formulaFile)
+	if err != nil {
+		t.Fatalf("reading %s: %v", formulaFile, err)
+	}
+	versions := formulaVersionRe.FindAllStringSubmatch(string(formula), -1)
+	if len(versions) != 1 {
+		t.Fatalf("%s has %d version lines, want exactly one", formulaFile, len(versions))
+	}
+	if manifest.Version != versions[0][1] {
+		t.Errorf("plugin.json version = %q, %s version = %q: the plugin ships with the release", manifest.Version, formulaFile, versions[0][1])
 	}
 }

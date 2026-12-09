@@ -1,0 +1,15 @@
+{
+  "name": "glci",
+  "owner": {
+    "name": "kirg0",
+    "url": "https://github.com/kirg0"
+  },
+  "description": "Claude Code marketplace for glci, the GitLab CI/CD validator and local runner",
+  "plugins": [
+    {
+      "name": "glci",
+      "source": "./",
+      "description": "Agent skill that lets Claude validate, inspect and run GitLab CI/CD configuration locally with the glci CLI"
+    }
+  ]
+}
