@@ -354,6 +354,10 @@ jobs:
           $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
           & "$bin\podman.exe" machine init --rootful
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # init can leave the WSL distro up without the API pipe; start refuses it, stop of a stopped machine is a no-op.
+          & "$bin\podman.exe" machine inspect --format 'state after init: {{.State}}'
+          & "$bin\podman.exe" machine stop
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           & "$bin\podman.exe" machine start
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & "$bin\podman.exe" machine inspect
