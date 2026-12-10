@@ -24,7 +24,7 @@ Without `-tags docker` the binary has no container runtime: everything but `glci
 For CI, each release publishes an image for `linux/amd64` and `linux/arm64`:
 
 ```sh
-docker pull ghcr.io/kirg0/glci:1.0
+docker pull ghcr.io/kirg0/glci:1.1
 ```
 
 It is alpine with `git` and a static binary at `/usr/local/bin/glci`. There is no
@@ -181,7 +181,7 @@ appended to `report.json`.
 
 ```yaml
 validate-template:
-  image: ghcr.io/kirg0/glci:1.0
+  image: ghcr.io/kirg0/glci:1.1
   variables:
     GLCI_CACHE_DIR: "$CI_PROJECT_DIR/.cache/glci"
     GIT_DEPTH: 0                      # depth > 0: runner fetches only the pipeline's branch, no default branch to merge-base
