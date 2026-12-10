@@ -1,6 +1,6 @@
 ---
 name: glci
-description: "Validate, inspect and run GitLab CI/CD configuration locally with the glci CLI. Use when you edit or review .gitlab-ci.yml or the files it includes, write a CI/CD template or component with spec:inputs, or need to know which jobs a push, merge request, tag or scheduled pipeline creates and why a job is or is not in it. glci resolves include, extends, !reference, rules and needs the way GitLab does, offline and without pushing. Not for GitHub Actions, and not for GitLab API work such as merge requests or issues."
+description: "Validate, inspect and run GitLab CI/CD configuration locally with the glci CLI. Use it before you add, change or refactor anything in .gitlab-ci.yml or the files it includes, and to check the change afterwards; when you review CI configuration or write a CI/CD template or component with spec:inputs; or when you need to know which jobs a push, merge request, tag or scheduled pipeline creates and why a job is or is not in it. glci resolves include, extends, !reference, rules and needs the way GitLab does, offline and without pushing. Read it before the first glci command: glci takes an unknown first word as a job name and runs that job. Not for GitHub Actions, and not for GitLab API work such as merge requests or issues."
 license: Apache-2.0
 compatibility: "Needs the glci CLI 1.1 or later on PATH, or Docker to use the ghcr.io/kirg0/glci image, and git. glci run also needs Docker or Podman. Remote includes need network access."
 metadata:
@@ -130,10 +130,14 @@ verdict is the exit code, the same as `exit_code` of `pipeline_finished`.
 
 ## Loop and when to stop
 
+If the change is a refactoring (`extends`, anchors, `include`, `!reference`, moving keys to
+`default`), record the jobs before your first edit with
+`glci baseline write --to "$tmp/before.json"` (R2).
+
 Edit, then `glci lint`. On code 2, fix at `pos` and lint again. Then
 `glci check --non-interactive`; on code 4, fix by check `id`. Then `glci list`, `glci tree` or
 `glci show` for every pipeline source your change affects (push, merge request, tag, schedule).
-If the change is a refactoring, finish with `glci baseline check`.
+A refactoring ends with `glci baseline check --from "$tmp/before.json"` exiting 0.
 
 Stop when `glci check` at the project's `--fail-on` level exits with 0, or with 6 that the user
 confirmed as intended. After five rounds on the same error `code` or check `id` with no
@@ -162,9 +166,11 @@ reading, and you may run it freely.
    environment into the pipeline variables.
 3. **Only on request:** `glci clean` (it deletes files) and `glci includes pin` (it writes
    `.glci/config.yml`).
-4. **`glci baseline write` only to a path in your own temporary directory.** Overwrite a
-   committed baseline only with the user's consent: it records what they decided the pipeline
-   should contain.
+4. **`glci baseline write` only to a path in your own temporary directory.** Change a
+   committed baseline only with the user's consent, whether through `glci baseline write` or by
+   editing the file: it records what they decided the pipeline should contain. A request to
+   change the pipeline is not consent to change its baseline. When your edit changes the jobs,
+   stop at code 6, show the `baseline_diff` lines and ask.
 5. **Do not weaken a check to get code 0 without the user's consent:** `--skip-checks`,
    `checks.skip`, `--allow-unknown-keys`, `--ignore-var` or `ignore_vars`, a `--fail-on` softer
    than the project's, or `allow_failure` added to turn a red job green. With consent, name each
