@@ -114,7 +114,8 @@ func run(args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pkgmeta", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	checksums := fs.String("checksums", "", "path of glci_<version>_checksums.txt")
-	out := fs.String("out", "", "directory that receives Formula/glci.rb and bucket/glci.json")
+	out := fs.String("out", "", "directory that receives Formula/glci.rb, bucket/glci.json and .claude-plugin/plugin.json")
+	plugin := fs.String("plugin", "", "path of the committed .claude-plugin/plugin.json")
 	version := fs.String("version", "", "version the checksums file must carry, without the leading v")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
@@ -123,42 +124,66 @@ func run(args []string, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "pkgmeta: takes no positional arguments")
 		return exitUsage
 	}
-	if *checksums == "" || *out == "" {
-		_, _ = fmt.Fprintln(stderr, "pkgmeta: -checksums and -out are required")
+	if *checksums == "" || *out == "" || *plugin == "" {
+		_, _ = fmt.Fprintln(stderr, "pkgmeta: -checksums, -out and -plugin are required")
 		return exitUsage
 	}
-	if err := generate(*checksums, *out, *version); err != nil {
+	if err := generate(*checksums, *plugin, *out, *version); err != nil {
 		_, _ = fmt.Fprintln(stderr, "pkgmeta: "+err.Error())
 		return exitFailure
 	}
 	return exitOK
 }
 
-func generate(checksums, out, version string) error {
+func generate(checksums, plugin, out, version string) error {
 	src, err := readFileBytes(checksums)
 	if err != nil {
 		return err
 	}
-	formula, manifest, err := render(filepath.Base(checksums), src, version)
+	name := filepath.Base(checksums)
+	formula, manifest, err := render(name, src, version)
+	if err != nil {
+		return err
+	}
+	release, err := checksumsVersion(name)
+	if err != nil {
+		return err
+	}
+	pluginSrc, err := readFileBytes(plugin)
+	if err != nil {
+		return err
+	}
+	pluginManifest, err := shiftPluginVersion(plugin, pluginSrc, release)
 	if err != nil {
 		return err
 	}
 	if err := writeFileBytes(filepath.Join(out, "Formula", "glci.rb"), formula); err != nil {
 		return err
 	}
-	return writeFileBytes(filepath.Join(out, "bucket", "glci.json"), manifest)
+	if err := writeFileBytes(filepath.Join(out, "bucket", "glci.json"), manifest); err != nil {
+		return err
+	}
+	return writeFileBytes(filepath.Join(out, ".claude-plugin", "plugin.json"), pluginManifest)
 }
 
-func render(checksumsName string, checksums []byte, version string) (formula, manifest []byte, err error) {
+func checksumsVersion(checksumsName string) (string, error) {
 	nameRe := regexp.MustCompile(`^glci_((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?)_checksums\.txt$`)
 	m := nameRe.FindStringSubmatch(checksumsName)
 	if m == nil {
-		return nil, nil, fmt.Errorf("%s is not glci_<version>_checksums.txt", checksumsName)
+		return "", fmt.Errorf("%s is not glci_<version>_checksums.txt", checksumsName)
 	}
-	if version != "" && version != m[1] {
-		return nil, nil, fmt.Errorf("%s carries version %s, want %s", checksumsName, m[1], version)
+	return m[1], nil
+}
+
+func render(checksumsName string, checksums []byte, version string) (formula, manifest []byte, err error) {
+	carried, err := checksumsVersion(checksumsName)
+	if err != nil {
+		return nil, nil, err
 	}
-	version = m[1]
+	if version != "" && version != carried {
+		return nil, nil, fmt.Errorf("%s carries version %s, want %s", checksumsName, carried, version)
+	}
+	version = carried
 
 	downloads, err := parseChecksums(checksumsName, checksums, version)
 	if err != nil {
@@ -198,6 +223,34 @@ func render(checksumsName string, checksums []byte, version string) (formula, ma
 		return nil, nil, err
 	}
 	return buf.Bytes(), append(manifest, '\n'), nil
+}
+
+func shiftPluginVersion(name string, content []byte, version string) ([]byte, error) {
+	versionRe := regexp.MustCompile(`"version"\s*:\s*"([^"\\]*)"`)
+	locs := versionRe.FindAllSubmatchIndex(content, -1)
+	if len(locs) != 1 {
+		return nil, fmt.Errorf("%s holds %d \"version\" keys, want exactly one", name, len(locs))
+	}
+	start, end := locs[0][2], locs[0][3]
+	shifted := make([]byte, 0, len(content)-(end-start)+len(version))
+	shifted = append(shifted, content[:start]...)
+	shifted = append(shifted, version...)
+	shifted = append(shifted, content[end:]...)
+
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(shifted, &top); err != nil {
+		return nil, fmt.Errorf("%s is not a JSON object: %w", name, err)
+	}
+	var got string
+	if raw, ok := top["version"]; ok {
+		if err := json.Unmarshal(raw, &got); err != nil {
+			return nil, fmt.Errorf("%s: top-level version is not a string: %w", name, err)
+		}
+	}
+	if got != version {
+		return nil, fmt.Errorf("%s: top-level version is %q, want %q", name, got, version)
+	}
+	return shifted, nil
 }
 
 func parseChecksums(checksumsName string, checksums []byte, version string) (map[string]download, error) {

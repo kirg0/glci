@@ -430,7 +430,7 @@ jobs:
           done
 
   packages:
-    name: Homebrew formula and Scoop manifest
+    name: Homebrew formula, Scoop manifest and plugin version
     needs: release-kind
     if: needs.release-kind.outputs.latest == 'true'
     runs-on: ubuntu-latest
@@ -455,7 +455,7 @@ jobs:
         run: |
           gh release download "$TAG" --pattern 'glci_*_checksums.txt' --dir "$RUNNER_TEMP/checksums"
           checksums=$(ls "$RUNNER_TEMP"/checksums/glci_*_checksums.txt)
-          go run ./tools/pkgmeta -checksums "$checksums" -version "${TAG#v}" -out .
+          go run ./tools/pkgmeta -checksums "$checksums" -version "${TAG#v}" -plugin .claude-plugin/plugin.json -out .
           ruby -c Formula/glci.rb
 
       - name: Open the pull request
@@ -465,14 +465,14 @@ jobs:
         run: |
           version=${TAG#v}
           branch="pkgmeta/v${version}"
-          git add Formula/glci.rb bucket/glci.json
+          git add Formula/glci.rb bucket/glci.json .claude-plugin/plugin.json
           if git diff --cached --quiet; then
-            echo "main already carries the formula and the manifest of ${version}"
+            echo "main already carries the package files of ${version}"
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Update the Homebrew formula and the Scoop manifest to ${version}"
+            commit -m "Update the Homebrew formula, the Scoop manifest and the plugin version to ${version}"
           git push --force origin "HEAD:refs/heads/${branch}"
           open=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
           if [ -n "$open" ]; then
@@ -480,5 +480,5 @@ jobs:
             exit 0
           fi
           gh pr create --base main --head "$branch" \
-            --title "Update the Homebrew formula and the Scoop manifest to ${version}" \
+            --title "Update the Homebrew formula, the Scoop manifest and the plugin version to ${version}" \
             --body "Rendered by tools/pkgmeta from the checksums of release ${TAG}."

@@ -21,6 +21,11 @@ which change needs a major, minor or patch release, is described in
 - `job_finished` has a `log` field: the path of the job's log file.
 - `REFERENCE.md` describes the `glci.v1` event stream: every event with its fields, the values
   of enumerated fields, which events `--output json-brief` keeps, and the stream guarantees.
+- An agent skill in `skills/glci` that tells AI agents how to validate, inspect and run
+  GitLab CI/CD configuration with `glci` and how to read its output. Claude Code installs it
+  as the plugin `glci@glci` from this repository; other clients use a copy of the directory.
+  The plugin's version is the version of the `glci` release, updated together with the
+  Homebrew formula and the Scoop manifest.
 
 ## [1.0.0] - 2026-12-06
 

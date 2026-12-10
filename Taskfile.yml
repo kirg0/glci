@@ -205,7 +205,7 @@ tasks:
       - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
   dist:
-    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/, verify the binaries and render the Homebrew formula and the Scoop manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag, whose CHANGELOG.md section becomes dist/release-notes.md
+    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/, verify the binaries and render the Homebrew formula, the Scoop manifest and the Claude Code plugin manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag, whose CHANGELOG.md section becomes dist/release-notes.md
     silent: true
     cmds:
       - |
@@ -261,11 +261,11 @@ tasks:
         fi
 
         checksums=$(ls dist/glci_*_checksums.txt)
-        if ! go run ./tools/pkgmeta -checksums "$checksums" -out dist/pkgmeta; then
+        if ! go run ./tools/pkgmeta -checksums "$checksums" -plugin .claude-plugin/plugin.json -out dist/pkgmeta; then
           echo "dist failed: the package metadata did not render"
           exit 1
         fi
-        echo "dist: rendered dist/pkgmeta/Formula/glci.rb and dist/pkgmeta/bucket/glci.json"
+        echo "dist: rendered dist/pkgmeta/Formula/glci.rb, dist/pkgmeta/bucket/glci.json and dist/pkgmeta/.claude-plugin/plugin.json"
         if ! command -v ruby >/dev/null 2>&1; then
           echo "dist: ruby is not on PATH, the formula syntax is not checked"
           if [ "$CI" = true ]; then exit 1; fi

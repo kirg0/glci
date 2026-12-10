@@ -16,6 +16,32 @@ var update = flag.Bool("update", false, "rewrite testdata/golden from render")
 
 const fixtureName = "glci_1.2.3_checksums.txt"
 
+var (
+	pluginFixture = filepath.Join("testdata", "plugin.json")
+	pluginGolden  = filepath.Join("testdata", "golden", "plugin.json")
+	pluginRel     = filepath.Join(".claude-plugin", "plugin.json")
+)
+
+func readPluginFixture(t *testing.T) []byte {
+	t.Helper()
+	b, err := os.ReadFile(pluginFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func topLevelVersion(t *testing.T, doc []byte) string {
+	t.Helper()
+	var m struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(doc, &m); err != nil {
+		t.Fatalf("not JSON: %v\n%s", err, doc)
+	}
+	return m.Version
+}
+
 func readFixture(t *testing.T) []byte {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", fixtureName))
@@ -52,9 +78,14 @@ func TestRenderGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	plugin, err := shiftPluginVersion(pluginFixture, readPluginFixture(t), "1.2.3")
+	if err != nil {
+		t.Fatal(err)
+	}
 	golden := map[string][]byte{
 		filepath.Join("testdata", "golden", "Formula", "glci.rb"):  formula,
 		filepath.Join("testdata", "golden", "bucket", "glci.json"): manifest,
+		pluginGolden: plugin,
 	}
 	for path, got := range golden {
 		if *update {
@@ -309,11 +340,11 @@ func TestRenderAcceptsCRLF(t *testing.T) {
 	}
 }
 
-func TestRunWritesBothFiles(t *testing.T) {
+func TestRunWritesAllThreeFiles(t *testing.T) {
 	t.Parallel()
 	out := testfs.TempDir(t)
 	var stderr bytes.Buffer
-	code := run([]string{"-checksums", filepath.Join("testdata", fixtureName), "-out", out, "-version", "1.2.3"}, &stderr)
+	code := run([]string{"-checksums", filepath.Join("testdata", fixtureName), "-plugin", pluginFixture, "-out", out, "-version", "1.2.3"}, &stderr)
 	if code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, stderr.String())
 	}
@@ -321,17 +352,61 @@ func TestRunWritesBothFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	wantPlugin, err := os.ReadFile(pluginGolden)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for path, want := range map[string][]byte{
 		filepath.Join(out, "Formula", "glci.rb"):  wantFormula,
 		filepath.Join(out, "bucket", "glci.json"): wantManifest,
+		filepath.Join(out, pluginRel):             wantPlugin,
 	} {
 		got, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(got, want) {
-			t.Errorf("%s differs from render output", path)
+			t.Errorf("%s differs from expected output", path)
 		}
+	}
+}
+
+func TestRunShiftsPluginInPlace(t *testing.T) {
+	t.Parallel()
+	out := testfs.TempDir(t)
+	path := filepath.Join(out, pluginRel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, readPluginFixture(t), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"-checksums", filepath.Join("testdata", fixtureName), "-plugin", path, "-out", out, "-version", "1.2.3"}
+	var first []byte
+	for i := range 2 {
+		var stderr bytes.Buffer
+		if code := run(args, &stderr); code != 0 {
+			t.Fatalf("run %d: exit %d, stderr: %s", i+1, code, stderr.String())
+		}
+		got, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := topLevelVersion(t, got); v != "1.2.3" {
+			t.Errorf("run %d: version %q, want 1.2.3", i+1, v)
+		}
+		if i == 0 {
+			first = got
+		} else if !bytes.Equal(got, first) {
+			t.Error("second run changed the file")
+		}
+	}
+	want, err := os.ReadFile(pluginGolden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(first, want) {
+		t.Error("in-place result differs from golden")
 	}
 }
 
@@ -344,16 +419,24 @@ func TestRunExitCodes(t *testing.T) {
 		want int
 		why  string
 	}{
-		{"missing checksums", func(out string) []string { return []string{"-out", out} }, 2, "-checksums is required"},
-		{"missing out", func(string) []string { return []string{"-checksums", fixture} }, 2, "-out is required"},
-		{"no flags", func(string) []string { return nil }, 2, "both flags are required"},
-		{"positional argument", func(out string) []string { return []string{"-checksums", fixture, "-out", out, "extra"} }, 2, "no positional arguments"},
-		{"unknown flag", func(out string) []string { return []string{"-checksums", fixture, "-out", out, "-nope"} }, 2, "flag errors are usage errors"},
+		{"missing checksums", func(out string) []string { return []string{"-plugin", pluginFixture, "-out", out} }, 2, "-checksums is required"},
+		{"missing out", func(string) []string { return []string{"-checksums", fixture, "-plugin", pluginFixture} }, 2, "-out is required"},
+		{"missing plugin", func(out string) []string { return []string{"-checksums", fixture, "-out", out} }, 2, "-plugin is required"},
+		{"no flags", func(string) []string { return nil }, 2, "all flags are required"},
+		{"positional argument", func(out string) []string {
+			return []string{"-checksums", fixture, "-plugin", pluginFixture, "-out", out, "extra"}
+		}, 2, "no positional arguments"},
+		{"unknown flag", func(out string) []string {
+			return []string{"-checksums", fixture, "-plugin", pluginFixture, "-out", out, "-nope"}
+		}, 2, "flag errors are usage errors"},
 		{"nonexistent file", func(out string) []string {
-			return []string{"-checksums", filepath.Join(out, "glci_1.2.3_checksums.txt"), "-out", out}
+			return []string{"-checksums", filepath.Join(out, "glci_1.2.3_checksums.txt"), "-plugin", pluginFixture, "-out", out}
 		}, 1, "unreadable input is a failure"},
+		{"nonexistent plugin", func(out string) []string {
+			return []string{"-checksums", fixture, "-plugin", filepath.Join(out, "absent.json"), "-out", out}
+		}, 1, "unreadable plugin manifest is a failure"},
 		{"version mismatch", func(out string) []string {
-			return []string{"-checksums", fixture, "-out", out, "-version", "9.9.9"}
+			return []string{"-checksums", fixture, "-plugin", pluginFixture, "-out", out, "-version", "9.9.9"}
 		}, 1, "mismatching -version is a failure"},
 	}
 	for _, tc := range cases {
@@ -367,9 +450,54 @@ func TestRunExitCodes(t *testing.T) {
 			if stderr.Len() == 0 {
 				t.Error("nothing on stderr")
 			}
-			for _, rel := range []string{filepath.Join("Formula", "glci.rb"), filepath.Join("bucket", "glci.json")} {
-				if _, err := os.Stat(filepath.Join(out, rel)); err == nil {
-					t.Errorf("%s written despite failure", rel)
+			if tc.name == "missing plugin" && !strings.Contains(stderr.String(), "-checksums, -out and -plugin are required") {
+				t.Errorf("usage text: %s", stderr.String())
+			}
+			entries, err := os.ReadDir(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 0 {
+				t.Errorf("out not empty despite failure: %v", entries)
+			}
+		})
+	}
+}
+
+func TestRunWritesNothingOnBadPlugin(t *testing.T) {
+	t.Parallel()
+	good := string(readPluginFixture(t))
+	cases := []struct {
+		name, doc string
+	}{
+		{"no version key", strings.Replace(good, `  "version": "0.9.0",`+"\n", "", 1)},
+		{"two version keys", strings.Replace(good, `"name": "The glci Authors"`, `"name": "The glci Authors", "version": "x"`, 1)},
+		{"broken JSON", good[:len(good)/2]},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if tc.doc == good {
+				t.Fatal("mutation did not change the fixture")
+			}
+			dir := testfs.TempDir(t)
+			plugin := filepath.Join(dir, "plugin.json")
+			if err := os.WriteFile(plugin, []byte(tc.doc), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			out := filepath.Join(dir, "out")
+			var stderr bytes.Buffer
+			code := run([]string{"-checksums", filepath.Join("testdata", fixtureName), "-plugin", plugin, "-out", out, "-version", "1.2.3"}, &stderr)
+			if code != 1 {
+				t.Fatalf("exit %d, want 1\nstderr: %s", code, stderr.String())
+			}
+			if !strings.Contains(stderr.String(), plugin) {
+				t.Errorf("stderr does not name %s: %s", plugin, stderr.String())
+			}
+			if _, err := os.Stat(out); err == nil {
+				entries, _ := os.ReadDir(out)
+				if len(entries) != 0 {
+					t.Errorf("files written despite failure: %v", entries)
 				}
 			}
 		})
@@ -384,10 +512,88 @@ func TestRunErrorNamesCulprit(t *testing.T) {
 		t.Fatal(err)
 	}
 	var stderr bytes.Buffer
-	if code := run([]string{"-checksums", path, "-out", filepath.Join(dir, "out")}, &stderr); code != 1 {
+	if code := run([]string{"-checksums", path, "-plugin", pluginFixture, "-out", filepath.Join(dir, "out")}, &stderr); code != 1 {
 		t.Fatalf("exit %d, want 1", code)
 	}
 	if !strings.Contains(stderr.String(), "no archive for windows/arm64") {
 		t.Errorf("stderr lacks the missing platform: %s", stderr.String())
+	}
+}
+
+func TestShiftPluginVersion(t *testing.T) {
+	t.Parallel()
+	fixture := string(readPluginFixture(t))
+	crlf := strings.ReplaceAll(fixture, "\n", "\r\n")
+	compact := `{"name":"glci","version":"0.9.0","author":{"name":"x"}}`
+	cases := []struct {
+		name, in, version, want string
+	}{
+		{"lf", fixture, "1.2.3", strings.Replace(fixture, `"0.9.0"`, `"1.2.3"`, 1)},
+		{"crlf", crlf, "1.2.3", strings.Replace(crlf, `"0.9.0"`, `"1.2.3"`, 1)},
+		{"compact", compact, "1.2.3", `{"name":"glci","version":"1.2.3","author":{"name":"x"}}`},
+		{"snapshot", fixture, "0.0.0-SNAPSHOT-83020f2", strings.Replace(fixture, `"0.9.0"`, `"0.0.0-SNAPSHOT-83020f2"`, 1)},
+		{"same version", fixture, "0.9.0", fixture},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if tc.name != "same version" && tc.in == tc.want {
+				t.Fatal("expectation equals input")
+			}
+			got, err := shiftPluginVersion("p.json", []byte(tc.in), tc.version)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Errorf("got:\n%q\nwant:\n%q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestShiftPluginVersionRejects(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name, in, has, why string
+	}{
+		{"no key", `{"name":"glci"}`, `"version"`, "nothing to shift"},
+		{"two keys", `{"name":"glci","version":"0.9.0","author":{"version":"2"}}`, `holds 2 "version" keys, want exactly one`, "author.version must not be touched silently"},
+		{"nested only", `{"name":"glci","author":{"version":"2"}}`, `top-level version is ""`, "top-level key absent"},
+		{"broken JSON", `{"name":"glci","version":"0.9.0"`, "p.json", "output must parse"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := shiftPluginVersion("p.json", []byte(tc.in), "1.2.3")
+			if err == nil {
+				t.Fatalf("accepted (%s): %s", tc.why, got)
+			}
+			if !strings.Contains(err.Error(), "p.json") {
+				t.Errorf("error does not name the path: %v", err)
+			}
+			if !strings.Contains(err.Error(), tc.has) {
+				t.Errorf("error %q lacks %q (%s)", err, tc.has, tc.why)
+			}
+		})
+	}
+}
+
+func TestCommittedPluginManifestIsFixedPoint(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join("..", "..", ".claude-plugin", "plugin.json")
+	in, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version := topLevelVersion(t, in)
+	if version == "" {
+		t.Fatalf("%s has no top-level version", path)
+	}
+	got, err := shiftPluginVersion(path, in, version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, in) {
+		t.Errorf("shifting %s to its own version changed bytes", path)
 	}
 }
