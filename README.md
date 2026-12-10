@@ -236,6 +236,45 @@ The workaround is to trust the checkout in the job, not in the image:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
 ```
 
+## Using with AI agents
+
+[skills/glci](skills/glci) is an [Agent Skill](https://agentskills.io) for coding agents. With it,
+an agent runs glci on a change to GitLab CI instead of relying on memory or a test push, and
+knows which command answers which question and how to read the output. The agent needs glci 1.1
+or later on the `PATH`, or Docker to run the `ghcr.io/kirg0/glci` image. If glci is missing, the
+agent tells you how to install it and installs nothing without your consent.
+
+In Claude Code, install it as a plugin from this repository:
+
+```sh
+claude plugin marketplace add kirg0/glci
+claude plugin install glci@glci
+```
+
+The skill loads when a task matches its description, or on demand as `/glci:glci`. The plugin
+version follows the glci release. Claude Code does not update plugins from third-party
+marketplaces by default, so run `claude plugin update glci@glci` after you upgrade glci.
+
+Other clients load a copy of `skills/glci` from their skills directory. Take it from the
+release you installed, so the text matches your binary:
+
+```sh
+git clone --depth 1 --branch v1.1.0 https://github.com/kirg0/glci glci-src
+mkdir -p ~/.agents/skills
+cp -r glci-src/skills/glci ~/.agents/skills/
+```
+
+| Client | In a project | For your user |
+|---|---|---|
+| Codex | `.agents/skills/` | `~/.agents/skills/` |
+| Gemini CLI | `.gemini/skills/` or `.agents/skills/` | `~/.gemini/skills/` or `~/.agents/skills/` |
+| OpenCode | `.opencode/skills/` or `.agents/skills/` | `~/.config/opencode/skills/` or `~/.agents/skills/` |
+| GitHub Copilot in VS Code | `.github/skills/` | `~/.copilot/skills/` |
+| Claude Code without the plugin | `.claude/skills/` | `~/.claude/skills/` |
+
+The paths are taken from each client's documentation in December 2026. A copied skill does not
+update itself: copy it again after you upgrade glci.
+
 ## Known differences
 
 Where glci knowingly behaves differently from GitLab:
