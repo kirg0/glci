@@ -1,28 +1,28 @@
 class Glci < Formula
   desc "Validate and run GitLab CI/CD pipelines locally"
   homepage "https://github.com/kirg0/glci"
-  version "1.0.0"
+  version "1.1.0"
   license "Apache-2.0"
 
   on_macos do
     on_intel do
-      url "https://github.com/kirg0/glci/releases/download/v1.0.0/glci_1.0.0_darwin_amd64.tar.gz"
-      sha256 "440badd40aa221282240a464850b55d3dd2ac38156cf9018bccff3782fcbf6a6"
+      url "https://github.com/kirg0/glci/releases/download/v1.1.0/glci_1.1.0_darwin_amd64.tar.gz"
+      sha256 "8d2b9f184106bd94b22ff8ea00348770015fd481c95773822283b694cd1f18fa"
     end
     on_arm do
-      url "https://github.com/kirg0/glci/releases/download/v1.0.0/glci_1.0.0_darwin_arm64.tar.gz"
-      sha256 "f27a1639d6b706ff34bd3ec3f5e687b60214bf5f36a93814459357b584d5ce2d"
+      url "https://github.com/kirg0/glci/releases/download/v1.1.0/glci_1.1.0_darwin_arm64.tar.gz"
+      sha256 "3d1f66aaacda8870321f81c3141a4aa45c376f4974372f27a6e06b5193de1413"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/kirg0/glci/releases/download/v1.0.0/glci_1.0.0_linux_amd64.tar.gz"
-      sha256 "d9e104455283790db8684239ef141e838b97d704554be9812ab3df9df6270342"
+      url "https://github.com/kirg0/glci/releases/download/v1.1.0/glci_1.1.0_linux_amd64.tar.gz"
+      sha256 "1ecf9635ad1161073cdf3337a8cae7dc54029656102f3ae358b3ca770f39cb70"
     end
     on_arm do
-      url "https://github.com/kirg0/glci/releases/download/v1.0.0/glci_1.0.0_linux_arm64.tar.gz"
-      sha256 "8eb0cd34a06d2ecf680b92df972783347d3e1f18b44d07e3a99e0eecd76a160c"
+      url "https://github.com/kirg0/glci/releases/download/v1.1.0/glci_1.1.0_linux_arm64.tar.gz"
+      sha256 "9472c09e32cec81f21c3f457c5e5d4a974a750714952b9f9022b269bd66942b7"
     end
   end
 
