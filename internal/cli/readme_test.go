@@ -300,3 +300,122 @@ func TestReadmeExitCodeRule(t *testing.T) {
 		})
 	}
 }
+
+const releaseWorkflowFile = "../../.github/workflows/release.yml"
+
+var (
+	readmeSignerPattern   = regexp.MustCompile(`--certificate-identity-regexp '([^']*)'`)
+	readmeIssuerPattern   = regexp.MustCompile(`--certificate-oidc-issuer (\S+)`)
+	workflowSignerPattern = regexp.MustCompile(`(?m)^  SIGNER_IDENTITY: '([^']*)'\r?$`)
+	workflowIssuerPattern = regexp.MustCompile(`(?m)^  SIGNER_ISSUER: (\S+)\r?$`)
+)
+
+func readmeSignatureProblems(readme, workflow string) []string {
+	signer := workflowSignerPattern.FindStringSubmatch(workflow)
+	issuer := workflowIssuerPattern.FindStringSubmatch(workflow)
+	if signer == nil || issuer == nil {
+		return []string{"the release workflow sets no SIGNER_IDENTITY or no SIGNER_ISSUER"}
+	}
+
+	var problems []string
+	re, err := regexp.Compile(signer[1])
+	if err != nil {
+		problems = append(problems, fmt.Sprintf("SIGNER_IDENTITY does not compile: %v", err))
+	} else {
+		accept := "https://github.com/kirg0/glci/.github/workflows/release.yml@refs/tags/v1.1.1"
+		if !re.MatchString(accept) {
+			problems = append(problems, "SIGNER_IDENTITY rejects "+accept)
+		}
+		for _, reject := range []string{
+			"https://github.com/kirg0/glci/.github/workflows/release.yml@refs/heads/main",
+			"https://github.com/kirg0/glci/.github/workflows/ci.yml@refs/tags/v1.1.1",
+			"https://github.com/kirg0/glci/.github/workflows/releaseXyml@refs/tags/v1.1.1",
+			"https://github.com/other/glci/.github/workflows/release.yml@refs/tags/v1.1.1",
+			"https://example.com/https://github.com/kirg0/glci/.github/workflows/release.yml@refs/tags/v1.1.1",
+		} {
+			if re.MatchString(reject) {
+				problems = append(problems, "SIGNER_IDENTITY accepts "+reject)
+			}
+		}
+	}
+	if n := strings.Count(workflow, `--certificate-identity-regexp "$SIGNER_IDENTITY"`); n < 2 {
+		problems = append(problems, fmt.Sprintf("the release workflow verifies with SIGNER_IDENTITY %d times, want the archives and the image", n))
+	}
+
+	for _, command := range []string{"cosign verify-blob ", "cosign verify ghcr.io/kirg0/glci:"} {
+		if !strings.Contains(readme, command) {
+			problems = append(problems, fmt.Sprintf("the README does not run %q", command))
+		}
+	}
+	for _, flag := range []struct {
+		pattern *regexp.Regexp
+		want    string
+	}{
+		{pattern: readmeSignerPattern, want: signer[1]},
+		{pattern: readmeIssuerPattern, want: issuer[1]},
+	} {
+		found := flag.pattern.FindAllStringSubmatch(readme, -1)
+		if len(found) != 2 {
+			problems = append(problems, fmt.Sprintf("the README has %d matches of %s, want one for the archive and one for the image", len(found), flag.pattern))
+		}
+		for _, f := range found {
+			if f[1] != flag.want {
+				problems = append(problems, fmt.Sprintf("the README verifies with %s, the release workflow with %s", f[1], flag.want))
+			}
+		}
+	}
+
+	return problems
+}
+
+func TestReadmeVerifiesSignaturesAsTheReleaseWorkflowDoes(t *testing.T) {
+	t.Parallel()
+
+	workflow, err := os.ReadFile(releaseWorkflowFile)
+	if err != nil {
+		t.Fatalf("reading the release workflow: %v", err)
+	}
+	for _, p := range readmeSignatureProblems(readReadme(t), string(workflow)) {
+		t.Error(p)
+	}
+}
+
+func TestReadmeSignatureRule(t *testing.T) {
+	t.Parallel()
+
+	const signer = `^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v`
+	const issuer = "https://token.actions.githubusercontent.com"
+	workflow := func(signer string, verifies int) string {
+		return "env:\n  SIGNER_IDENTITY: '" + signer + "'\n  SIGNER_ISSUER: " + issuer + "\n" +
+			strings.Repeat(`cosign verify --certificate-identity-regexp "$SIGNER_IDENTITY"`+"\n", verifies)
+	}
+	readme := func(blob, image string) string {
+		return "cosign verify-blob a.tar.gz --certificate-identity-regexp '" + blob + "' --certificate-oidc-issuer " + issuer + "\n" +
+			"cosign verify ghcr.io/kirg0/glci:1.1 --certificate-identity-regexp '" + image + "' --certificate-oidc-issuer " + issuer + "\n"
+	}
+
+	tests := []struct {
+		name     string
+		readme   string
+		workflow string
+		want     int
+	}{
+		{name: "a right pair", readme: readme(signer, signer), workflow: workflow(signer, 2)},
+		{name: "the README image line drifts", readme: readme(signer, signer+"[0-9]"), workflow: workflow(signer, 2), want: 1},
+		{name: "the README has no image line", readme: strings.SplitAfter(readme(signer, signer), "\n")[0], workflow: workflow(signer, 2), want: 3},
+		{name: "the workflow verifies the archives only", readme: readme(signer, signer), workflow: workflow(signer, 1), want: 1},
+		{name: "an unanchored expression", readme: readme(signer[1:], signer[1:]), workflow: workflow(signer[1:], 2), want: 1},
+		{name: "an unescaped dot", readme: readme(`^https://github\.com/kirg0/glci/\.github/workflows/release.yml@refs/tags/v`, `^https://github\.com/kirg0/glci/\.github/workflows/release.yml@refs/tags/v`), workflow: workflow(`^https://github\.com/kirg0/glci/\.github/workflows/release.yml@refs/tags/v`, 2), want: 1},
+		{name: "no SIGNER_IDENTITY", readme: readme(signer, signer), workflow: "env: {}\n", want: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := readmeSignatureProblems(tc.readme, tc.workflow)
+			if len(got) != tc.want {
+				t.Errorf("problems = %d, want %d:\n%s", len(got), tc.want, strings.Join(got, "\n"))
+			}
+		})
+	}
+}

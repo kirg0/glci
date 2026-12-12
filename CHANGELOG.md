@@ -8,6 +8,13 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- Each release archive comes with an SPDX SBOM, `<archive>.sbom.json`, and a keyless cosign
+  signature in a Sigstore bundle, `<archive>.sigstore.json`. The checksums file lists the SBOMs
+  and is signed too. The image carries an SBOM for each platform and a cosign signature. The
+  README shows how to verify both.
+
 ### Changed
 
 - The release archives and the image are built with Go 1.26.12 instead of 1.26.3. Building

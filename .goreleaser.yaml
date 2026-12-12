@@ -38,6 +38,9 @@ archives:
         info:
           mtime: '{{ .CommitDate }}'
 
+sboms:
+  - artifacts: archive
+
 checksum:
   algorithm: sha256
 

@@ -50,6 +50,31 @@ scoop install glci/glci
 
 They follow the newest stable release; a pre-release is not packaged.
 
+### Verifying a release
+
+From 1.1.1 on, the release workflow of this repository signs every archive and the image with
+[cosign](https://github.com/sigstore/cosign) in keyless mode. On the release page each archive
+has its SPDX SBOM, `<archive>.sbom.json`, and its Sigstore bundle, `<archive>.sigstore.json`.
+The checksums file also lists the SBOMs and has its own bundle. To verify an archive with
+cosign 3 or later:
+
+```sh
+cosign verify-blob glci_1.1.1_linux_amd64.tar.gz \
+  --bundle glci_1.1.1_linux_amd64.tar.gz.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The image is signed by its digest, so the floating tags verify the same way. It carries an SBOM
+for each platform, which the signature covers:
+
+```sh
+cosign verify ghcr.io/kirg0/glci:1.1 \
+  --certificate-identity-regexp '^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+docker buildx imagetools inspect ghcr.io/kirg0/glci:1.1 --format '{{ json .SBOM }}'
+```
+
 ## Usage
 
 ```sh

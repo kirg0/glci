@@ -205,16 +205,18 @@ tasks:
       - ./{{.BIN}} run --output plain {{.CLI_ARGS}}
 
   dist:
-    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 into dist/, verify the binaries and render the Homebrew formula, the Scoop manifest and the Claude Code plugin manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag, whose CHANGELOG.md section becomes dist/release-notes.md
+    desc: Build the release archives for linux, darwin and windows on amd64 and arm64 and an SBOM of each into dist/, verify the binaries and render the Homebrew formula, the Scoop manifest and the Claude Code plugin manifest into dist/pkgmeta/ - a snapshot unless GLCI_RELEASE_TAG names the tag, whose CHANGELOG.md section becomes dist/release-notes.md
     silent: true
     cmds:
       - |
         {{.WITH_UNIX_TOOLS}}
-        if ! command -v goreleaser >/dev/null 2>&1; then
-          echo "dist: goreleaser is not on PATH"
-          if [ "$CI" = true ]; then exit 1; fi
-          exit 0
-        fi
+        for tool in goreleaser syft; do
+          if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "dist: ${tool} is not on PATH"
+            if [ "$CI" = true ]; then exit 1; fi
+            exit 0
+          fi
+        done
         goreleaser check
         if [ -z "$GLCI_RELEASE_TAG" ]; then
           goreleaser release --snapshot --clean
@@ -253,6 +255,28 @@ tasks:
         done
         if [ "$count" -ne 6 ]; then
           failures="${failures}found ${count} binaries in dist/, want 6\n"
+        fi
+
+        sboms=0
+        for archive in dist/glci_*.tar.gz dist/glci_*.zip; do
+          [ -f "$archive" ] || continue
+          sbom="${archive}.sbom.json"
+          name="${sbom##*/}"
+          name="${name##*\\}"
+          if [ ! -f "$sbom" ]; then
+            failures="${failures}${archive}: no SBOM\n"
+            continue
+          fi
+          sboms=$((sboms + 1))
+          if ! grep -q '"name": *"github.com/kirg0/glci"' "$sbom"; then
+            failures="${failures}${sbom}: the module github.com/kirg0/glci is not catalogued\n"
+          fi
+          if ! awk -v n="$name" '$2 == n { found = 1 } END { exit !found }' dist/glci_*_checksums.txt; then
+            failures="${failures}${name} is not in the checksums\n"
+          fi
+        done
+        if [ "$sboms" -ne 6 ]; then
+          failures="${failures}found ${sboms} SBOMs in dist/, want 6\n"
         fi
 
         if [ -n "$failures" ]; then

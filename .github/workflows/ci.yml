@@ -12,8 +12,8 @@
 # linux × docker only: the runtime VMs of the other cells have too little
 # memory for its five parallel jobs.
 #
-# `dist` builds the release archives for all six platforms as a snapshot, so a
-# broken release build shows up before a tag is pushed.
+# `dist` builds the release archives for all six platforms and their SBOMs as
+# a snapshot, so a broken release build shows up before a tag is pushed.
 #
 # `packages` installs the Homebrew formula and the Scoop manifest the way the
 # README does, by the repository URL, with the commit under test checked out
@@ -59,6 +59,7 @@ env:
   # The v2 configuration schema of .golangci.yml is not readable by v1.
   GOLANGCI_LINT_VERSION: v2.12.2
   GORELEASER_VERSION: v2.20.5
+  SYFT_VERSION: v1.57.2
 
 jobs:
   ci:
@@ -177,20 +178,21 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Cache task and goreleaser
+      - name: Cache task, goreleaser and syft
         id: tools
         uses: actions/cache@v6
         with:
           path: ~/go/bin
-          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}-syft-${{ env.SYFT_VERSION }}
 
       # goreleaser needs a newer Go than the pinned one to build itself; the
       # glci binaries it builds still use the pin from the environment.
-      - name: Install task and goreleaser
+      - name: Install task, goreleaser and syft
         if: steps.tools.outputs.cache-hit != 'true'
         run: |
           go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
           GOTOOLCHAIN=auto go install github.com/goreleaser/goreleaser/v2@${GORELEASER_VERSION}
+          go install -ldflags "-X main.version=${SYFT_VERSION#v}" github.com/anchore/syft/cmd/syft@${SYFT_VERSION}
 
       - name: dist
         run: task dist

@@ -1,10 +1,11 @@
 # A pushed v* tag builds the archives and the CI image, runs each binary and
 # each image architecture on its own platform, publishes a draft release and
-# pushes the image to ghcr.io, both with build provenance. Started by hand on
-# any ref, the workflow stops after the smoke runs. A published stable release
-# moves the floating image tags without rebuilding; the newest one also opens a
-# pull request that moves the Homebrew formula and the Scoop manifest to it and
-# starts CI on that pull request.
+# pushes the image to ghcr.io, both with build provenance, an SBOM and a
+# keyless cosign signature. Started by hand on any ref, the workflow stops
+# after the smoke runs and the signing of the archives. A published stable
+# release moves the floating image tags without rebuilding; the newest one also
+# opens a pull request that moves the Homebrew formula and the Scoop manifest
+# to it and starts CI on that pull request.
 name: Release
 
 on:
@@ -22,6 +23,11 @@ env:
   GOFLAGS: -mod=readonly
   TASK_VERSION: v3.52.0
   GORELEASER_VERSION: v2.20.5
+  SYFT_VERSION: v1.57.2
+  COSIGN_VERSION: v3.1.6
+  # The README verifies with the same expression.
+  SIGNER_IDENTITY: '^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v'
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
 
 jobs:
   build:
@@ -38,18 +44,19 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Cache task and goreleaser
+      - name: Cache task, goreleaser and syft
         id: tools
         uses: actions/cache@v6
         with:
           path: ~/go/bin
-          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}
+          key: go-bin-${{ runner.os }}-task-${{ env.TASK_VERSION }}-goreleaser-${{ env.GORELEASER_VERSION }}-syft-${{ env.SYFT_VERSION }}
 
-      - name: Install task and goreleaser
+      - name: Install task, goreleaser and syft
         if: steps.tools.outputs.cache-hit != 'true'
         run: |
           go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
           GOTOOLCHAIN=auto go install github.com/goreleaser/goreleaser/v2@${GORELEASER_VERSION}
+          go install -ldflags "-X main.version=${SYFT_VERSION#v}" github.com/anchore/syft/cmd/syft@${SYFT_VERSION}
 
       - name: dist
         env:
@@ -63,8 +70,64 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.sbom.json
             dist/*_checksums.txt
             dist/release-notes.md
+
+  # A run by hand signs too, under the identity of its branch, which the
+  # README expression does not accept.
+  sign:
+    name: sign the release archives
+    needs: build
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: The tag is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Sign each archive and the checksums
+        env:
+          IDENTITY: ${{ github.server_url }}/${{ github.workflow_ref }}
+        run: |
+          for f in dist/*.tar.gz dist/*.zip dist/*_checksums.txt; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            cosign verify-blob --bundle "$f.sigstore.json" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$f"
+            case "$GITHUB_REF" in
+              refs/tags/v*)
+                cosign verify-blob --bundle "$f.sigstore.json" --certificate-identity-regexp "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$f"
+                ;;
+            esac
+          done
+          count=$(ls dist/*.sigstore.json | wc -l)
+          if [ "$count" -ne 7 ]; then
+            echo "signed ${count} files, want 6 archives and the checksums"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-signatures
+          if-no-files-found: error
+          path: dist/*.sigstore.json
 
   smoke:
     name: smoke on ${{ matrix.goos }}/${{ matrix.goarch }}
@@ -132,7 +195,7 @@ jobs:
 
   publish:
     name: draft release
-    needs: [smoke, image-smoke]
+    needs: [smoke, image-smoke, sign]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -151,7 +214,8 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          pattern: dist*
+          merge-multiple: true
           path: dist
 
       - uses: actions/attest-build-provenance@v4
@@ -163,7 +227,7 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes-file dist/release-notes.md dist/*.tar.gz dist/*.zip dist/*_checksums.txt
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes-file dist/release-notes.md dist/*.tar.gz dist/*.zip dist/*.sbom.json dist/*_checksums.txt dist/*.sigstore.json
 
   image:
     name: CI image
@@ -209,7 +273,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
             --provenance=false \
-            --sbom=false \
+            --sbom=true \
             --build-arg GLCI_VERSION="$VERSION" \
             --label org.opencontainers.image.version="$VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
@@ -343,6 +407,18 @@ jobs:
           subject-name: ghcr.io/kirg0/glci
           subject-digest: ${{ needs.image.outputs.digest }}
           push-to-registry: true
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Sign the image and each of its manifests
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          cosign sign --yes --recursive "ghcr.io/kirg0/glci@${DIGEST}"
+          cosign verify --certificate-identity-regexp "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "ghcr.io/kirg0/glci:${VERSION}"
 
   release-kind:
     name: classify the release
