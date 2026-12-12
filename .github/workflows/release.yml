@@ -3,7 +3,8 @@
 # pushes the image to ghcr.io, both with build provenance. Started by hand on
 # any ref, the workflow stops after the smoke runs. A published stable release
 # moves the floating image tags without rebuilding; the newest one also opens a
-# pull request that moves the Homebrew formula and the Scoop manifest to it.
+# pull request that moves the Homebrew formula and the Scoop manifest to it and
+# starts CI on that pull request.
 name: Release
 
 on:
@@ -435,6 +436,7 @@ jobs:
     if: needs.release-kind.outputs.latest == 'true'
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -458,7 +460,9 @@ jobs:
           go run ./tools/pkgmeta -checksums "$checksums" -version "${TAG#v}" -plugin .claude-plugin/plugin.json -out .
           ruby -c Formula/glci.rb
 
-      - name: Open the pull request
+      # A pull request this token opens or pushes to gets pull_request runs
+      # that wait for approval; a workflow_dispatch run starts without it.
+      - name: Open the pull request and start its CI
         env:
           TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
@@ -477,8 +481,9 @@ jobs:
           open=$(gh pr list --head "$branch" --state open --json number --jq '.[].number')
           if [ -n "$open" ]; then
             echo "pull request #${open} from ${branch} is already open"
-            exit 0
+          else
+            gh pr create --base main --head "$branch" \
+              --title "Update the Homebrew formula, the Scoop manifest and the plugin version to ${version}" \
+              --body "Rendered by tools/pkgmeta from the checksums of release ${TAG}."
           fi
-          gh pr create --base main --head "$branch" \
-            --title "Update the Homebrew formula, the Scoop manifest and the plugin version to ${version}" \
-            --body "Rendered by tools/pkgmeta from the checksums of release ${TAG}."
+          gh workflow run ci.yml --ref "$branch"

@@ -62,15 +62,14 @@ type scoopManifest struct {
 }
 
 type formulaData struct {
-	Description, Homepage, Version, License string
-	DarwinAMD64, DarwinARM64                download
-	LinuxAMD64, LinuxARM64                  download
+	Description, Homepage, License string
+	DarwinAMD64, DarwinARM64       download
+	LinuxAMD64, LinuxARM64         download
 }
 
 const formulaTemplate = `class Glci < Formula
   desc "{{.Description}}"
   homepage "{{.Homepage}}"
-  version "{{.Version}}"
   license "{{.License}}"
 
   on_macos do
@@ -198,7 +197,6 @@ func render(checksumsName string, checksums []byte, version string) (formula, ma
 	if err := tmpl.Execute(&buf, formulaData{
 		Description: description,
 		Homepage:    homepage,
-		Version:     version,
 		License:     license,
 		DarwinAMD64: get("darwin", "amd64"),
 		DarwinARM64: get("darwin", "arm64"),

@@ -152,6 +152,17 @@ func TestRenderDeterministic(t *testing.T) {
 	}
 }
 
+func TestFormulaLeavesTheVersionToTheURL(t *testing.T) {
+	t.Parallel()
+	formula, _, err := render(fixtureName, readFixture(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(formula), "\n  version ") {
+		t.Error("formula carries a version stanza; brew audit --strict rejects it as redundant with the version scanned from the URL")
+	}
+}
+
 func TestRenderAcceptsSnapshotVersion(t *testing.T) {
 	t.Parallel()
 	const v = "0.0.0-SNAPSHOT-83020f2"

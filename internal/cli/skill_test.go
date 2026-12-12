@@ -27,7 +27,7 @@ const (
 	skillDir      = "../../skills/glci"
 	skillCasesDir = "../../testdata/skill"
 	pluginDir     = "../../.claude-plugin"
-	formulaFile   = "../../Formula/glci.rb"
+	scoopFile     = "../../bucket/glci.json"
 )
 
 type skillFile struct {
@@ -1262,8 +1262,6 @@ func TestSkillNamesNoPrivateSource(t *testing.T) {
 	}
 }
 
-var formulaVersionRe = regexp.MustCompile(`(?m)^\s*version "([^"]*)"\s*$`)
-
 func decodePluginFile(t *testing.T, name string, v any) {
 	t.Helper()
 	path := filepath.Join(pluginDir, name)
@@ -1310,15 +1308,20 @@ func TestSkillPlugin(t *testing.T) {
 		t.Errorf("plugin.json name = %q, marketplace entry name = %q: install by name finds no plugin unless they match", manifest.Name, entry.Name)
 	}
 
-	formula, err := os.ReadFile(formulaFile)
+	raw, err := os.ReadFile(scoopFile)
 	if err != nil {
-		t.Fatalf("reading %s: %v", formulaFile, err)
+		t.Fatalf("reading %s: %v", scoopFile, err)
 	}
-	versions := formulaVersionRe.FindAllStringSubmatch(string(formula), -1)
-	if len(versions) != 1 {
-		t.Fatalf("%s has %d version lines, want exactly one", formulaFile, len(versions))
+	var scoop struct {
+		Version string `json:"version"`
 	}
-	if manifest.Version != versions[0][1] {
-		t.Errorf("plugin.json version = %q, %s version = %q: the plugin ships with the release", manifest.Version, formulaFile, versions[0][1])
+	if err := json.Unmarshal(raw, &scoop); err != nil {
+		t.Fatalf("decoding %s: %v", scoopFile, err)
+	}
+	if scoop.Version == "" {
+		t.Fatalf("%s has no version", scoopFile)
+	}
+	if manifest.Version != scoop.Version {
+		t.Errorf("plugin.json version = %q, %s version = %q: the plugin ships with the release", manifest.Version, scoopFile, scoop.Version)
 	}
 }

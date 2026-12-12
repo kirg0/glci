@@ -16,6 +16,12 @@
 # `dist` builds the release archives for all six platforms as a snapshot, so a
 # broken release build shows up before a tag is pushed.
 #
+# `packages` installs the Homebrew formula and the Scoop manifest the way the
+# README does, by the repository URL, with the commit under test checked out
+# in the tap or bucket. It runs nightly and on demand only; the release
+# workflow dispatches CI on its pull request, so the new files are installed
+# before they reach main.
+#
 # The race detector runs in `ci` only. The code built for Windows alone
 # starts no goroutines, so a race run there repeats the Linux one; on the
 # macOS image a fork under the detector stalls before exec, and the container
@@ -464,6 +470,62 @@ jobs:
       - name: Run the docker-tagged packages against podman
         if: matrix.runtime == 'podman'
         run: task test:docker TEST_TIMEOUT=45m TEST_FLAGS=-p=1 TEST_RACE=false
+
+  packages:
+    name: packages × ${{ matrix.os }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, windows-11-arm]
+    steps:
+      # Auto-update would move the tap back to the head of main. The tap is the
+      # whole repository, so style checks the formula, not the tap: the tap
+      # would bring in every Ruby file and workflow of the repository.
+      - name: brew install, test, audit and style
+        if: runner.os != 'Windows'
+        run: |
+          command -v brew >/dev/null || eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew update
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          brew tap kirg0/glci https://github.com/kirg0/glci
+          tap=$(brew --repo kirg0/glci)
+          git -C "$tap" fetch --depth 1 origin "$GITHUB_SHA"
+          git -C "$tap" checkout --detach FETCH_HEAD
+          brew install kirg0/glci/glci
+          test "$(glci --version)" = "$(brew list --versions glci)"
+          case $(uname -m) in arm64 | aarch64) arch='arm64|aarch64' ;; *) arch='x86[-_]64' ;; esac
+          file -L "$(command -v glci)" | grep -E "$arch"
+          brew test kirg0/glci/glci
+          brew audit --strict kirg0/glci/glci
+          brew style kirg0/glci/glci
+
+      # Without a fresh update, scoop install updates the buckets itself and
+      # fails on the detached one: "You are not currently on a branch."
+      - name: scoop install
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' -OutFile $installer
+          & $installer -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop bucket add glci https://github.com/kirg0/glci
+          scoop update
+          $bucket = "$env:USERPROFILE\scoop\buckets\glci"
+          git -C $bucket fetch --depth 1 origin $env:GITHUB_SHA
+          git -C $bucket checkout --detach FETCH_HEAD
+          $version = (Get-Content "$bucket\bucket\glci.json" -Raw | ConvertFrom-Json).version
+          scoop install glci/glci
+          $printed = glci --version
+          if ($printed -ne "glci $version") { throw "glci --version printed '$printed', want 'glci $version'" }
+          $exe = [IO.File]::ReadAllBytes("$env:USERPROFILE\scoop\apps\glci\current\glci.exe")
+          $machine = '{0:X4}' -f [BitConverter]::ToUInt16($exe, [BitConverter]::ToInt32($exe, 0x3C) + 4)
+          $want = @{ ARM64 = 'AA64'; AMD64 = '8664' }[$env:PROCESSOR_ARCHITECTURE]
+          if ($machine -ne $want) { throw "glci.exe is PE machine $machine on $env:PROCESSOR_ARCHITECTURE, want $want" }
 
   image:
     name: docker image

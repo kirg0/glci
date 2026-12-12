@@ -1,7 +1,6 @@
 class Glci < Formula
   desc "Validate and run GitLab CI/CD pipelines locally"
   homepage "https://github.com/kirg0/glci"
-  version "1.2.3"
   license "Apache-2.0"
 
   on_macos do
