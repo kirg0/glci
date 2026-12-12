@@ -74,10 +74,10 @@ human-readable.
 | 0 | success |
 | 1 | `glci run`: a job failed without `allow_failure` |
 | 2 | the configuration does not resolve or does not validate |
-| 3 | usage or environment error: bad flag, missing file, unreadable `.glci/config.yml`, no container runtime, cancelled with Ctrl-C |
-| 4 | the configuration resolved, but checks failed at the `--fail-on` level |
+| 3 | usage or environment error: bad flag, missing file, unreadable `.glci/config.yml`, no container runtime, cancelled with Ctrl-C, SIGTERM or `q` |
+| 4 | `glci run`, `glci check`, `glci tree`, `glci matrix`: the configuration resolved, but checks failed at the `--fail-on` level |
 | 5 | internal error or a broken secrets store; the result cannot be trusted |
-| 6 | the pipeline composition differs from the `--check-baseline` baseline |
+| 6 | `glci baseline check`, `glci check` with `--check-baseline` or `template.baseline`: the pipeline composition differs from the baseline |
 
 When several apply, the first in `5 → 3 → 2 → 1 → 4 → 6 → 0` wins. Not every command can
 return every code; [REFERENCE.md](REFERENCE.md#commands) lists them per command.
