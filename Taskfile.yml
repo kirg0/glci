@@ -25,7 +25,7 @@ vars:
     sh: go list ./... 2>/dev/null || true
   # Task's shell is built in, but grep, head, tail and wc are not: on Windows
   # they come from Git for Windows' usr/bin, which is on PATH in Git Bash and
-  # absent from it in PowerShell, where `task metrics` died on `wc` with 127.
+  # absent from it in PowerShell, where such a block dies with 127.
   # The directory is found from `git --exec-path` (<root>/<mingw64|ucrt64>/
   # libexec/git-core), not hard-coded. Task does not let `env:` override the
   # PATH it inherits, so each block that pipes through those tools starts with
@@ -275,86 +275,24 @@ tasks:
 
   metrics:
     desc: Print and gate the pipeline metrics - binary size without and with the docker tag and for linux/arm64, startup, resolve, check hot and cold, matrix ratio, peak memory
-    # A metric with no source prints n/a instead of failing. The
-    # "> 10 % growth" gate of SPEC 25.3 applies only to metrics that have a
-    # value, and only when a baseline is supplied through
+    # The "> 10 % growth" gate applies only when a baseline is supplied through
     # GLCI_SIZE_BASELINE_BYTES and GLCI_SIZE_DOCKER_BASELINE_BYTES (CI sets
     # them from the previous commit).
     silent: true
     cmds:
-      # One block on purpose: a breached budget must not swallow the metrics
-      # printed after it. Verdicts are collected and applied at the end, so
-      # every run prints all the lines whether it passes or fails.
+      # The gate tests weigh the binaries too, so the block calls no Unix tool
+      # and runs from PowerShell without Git's usr/bin on PATH.
       - |
-        {{.WITH_UNIX_TOOLS}}
-        failures=''
-
-        if [ ! -d cmd/glci ]; then
-          echo "metric: binary_size = n/a (cmd/glci does not exist yet)"
-        else
-          mkdir -p .metrics
-          CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o .metrics/glci{{exeExt}} ./cmd/glci
-          size=$(wc -c < .metrics/glci{{exeExt}})
-          echo "metric: binary_size = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_BUDGET_BYTES}})"
-          if [ "$size" -gt {{.SIZE_BUDGET_BYTES}} ]; then
-            failures="${failures}binary exceeds the SPEC 25.3 budget of {{.SIZE_BUDGET_BYTES}} bytes\n"
-          fi
-          if [ -n "$GLCI_SIZE_BASELINE_BYTES" ] && [ "$GLCI_SIZE_BASELINE_BYTES" -gt 0 ]; then
-            limit=$((GLCI_SIZE_BASELINE_BYTES + GLCI_SIZE_BASELINE_BYTES / 10))
-            echo "metric: binary_size_baseline = ${GLCI_SIZE_BASELINE_BYTES} bytes (limit ${limit})"
-            if [ "$size" -gt "$limit" ]; then
-              failures="${failures}binary grew more than 10 % over the baseline\n"
-            fi
-          fi
-        fi
-
-        if [ ! -d cmd/glci ]; then
-          echo "metric: binary_size_docker = n/a (cmd/glci does not exist yet)"
-        else
-          mkdir -p .metrics
-          CGO_ENABLED=0 go build -tags docker -trimpath -ldflags='-s -w' -o .metrics/glci-docker{{exeExt}} ./cmd/glci
-          size=$(wc -c < .metrics/glci-docker{{exeExt}})
-          echo "metric: binary_size_docker = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_DOCKER_BUDGET_BYTES}})"
-          if [ "$size" -gt {{.SIZE_DOCKER_BUDGET_BYTES}} ]; then
-            failures="${failures}docker binary exceeds the SPEC 25.3 budget of {{.SIZE_DOCKER_BUDGET_BYTES}} bytes\n"
-          fi
-          if [ -n "$GLCI_SIZE_DOCKER_BASELINE_BYTES" ] && [ "$GLCI_SIZE_DOCKER_BASELINE_BYTES" -gt 0 ]; then
-            limit=$((GLCI_SIZE_DOCKER_BASELINE_BYTES + GLCI_SIZE_DOCKER_BASELINE_BYTES / 10))
-            echo "metric: binary_size_docker_baseline = ${GLCI_SIZE_DOCKER_BASELINE_BYTES} bytes (limit ${limit})"
-            if [ "$size" -gt "$limit" ]; then
-              failures="${failures}docker binary grew more than 10 % over the baseline\n"
-            fi
-          fi
-        fi
-
-        if [ ! -d cmd/glci ]; then
-          echo "metric: binary_size_linux_arm64 = n/a (cmd/glci does not exist yet)"
-        else
-          mkdir -p .metrics
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o .metrics/glci-linux-arm64 ./cmd/glci
-          size=$(wc -c < .metrics/glci-linux-arm64)
-          echo "metric: binary_size_linux_arm64 = ${size} bytes ($((size / 1048576)) MiB, budget {{.SIZE_BUDGET_BYTES}})"
-          if [ "$size" -gt {{.SIZE_BUDGET_BYTES}} ]; then
-            failures="${failures}linux/arm64 binary exceeds the budget of {{.SIZE_BUDGET_BYTES}} bytes\n"
-          fi
-        fi
-
-        if [ ! -f testdata/bench/big.yml ] || [ ! -d internal/bench ]; then
-          for name in startup_time resolve_time check_hot_time check_cold_time matrix_ratio peak_memory; do
-            echo "metric: ${name} = n/a (testdata/bench/big.yml is not generated yet)"
-          done
-        else
-          budget_status=0
-          budget_out=$(go test -count=1 -run 'StaysWithinTheBudget$' -v ./internal/bench -args -budgets 2>&1) || budget_status=$?
-          echo "$budget_out" | grep -oE 'metric: .*'
-          if [ "$budget_status" -ne 0 ]; then
-            echo "$budget_out"
-            failures="${failures}a performance budget is breached\n"
-          fi
-        fi
-
-        if [ -n "$failures" ]; then
-          printf "metrics failed:\n%b" "$failures"
+        status=0
+        out=$(go test -count=1 -run 'StaysWithinTheBudget$' -v ./internal/bench -args -budgets -size-budget {{.SIZE_BUDGET_BYTES}} -docker-size-budget {{.SIZE_DOCKER_BUDGET_BYTES}} -size-baseline "${GLCI_SIZE_BASELINE_BYTES:-0}" -docker-size-baseline "${GLCI_SIZE_DOCKER_BASELINE_BYTES:-0}" 2>&1) || status=$?
+        printf '%s\n' "$out" | while IFS= read -r line; do
+          case $line in
+            *'metric: '*) echo "metric: ${line#*metric: }" ;;
+          esac
+        done
+        if [ "$status" -ne 0 ]; then
+          echo "$out"
+          echo "metrics failed: a budget is breached"
           exit 1
         fi
 

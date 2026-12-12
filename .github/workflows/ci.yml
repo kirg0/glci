@@ -1,7 +1,6 @@
 # Together the `ci` and `lint` jobs run what `task ci` runs locally, so a green
 # run here and a green run on a developer machine mean the same thing, and
-# `ci` prints the metrics on every run. Metrics without a source print n/a and
-# do not turn the job red.
+# `ci` prints the metrics on every run.
 #
 # The runtime matrix is {linux, windows, macos} × {docker, podman}: `ci` is
 # linux × docker, `podman` is linux × podman, `windows` and `macos` carry the

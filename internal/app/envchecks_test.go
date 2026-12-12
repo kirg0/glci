@@ -43,6 +43,25 @@ func cloneWithToken(t *testing.T) string {
 	return dir
 }
 
+func TestTheRepositoryIgnoresTheLocalFilesOfGlci(t *testing.T) {
+	t.Parallel()
+	skipWithoutGit(t)
+
+	own, err := os.ReadFile(filepath.Join("..", "..", ".gitignore"))
+	if err != nil {
+		t.Fatalf("reading the .gitignore of the repository: %v", err)
+	}
+	clone := cloneWithToken(t)
+	if err := os.WriteFile(filepath.Join(clone, ".gitignore"), own, 0o644); err != nil {
+		t.Fatalf("writing .gitignore: %v", err)
+	}
+
+	p := parseStream(t, streamGroupA(t, app.CheckInputs{Root: clone, Environ: []string{}}))
+	if cr := p.results[string(check.EnvGitignore)]; verdict(cr) != "pass" {
+		t.Errorf("env.gitignore under the .gitignore of the repository = %s: %s", verdict(cr), cr.Detail)
+	}
+}
+
 var standInProxy = sync.OnceValue(func() string {
 	return httptest.NewServer(http.NotFoundHandler()).Listener.Addr().String()
 })

@@ -3,9 +3,6 @@
 /glci.exe
 /bin/
 /dist/
-# Binary built by `task metrics` only to be weighed. Not .glci/:
-# that is glci's own project directory and part of it is committed.
-/.metrics/
 
 # Go test and profiling artifacts
 *.test
