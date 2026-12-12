@@ -48,7 +48,7 @@ vars:
 env:
   # Pinned so the local build and CI agree on the toolchain.
   # The `go` directive in go.mod states the same version as the minimum.
-  GOTOOLCHAIN: go1.26.3
+  GOTOOLCHAIN: go1.26.12
   # Dependencies are a contract: a build must never silently edit go.mod.
   GOFLAGS: -mod=readonly
 

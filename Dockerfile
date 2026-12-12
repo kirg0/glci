@@ -1,6 +1,6 @@
 # CI image for glci: a static binary on alpine with git (ADR-0243).
 # scratch is not an option: env.git needs git on PATH.
-FROM --platform=$BUILDPLATFORM golang:1.26.3-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS build
 ARG TARGETOS TARGETARCH
 ENV CGO_ENABLED=0 GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 WORKDIR /src

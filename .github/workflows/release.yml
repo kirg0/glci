@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  GOTOOLCHAIN: go1.26.3
+  GOTOOLCHAIN: go1.26.12
   GOFLAGS: -mod=readonly
   TASK_VERSION: v3.52.0
   GORELEASER_VERSION: v2.20.5

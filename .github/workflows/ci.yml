@@ -22,10 +22,12 @@
 # workflow dispatches CI on its pull request, so the new files are installed
 # before they reach main.
 #
-# The race detector runs in `ci` only. The code built for Windows alone
-# starts no goroutines, so a race run there repeats the Linux one; on the
-# macOS image a fork under the detector stalls before exec, and the container
-# tests miss their deadlines.
+# The race detector runs in `ci` and in the macOS cells. Linux × podman runs
+# the same Go code as `ci`, and the code built for Windows alone starts no
+# goroutines, so a race run in those cells repeats the `ci` one. On macOS
+# the detector needs Go 1.26.5 or later: earlier 1.26 releases instrument
+# the raw syscalls the child of fork makes before exec, and the child
+# crashes or spins (golang/go#79804).
 #
 # macOS cells run nightly and on demand only: hosted Apple Silicon runners
 # have no nested virtualization, so they need the Intel image, where starting
@@ -52,7 +54,7 @@ concurrency:
 env:
   # Same pin as go.mod and Taskfile.yml. A `toolchain` line in go.mod cannot
   # carry it: `go mod tidy` deletes it silently.
-  GOTOOLCHAIN: go1.26.3
+  GOTOOLCHAIN: go1.26.12
   GOFLAGS: -mod=readonly
   TASK_VERSION: v3.52.0
   # The v2 configuration schema of .golangci.yml is not readable by v1.
@@ -465,11 +467,11 @@ jobs:
       # the 10 s deadlines of the container tests.
       - name: test
         if: matrix.runtime == 'docker'
-        run: task test TEST_TIMEOUT=45m TEST_FLAGS=-p=1 TEST_RACE=false
+        run: task test TEST_TIMEOUT=45m TEST_FLAGS=-p=1
 
       - name: Run the docker-tagged packages against podman
         if: matrix.runtime == 'podman'
-        run: task test:docker TEST_TIMEOUT=45m TEST_FLAGS=-p=1 TEST_RACE=false
+        run: task test:docker TEST_TIMEOUT=45m TEST_FLAGS=-p=1
 
   packages:
     name: packages × ${{ matrix.os }}

@@ -8,6 +8,11 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Changed
+
+- The release archives and the image are built with Go 1.26.12 instead of 1.26.3. Building
+  from source needs Go 1.26.12 or later: the `go` directive of `go.mod` names it.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
