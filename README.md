@@ -284,7 +284,7 @@ Other clients load a copy of `skills/glci` from their skills directory. Take it 
 release you installed, so the text matches your binary:
 
 ```sh
-git clone --depth 1 --branch v1.1.0 https://github.com/kirg0/glci glci-src
+git clone --depth 1 --branch v1.1.1 https://github.com/kirg0/glci glci-src
 mkdir -p ~/.agents/skills
 cp -r glci-src/skills/glci ~/.agents/skills/
 ```

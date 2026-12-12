@@ -8,6 +8,8 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
 ### Added
 
 - Each release archive comes with an SPDX SBOM, `<archive>.sbom.json`, and a keyless cosign
@@ -67,6 +69,7 @@ which change needs a major, minor or patch release, is described in
 - Release archives for Linux, macOS and Windows on amd64 and arm64, a container image for
   `linux/amd64` and `linux/arm64`, a Homebrew formula and a Scoop manifest.
 
-[Unreleased]: https://github.com/kirg0/glci/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/kirg0/glci/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/kirg0/glci/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/kirg0/glci/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kirg0/glci/releases/tag/v1.0.0
