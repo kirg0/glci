@@ -60,6 +60,7 @@ type LintOptions struct {
 	session        *includeSession
 	dialer         check.Dialer
 	lookup         hostLookup
+	own            hostAddrs
 	parallelism    int
 	checkDone      func(check.ID)
 	childShown     map[string]bool
@@ -260,7 +261,7 @@ func resolveRun(
 		defer session.wipe()
 	}
 	limit := target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes
-	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.dialer, opts.lookup)
+	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.dialer, opts.lookup, opts.own)
 
 	if opts.childShown == nil {
 		opts.childShown = map[string]bool{}

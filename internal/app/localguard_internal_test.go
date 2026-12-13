@@ -134,7 +134,7 @@ func TestLocalGuardDialChecksEveryAddressBeforeConnecting(t *testing.T) {
 			t.Parallel()
 
 			raw := &countingDialer{to: "127.0.0.1:1"}
-			g := newLocalGuard(false, false, raw, tt.lookup)
+			g := newLocalGuard(false, false, raw, tt.lookup, nil)
 			g.own = func() []netip.Addr { return nil }
 
 			conn, err := g.dial(t.Context(), "tcp", net.JoinHostPort(tt.host, "80"))
@@ -172,7 +172,7 @@ func TestLocalGuardResolvesAgainOnEveryDial(t *testing.T) {
 		return addrs(t, "10.0.0.1"), nil
 	}
 	raw := &countingDialer{to: "127.0.0.1:1"}
-	g := newLocalGuard(false, false, raw, lookup)
+	g := newLocalGuard(false, false, raw, lookup, nil)
 	g.own = func() []netip.Addr { return nil }
 
 	_, firstErr := g.dial(t.Context(), "tcp", guardHost+":80")
@@ -193,7 +193,7 @@ func TestLocalGuardResolvesAgainOnEveryDial(t *testing.T) {
 func TestLocalGuardControlChecksTheAddressTheSocketIsAboutToUse(t *testing.T) {
 	t.Parallel()
 
-	g := newLocalGuard(false, false, nil, answers(guardPublic))
+	g := newLocalGuard(false, false, nil, answers(guardPublic), nil)
 	g.own = func() []netip.Addr { return nil }
 
 	tests := []struct {
@@ -238,10 +238,10 @@ func TestLocalGuardControlChecksTheAddressTheSocketIsAboutToUse(t *testing.T) {
 func TestNewLocalGuardIsAbsentWhenTheMachineAllowsTheLocalNetwork(t *testing.T) {
 	t.Parallel()
 
-	if g := newLocalGuard(true, false, nil, nil); g != nil {
+	if g := newLocalGuard(true, false, nil, nil, nil); g != nil {
 		t.Errorf("newLocalGuard(allow) = %v, want nil: nothing is checked", g)
 	}
-	if g := newLocalGuard(false, false, nil, nil); g == nil {
+	if g := newLocalGuard(false, false, nil, nil, nil); g == nil {
 		t.Error("newLocalGuard(no allow) = nil, want a guard")
 	}
 }
@@ -263,6 +263,8 @@ func (g guardedWorld) lint(t *testing.T, mutate func(*LintOptions)) LintResult {
 	t.Helper()
 
 	opts := g.w.options(false)
+	// A runner owns addresses such as a bridge gateway, and an owned address is refused as localhost
+	opts.own = func() []netip.Addr { return nil }
 	mutate(&opts)
 	res, err := Lint(context.Background(), opts, offlineEmitter())
 	if err != nil {
@@ -532,7 +534,7 @@ func TestLocalGuardControlMatchesAnInterfaceAddressDespiteAZone(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newLocalGuard(false, false, nil, answers(guardPublic))
+			g := newLocalGuard(false, false, nil, answers(guardPublic), nil)
 			own := addrs(t, tt.own...)
 			g.own = func() []netip.Addr { return own }
 

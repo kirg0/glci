@@ -354,11 +354,11 @@ func newIncludeSession(secrets *secretSource) *includeSession {
 	return &includeSession{secrets: secrets}
 }
 
-func (s *includeSession) build(root string, loaded config.Result, limit int64, cache *includeCache, offline bool, raw check.Dialer, lookup hostLookup) includePorts {
+func (s *includeSession) build(root string, loaded config.Result, limit int64, cache *includeCache, offline bool, raw check.Dialer, lookup hostLookup, own hostAddrs) includePorts {
 	if !s.built {
 		s.built = true
 		includes := newIncludeHTTP(limit, netDialer(offline, raw))
-		guard := newLocalGuard(loaded.Local.AllowLocalNetwork, offline, raw, lookup)
+		guard := newLocalGuard(loaded.Local.AllowLocalNetwork, offline, raw, lookup, own)
 		secrets := func() *secretSource { return s.secrets }
 		direct := newIncludeProject(includes, loaded.Config.GitLab, projectTokenFrom(root, loaded, secrets))
 		templates := newIncludeTemplate(includes)

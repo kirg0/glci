@@ -18,12 +18,14 @@ import (
 
 type hostLookup func(ctx context.Context, host string) ([]netip.Addr, error)
 
+type hostAddrs func() []netip.Addr
+
 // GitLab's UrlBlocker with allow_local_requests_from_web_hooks_and_services off, include:remote only. The check sits
 // at the dial, Control included, so DNS rebinding and redirects meet it; through a proxy the target is checked per hop
 type localGuard struct {
 	offline bool
 	lookup  hostLookup
-	own     func() []netip.Addr
+	own     hostAddrs
 	// The proxy is the machine's own route and is dialed unchecked; a target never is
 	direct dialFunc
 	proxy  dialFunc
@@ -35,7 +37,7 @@ type localGuard struct {
 type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 // A nil raw dialer is the real one; a test's dialer has no Control, so only the check before the dial covers it
-func newLocalGuard(allow, offline bool, raw check.Dialer, lookup hostLookup) *localGuard {
+func newLocalGuard(allow, offline bool, raw check.Dialer, lookup hostLookup, own hostAddrs) *localGuard {
 	if allow {
 		return nil
 	}
@@ -44,7 +46,10 @@ func newLocalGuard(allow, offline bool, raw check.Dialer, lookup hostLookup) *lo
 			return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 		}
 	}
-	g := &localGuard{offline: offline, lookup: lookup, own: sync.OnceValue(interfaceAddrs), proxies: map[string]bool{}}
+	if own == nil {
+		own = sync.OnceValue(interfaceAddrs)
+	}
+	g := &localGuard{offline: offline, lookup: lookup, own: own, proxies: map[string]bool{}}
 	g.proxy = netDialer(offline, raw).DialContext
 	g.direct = g.proxy
 	if raw == nil {
