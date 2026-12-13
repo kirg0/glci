@@ -1,0 +1,34 @@
+{
+  "signature": {
+    "case": "form.env-scalar-on",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T14:56:31Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "jobs:job:environment config should be a hash or a string",
+      "jobs:job:environment name can't be blank",
+      "jobs:job:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+      "jobs:job:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "jobs:job:environment config should be a hash or a string"
+    ],
+    "warnings": []
+  }
+}

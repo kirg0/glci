@@ -1,0 +1,9 @@
+job:
+  script: [echo]
+  rules:
+    - if: '$X'
+      variables:
+        A: [x]
+
+other:
+  script: [echo]

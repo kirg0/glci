@@ -1,0 +1,13 @@
+---
+b:
+  script:
+  - echo
+a:
+  script:
+  - echo
+  rules:
+  - if: "$X"
+    needs:
+    - project: grp/p
+      job: b
+      ref: main

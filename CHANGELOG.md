@@ -8,6 +8,24 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Changed
+
+- `glci check` and `glci lint` now reject these value forms under `cfg.schema`, with the text
+  GitLab prints for them:
+  - a boolean or a number in `stage`, `stages`, `tags` and `default:tags`;
+  - the wrong value type under `artifacts:reports`;
+  - a value outside the closed list in `retry:when`;
+  - the wrong form of `rules:exists`, and a hash without `paths`, or with `ref` but no `project`;
+  - an element other than a job in `rules:needs`;
+  - a sequence as the value of a variable;
+  - an `environment` that is neither a string nor a hash, and a non-string `environment:name`.
+- The same `rules:exists` errors under `include:rules` are reported as `cfg.rules`.
+
+### Fixed
+
+- `rules:exists` given as a single string is read as one path; glci used to reject it.
+- `artifacts:reports:codequality` accepts a mapping, as GitLab does; glci used to reject it.
+
 ## [1.1.1] - 2026-12-12
 
 ### Added

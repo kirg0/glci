@@ -386,8 +386,8 @@ func TestClosedListsCarryTheirSentence(t *testing.T) {
 			}
 			seen[v] = true
 		}
-		if got := text.String(); got != "one_of" && got != "pull_policy" && got != "unknown_value" {
-			t.Errorf("%s says value_text %d, which renders as %q; keys.yaml spells three (ADR-0136)", path, text, got)
+		if got := text.String(); got != "one_of" && got != "pull_policy" && got != "unknown_value" && got != "retry" {
+			t.Errorf("%s says value_text %d, which renders as %q; keys.yaml spells four (ADR-0136)", path, text, got)
 		}
 	}
 

@@ -1,0 +1,38 @@
+{
+  "signature": {
+    "case": "form.retry-default-when-bogus",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T14:56:31Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "retry when is not included in the list",
+      "retry when is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  retry:\n    max: 1\n    when: bogus\njob:\n  script:\n  - echo\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "retry when is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  retry:\n    max: 1\n    when: bogus\njob:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

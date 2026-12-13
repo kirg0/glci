@@ -1,0 +1,8 @@
+workflow:
+  rules:
+    - exists:
+        paths: [a]
+        ref: main
+
+job:
+  script: [echo]

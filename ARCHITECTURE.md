@@ -177,9 +177,13 @@ type Key struct {
     Since        Version     // "17.4", the gate of §4.2
     DeprecatedIn Version     // zero version if there is no boundary
     RemovedIn    Version
+    Freeform     bool        // names one level below are the author's; Children describe the level under one such name
+    Element      string      // the server's name for one item in a diagnostic location: "rule" in jobs:build:rules:rule
     Children     []*Key      // nested schema
     Values       []string    // closed list of values, if it is closed (when, pull_policy)
-    ValueText    ValueText   // style of the server text on a miss: one_of/pull_policy/unknown_value
+    ValueText    ValueText   // style of the server text on a miss: one_of/pull_policy/unknown_value/retry
+    ValueType    ValueType   // type the server's shared validator checks: string, array_of_strings, nested_array_of_strings, array_of_strings_or_string
+    Attribute    bool        // judged as an attribute of the parent: "<parent> <key> should be ...", not "<location> config should be ..."
     Doc          string      // one line to help the error message
     Note         string      // where the number came from, or why the key is accepted
 }
@@ -677,7 +681,7 @@ Three properties set this suite apart:
    inapplicable.
 2. **Parity is printed as a number.** Green/red hides degradation; `K divergences` in the CI log
    shows the direction of movement.
-3. **Growth of the exception list in `report/canon.go` signals that the comparison point has
+3. **Growth of the exception lists in `report/canon.go` signals that the comparison point has
    moved**. It is watched like the binary size.
 
 Separately: `.gitattributes` (`* text=auto eol=lf`, `testdata/** -text`) is set up **before the
@@ -864,6 +868,7 @@ Each one is guarded by a test, not by vigilance.
 |---|---|
 | only `yamlutil` imports the YAML library | `depguard` |
 | the `droppedKeys` exception list in `report/canon.go` does not grow silently | ratchet: a constant in the test changes in the same diff |
+| the `wrappedScalars` path list in `report/canon.go` does not grow silently | ratchet (`wrappedScalarsRatchet = 4`, `internal/report/droppedkeys_test.go`): a constant in the test changes in the same diff |
 | `os` calls on paths from YAML go through `fsguard` | `depguard` + traversal cases (`../`, an absolute path, a drive letter, a symlink pointing outside, `**/../../*`) |
 | only `gitlabver` compares versions | `depguard` |
 | the registry holds every check ID, and the IDs are unique | completeness + uniqueness test |

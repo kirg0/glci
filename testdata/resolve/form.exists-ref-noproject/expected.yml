@@ -1,0 +1,9 @@
+---
+job:
+  script:
+  - echo
+  rules:
+  - exists:
+      paths:
+      - a
+      ref: main

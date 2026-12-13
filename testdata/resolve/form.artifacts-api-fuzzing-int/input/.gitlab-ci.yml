@@ -1,0 +1,5 @@
+job:
+  script: [echo]
+  artifacts:
+    reports:
+      api_fuzzing: 1

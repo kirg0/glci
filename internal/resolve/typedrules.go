@@ -159,6 +159,11 @@ func changesOf(file string, n yamlutil.Node) *model.Changes {
 }
 
 func existsOf(file string, n yamlutil.Node) *model.Exists {
+	if v, _ := yamlutil.Value(n); v != nil {
+		if path, isString := v.(string); isString {
+			return &model.Exists{Paths: []string{path}}
+		}
+	}
 	if _, isSequence := yamlutil.Sequence(n); isSequence {
 		return &model.Exists{Paths: policyList(n)}
 	}

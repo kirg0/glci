@@ -12,3 +12,14 @@ func TestDroppedKeysDoNotGrow(t *testing.T) {
 			"and droppedKeysRatchet changes in the same diff", got, droppedKeysRatchet)
 	}
 }
+
+const wrappedScalarsRatchet = 4
+
+func TestWrappedScalarsDoNotGrow(t *testing.T) {
+	t.Parallel()
+
+	if got := len(wrappedScalars()); got != wrappedScalarsRatchet {
+		t.Errorf("wrappedScalars holds %d rows, the ratchet says %d; a new row arrives with an ADR, "+
+			"and wrappedScalarsRatchet changes in the same diff", got, wrappedScalarsRatchet)
+	}
+}

@@ -28,6 +28,7 @@ func (t *typer) variableNames(value yamlutil.Node, k *schema.Key, here string) {
 	}
 	for _, name := range names {
 		t.variableName(name, k, here)
+		t.variableValue(name, k)
 	}
 }
 

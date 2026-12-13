@@ -26,6 +26,8 @@ type entry struct {
 	Element      string   `yaml:"element"`
 	Values       []string `yaml:"values"`
 	ValueText    string   `yaml:"value_text"`
+	ValueType    string   `yaml:"value_type"`
+	Attribute    bool     `yaml:"attribute"`
 	Doc          string   `yaml:"doc"`
 	Note         string   `yaml:"note"`
 	Children     []*entry `yaml:"children"`
@@ -36,6 +38,7 @@ type node struct {
 	state        string
 	forms        string
 	valueText    string
+	valueType    string
 	since        string
 	deprecatedIn string
 	removedIn    string
@@ -57,6 +60,25 @@ func valueTextNames() map[string]string {
 		"one_of":        "ValueOneOf",
 		"pull_policy":   "ValuePullPolicy",
 		"unknown_value": "ValueUnknownValue",
+		"retry":         "ValueRetry",
+	}
+}
+
+func valueTypeNames() map[string]string {
+	return map[string]string{
+		"string":                     "TypeString",
+		"array_of_strings":           "TypeArrayOfStrings",
+		"nested_array_of_strings":    "TypeNestedArrayOfStrings",
+		"array_of_strings_or_string": "TypeArrayOfStringsOrString",
+	}
+}
+
+func valueTypeForms() map[string][]string {
+	return map[string][]string{
+		"string":                     {"scalar"},
+		"array_of_strings":           {"seq"},
+		"nested_array_of_strings":    {"seq"},
+		"array_of_strings_or_string": {"scalar", "seq"},
 	}
 }
 
@@ -121,6 +143,7 @@ func (f *flattener) visit(e *entry, parent string) int {
 	n.removedIn = f.checkVersion(e, "removed_in", e.RemovedIn)
 	f.checkNote(e)
 	n.valueText = f.checkValues(e)
+	n.valueType = f.checkValueType(e)
 	f.checkFreeform(e)
 	f.checkElement(e)
 	f.checkText(e)
@@ -289,6 +312,41 @@ func (f *flattener) checkValues(e *entry) string {
 		return ""
 	}
 	return name
+}
+
+func (f *flattener) checkValueType(e *entry) string {
+	if e.ValueType == "" {
+		if e.Attribute {
+			f.fail(e, "is an attribute but states no value_type, so there is no sentence to word as one")
+		}
+		return ""
+	}
+	table := valueTypeNames()
+	name, ok := table[e.ValueType]
+	if !ok {
+		f.fail(e, "value_type "+strconv.Quote(e.ValueType)+" is not one of "+vocabulary(table))
+		return ""
+	}
+	if e.Note == "" {
+		f.fail(e, "states value_type "+strconv.Quote(e.ValueType)+" with no note naming the server's validator and its file at a tag")
+	}
+	want := valueTypeForms()[e.ValueType]
+	if !sameForms(e.Forms, want) {
+		f.fail(e, "states value_type "+strconv.Quote(e.ValueType)+", which takes forms ["+strings.Join(want, ", ")+"], but lists ["+strings.Join(e.Forms, ", ")+"]")
+	}
+	return name
+}
+
+func sameForms(have, want []string) bool {
+	if len(have) != len(want) {
+		return false
+	}
+	for _, form := range want {
+		if !slices.Contains(have, form) {
+			return false
+		}
+	}
+	return true
 }
 
 func (f *flattener) checkFreeform(e *entry) {

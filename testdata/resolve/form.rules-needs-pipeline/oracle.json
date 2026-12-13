@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "form.rules-needs-pipeline",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T14:56:31Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:a:rules:rule:needs config uses invalid types: cross_dependency"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nb:\n  script:\n  - echo\na:\n  script:\n  - echo\n  rules:\n  - if: \"$X\"\n    needs:\n    - pipeline: \"$UP\"\n      job: b\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:a:rules:rule:needs config uses invalid types: cross_dependency"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nb:\n  script:\n  - echo\na:\n  script:\n  - echo\n  rules:\n  - if: \"$X\"\n    needs:\n    - pipeline: \"$UP\"\n      job: b\n",
+    "includes": []
+  }
+}

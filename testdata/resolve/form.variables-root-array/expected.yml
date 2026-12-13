@@ -1,0 +1,7 @@
+---
+variables:
+  A:
+  - x
+job:
+  script:
+  - echo

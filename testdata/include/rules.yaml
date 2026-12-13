@@ -451,6 +451,34 @@
   why: SPEC §5.4, a rule is a mapping.
   oracle_open: the sentence and the position are not measured; tail 180
 
+- name: an exists mapping of a rule without project is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: {paths: [a], ref: main}
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "exists:"
+  has: "include:rule:exists config missing required keys: project"
+  included: [ci/a.yml]
+  why: oracle gitlab-ce 18.11.9, an exists mapping with ref and no project is refused at the entry.
+
+- name: an exists mapping with an unknown key is refused like a rule with one
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: {paths: [a], foo: x}
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "foo: x"
+  has: "contains unknown keys: foo"
+  included: [ci/a.yml]
+  why: phase 3 has no allow-unknown-keys option, so an unknown key of an exists mapping stays cfg.rules exactly as the unknown key of the rule itself does (the row "a rule with a key outside its list is refused").
+
 - name: an empty rule is refused
   src: |
     include:

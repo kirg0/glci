@@ -1,0 +1,9 @@
+include:
+  - local: cases/form.include-exists-ref-noproject/lib.yml
+    rules:
+      - exists:
+          paths: [a]
+          ref: main
+
+job:
+  script: [echo]

@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "form.retry-when-all",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T14:56:31Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  retry:\n    max: 1\n    when:\n    - always\n    - unknown_failure\n    - script_failure\n    - api_failure\n    - stuck_or_timeout_failure\n    - runner_system_failure\n    - missing_dependency_failure\n    - runner_unsupported\n    - stale_schedule\n    - job_execution_timeout\n    - archived_failure\n    - unmet_prerequisites\n    - scheduler_failure\n    - data_integrity_failure\n    - forward_deployment_failure\n    - user_blocked\n    - project_deleted\n    - ci_quota_exceeded\n    - pipeline_loop_detected\n    - no_matching_runner\n    - trace_size_exceeded\n    - builds_disabled\n    - environment_creation_failure\n    - deployment_rejected\n    - failed_outdated_deployment_job\n    - job_execution_server_timeout\n    - protected_environment_failure\n    - insufficient_bridge_permissions\n    - downstream_bridge_project_not_found\n    - invalid_bridge_trigger\n    - upstream_bridge_project_not_found\n    - insufficient_upstream_permissions\n    - bridge_pipeline_is_child_pipeline\n    - downstream_pipeline_creation_failed\n    - secrets_provider_not_found\n    - reached_max_descendant_pipelines_depth\n    - ip_restriction_failure\n    - reached_max_pipeline_hierarchy_size\n    - reached_downstream_pipeline_trigger_rate_limit\n    - duo_workflow_not_allowed\n    - job_router_failure\n    - job_token_expired\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  retry:\n    max: 1\n    when:\n    - always\n    - unknown_failure\n    - script_failure\n    - api_failure\n    - stuck_or_timeout_failure\n    - runner_system_failure\n    - missing_dependency_failure\n    - runner_unsupported\n    - stale_schedule\n    - job_execution_timeout\n    - archived_failure\n    - unmet_prerequisites\n    - scheduler_failure\n    - data_integrity_failure\n    - forward_deployment_failure\n    - user_blocked\n    - project_deleted\n    - ci_quota_exceeded\n    - pipeline_loop_detected\n    - no_matching_runner\n    - trace_size_exceeded\n    - builds_disabled\n    - environment_creation_failure\n    - deployment_rejected\n    - failed_outdated_deployment_job\n    - job_execution_server_timeout\n    - protected_environment_failure\n    - insufficient_bridge_permissions\n    - downstream_bridge_project_not_found\n    - invalid_bridge_trigger\n    - upstream_bridge_project_not_found\n    - insufficient_upstream_permissions\n    - bridge_pipeline_is_child_pipeline\n    - downstream_pipeline_creation_failed\n    - secrets_provider_not_found\n    - reached_max_descendant_pipelines_depth\n    - ip_restriction_failure\n    - reached_max_pipeline_hierarchy_size\n    - reached_downstream_pipeline_trigger_rate_limit\n    - duo_workflow_not_allowed\n    - job_router_failure\n    - job_token_expired\n",
+    "includes": []
+  }
+}

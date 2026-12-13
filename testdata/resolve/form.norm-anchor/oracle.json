@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "form.norm-anchor",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T15:27:16Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".r\":\n  junit: a.xml\none:\n  script:\n  - echo\n  artifacts:\n    reports:\n      junit:\n      - a.xml\ntwo:\n  script:\n  - echo\n  artifacts:\n    reports:\n      junit:\n      - a.xml\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".r\":\n  junit: a.xml\none:\n  script:\n  - echo\n  artifacts:\n    reports:\n      junit:\n      - a.xml\ntwo:\n  script:\n  - echo\n  artifacts:\n    reports:\n      junit:\n      - a.xml\n",
+    "includes": []
+  }
+}

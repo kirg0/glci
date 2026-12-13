@@ -1,0 +1,10 @@
+job:
+  script: [echo]
+  rules:
+    - exists:
+        project: grp/p
+        ref: main
+        paths: [a]
+
+other:
+  script: [echo]

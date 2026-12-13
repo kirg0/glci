@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "form.tags-nested",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T15:14:57Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:job:tags config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  tags:\n  - - a\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:job:tags config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  tags:\n  - - a\n",
+    "includes": []
+  }
+}

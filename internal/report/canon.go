@@ -35,6 +35,36 @@ func droppedKeys() []droppedKey {
 	}
 }
 
+const anyKey = "*"
+
+type wrappedScalar struct {
+	Path     []string
+	DropNull bool
+	Reason   string
+}
+
+func wrappedScalars() []wrappedScalar {
+	return []wrappedScalar{
+		{
+			Path:     []string{anyKey, "artifacts", "reports", anyKey},
+			DropNull: true,
+			Reason:   "the server writes the value of the reports entry, compacted and each scalar report wrapped in a list, back into the tree merged_yaml is serialised from (lib/gitlab/ci/config/entry/artifacts.rb:58-61, reports.rb:60-68 at v18.11.9-ee; testdata/resolve/form.norm-junit-string, form.norm-reports-default, form.norm-junit-null)",
+		},
+		{
+			Path:   []string{anyKey, "retry", "when"},
+			Reason: "the server writes the value of the retry entry, a scalar when wrapped in a list, back into the tree merged_yaml is serialised from (lib/gitlab/ci/config/entry/retry.rb:64-75 at v18.11.9-ee; testdata/resolve/form.norm-retry-when-string, form.norm-retry-default)",
+		},
+		{
+			Path:   []string{anyKey, "retry", "exit_codes"},
+			Reason: "the server writes the value of the retry entry, a scalar exit_codes wrapped in a list, back into the tree merged_yaml is serialised from (lib/gitlab/ci/config/entry/retry.rb:64-75 at v18.11.9-ee; testdata/resolve/form.norm-retry-exit-codes)",
+		},
+		{
+			Path:   []string{anyKey, "allow_failure", "exit_codes"},
+			Reason: "the server writes the value of the allow_failure entry, a present scalar exit_codes wrapped in a list, back into the tree merged_yaml is serialised from (lib/gitlab/ci/config/entry/allow_failure.rb:24-27 at v18.11.9-ee; testdata/resolve/form.norm-allow-failure-exit-codes)",
+		},
+	}
+}
+
 func Canon(file string, src []byte) ([]string, errs.List) {
 	var list errs.List
 
@@ -51,7 +81,7 @@ func Canon(file string, src []byte) ([]string, errs.List) {
 		return nil, list
 	}
 
-	return flatten("", dropExcluded(doc)), list
+	return flatten("", wrapScalars(dropExcluded(doc))), list
 }
 
 // Empty code: canonicalisation is not a check of SPEC §5 and must stay out of --skip-checks
@@ -78,6 +108,49 @@ func dropExcluded(doc any) any {
 	}
 
 	return kept
+}
+
+func wrapScalars(doc any) any {
+	for _, w := range wrappedScalars() {
+		doc = wrapAt(doc, w.Path, w.DropNull)
+	}
+
+	return doc
+}
+
+func wrapAt(node any, path []string, dropNull bool) any {
+	m, isMap := node.(map[string]any)
+	if !isMap || len(path) == 0 {
+		return node
+	}
+
+	out := make(map[string]any, len(m))
+	maps.Copy(out, m)
+	for _, key := range slices.Sorted(maps.Keys(m)) {
+		if path[0] != anyKey && path[0] != key {
+			continue
+		}
+		value := m[key]
+		switch {
+		case len(path) > 1:
+			out[key] = wrapAt(value, path[1:], dropNull)
+		case value == nil && dropNull:
+			delete(out, key)
+		default:
+			out[key] = wrapped(value)
+		}
+	}
+
+	return out
+}
+
+func wrapped(value any) any {
+	switch value.(type) {
+	case nil, map[string]any, []any:
+		return value
+	default:
+		return []any{value}
+	}
 }
 
 func flatten(path string, node any) []string {

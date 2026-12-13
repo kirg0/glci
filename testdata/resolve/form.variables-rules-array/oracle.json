@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "form.variables-rules-array",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-13T15:17:02Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "variable definition must be either a string or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  rules:\n  - if: \"$X\"\n    variables:\n      A:\n      - x\nother:\n  script:\n  - echo\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "variable definition must be either a string or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  rules:\n  - if: \"$X\"\n    variables:\n      A:\n      - x\nother:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

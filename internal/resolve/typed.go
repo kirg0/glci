@@ -42,14 +42,18 @@ const (
 	textScriptBlank     = "can't be blank"
 	textOneOf           = "should be one of: "
 	textString          = "should be a string"
-	textNotInList       = "config is not included in the list"
-	textUnknownValues   = "config contains unknown values: "
+	textStringsOrString = "should be an array of strings or a string"
+	textNestedStrings   = "should be an array of strings or a nested array of strings up to %d levels deep"
+	textNotInList       = "is not included in the list"
+	textUnknownValues   = "contains unknown values: "
 	textUnknownValue    = "unknown value: "
 	textRulesShape      = "should be an array containing hashes and arrays of hashes"
 )
 
 // Not version-gated: the version that introduced the limit is unknown, SPEC §23 item 18
 const commandsNesting = 10
+
+const nestedStringsLevels = 10
 
 const hintHeader = "a spec: header must be a separate YAML document, followed by ---"
 
@@ -345,13 +349,26 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	if imageEntry(k) && !t.image(entry, here) {
 		return false
 	}
+	if existsEntry(k) && !t.exists(entry, here) {
+		return false
+	}
+	if ruleNeedsEntry(k) && !t.ruleNeeds(entry, here) {
+		return false
+	}
+	if environmentEntry(k) && !t.environment(entry, here) {
+		return false
+	}
 
 	form, shaped := formOf(t.file, entry.Value)
 	if !shaped {
 		// Null passes: the server answers it per key, and a guess would refuse valid configurations
 		return true
 	}
-	if !k.Accepts(form) {
+	if k.ValueType != 0 {
+		if !t.valueType(entry, k, loc, here) {
+			return false
+		}
+	} else if !k.Accepts(form) {
 		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, formText(k.Forms))))
 
 		return false
@@ -390,6 +407,7 @@ func (t *typer) below(value yamlutil.Node, k *schema.Key, here string, accepted 
 		for _, name := range names {
 			if isVariable {
 				t.variableName(name, k, here)
+				t.variableValue(name, k)
 			}
 			fields, isMapping := t.files.Mapping(t.file, name.Value)
 			if !isMapping {
@@ -611,7 +629,9 @@ func (t *typer) values(entry yamlutil.Entry, k *schema.Key, loc, here string) {
 	case schema.ValueOneOf:
 		t.valueOneOf(entry, k, loc)
 	case schema.ValuePullPolicy:
-		t.valuePullPolicy(entry, k, here)
+		t.valueList(entry, k, here+" config")
+	case schema.ValueRetry:
+		t.valueList(entry, k, parentLeaf(k)+" "+entry.Key)
 	case schema.ValueUnknownValue:
 		t.valueUnknown(entry, k, loc)
 	}
@@ -636,7 +656,7 @@ func (t *typer) valueOneOf(entry yamlutil.Entry, k *schema.Key, loc string) {
 		entryText(loc, entry.Key, textOneOf+strings.Join(k.Values, ", "))))
 }
 
-func (t *typer) valuePullPolicy(entry yamlutil.Entry, k *schema.Key, here string) {
+func (t *typer) valueList(entry yamlutil.Entry, k *schema.Key, subject string) {
 	items, isSeq := yamlutil.Sequence(entry.Value)
 	if !isSeq {
 		v, ok := yamlutil.Value(entry.Value)
@@ -647,7 +667,7 @@ func (t *typer) valuePullPolicy(entry yamlutil.Entry, k *schema.Key, here string
 			return
 		}
 
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textNotInList)))
+		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(subject, textNotInList)))
 
 		return
 	}
@@ -668,7 +688,58 @@ func (t *typer) valuePullPolicy(entry yamlutil.Entry, k *schema.Key, here string
 	}
 
 	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
-		serverText(here, textUnknownValues+strings.Join(unknown, ", "))))
+		serverText(subject, textUnknownValues+strings.Join(unknown, ", "))))
+}
+
+func (t *typer) valueType(entry yamlutil.Entry, k *schema.Key, loc, here string) bool {
+	v, ok := yamlutil.Value(entry.Value)
+	if !ok || v == nil {
+		return true
+	}
+
+	text, sound := judgeType(k.ValueType, v)
+	if sound {
+		return true
+	}
+
+	msg := serverText(here, "config "+text)
+	if k.Attribute {
+		msg = serverText(loc, strings.ReplaceAll(entry.Key, "_", " ")+" "+text)
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), msg))
+
+	return false
+}
+
+func judgeType(vt schema.ValueType, v any) (string, bool) {
+	_, isString := v.(string)
+	switch vt {
+	case schema.TypeString:
+		return textString, isString
+	case schema.TypeArrayOfStrings:
+		return textArrayOfStrings, stringItems(v)
+	case schema.TypeNestedArrayOfStrings:
+		_, isArray := v.([]any)
+		return fmt.Sprintf(textNestedStrings, nestedStringsLevels), isArray && nestedStrings(v, nestedStringsLevels)
+	case schema.TypeArrayOfStringsOrString:
+		return textStringsOrString, isString || stringItems(v)
+	}
+
+	return "", true
+}
+
+func stringItems(v any) bool {
+	items, isArray := v.([]any)
+	if !isArray {
+		return false
+	}
+	for _, item := range items {
+		if _, isString := item.(string); !isString {
+			return false
+		}
+	}
+
+	return true
 }
 
 func (t *typer) valueUnknown(entry yamlutil.Entry, k *schema.Key, loc string) {
@@ -985,6 +1056,12 @@ func gateOf(k *schema.Key) gitlabver.Key {
 
 func leaf(k *schema.Key) string {
 	return k.Path[strings.LastIndexByte(k.Path, '.')+1:]
+}
+
+func parentLeaf(k *schema.Key) string {
+	parent := k.Path[:max(strings.LastIndexByte(k.Path, '.'), 0)]
+
+	return parent[strings.LastIndexByte(parent, '.')+1:]
 }
 
 func locate(loc, key string) string {

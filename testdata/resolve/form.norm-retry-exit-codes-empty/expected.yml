@@ -1,0 +1,7 @@
+---
+job:
+  script:
+  - echo
+  retry:
+    max: 1
+    exit_codes: []

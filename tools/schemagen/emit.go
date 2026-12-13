@@ -95,6 +95,12 @@ func emitNode(b *strings.Builder, n *node) {
 	if n.valueText != "" {
 		fmt.Fprintf(b, "\t\t\tValueText: %s,\n", n.valueText)
 	}
+	if n.valueType != "" {
+		fmt.Fprintf(b, "\t\t\tValueType: %s,\n", n.valueType)
+	}
+	if n.src.Attribute {
+		b.WriteString("\t\t\tAttribute: true,\n")
+	}
 	if n.src.Doc != "" {
 		fmt.Fprintf(b, "\t\t\tDoc: %s,\n", strconv.Quote(n.src.Doc))
 	}

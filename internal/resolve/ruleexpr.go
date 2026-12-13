@@ -236,6 +236,9 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 			case exprValid:
 			}
 		case existsKey, changesKey:
+			if field.Key == existsKey {
+				f.includeExists(file, field, seqKey)
+			}
 			// disable_simple_exists_paths_limit: an include: rule's exists: array has no limit
 			simple := field.Key == changesKey
 			limit := f.target.RulePathsLimit()
@@ -256,6 +259,33 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 	}
 	if unknown != nil {
 		f.diags.Add(errs.New(checkRules, position(unknownAt), serverText(includeRuleLoc, textUnknownKeys+strings.Join(unknown, ", "))))
+	}
+}
+
+func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schema.Key) {
+	loc := locate(includeRuleLoc, existsKey)
+	v, _ := yamlutil.Value(field.Value)
+	for _, defect := range existsDefects(v) {
+		f.diags.Add(errs.New(checkRules, position(field.Pos), serverText(loc, defect)))
+	}
+
+	children, isMapping := yamlutil.Mapping(file, field.Value)
+	if !isMapping {
+		return
+	}
+	var unknown []string
+	var unknownAt yamlutil.Pos
+	for _, child := range children {
+		if _, known := f.dict.Lookup(seqKey.Path + "." + existsKey + "." + child.Key); known && !strings.Contains(child.Key, ".") {
+			continue
+		}
+		if unknown == nil {
+			unknownAt = child.Pos
+		}
+		unknown = append(unknown, child.Key)
+	}
+	if unknown != nil {
+		f.diags.Add(errs.New(checkRules, position(unknownAt), serverText(loc, textUnknownKeys+strings.Join(unknown, ", "))))
 	}
 }
 

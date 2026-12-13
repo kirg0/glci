@@ -160,6 +160,137 @@ keys:
 			want: "release",
 		},
 		{
+			name: "a value type outside the set",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    value_type: bogus
+    note: "zzz"
+`,
+			want: "value_type",
+		},
+		{
+			name: "an attribute with no value type",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    attribute: true
+    note: "zzz"
+`,
+			want: "attribute",
+		},
+		{
+			name: "a value type with no note",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    value_type: string
+`,
+			want: "note",
+		},
+		{
+			name: "a string whose forms say sequence",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [seq]
+    value_type: string
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "a string whose forms say sequence and scalar",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar, seq]
+    value_type: string
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "an array of strings whose forms say scalar",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    value_type: array_of_strings
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "an array of strings whose forms say scalar and sequence",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar, seq]
+    value_type: array_of_strings
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "a nested array of strings whose forms say scalar",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    value_type: nested_array_of_strings
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "an array of strings or a string whose forms say sequence only",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [seq]
+    value_type: array_of_strings_or_string
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "an array of strings or a string whose forms say scalar only",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    value_type: array_of_strings_or_string
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
+			name: "an array of strings or a string whose forms say map",
+			src: `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar, seq, map]
+    value_type: array_of_strings_or_string
+    note: "zzz"
+`,
+			want: "forms",
+		},
+		{
 			name: "an empty dictionary",
 			src: `
 keys: []
@@ -282,6 +413,61 @@ keys:
 	}
 	if strings.Contains(string(code), "gitlabver.Version{}") {
 		t.Error("the generated file spells out the zero version; entries with no boundary leave the field out, so that the ones that carry a boundary are visible")
+	}
+}
+
+func TestGeneratorAcceptsEveryValueTypeWithItsForms(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		valueType string
+		forms     string
+	}{
+		{valueType: "string", forms: "[scalar]"},
+		{valueType: "array_of_strings", forms: "[seq]"},
+		{valueType: "nested_array_of_strings", forms: "[seq]"},
+		{valueType: "array_of_strings_or_string", forms: "[scalar, seq]"},
+	}
+
+	for _, c := range cases {
+		for _, attribute := range []string{"", "    attribute: true\n"} {
+			t.Run(c.valueType+" attribute="+strings.TrimSpace(strings.TrimPrefix(attribute, "    attribute:")), func(t *testing.T) {
+				t.Parallel()
+
+				src := "\nkeys:\n  - path: job.zzz\n    state: supported\n    forms: " + c.forms +
+					"\n    value_type: " + c.valueType + "\n" + attribute + "    note: \"zzz\"\n"
+				if _, err := loadNodes(t, src); err != nil {
+					t.Errorf("the generator refused value_type %s with forms %s: %v", c.valueType, c.forms, err)
+				}
+			})
+		}
+	}
+}
+
+func TestGeneratorAcceptsTheRetryValueText(t *testing.T) {
+	t.Parallel()
+
+	nodes, err := loadNodes(t, `
+keys:
+  - path: job.zzz
+    state: supported
+    forms: [scalar]
+    values: [zzz_one, zzz_two]
+    value_text: retry
+`)
+	if err != nil {
+		t.Fatalf("the generator refused value_text: retry: %v", err)
+	}
+	if len(nodes) != 1 {
+		t.Fatalf("the generator produced %d entries, want 1", len(nodes))
+	}
+
+	code, err := emit("schema", "keys.yaml", nodes)
+	if err != nil {
+		t.Fatalf("emitting: %v", err)
+	}
+	if !strings.Contains(string(code), "ValueRetry") {
+		t.Errorf("the generated file does not name ValueRetry for value_text: retry:\n%s", code)
 	}
 }
 

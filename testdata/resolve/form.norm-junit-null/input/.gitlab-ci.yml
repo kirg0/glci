@@ -1,0 +1,6 @@
+job:
+  script: [echo]
+  artifacts:
+    reports:
+      junit: null
+      dotenv: a.env

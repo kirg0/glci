@@ -1,0 +1,13 @@
+---
+".t":
+  artifacts:
+    reports:
+      junit: a.xml
+job:
+  artifacts:
+    reports:
+      junit:
+      - a.xml
+  extends: ".t"
+  script:
+  - echo

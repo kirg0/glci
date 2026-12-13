@@ -1,0 +1,12 @@
+---
+b:
+  script:
+  - echo
+a:
+  script:
+  - echo
+  rules:
+  - if: "$X"
+    needs:
+    - pipeline: "$UP"
+      job: b

@@ -1,0 +1,8 @@
+job:
+  script: [echo]
+  rules:
+    - exists:
+        ref: main
+
+other:
+  script: [echo]

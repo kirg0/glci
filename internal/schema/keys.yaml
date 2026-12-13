@@ -24,9 +24,10 @@
 #   freeform      the names one level below this key are the author's and not
 #                 GitLab's - variables:, parallel:matrix:, secrets:, id_tokens: -
 #                 so a walk over a real document stops here instead of calling
-#                 every variable an unknown key (ADR-0098). A freeform entry has
-#                 no children: what GitLab does define under a chosen name
-#                 (secrets:<name>:vault:) is missing rather than author-owned.
+#                 every variable an unknown key (ADR-0098). Children of a
+#                 freeform entry describe what lies under one such name
+#                 (variables:<name>:value:); where there are none, that level
+#                 is not described yet rather than author-owned.
 #   element       the name the server gives one item of a sequence key in the
 #                 location of a diagnostic: jobs:build:rules:rule. Written only
 #                 where the oracle has shown it; a sequence without it is
@@ -35,10 +36,21 @@
 #                 the order of GitLab's own constant: the server prints the list
 #                 and the order is part of the text.
 #   value_text    how the server words a value outside that list - one_of,
-#                 pull_policy, unknown_value (ADR-0136) - three sentences for
-#                 one question and which one a key draws is a property of the
-#                 key (SPEC §9.8). Required wherever values is written, refused
-#                 where it is not.
+#                 pull_policy, unknown_value, retry (ADR-0136) - four
+#                 sentences for one question and which one a key draws is a
+#                 property of the key (SPEC §9.8). Required wherever values is
+#                 written, refused where it is not.
+#   value_type    the general validator the server judges the value with, and
+#                 so the sentence it prints: string, array_of_strings,
+#                 nested_array_of_strings, array_of_strings_or_string. Written
+#                 only where the server's source shows the validator, with a
+#                 note naming it; a key without it checks no scalar type,
+#                 because the server turns many values into strings. forms
+#                 must say what value_type says.
+#   attribute     the server validates the key as an attribute of its parent:
+#                 the sentence reads <parent> <key> should be ..., with the
+#                 underscores of the key as spaces, not <location> config
+#                 should be .... Only with value_type.
 #   doc           one line, used in diagnostics.
 #   note          where a number comes from, or why a key is accepted.
 #
@@ -176,11 +188,17 @@ keys:
               - path: top.default.artifacts.reports.junit
                 state: supported
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "test report in the JUnit format"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee"
               - path: top.default.artifacts.reports.dotenv
                 state: supported
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "variables handed to later jobs"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee"
               - path: top.default.artifacts.reports.coverage_report
                 state: accepted
                 forms: [map]
@@ -199,119 +217,163 @@ keys:
                     note: "no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.codequality
                 state: accepted
-                forms: [scalar, seq]
+                forms: [scalar, seq, map]
                 doc: "code quality report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "the server checks no type: lib/gitlab/ci/config/entry/reports.rb:32-56 at v18.11.9-ee takes a scalar, a sequence and a mapping; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.sast
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "SAST report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.dast
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "DAST report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.secret_detection
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "secret detection report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.dependency_scanning
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "dependency scanning report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.container_scanning
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "container scanning report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.terraform
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "terraform plan report parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.cyclonedx
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "CycloneDX SBOM parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.annotations
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "job annotations parsed by the instance"
-                note: "no local semantics (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
               - path: top.default.artifacts.reports.performance
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the browser performance report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.browser_performance
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the browser performance report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.load_performance
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the load performance report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.license_scanning
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the license scanning report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.metrics
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the metrics report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.lsif
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the code navigation data"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.accessibility
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the accessibility report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.coverage_fuzzing
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the coverage fuzzing report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.api_fuzzing
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the API fuzzing report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.cluster_image_scanning
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the cluster image scanning report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.requirements
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the requirements report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.requirements_v2
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the requirements report, second format"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.repository_xray
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the repository X-ray report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
               - path: top.default.artifacts.reports.sarif
                 state: accepted
                 forms: [scalar, seq]
+                value_type: array_of_strings_or_string
+                attribute: true
                 doc: "path of the SARIF report"
-                note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+                note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
       - path: top.default.before_script
         state: supported
         forms: [scalar, seq]
@@ -451,7 +513,63 @@ keys:
           - path: top.default.retry.when
             state: supported
             forms: [scalar, seq]
+            values:
+              - unknown_failure
+              - script_failure
+              - api_failure
+              - stuck_or_timeout_failure
+              - runner_system_failure
+              - missing_dependency_failure
+              - runner_unsupported
+              - stale_schedule
+              - job_execution_timeout
+              - archived_failure
+              - unmet_prerequisites
+              - scheduler_failure
+              - data_integrity_failure
+              - forward_deployment_failure
+              - user_blocked
+              - project_deleted
+              - ci_quota_exceeded
+              - pipeline_loop_detected
+              - no_matching_runner
+              - trace_size_exceeded
+              - builds_disabled
+              - environment_creation_failure
+              - deployment_rejected
+              - failed_outdated_deployment_job
+              - job_execution_server_timeout
+              - stuck_pending_with_matching_runners
+              - stuck_pending_no_matching_runners
+              - no_updates_running
+              - no_updates_canceling
+              - server_timeout_running
+              - server_timeout_canceling
+              - runner_configuration_error
+              - runner_external_dependency_failure
+              - runner_interrupted
+              - protected_environment_failure
+              - insufficient_bridge_permissions
+              - downstream_bridge_project_not_found
+              - invalid_bridge_trigger
+              - upstream_bridge_project_not_found
+              - insufficient_upstream_permissions
+              - bridge_pipeline_is_child_pipeline
+              - downstream_pipeline_creation_failed
+              - secrets_provider_not_found
+              - reached_max_descendant_pipelines_depth
+              - ip_restriction_failure
+              - reached_max_pipeline_hierarchy_size
+              - reached_downstream_pipeline_trigger_rate_limit
+              - duo_workflow_not_allowed
+              - job_router_failure
+              - job_token_expired
+              - id_token_burned_project_path
+              - downstream_project_trigger_resolved_to_empty
+              - always
+            value_text: retry
             doc: "failures worth retrying"
+            note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always"
           - path: top.default.retry.exit_codes
             state: supported
             forms: [scalar, seq]
@@ -515,7 +633,9 @@ keys:
       - path: top.default.tags
         state: supported
         forms: [seq]
+        value_type: array_of_strings
         doc: "default runner tags"
+        note: "array_of_strings in lib/gitlab/ci/config/entry/tags.rb at v18.11.9-ee"
       - path: top.default.timeout
         state: supported
         forms: [scalar, seq, map]
@@ -621,8 +741,21 @@ keys:
             doc: "expression deciding whether the file is included"
           - path: top.include.rules.exists
             state: supported
-            forms: [seq, map]
+            forms: [scalar, seq, map]
             doc: "paths whose presence decides the inclusion"
+            children:
+              - path: top.include.rules.exists.paths
+                state: supported
+                forms: [seq]
+                doc: "paths whose presence decides the inclusion"
+              - path: top.include.rules.exists.project
+                state: supported
+                forms: [scalar]
+                doc: "project the paths are looked up in"
+              - path: top.include.rules.exists.ref
+                state: supported
+                forms: [scalar]
+                doc: "ref of that project the paths are looked up at"
           - path: top.include.rules.changes
             state: supported
             forms: [seq, map]
@@ -776,7 +909,9 @@ keys:
   - path: top.stages
     state: supported
     forms: [seq]
+    value_type: nested_array_of_strings
     doc: "order of the stages of the pipeline"
+    note: "nested_array_of_strings in lib/gitlab/ci/config/entry/stages.rb at v18.11.9-ee"
 
   - path: top.types
     state: supported
@@ -859,8 +994,21 @@ keys:
                 doc: "ref the changed paths are computed against"
           - path: top.workflow.rules.exists
             state: supported
-            forms: [seq, map]
+            forms: [scalar, seq, map]
             doc: "paths whose presence makes the rule match"
+            children:
+              - path: top.workflow.rules.exists.paths
+                state: supported
+                forms: [seq]
+                doc: "paths whose presence makes the rule match"
+              - path: top.workflow.rules.exists.project
+                state: supported
+                forms: [scalar]
+                doc: "project the paths are looked up in"
+              - path: top.workflow.rules.exists.ref
+                state: supported
+                forms: [scalar]
+                doc: "ref of that project the paths are looked up at"
           - path: top.workflow.rules.when
             state: supported
             forms: [scalar]
@@ -972,11 +1120,17 @@ keys:
           - path: job.artifacts.reports.junit
             state: supported
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "test report in the JUnit format"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee"
           - path: job.artifacts.reports.dotenv
             state: supported
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "variables handed to later jobs"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee"
           - path: job.artifacts.reports.coverage_report
             state: accepted
             forms: [map]
@@ -995,119 +1149,163 @@ keys:
                 note: "no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.codequality
             state: accepted
-            forms: [scalar, seq]
+            forms: [scalar, seq, map]
             doc: "code quality report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "the server checks no type: lib/gitlab/ci/config/entry/reports.rb:32-56 at v18.11.9-ee takes a scalar, a sequence and a mapping; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.sast
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "SAST report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.dast
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "DAST report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.secret_detection
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "secret detection report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.dependency_scanning
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "dependency scanning report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.container_scanning
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "container scanning report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.terraform
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "terraform plan report parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.cyclonedx
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "CycloneDX SBOM parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.annotations
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "job annotations parsed by the instance"
-            note: "no local semantics (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics (SPEC §9.8)"
           - path: job.artifacts.reports.performance
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the browser performance report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.browser_performance
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the browser performance report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.load_performance
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the load performance report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.license_scanning
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the license scanning report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.metrics
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the metrics report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.lsif
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the code navigation data"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.accessibility
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the accessibility report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.coverage_fuzzing
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the coverage fuzzing report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.api_fuzzing
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the API fuzzing report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.cluster_image_scanning
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the cluster image scanning report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.requirements
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the requirements report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.requirements_v2
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the requirements report, second format"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.repository_xray
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the repository X-ray report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
           - path: job.artifacts.reports.sarif
             state: accepted
             forms: [scalar, seq]
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "path of the SARIF report"
-            note: "no local semantics: the report is parsed by the instance (SPEC §9.8)"
+            note: "array_of_strings_or_string in lib/gitlab/ci/config/entry/reports.rb at v18.11.9-ee; no local semantics: the report is parsed by the instance (SPEC §9.8)"
 
   - path: job.before_script
     state: supported
@@ -1565,7 +1763,63 @@ keys:
       - path: job.retry.when
         state: supported
         forms: [scalar, seq]
+        values:
+          - unknown_failure
+          - script_failure
+          - api_failure
+          - stuck_or_timeout_failure
+          - runner_system_failure
+          - missing_dependency_failure
+          - runner_unsupported
+          - stale_schedule
+          - job_execution_timeout
+          - archived_failure
+          - unmet_prerequisites
+          - scheduler_failure
+          - data_integrity_failure
+          - forward_deployment_failure
+          - user_blocked
+          - project_deleted
+          - ci_quota_exceeded
+          - pipeline_loop_detected
+          - no_matching_runner
+          - trace_size_exceeded
+          - builds_disabled
+          - environment_creation_failure
+          - deployment_rejected
+          - failed_outdated_deployment_job
+          - job_execution_server_timeout
+          - stuck_pending_with_matching_runners
+          - stuck_pending_no_matching_runners
+          - no_updates_running
+          - no_updates_canceling
+          - server_timeout_running
+          - server_timeout_canceling
+          - runner_configuration_error
+          - runner_external_dependency_failure
+          - runner_interrupted
+          - protected_environment_failure
+          - insufficient_bridge_permissions
+          - downstream_bridge_project_not_found
+          - invalid_bridge_trigger
+          - upstream_bridge_project_not_found
+          - insufficient_upstream_permissions
+          - bridge_pipeline_is_child_pipeline
+          - downstream_pipeline_creation_failed
+          - secrets_provider_not_found
+          - reached_max_descendant_pipelines_depth
+          - ip_restriction_failure
+          - reached_max_pipeline_hierarchy_size
+          - reached_downstream_pipeline_trigger_rate_limit
+          - duo_workflow_not_allowed
+          - job_router_failure
+          - job_token_expired
+          - id_token_burned_project_path
+          - downstream_project_trigger_resolved_to_empty
+          - always
+        value_text: retry
         doc: "failures worth retrying"
+        note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always"
       - path: job.retry.exit_codes
         state: supported
         forms: [scalar, seq]
@@ -1596,8 +1850,21 @@ keys:
             doc: "ref the changed paths are computed against"
       - path: job.rules.exists
         state: supported
-        forms: [seq, map]
+        forms: [scalar, seq, map]
         doc: "paths whose presence makes the rule match"
+        children:
+          - path: job.rules.exists.paths
+            state: supported
+            forms: [seq]
+            doc: "paths whose presence makes the rule match"
+          - path: job.rules.exists.project
+            state: supported
+            forms: [scalar]
+            doc: "project the paths are looked up in"
+          - path: job.rules.exists.ref
+            state: supported
+            forms: [scalar]
+            doc: "ref of that project the paths are looked up at"
       - path: job.rules.when
         state: supported
         forms: [scalar]
@@ -1618,9 +1885,45 @@ keys:
       - path: job.rules.needs
         state: supported
         forms: [seq]
+        element: need
         since: "16.2"
         doc: "needs replaced by the matching rule"
         note: "fact-checked for ROADMAP M0.3: 16.0 behind ci_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it"
+        children:
+          - path: job.rules.needs.job
+            state: supported
+            forms: [scalar]
+            doc: "name of the job depended on"
+          - path: job.rules.needs.artifacts
+            state: supported
+            forms: [scalar]
+            doc: "whether the artifacts of that job are downloaded"
+          - path: job.rules.needs.optional
+            state: supported
+            forms: [scalar]
+            doc: "tolerate the job not being part of the pipeline"
+          - path: job.rules.needs.project
+            state: supported
+            forms: [scalar]
+            doc: "project of a cross-project dependency"
+          - path: job.rules.needs.ref
+            state: supported
+            forms: [scalar]
+            doc: "ref of the cross-project dependency"
+          - path: job.rules.needs.pipeline
+            state: supported
+            forms: [scalar]
+            doc: "pipeline of the cross-project dependency"
+          - path: job.rules.needs.parallel
+            state: supported
+            forms: [map]
+            doc: "which instances of a parallel job are depended on"
+            children:
+              - path: job.rules.needs.parallel.matrix
+                state: supported
+                forms: [seq]
+                freeform: true
+                doc: "variable combination of the needed job"
       - path: job.rules.interruptible
         state: supported
         forms: [scalar]
@@ -1747,7 +2050,9 @@ keys:
   - path: job.stage
     state: supported
     forms: [scalar]
+    value_type: string
     doc: "stage the job belongs to"
+    note: "type: String in lib/gitlab/ci/config/entry/stage.rb at v18.11.9-ee"
 
   - path: job.start_in
     state: supported
@@ -1757,7 +2062,9 @@ keys:
   - path: job.tags
     state: supported
     forms: [seq]
+    value_type: array_of_strings
     doc: "tags selecting the runner"
+    note: "array_of_strings in lib/gitlab/ci/config/entry/tags.rb at v18.11.9-ee"
 
   - path: job.timeout
     state: supported
@@ -1832,8 +2139,21 @@ keys:
                 doc: "expression deciding whether the file is included"
               - path: job.trigger.include.rules.exists
                 state: supported
-                forms: [seq, map]
+                forms: [scalar, seq, map]
                 doc: "paths whose presence decides the inclusion"
+                children:
+                  - path: job.trigger.include.rules.exists.paths
+                    state: supported
+                    forms: [seq]
+                    doc: "paths whose presence decides the inclusion"
+                  - path: job.trigger.include.rules.exists.project
+                    state: supported
+                    forms: [scalar]
+                    doc: "project the paths are looked up in"
+                  - path: job.trigger.include.rules.exists.ref
+                    state: supported
+                    forms: [scalar]
+                    doc: "ref of that project the paths are looked up at"
               - path: job.trigger.include.rules.changes
                 state: supported
                 forms: [seq, map]

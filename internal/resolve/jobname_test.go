@@ -34,6 +34,8 @@ var jobnameCodes = []struct {
 	{regexp.MustCompile(`^image name should be a string$`), "cfg.schema"},
 	{regexp.MustCompile(`^image name can't be blank$`), "cfg.schema"},
 	{regexp.MustCompile(`^before_script config should be a string or a nested array of strings up to 10 levels deep$`), "cfg.schema"},
+	{regexp.MustCompile(`^variable definition must be either a string or a hash$`), "cfg.schema"},
+	{regexp.MustCompile(`^stages config should be an array of strings or a nested array of strings up to 10 levels deep$`), "cfg.schema"},
 	{regexp.MustCompile("^`.+` does not have a valid subkey for include\\. "), "inc.form"},
 }
 
@@ -55,17 +57,6 @@ type jobnameDivergence struct {
 }
 
 var jobnameDivergences = map[string]jobnameDivergence{
-	"15c_variables_job": {
-		tail:       196,
-		serverOnly: []string{"variable definition must be either a string or a hash"},
-		why:        "a root variable whose value is a sequence is refused by the server; glci accepts variables: { script: [echo] } silently",
-	},
-	"15d_stages_job": {
-		tail:       197,
-		serverOnly: []string{"stages config should be an array of strings or a nested array of strings up to 10 levels deep"},
-		glciOnly:   []string{"stages config should be an array"},
-		why:        "stages: as a mapping is refused by both, in different words: glci's sentence is not the server's",
-	},
 	"15g_include_job": {
 		tail: 198,
 		serverOnly: []string{"`{\"script\":[\"echo\"]}` does not have a valid subkey for include. " +
@@ -80,7 +71,7 @@ var jobnameDivergences = map[string]jobnameDivergence{
 }
 
 // Ratchet: changes with jobnameDivergences in one diff; growth moves the border
-const knownJobnameDivergences = 3
+const knownJobnameDivergences = 1
 
 func TestJobnameAgainstTheOracle(t *testing.T) {
 	t.Parallel()

@@ -1,0 +1,7 @@
+default:
+  artifacts:
+    reports:
+      junit: a.xml
+
+job:
+  script: [echo]

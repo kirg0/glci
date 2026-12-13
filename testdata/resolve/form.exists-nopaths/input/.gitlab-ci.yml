@@ -1,0 +1,9 @@
+job:
+  script: [echo]
+  rules:
+    - exists:
+        project: grp/p
+        ref: main
+
+other:
+  script: [echo]

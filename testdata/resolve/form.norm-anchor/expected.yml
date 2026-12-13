@@ -1,0 +1,17 @@
+---
+".r":
+  junit: a.xml
+one:
+  script:
+  - echo
+  artifacts:
+    reports:
+      junit:
+      - a.xml
+two:
+  script:
+  - echo
+  artifacts:
+    reports:
+      junit:
+      - a.xml

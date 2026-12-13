@@ -1,0 +1,9 @@
+---
+default:
+  retry:
+    max: 1
+    when:
+    - always
+job:
+  script:
+  - echo

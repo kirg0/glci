@@ -1,0 +1,9 @@
+---
+job:
+  script:
+  - echo
+  retry:
+    max: 1
+    when:
+    - script_failure
+    - bogus

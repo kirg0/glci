@@ -61,6 +61,7 @@ const (
 	ValueOneOf ValueText = iota + 1
 	ValuePullPolicy
 	ValueUnknownValue
+	ValueRetry
 )
 
 func (v ValueText) String() string {
@@ -71,8 +72,34 @@ func (v ValueText) String() string {
 		return "pull_policy"
 	case ValueUnknownValue:
 		return "unknown_value"
+	case ValueRetry:
+		return "retry"
 	default:
 		return "value_text(" + strconv.Itoa(int(v)) + ")"
+	}
+}
+
+type ValueType int
+
+const (
+	TypeString ValueType = iota + 1
+	TypeArrayOfStrings
+	TypeNestedArrayOfStrings
+	TypeArrayOfStringsOrString
+)
+
+func (v ValueType) String() string {
+	switch v {
+	case TypeString:
+		return "string"
+	case TypeArrayOfStrings:
+		return "array_of_strings"
+	case TypeNestedArrayOfStrings:
+		return "nested_array_of_strings"
+	case TypeArrayOfStringsOrString:
+		return "array_of_strings_or_string"
+	default:
+		return "value_type(" + strconv.Itoa(int(v)) + ")"
 	}
 }
 
@@ -90,6 +117,9 @@ type Key struct {
 	Children  []*Key
 	Values    []string
 	ValueText ValueText
+	ValueType ValueType
+	// Judged as an attribute of the parent: "<parent> <key> should be ...", not "<location> config should be ..."
+	Attribute bool
 	Doc       string
 	Note      string
 }

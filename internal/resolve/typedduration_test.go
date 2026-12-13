@@ -31,6 +31,7 @@ var durationCodes = []struct {
 	{regexp.MustCompile(`^(?P<job>workflow):rules:rule when unknown value: delayed$`), "cfg.rules", ""},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):script config should be a string or a nested array of strings up to 10 levels deep$`), "cfg.schema", ""},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):environment auto stop in should be a string$`), "cfg.schema", ""},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):artifacts:reports [a-z ]+ should be an array of strings or a string$`), "cfg.schema", ""},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):artifacts:reports config contains unknown keys: .+$`), "cfg.schema", ""},
 }
 
@@ -49,16 +50,10 @@ func durationCodeOf(text string) (code, job, key string) {
 	return "", "", ""
 }
 
-var durationDivergences = map[string]jobnameDivergence{
-	"68_artifacts_bad_reports_only": {
-		tail:       567,
-		serverOnly: []string{"jobs:a:artifacts:reports junit should be an array of strings or a string"},
-		why:        "artifacts:reports types are not modelled: the server refuses junit: 1, glci keeps silent",
-	},
-}
+var durationDivergences = map[string]jobnameDivergence{}
 
 // Ratchet: changes with durationDivergences in one diff; growth moves the border
-const knownDurationDivergences = 1
+const knownDurationDivergences = 0
 
 func TestDurationAgainstTheOracle(t *testing.T) {
 	t.Parallel()

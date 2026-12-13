@@ -1,0 +1,8 @@
+---
+job:
+  script:
+  - echo
+  artifacts:
+    reports:
+      codequality:
+      - 1

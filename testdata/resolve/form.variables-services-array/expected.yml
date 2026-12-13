@@ -1,0 +1,9 @@
+---
+job:
+  script:
+  - echo
+  services:
+  - name: alpine
+    variables:
+      A:
+      - x

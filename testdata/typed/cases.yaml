@@ -1513,13 +1513,6 @@
     - {code: cfg.limits, line: 6, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
 
 - name: a single string of exists is one path
-  pending: >-
-    the fact-checker of the cfg.limits checkbox reads exists.rb as taking a
-    single string as one path, and the dictionary gives job.rules.exists the
-    forms sequence and mapping only, so phase 8 refuses the string under
-    cfg.schema ("config should be an array or a hash"). Which one is right is
-    a question for the source or the oracle, not for this table; the row
-    states the limit's answer and waits for it.
   src: |
     build:
       script: [make]
@@ -1616,3 +1609,482 @@
     - {code: cfg.limits, line: 8, msg: "jobs:build:trigger:include:include:rules:rule:exists paths has too many entries (maximum 50)"}
     - {code: cfg.limits, line: 10, msg: "jobs:build:trigger:include:include:rules:rule:changes config has too many entries (maximum 50)"}
     - {code: cfg.limits, line: 13, msg: "jobs:build:trigger:include:include:rules:rule:changes paths has too many entries (maximum 50)"}
+
+# --- value forms the server refuses (oracle gitlab-ce 18.11.9) ---
+
+- name: stage that is a boolean is refused as a non string
+  src: |
+    build:
+      script: [make]
+      stage: no
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:stage config should be a string"}
+
+- name: stage that is a list is refused as a non string
+  src: |
+    build:
+      script: [make]
+      stage: [a]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:stage config should be a string"}
+
+- name: tags with a boolean element are refused
+  src: |
+    build:
+      script: [make]
+      tags: [yes]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:tags config should be an array of strings"}
+
+- name: tags with a nested list are refused
+  src: |
+    build:
+      script: [make]
+      tags: [[a]]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:tags config should be an array of strings"}
+
+- name: tags of default with a boolean element are refused at default
+  src: |
+    default:
+      tags: [yes]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "default:tags config should be an array of strings"}
+
+- name: tags of strings are accepted
+  src: |
+    build:
+      script: [make]
+      tags: [a, b]
+
+- name: stages with a boolean element are refused
+  src: |
+    stages: [build, no]
+    build:
+      script: [make]
+      stage: build
+  errors:
+    - {code: cfg.schema, line: 1, msg: "stages config should be an array of strings or a nested array of strings up to 10 levels deep"}
+
+- name: stages that is a mapping is refused
+  src: |
+    stages: {a: b}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "stages config should be an array of strings or a nested array of strings up to 10 levels deep"}
+
+- name: stages as a nested list are accepted
+  pending: "cfg.stages reads stages: [[a, b]] as no stages (chosen stage a is reported missing); whether the server flattens a nested list is not shown by the oracle - decide in production code, then drop the pending (tail 167, flattening of nested stages, outside the checkbox)"
+  src: |
+    stages: [[a, b]]
+    build:
+      script: [make]
+      stage: a
+
+- name: an integer junit report is refused
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          junit: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:artifacts:reports junit should be an array of strings or a string"}
+
+- name: an integer api fuzzing report is refused
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          api_fuzzing: 1
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:artifacts:reports api fuzzing should be an array of strings or a string"}
+  warnings:
+    - {code: cfg.accepted, line: 5}
+
+- name: a mapping dotenv report is refused
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          dotenv: {a: b}
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:artifacts:reports dotenv should be an array of strings or a string"}
+
+- name: a junit report that is a string is accepted
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          junit: a.xml
+
+- name: a junit report that is a list is accepted
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          junit: [a.xml]
+
+- name: an integer codequality report is accepted
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          codequality: 1
+  warnings:
+    - {code: cfg.accepted, line: 5}
+
+- name: a mapping codequality report is accepted
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          codequality: {a: b}
+  warnings:
+    - {code: cfg.accepted, line: 5}
+
+- name: a coverage report that is a string is refused as a non hash
+  src: |
+    build:
+      script: [make]
+      artifacts:
+        reports:
+          coverage_report: x
+  errors:
+    - {code: cfg.schema, line: 5, msg: "jobs:build:artifacts:reports:coverage_report config should be a hash"}
+  warnings:
+    - {code: cfg.accepted, line: 5}
+
+- name: retry when that is an unknown reason is refused
+  src: |
+    build:
+      script: [make]
+      retry: {max: 1, when: bogus}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "retry when is not included in the list"}
+
+- name: retry when with unknown reasons lists them in the order written
+  src: |
+    build:
+      script: [make]
+      retry: {max: 1, when: [script_failure, bogus, x]}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "retry when contains unknown values: bogus, x"}
+
+- name: retry when of default draws the same sentence with no chain
+  src: |
+    default:
+      retry: {max: 1, when: bogus}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "retry when is not included in the list"}
+
+- name: allow unknown keys does not lower the form refusals
+  allow_unknown: true
+  src: |
+    build:
+      script: [make]
+      stage: no
+      tags: [yes]
+      retry: {max: 1, when: bogus}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:stage config should be a string"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:tags config should be an array of strings"}
+    - {code: cfg.schema, line: 5, msg: "retry when is not included in the list"}
+
+# --- exists, rules:needs, variables, environment: forms the server refuses (oracle gitlab-ce 18.11.9) ---
+
+- name: an integer exists of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: 5
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists should be a string, an array of strings, or a hash"}
+
+- name: an exists list of integers of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: [1]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists should be a string, an array of strings, or a hash"}
+
+- name: an exists mapping without project of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: {paths: [a], ref: main}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config missing required keys: project"}
+
+- name: an exists mapping without paths of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: {project: grp/p, ref: main}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config missing required keys: paths"}
+
+- name: an exists mapping of only ref draws paths and then project at a job rule
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: {ref: main}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config missing required keys: paths"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config missing required keys: project"}
+
+- name: an exists mapping with an unknown key of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: {paths: [a], foo: x}
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config contains unknown keys: foo"}
+
+- name: an exists mapping of paths project and ref of a job rule is accepted
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: {paths: [a], project: grp/p, ref: main}
+
+- name: an integer exists of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - exists: 5
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists should be a string, an array of strings, or a hash"}
+
+- name: an exists list of integers of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - exists: [1]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists should be a string, an array of strings, or a hash"}
+
+- name: an exists mapping without project of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - exists: {paths: [a], ref: main}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config missing required keys: project"}
+
+- name: an exists mapping without paths of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - exists: {project: grp/p, ref: main}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config missing required keys: paths"}
+
+- name: an exists mapping of only ref draws paths and then project at a workflow rule
+  src: |
+    workflow:
+      rules:
+        - exists: {ref: main}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config missing required keys: paths"}
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config missing required keys: project"}
+
+- name: an exists mapping with an unknown key of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - exists: {paths: [a], foo: x}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config contains unknown keys: foo"}
+
+- name: an exists mapping of paths project and ref of a workflow rule is accepted
+  src: |
+    workflow:
+      rules:
+        - exists: {paths: [a], project: grp/p, ref: main}
+    build:
+      script: [make]
+
+- name: a rule needs of a job with project job and ref is an unsupported type
+  src: |
+    a:
+      script: [make]
+      rules:
+        - needs: [{project: grp/p, job: b, ref: main}]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:a:rules:rule:needs:need has an unsupported type"}
+
+- name: a rule needs of a job with pipeline is an unsupported type
+  src: |
+    a:
+      script: [make]
+      rules:
+        - needs: [{pipeline: $UP}]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:a:rules:rule:needs:need has an unsupported type"}
+
+- name: a rule needs of a job mixing pipeline and job is invalid types
+  src: |
+    a:
+      script: [make]
+      rules:
+        - needs: [{pipeline: $UP, job: b}]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:a:rules:rule:needs config uses invalid types: cross_dependency"}
+
+- name: a rule needs of a name and of a job with artifacts is accepted
+  src: |
+    b:
+      script: [make]
+    a:
+      script: [make]
+      rules:
+        - needs: [b]
+        - needs: [{job: b, artifacts: false}]
+
+- name: a variable that is a list at the root is refused
+  src: |
+    variables:
+      A: [x]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "variable definition must be either a string or a hash"}
+
+- name: a variable that is a list in a job is refused
+  src: |
+    build:
+      script: [make]
+      variables:
+        A: [x]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "variable definition must be either a string or a hash"}
+
+- name: a variable that is a list in a rule of a job is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: $A
+          variables:
+            A: [x]
+  errors:
+    - {code: cfg.schema, line: 6, msg: "variable definition must be either a string or a hash"}
+
+- name: a variable that is a list in a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - if: $A
+          variables:
+            A: [x]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "variable definition must be either a string or a hash"}
+
+- name: a variable that is a list in a service is refused
+  src: |
+    build:
+      script: [make]
+      services:
+        - name: alpine
+          variables:
+            A: [x]
+  errors:
+    - {code: cfg.schema, line: 6, msg: "variable definition must be either a string or a hash"}
+
+- name: variables that are a boolean an integer and a hash are accepted
+  src: |
+    variables:
+      A: true
+      B: 1
+      C: {value: x}
+    build:
+      script: [make]
+
+- name: allow unknown keys does not lower the variable refusal
+  allow_unknown: true
+  src: |
+    variables:
+      A: [x]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "variable definition must be either a string or a hash"}
+
+- name: an environment name On is refused by its characters
+  src: |
+    build:
+      script: [make]
+      environment:
+        name: On
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: an environment that is the scalar On is refused as a non hash
+  src: |
+    build:
+      script: [make]
+      environment: On
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:environment config should be a hash or a string"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: an environment that is a string is accepted
+  src: |
+    build:
+      script: [make]
+      environment: prod
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: an environment with a name is accepted
+  src: |
+    build:
+      script: [make]
+      environment: {name: prod}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: an environment name that starts with a slash is refused by its characters
+  pending: "tail 599, regex of a string environment name is not checked"
+  src: |
+    build:
+      script: [make]
+      environment: {name: '/x'}
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"}

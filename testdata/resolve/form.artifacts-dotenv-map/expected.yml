@@ -1,0 +1,8 @@
+---
+job:
+  script:
+  - echo
+  artifacts:
+    reports:
+      dotenv:
+        a: b

@@ -1,0 +1,7 @@
+---
+job:
+  script:
+  - echo
+  artifacts:
+    reports:
+      coverage_report: x

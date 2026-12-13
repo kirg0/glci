@@ -1,0 +1,12 @@
+.r: &r
+  junit: a.xml
+
+one:
+  script: [echo]
+  artifacts:
+    reports: *r
+
+two:
+  script: [echo]
+  artifacts:
+    reports: *r

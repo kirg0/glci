@@ -562,6 +562,57 @@ least one visible job"`, снятые ровно затем, чтобы отде
 Тест сверяет **множество кейсов**, на которых ругаются обе стороны, а на каждом отвергнутом — ID и
 текст ошибки `simulated` (раздел «Негативные кейсы»).
 
+## Формы ключей, которые сервер отвергает
+
+По кейсу на форму, в остальном конфиг валиден. Отказ сверяется по ID и тексту (`TestGlciComplainsWhereTheOracleDoes`); принятые формы — контроль.
+
+| Кейс | Форма | Состояние |
+|---|---|---|
+| `form.artifacts-codequality-int` | `artifacts:reports:codequality: 1` | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.artifacts-coverage-report-scalar` | `artifacts:reports:coverage_report: x` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.artifacts-dotenv-map` | `artifacts:reports:dotenv` мэппингом | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.artifacts-junit-int` | `artifacts:reports:junit: 1` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.env-name-on` | `environment: {name: On}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.env-scalar-on` | `environment: On` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.exists-int` | `rules:exists: 5`, неизвестная форма | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.exists-project-ref` | `exists: {project, ref, paths}`, допустимая форма (контроль) | эталон снят (GitLab 18.11.9); static принимает, simulated отвергает |
+| `form.exists-ref-noproject` | `exists: {paths, ref}` без `project` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.exists-string` | `rules:exists` строкой (`exists: Dockerfile`) | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.exists-unknown-child` | `exists` с неизвестным ребёнком `foo` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.include-exists-ref-noproject` | `ref` без `project` под `include:rules` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.retry-default-when-bogus` | то же под `default:` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.retry-when-all` | `retry:when` со всеми допустимыми значениями 18.11.9 | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.retry-when-bogus` | `retry:when` скаляром с неизвестным значением | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.retry-when-list-bogus` | `retry:when` списком с неизвестным значением | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-pipeline` | `rules:needs` с `pipeline` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-project` | `rules:needs` с `project`/`ref` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.stage-no` | `stage: no` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.stages-no` | `stages: [build, no]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.tags-yes` | `tags: [yes]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.variables-job-array` | `variables: {A: [x]}` у джобы | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.variables-root-array` | `variables: {A: [x]}` в корне | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.workflow-exists-ref-noproject` | `ref` без `project` под `workflow:rules` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.tags-nested` | `tags: [[a]]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.artifacts-codequality-map` | `reports:codequality` мэппингом | эталон снят (GitLab 18.11.9); принят в обоих режимах; мэппинг в `merged_yaml` остаётся мэппингом |
+| `form.artifacts-api-fuzzing-int` | `reports:api_fuzzing: 1` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-bridge` | `rules:needs: [{pipeline}]` без `job` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.exists-nopaths` | `exists: {project, ref}` без `paths` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.exists-ref-only` | `exists: {ref}` без `paths` и `project` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.variables-rules-array` | `rules:variables: {A: [x]}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.variables-services-array` | `services:variables: {A: [x]}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.norm-junit-string` | зонд: `reports:junit` строкой, что сервер кладёт в `merged_yaml` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список |
+| `form.norm-reports-default` | зонд: `reports:junit` строкой под `default:` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список |
+| `form.norm-retry-when-string` | зонд: `retry:when` строкой | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список |
+| `form.norm-retry-exit-codes` | зонд: `retry:exit_codes` скаляром | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список |
+| `form.norm-retry-default` | зонд: `retry:when` строкой под `default:` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список |
+| `form.norm-extends` | зонд: `reports:junit` строкой в скрытой джобе под `extends` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` скаляр свёрнут в список у джобы, скрытая `.t` не тронута |
+| `form.norm-junit-null` | зонд: `reports: {junit: null, dotenv: a.env}` | эталон снят (GitLab 18.11.9); принят в обоих режимах; ключ `junit: null` исчезает, `dotenv` становится списком |
+| `form.norm-retry-when-null` | зонд: `retry:when: null` | эталон снят (GitLab 18.11.9); принят в обоих режимах; `when:` остаётся null |
+| `form.norm-retry-exit-codes-empty` | зонд: `retry:exit_codes: []` | эталон снят (GitLab 18.11.9); принят в обоих режимах; пустой список остаётся `[]` |
+| `form.norm-anchor` | зонд: якорь `&r` с `junit: a.xml` и две джобы `reports: *r` | эталон снят (GitLab 18.11.9); принят в обоих режимах; обе джобы получают `junit: [a.xml]`, скрытый `.r` остаётся скаляром |
+| `form.norm-allow-failure-exit-codes` | зонд: `allow_failure: {exit_codes: 1}` | эталон снят (GitLab 18.11.9); принят в обоих режимах; скаляр свёрнут в `[1]` |
+| `form.norm-release-assets` | зонд: `release` с `assets:links` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` ничего видимого не меняется |
+
 ## Как добавить кейс
 
 1. Завести `testdata/resolve/<case>/input/` и тот же каталог в ветке `oracle` служебного проекта
