@@ -1,7 +1,10 @@
 package schema_test
 
 import (
+	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/kirg0/glci/internal/schema"
 )
@@ -48,8 +51,8 @@ func TestTypedKeysCarryTheFormsOfTheirType(t *testing.T) {
 	typed := 0
 	for _, k := range d.Keys() {
 		if k.ValueType == 0 {
-			if k.Attribute {
-				t.Errorf("%s is an attribute with no value type", k.Path)
+			if k.Attribute && k.MaxLength == 0 {
+				t.Errorf("%s is an attribute with no value type and no length limit", k.Path)
 			}
 
 			continue
@@ -113,5 +116,47 @@ func TestRetryWhenClosesItsListWithTheRetrySentence(t *testing.T) {
 		if len(k.Values) != 53 {
 			t.Errorf("%s lists %d values, want 53 (52 failure reasons and always)", path, len(k.Values))
 		}
+	}
+}
+
+func TestBridgeStandsOnExactlyTheKeysAJobSharesWithABridge(t *testing.T) {
+	t.Parallel()
+
+	want := []string{
+		"trigger", "parallel", "extends", "stage", "only", "except", "rules", "variables",
+		"inherit", "allow_failure", "when", "needs", "resource_group", "environment", "interruptible",
+	}
+
+	var got []string
+	for _, k := range newDict(t).Keys() {
+		if k.Bridge {
+			got = append(got, k.Path)
+		}
+	}
+	for i := range want {
+		want[i] = "job." + want[i]
+	}
+
+	slices.Sort(got)
+	slices.Sort(want)
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("keys with bridge: true (-want +got):\n%s", diff)
+	}
+}
+
+func TestLimitsAndBridgeValuesOfTheDictionary(t *testing.T) {
+	t.Parallel()
+
+	d := newDict(t)
+	for path, want := range map[string]int{"top.workflow.name": 255, "job.trigger.include": 0} {
+		if got := mustLookup(t, d, path).MaxLength; got != want {
+			t.Errorf("%s has max length %d, want %d", path, got, want)
+		}
+	}
+
+	got := mustLookup(t, d, "job.when").BridgeValues
+	want := []string{"on_success", "on_failure", "always", "manual"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("job.when bridge values (-want +got):\n%s", diff)
 	}
 }

@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "excl.run-default-before-script",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-14T08:41:35Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  before_script:\n  - echo\njob:\n  run:\n  - name: s\n    script: echo\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  before_script:\n  - echo\njob:\n  run:\n  - name: s\n    script: echo\n",
+    "includes": []
+  }
+}

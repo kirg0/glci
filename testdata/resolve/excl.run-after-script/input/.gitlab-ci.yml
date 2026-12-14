@@ -1,0 +1,4 @@
+job:
+  run:
+    - {name: s, script: echo}
+  after_script: [echo]

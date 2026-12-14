@@ -1,0 +1,4 @@
+child:
+  trigger:
+    include: cases/bridge.when-delayed/child.yml
+  when: delayed

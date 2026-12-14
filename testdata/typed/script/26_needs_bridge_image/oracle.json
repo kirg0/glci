@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "26_needs_bridge_image",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  needs: [ok]\n  image: alpine\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config contains unknown keys: image",
+      "jobs:build config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  needs:\n  - ok\n  image: alpine\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

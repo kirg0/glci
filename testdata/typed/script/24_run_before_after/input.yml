@@ -1,0 +1,5 @@
+build:
+  before_script: [echo]
+  run:
+    - {name: s, script: echo}
+  after_script: [echo]

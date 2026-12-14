@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "limit.trigger-include-4",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-14T08:41:35Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:child:trigger:include config is too long (maximum is 3)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include:\n    - local: cases/limit.trigger-include-4/a.yml\n    - local: cases/limit.trigger-include-4/b.yml\n    - local: cases/limit.trigger-include-4/c.yml\n    - local: cases/limit.trigger-include-4/d.yml\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:child:trigger:include config is too long (maximum is 3)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include:\n    - local: cases/limit.trigger-include-4/a.yml\n    - local: cases/limit.trigger-include-4/b.yml\n    - local: cases/limit.trigger-include-4/c.yml\n    - local: cases/limit.trigger-include-4/d.yml\n",
+    "includes": []
+  }
+}

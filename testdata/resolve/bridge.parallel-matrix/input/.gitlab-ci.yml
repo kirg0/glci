@@ -1,0 +1,4 @@
+child:
+  trigger:
+    include: cases/bridge.parallel-matrix/child.yml
+  parallel: {matrix: [{X: [a, b]}]}

@@ -50,7 +50,12 @@
 #   attribute     the server validates the key as an attribute of its parent:
 #                 the sentence reads <parent> <key> should be ..., with the
 #                 underscores of the key as spaces, not <location> config
-#                 should be .... Only with value_type.
+#                 should be .... Only with value_type or max_length.
+#   bridge        a bridge (trigger: or needs:, no script: or run:) takes the
+#                 key as well; written only on job.<key>.
+#   bridge_values the part of values a bridge takes, in the order of values.
+#   max_length    the longest string the server takes, in characters, with a
+#                 note saying where the number comes from.
 #   doc           one line, used in diagnostics.
 #   note          where a number comes from, or why a key is accepted.
 #
@@ -952,7 +957,10 @@ keys:
       - path: top.workflow.name
         state: supported
         forms: [scalar]
+        max_length: 255
+        attribute: true
         doc: "name of the pipeline"
+        note: "the oracle at 18.11.9 refuses 256 characters with workflow name is too long (maximum is 255 characters) and takes 255 Cyrillic ones, so characters are counted, not bytes"
       - path: top.workflow.auto_cancel
         state: accepted
         forms: [map]
@@ -1062,6 +1070,7 @@ keys:
   - path: job.allow_failure
     state: supported
     forms: [scalar, map]
+    bridge: true
     doc: "whether a failing job still lets the pipeline succeed"
     children:
       - path: job.allow_failure.exit_codes
@@ -1391,6 +1400,7 @@ keys:
   - path: job.environment
     state: accepted
     forms: [scalar, map]
+    bridge: true
     doc: "environment the job deploys to"
     note: "no local semantics: glci records no deployment (SPEC §9.8)"
     children:
@@ -1433,6 +1443,7 @@ keys:
   - path: job.except
     state: supported
     forms: [seq, map]
+    bridge: true
     doc: "conditions under which the job is not added to the pipeline"
     note: "superseded by rules: and still accepted at v18.11.9-ee; no deprecation release is established, so deprecated_in stays empty (SPEC §9.9)"
     children:
@@ -1459,6 +1470,7 @@ keys:
   - path: job.extends
     state: supported
     forms: [scalar, seq]
+    bridge: true
     doc: "jobs this one inherits from"
 
   - path: job.hooks
@@ -1543,6 +1555,7 @@ keys:
   - path: job.inherit
     state: supported
     forms: [map]
+    bridge: true
     doc: "which global defaults and variables the job inherits"
     children:
       - path: job.inherit.default
@@ -1557,6 +1570,7 @@ keys:
   - path: job.interruptible
     state: supported
     forms: [scalar]
+    bridge: true
     doc: "whether a newer pipeline may cancel this job"
 
   - path: job.manual_confirmation
@@ -1569,6 +1583,7 @@ keys:
   - path: job.needs
     state: supported
     forms: [seq]
+    bridge: true
     element: need
     doc: "jobs this one waits for, which also takes it out of stage order"
     children:
@@ -1610,6 +1625,7 @@ keys:
   - path: job.only
     state: supported
     forms: [seq, map]
+    bridge: true
     doc: "conditions under which the job is added to the pipeline"
     note: "superseded by rules: and still accepted at v18.11.9-ee; no deprecation release is established, so deprecated_in stays empty (SPEC §9.9)"
     children:
@@ -1658,6 +1674,7 @@ keys:
   - path: job.parallel
     state: supported
     forms: [scalar, map]
+    bridge: true
     doc: "how many copies of the job run, or the matrix generating them"
     children:
       - path: job.parallel.matrix
@@ -1749,6 +1766,7 @@ keys:
   - path: job.resource_group
     state: supported
     forms: [scalar]
+    bridge: true
     doc: "group the instance serialises concurrent jobs by"
 
   - path: job.retry
@@ -1828,6 +1846,7 @@ keys:
   - path: job.rules
     state: supported
     forms: [seq]
+    bridge: true
     element: rule
     doc: "rules deciding whether the job is added, and how (SPEC §12)"
     children:
@@ -2050,6 +2069,7 @@ keys:
   - path: job.stage
     state: supported
     forms: [scalar]
+    bridge: true
     value_type: string
     doc: "stage the job belongs to"
     note: "type: String in lib/gitlab/ci/config/entry/stage.rb at v18.11.9-ee"
@@ -2074,6 +2094,7 @@ keys:
   - path: job.trigger
     state: supported
     forms: [scalar, map]
+    bridge: true
     doc: "downstream pipeline the job starts instead of running commands"
     children:
       - path: job.trigger.project
@@ -2218,6 +2239,7 @@ keys:
   - path: job.variables
     state: supported
     forms: [map]
+    bridge: true
     freeform: true
     doc: "variables available to this job"
     children:
@@ -2233,6 +2255,8 @@ keys:
   - path: job.when
     state: supported
     forms: [scalar]
+    bridge: true
     values: [on_success, on_failure, always, manual, delayed]
     value_text: one_of
+    bridge_values: [on_success, on_failure, always, manual]
     doc: "on which outcome of the earlier stages the job runs"

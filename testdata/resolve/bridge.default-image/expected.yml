@@ -1,0 +1,9 @@
+---
+default:
+  image: alpine
+job:
+  script:
+  - echo
+child:
+  trigger:
+    include: cases/bridge.default-image/child.yml

@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "27_needs_bridge_child_error",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  needs: [ok]\n  environment: [a]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config should contain either a trigger or a needs:pipeline",
+      "jobs:build:environment config should be a hash or a string",
+      "jobs:build:environment name can't be blank",
+      "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+      "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  needs:\n  - ok\n  environment:\n  - a\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

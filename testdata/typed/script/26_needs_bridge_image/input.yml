@@ -1,0 +1,5 @@
+build:
+  needs: [ok]
+  image: alpine
+ok:
+  script: [echo]

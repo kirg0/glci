@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "28_bridge_parallel_zero",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  trigger: {project: a/b}\n  parallel: 0\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:parallel config must be greater than or equal to 1",
+      "jobs:build:parallel config cannot use \"parallel: \u003cnumber\u003e\"."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  trigger:\n    project: a/b\n  parallel: 0\n",
+    "includes": []
+  }
+}

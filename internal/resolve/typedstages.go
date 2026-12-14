@@ -10,6 +10,8 @@ import (
 	"github.com/kirg0/glci/internal/yamlutil"
 )
 
+const textParallelNumber = `config cannot use "parallel: <number>".`
+
 // parallel: without matrix: gets the same text; the server's wording is not measured: tail 85
 func (t *typer) parallelBelowOne(job *model.Job, loc string, at errs.Position) {
 	p := job.Parallel
@@ -18,6 +20,16 @@ func (t *typer) parallelBelowOne(job *model.Job, loc string, at errs.Position) {
 	}
 	t.diags.Add(errs.New(checkSchema, at,
 		serverText(locate(loc, "parallel"), "config must be greater than or equal to 1")))
+}
+
+func (t *typer) bridgeParallel(fields []yamlutil.Entry, loc string, at errs.Position) {
+	field, written := writes(fields, parallelKey)
+	if !written {
+		return
+	}
+	if _, numeric := intOf(field.Value); numeric {
+		t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), textParallelNumber)))
+	}
 }
 
 func keyPos(fields []yamlutil.Entry, key string, at yamlutil.Pos) errs.Position {

@@ -1,0 +1,29 @@
+---
+".base":
+  allow_failure: true
+job:
+  script:
+  - echo
+child:
+  allow_failure: true
+  extends: ".base"
+  stage: test
+  trigger:
+    include: cases/bridge.keys-all/child.yml
+  parallel:
+    matrix:
+    - X:
+      - a
+      - b
+  rules:
+  - if: "$CI_COMMIT_BRANCH"
+  variables:
+    V: '1'
+  inherit:
+    variables: false
+  when: manual
+  needs:
+  - job
+  resource_group: rg
+  environment: staging
+  interruptible: true

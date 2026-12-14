@@ -119,9 +119,12 @@ type Key struct {
 	ValueText ValueText
 	ValueType ValueType
 	// Judged as an attribute of the parent: "<parent> <key> should be ...", not "<location> config should be ..."
-	Attribute bool
-	Doc       string
-	Note      string
+	Attribute    bool
+	Bridge       bool
+	BridgeValues []string
+	MaxLength    int
+	Doc          string
+	Note         string
 }
 
 func (k *Key) Name() string {

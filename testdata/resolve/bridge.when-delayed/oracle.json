@@ -1,0 +1,38 @@
+{
+  "signature": {
+    "case": "bridge.when-delayed",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-14T08:41:35Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:child when should be one of: on_success, on_failure, always, manual",
+      "jobs:child config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include: cases/bridge.when-delayed/child.yml\n  when: delayed\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:child when should be one of: on_success, on_failure, always, manual"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include: cases/bridge.when-delayed/child.yml\n  when: delayed\n",
+    "includes": []
+  }
+}

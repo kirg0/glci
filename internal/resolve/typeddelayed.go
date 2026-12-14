@@ -23,17 +23,9 @@ func (t *typer) delayed(fields []yamlutil.Entry, loc string) {
 		return
 	}
 
-	if !bridgeJob(fields) {
+	if !bridgeOf(t.file, fields) {
 		t.jobDelayed(fields, loc)
 	}
-}
-
-func bridgeJob(fields []yamlutil.Entry) bool {
-	_, script := writes(fields, scriptKey)
-	_, run := writes(fields, runKey)
-	_, trigger := writes(fields, triggerKey)
-
-	return trigger && !script && !run
 }
 
 func (t *typer) delayedRules(k *schema.Key) bool {

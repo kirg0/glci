@@ -1,0 +1,5 @@
+---
+child:
+  trigger:
+    include: cases/bridge.parallel-number/child.yml
+  parallel: 2

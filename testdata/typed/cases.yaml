@@ -2088,3 +2088,111 @@
       environment: {name: '/x'}
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"}
+
+# --- workflow:name is a string of at most 255 characters (tail 192; oracle gitlab-ce 18.11.9,
+# testdata/resolve/limit.workflow-name-*). Characters, not bytes: 255 Cyrillic letters pass.
+
+- name: workflow name 12345 is not a string
+  src: |
+    workflow:
+      name: 12345
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2}
+
+- name: workflow name true is not a string
+  src: |
+    workflow:
+      name: true
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2}
+
+- name: workflow name 1.5 is not a string
+  src: |
+    workflow:
+      name: 1.5
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2}
+
+- name: workflow name of 256 characters is too long
+  src: |
+    workflow:
+      name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "workflow name is too long (maximum is 255 characters)"}
+
+- name: workflow name of 255 characters draws nothing
+  src: |
+    workflow:
+      name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    build:
+      script: [make]
+
+- name: workflow name of 255 Cyrillic letters draws nothing
+  src: |
+    workflow:
+      name: яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя
+    build:
+      script: [make]
+
+- name: workflow name null draws nothing
+  src: |
+    workflow:
+      name: ~
+    build:
+      script: [make]
+
+# --- bridge keys and limits (tails 51, 76, 168, 188, 194; oracle gitlab-ce 18.11.9,
+# testdata/resolve/limit.trigger-include-*, bridge.*).
+
+- name: trigger include of four entries is too long
+  src: |
+    build:
+      trigger:
+        include:
+          - local: f0.yml
+          - local: f1.yml
+          - local: f2.yml
+          - local: f3.yml
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:trigger:include config is too long (maximum is 3)"}
+
+- name: trigger include of three entries draws nothing
+  src: |
+    build:
+      trigger:
+        include:
+          - local: f0.yml
+          - local: f1.yml
+          - local: f2.yml
+
+- name: trigger include as a string draws nothing
+  src: |
+    build:
+      trigger:
+        include: f.yml
+
+- name: a bridge with manual_confirmation has an unknown key
+  src: |
+    build:
+      trigger: a/b
+      manual_confirmation: go
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: manual_confirmation"}
+
+- name: a bridge with id_tokens has an unknown key
+  src: |
+    build:
+      trigger: a/b
+      id_tokens:
+        T:
+          aud: x
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: id_tokens"}

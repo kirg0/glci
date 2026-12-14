@@ -1,0 +1,5 @@
+build:
+  needs: [ok]
+  environment: [a]
+ok:
+  script: [echo]

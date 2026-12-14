@@ -613,6 +613,26 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `form.norm-allow-failure-exit-codes` | зонд: `allow_failure: {exit_codes: 1}` | эталон снят (GitLab 18.11.9); принят в обоих режимах; скаляр свёрнут в `[1]` |
 | `form.norm-release-assets` | зонд: `release` с `assets:links` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` ничего видимого не меняется |
 
+## Взаимоисключения, пределы и бриджи
+
+Отказ сверяется по ID и тексту (`TestGlciComplainsWhereTheOracleDoes`); принятые кейсы — контроль.
+
+| Кейс | Форма | Состояние |
+|---|---|---|
+| `excl.run-before-script` | `before_script` и `run` в одной джобе | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `excl.run-after-script` | `run` и `after_script` в одной джобе | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `excl.run-default-before-script` | `default:before_script` и джоба с `run`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limit.trigger-include-3` | `trigger:include` из трёх записей, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limit.trigger-include-4` | `trigger:include` из четырёх записей при пределе 3 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limit.workflow-name-256` | `workflow:name` в 256 символов при пределе 255 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limit.workflow-name-255-cyrillic` | `workflow:name` в 255 кириллических символов, контроль: предел считается в символах | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `bridge.parallel-number` | бридж с `parallel: 2` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах; simulated теряет `<number>` в тексте |
+| `bridge.parallel-matrix` | бридж с `parallel:matrix`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `bridge.key-image` | бридж с `image` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах; static добавляет вторую ошибку про `trigger` |
+| `bridge.when-delayed` | бридж с `when: delayed` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах; static добавляет вторую ошибку про `trigger` |
+| `bridge.default-image` | бридж при `default:image`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `bridge.keys-all` | бридж со всеми допустимыми ключами, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+
 ## Как добавить кейс
 
 1. Завести `testdata/resolve/<case>/input/` и тот же каталог в ветке `oracle` служебного проекта

@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "bridge.default-image",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-14T08:41:35Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  image: alpine\njob:\n  script:\n  - echo\nchild:\n  trigger:\n    include: cases/bridge.default-image/child.yml\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  image: alpine\njob:\n  script:\n  - echo\nchild:\n  trigger:\n    include: cases/bridge.default-image/child.yml\n",
+    "includes": []
+  }
+}

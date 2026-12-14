@@ -1,0 +1,7 @@
+---
+child:
+  trigger:
+    include:
+    - local: cases/limit.trigger-include-3/a.yml
+    - local: cases/limit.trigger-include-3/b.yml
+    - local: cases/limit.trigger-include-3/c.yml

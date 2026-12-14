@@ -1,0 +1,5 @@
+build:
+  trigger: {project: a/b}
+  run:
+    - {name: s, script: echo}
+  script: [echo]

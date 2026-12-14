@@ -21,6 +21,7 @@ const (
 	entryComposed
 	entryProcessor
 	entryArtifacts
+	entryBeside
 )
 
 type entryShape struct {
@@ -30,6 +31,7 @@ type entryShape struct {
 	children     map[string]entryKind
 	items        entryKind
 	afterEntries bool
+	beside       bool
 }
 
 const (
@@ -80,6 +82,7 @@ func entryShapes() map[entryKind]entryShape {
 		},
 		entryRules:     {gates: true, items: entryRule},
 		entryProcessor: {afterEntries: true},
+		entryBeside:    {beside: true},
 		entryRule: {
 			gates:      true,
 			splits:     true,
@@ -195,19 +198,68 @@ func (l *ledger) settle(tree *entryTree) errs.List {
 		}
 	}
 
-	var out errs.List
-	for i, e := range l.list.Errs {
+	var kept []int
+	for i := range l.list.Errs {
 		n := l.owners[i]
 		if silenced(tree, refused, n) || entryFailed && after(n) {
 			continue
 		}
-		out.Add(e)
+		kept = append(kept, i)
+	}
+	for _, i := range slices.Clone(kept) {
+		if tree.shapes[tree.nodes[l.owners[i]].kind].beside {
+			kept = l.placeBeside(tree, slices.DeleteFunc(kept, func(k int) bool { return k == i }), i)
+		}
+	}
+
+	var out errs.List
+	for _, i := range kept {
+		out.Add(l.list.Errs[i])
 	}
 
 	return out
 }
 
+func (l *ledger) placeBeside(tree *entryTree, kept []int, i int) []int {
+	entry := tree.parentOf(l.owners[i])
+	at := slices.IndexFunc(kept, func(k int) bool { return k > i })
+	if at < 0 {
+		at = len(kept)
+	}
+	if own := lastIndex(kept, func(k int) bool { return l.owners[k] == entry }); own >= 0 {
+		at = own + 1
+	} else if below := slices.IndexFunc(kept, func(k int) bool { return descends(tree, l.owners[k], entry) }); below >= 0 {
+		at = below
+	}
+
+	return slices.Insert(kept, at, i)
+}
+
+func lastIndex(s []int, f func(int) bool) int {
+	for i := len(s) - 1; i >= 0; i-- {
+		if f(s[i]) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+func descends(tree *entryTree, n, ancestor int) bool {
+	for n != rootEntry {
+		n = tree.parentOf(n)
+		if n == ancestor {
+			return true
+		}
+	}
+
+	return false
+}
+
 func silenced(tree *entryTree, refused []bool, n int) bool {
+	if tree.shapes[tree.nodes[n].kind].beside {
+		n = tree.parentOf(n)
+	}
 	for n != rootEntry {
 		n = tree.parentOf(n)
 		if refused[n] {

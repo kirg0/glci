@@ -1,0 +1,3 @@
+build:
+  trigger: {project: a/b}
+  parallel: 0

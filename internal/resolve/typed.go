@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
@@ -48,6 +49,17 @@ const (
 	textUnknownValues   = "contains unknown values: "
 	textUnknownValue    = "unknown value: "
 	textRulesShape      = "should be an array containing hashes and arrays of hashes"
+	textTooLong         = "is too long (maximum is %d characters)"
+	textTooMany         = "config is too long (maximum is %d)"
+	textWorkflowName    = "workflow:name must be a string"
+)
+
+const hintWorkflowName = `GitLab answers any other value with an internal error ("Undefined error") and creates no pipeline; quote the value`
+
+const (
+	workflowNamePath      = schema.SectionTop + "." + workflowKey + "." + nameKey
+	triggerIncludePath    = schema.SectionJob + "." + triggerKey + ".include"
+	triggerIncludeMaximum = 3
 )
 
 // Not version-gated: the version that introduced the limit is unknown, SPEC §23 item 18
@@ -56,6 +68,8 @@ const commandsNesting = 10
 const nestedStringsLevels = 10
 
 const hintHeader = "a spec: header must be a separate YAML document, followed by ---"
+
+const hintBridgeKeys = "this job is a bridge (trigger: or needs:, no script: or run:), and a bridge does not take "
 
 type TypedPhaseOptions struct {
 	AllowUnknownKeys bool
@@ -219,14 +233,8 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	if isMapping && typedVisible(fields) {
 		t.visible = true
 	}
-	if isMapping && !runnable(fields) && bridgeByNeeds(t.file, fields) {
-		t.jobName(entry)
-		t.diags.addTo(t.entries.add(node, entryComposed),
-			errs.New(checkScript, position(entry.Pos), serverText(locate("jobs", name), textBridgeNeeds)))
-
-		return
-	}
-	if !isMapping || !runnable(fields) {
+	bridge := isMapping && bridgeOf(t.file, fields)
+	if !bridge && (!isMapping || !runnable(fields)) {
 		d := errs.New(checkScript, position(entry.Pos), serverText("jobs "+name, textNotAJob))
 		switch hint := t.suggest(schema.SectionTop, name); {
 		case schema.IsHeaderKey(name):
@@ -242,15 +250,18 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	t.jobName(entry)
 	loc := locate("jobs", name)
 	owned := t.exclusive(fields, loc, entry.Pos)
+	if bridge {
+		owned = t.bridgeFields(fields)
+	}
 	t.inJob = name
-	t.bridge = bridgeJob(fields)
+	t.bridge = bridge
 	t.mapping(fields, schema.SectionJob, loc, textUnknownKeys, false)
 	t.inJob = ""
 	t.bridge = false
-	t.exclusiveAfter(fields, loc, entry.Pos)
+	t.exclusiveAfter(fields, name, loc, entry.Pos)
 	t.legacyPolicy(fields, loc)
 	t.delayed(fields, loc)
-	if !t.handedToJob(name, cacheKey) {
+	if !bridge && !t.handedToJob(name, cacheKey) {
 		leave := t.within(t.entries.child(node, cacheKey))
 		t.cacheKeys(fields, loc)
 		leave()
@@ -259,9 +270,19 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	job := &model.Job{Name: name, Pos: modelPos(entry.Pos)}
 	t.typeJob(job, owned)
 	leave := t.within(t.entries.child(node, parallelKey))
-	t.parallelBelowOne(job, loc, keyPos(fields, parallelKey, entry.Pos))
+	at := keyPos(fields, parallelKey, entry.Pos)
+	t.parallelBelowOne(job, loc, at)
+	if bridge {
+		t.bridgeParallel(fields, loc, at)
+	}
 	leave()
 	t.recordStage(name, fields)
+	if _, trigger := writes(fields, triggerKey); bridge && !trigger {
+		t.diags.addTo(t.entries.add(node, entryBeside),
+			errs.New(checkScript, position(entry.Pos), serverText(loc, textBridgeNeeds)))
+
+		return
+	}
 	pipe.Jobs[name] = job
 	pipe.Order = append(pipe.Order, name)
 }
@@ -282,9 +303,17 @@ func noVisibleJob(file string, body yamlutil.Node) errs.Error {
 	return errs.New(checkJobs, position(yamlutil.NodePos(file, body)), serverText("jobs", textNoVisibleJob))
 }
 
+type knownEntry struct {
+	entry yamlutil.Entry
+	key   *schema.Key
+}
+
 func (t *typer) mapping(entries []yamlutil.Entry, parent, loc, text string, accepted bool) {
 	var unknown []yamlutil.Entry
 	var hints []string
+	var refused []string
+	var later []knownEntry
+	bridge := t.bridge && parent == schema.SectionJob
 
 	for _, entry := range entries {
 		k, known := t.lookup(parent, entry.Key)
@@ -299,12 +328,34 @@ func (t *typer) mapping(entries []yamlutil.Entry, parent, loc, text string, acce
 		case t.target.State(gateOf(k)) == gitlabver.KeyRemoved:
 			unknown = append(unknown, entry)
 			hints = append(hints, t.target.CheckKey(gateOf(k)).Error())
+		case bridge && !k.Bridge && !t.handedToJob(t.inJob, entry.Key):
+			unknown = append(unknown, entry)
+			refused = append(refused, entry.Key)
+		case bridge:
+			later = append(later, knownEntry{entry: entry, key: k})
 		default:
 			t.key(entry, k, loc, accepted)
 		}
 	}
 
+	if len(refused) > 0 {
+		hints = append([]string{hintBridgeKeys + strings.Join(refused, ", ")}, hints...)
+	}
 	t.unknown(unknown, loc, text, hints)
+	for _, known := range later {
+		t.key(known.entry, known.key, loc, accepted)
+	}
+}
+
+func (t *typer) bridgeFields(fields []yamlutil.Entry) []yamlutil.Entry {
+	out := make([]yamlutil.Entry, 0, len(fields))
+	for _, field := range fields {
+		if k, known := t.lookup(schema.SectionJob, field.Key); known && k.Bridge {
+			out = append(out, field)
+		}
+	}
+
+	return out
 }
 
 func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccepted bool) bool {
@@ -371,6 +422,9 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	} else if !k.Accepts(form) {
 		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, formText(k.Forms))))
 
+		return false
+	}
+	if !t.length(entry, k, loc, here) || !t.triggerIncludes(entry, k, here) {
 		return false
 	}
 
@@ -647,13 +701,17 @@ func (t *typer) valueOneOf(entry yamlutil.Entry, k *schema.Key, loc string) {
 		t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, entry.Key, textString)))
 	}
 
+	values := k.Values
+	if t.bridge && len(k.BridgeValues) > 0 {
+		values = k.BridgeValues
+	}
 	text, _ := scalarText(entry.Value)
-	if k.AllowsValue(text) {
+	if slices.Contains(values, text) {
 		return
 	}
 
 	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
-		entryText(loc, entry.Key, textOneOf+strings.Join(k.Values, ", "))))
+		entryText(loc, entry.Key, textOneOf+strings.Join(values, ", "))))
 }
 
 func (t *typer) valueList(entry yamlutil.Entry, k *schema.Key, subject string) {
@@ -742,6 +800,45 @@ func stringItems(v any) bool {
 	return true
 }
 
+func (t *typer) length(entry yamlutil.Entry, k *schema.Key, loc, here string) bool {
+	v, ok := yamlutil.Value(entry.Value)
+	if !ok || v == nil {
+		return true
+	}
+	text, isString := v.(string)
+	if !isString && k.Path == workflowNamePath {
+		t.diags.Add(errs.New(checkSchema, position(entry.Pos), textWorkflowName).WithHint(hintWorkflowName))
+
+		return false
+	}
+	if k.MaxLength == 0 || !isString || utf8.RuneCountInString(text) <= k.MaxLength {
+		return true
+	}
+
+	msg := serverText(here, "config "+fmt.Sprintf(textTooLong, k.MaxLength))
+	if k.Attribute {
+		msg = serverText(loc, strings.ReplaceAll(entry.Key, "_", " ")+" "+fmt.Sprintf(textTooLong, k.MaxLength))
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), msg))
+
+	return false
+}
+
+func (t *typer) triggerIncludes(entry yamlutil.Entry, k *schema.Key, here string) bool {
+	if k.Path != triggerIncludePath {
+		return true
+	}
+	items, isSequence := yamlutil.Sequence(entry.Value)
+	if !isSequence || len(items) <= triggerIncludeMaximum {
+		return true
+	}
+
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
+		serverText(here, fmt.Sprintf(textTooMany, triggerIncludeMaximum))))
+
+	return false
+}
+
 func (t *typer) valueUnknown(entry yamlutil.Entry, k *schema.Key, loc string) {
 	v, ok := yamlutil.Value(entry.Value)
 	if !ok || v == nil {
@@ -827,6 +924,9 @@ func (t *typer) suggest(parent, name string) string {
 			if _, root := t.dict.RootKey(leaf(k)); !root {
 				continue
 			}
+		}
+		if t.bridge && parent == schema.SectionJob && !k.Bridge {
+			continue
 		}
 		names = append(names, leaf(k)+":")
 	}

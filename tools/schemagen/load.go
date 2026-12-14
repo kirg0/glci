@@ -28,6 +28,9 @@ type entry struct {
 	ValueText    string   `yaml:"value_text"`
 	ValueType    string   `yaml:"value_type"`
 	Attribute    bool     `yaml:"attribute"`
+	Bridge       bool     `yaml:"bridge"`
+	BridgeValues []string `yaml:"bridge_values"`
+	MaxLength    *int     `yaml:"max_length"`
 	Doc          string   `yaml:"doc"`
 	Note         string   `yaml:"note"`
 	Children     []*entry `yaml:"children"`
@@ -144,6 +147,8 @@ func (f *flattener) visit(e *entry, parent string) int {
 	f.checkNote(e)
 	n.valueText = f.checkValues(e)
 	n.valueType = f.checkValueType(e)
+	f.checkBridge(e)
+	f.checkMaxLength(e)
 	f.checkFreeform(e)
 	f.checkElement(e)
 	f.checkText(e)
@@ -316,8 +321,8 @@ func (f *flattener) checkValues(e *entry) string {
 
 func (f *flattener) checkValueType(e *entry) string {
 	if e.ValueType == "" {
-		if e.Attribute {
-			f.fail(e, "is an attribute but states no value_type, so there is no sentence to word as one")
+		if e.Attribute && e.MaxLength == nil {
+			f.fail(e, "is an attribute but states neither value_type nor max_length, so there is no sentence to word as one")
 		}
 		return ""
 	}
@@ -347,6 +352,50 @@ func sameForms(have, want []string) bool {
 		}
 	}
 	return true
+}
+
+func (f *flattener) checkBridge(e *entry) {
+	section, key, _ := strings.Cut(e.Path, ".")
+	if e.Bridge && (section != "job" || key == "" || strings.Contains(key, ".")) {
+		f.fail(e, "states bridge, which stands only on a key of a job, job.<key>, and on nothing below it")
+	}
+	if len(e.BridgeValues) == 0 {
+		return
+	}
+	if len(e.Values) == 0 {
+		f.fail(e, "states bridge_values but closes no list of values to take them from")
+		return
+	}
+	if !inOrder(e.BridgeValues, e.Values) {
+		f.fail(e, "states bridge_values ["+strings.Join(e.BridgeValues, ", ")+"], which are not values ["+strings.Join(e.Values, ", ")+"] taken in their order")
+	}
+}
+
+func inOrder(part, whole []string) bool {
+	next := 0
+	for _, v := range part {
+		i := slices.Index(whole[next:], v)
+		if i < 0 {
+			return false
+		}
+		next += i + 1
+	}
+	return true
+}
+
+func (f *flattener) checkMaxLength(e *entry) {
+	if e.MaxLength == nil {
+		return
+	}
+	if *e.MaxLength <= 0 {
+		f.fail(e, "states max_length "+strconv.Itoa(*e.MaxLength)+", and a limit is a positive number of characters")
+	}
+	if !slices.Contains(e.Forms, "scalar") {
+		f.fail(e, "states max_length but takes no scalar, so there is no string to measure")
+	}
+	if e.Note == "" {
+		f.fail(e, "states max_length with no note saying where the number comes from")
+	}
 }
 
 func (f *flattener) checkFreeform(e *entry) {

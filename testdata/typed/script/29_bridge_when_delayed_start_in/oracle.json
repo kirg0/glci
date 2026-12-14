@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "29_bridge_when_delayed_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  trigger: {project: a/b}\n  when: delayed\n  start_in: 1 hour\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config contains unknown keys: start_in",
+      "jobs:build when should be one of: on_success, on_failure, always, manual",
+      "jobs:build config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  trigger:\n    project: a/b\n  when: delayed\n  start_in: 1 hour\n",
+    "includes": []
+  }
+}

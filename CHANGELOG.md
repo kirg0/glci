@@ -20,6 +20,14 @@ which change needs a major, minor or patch release, is described in
   - a sequence as the value of a variable;
   - an `environment` that is neither a string nor a hash, and a non-string `environment:name`.
 - The same `rules:exists` errors under `include:rules` are reported as `cfg.rules`.
+- `glci check` and `glci lint` now reject the following, with GitLab's message where GitLab gives
+  one:
+  - `run` together with `before_script` or `after_script`, reported as `cfg.script`;
+  - `trigger:include` given as a list of more than three entries;
+  - a `workflow:name` longer than 255 characters, or one that is not a string (GitLab fails on it
+    with an internal error);
+  - in a bridge job: a numeric `parallel`, `when: delayed`, and any key that bridge jobs do not
+    accept. A job with only `needs:` is now checked as a bridge job.
 
 ### Fixed
 

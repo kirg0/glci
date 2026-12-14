@@ -1,0 +1,8 @@
+---
+default:
+  before_script:
+  - echo
+job:
+  run:
+  - name: s
+    script: echo

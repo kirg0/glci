@@ -23,6 +23,13 @@ var scriptCodes = []struct {
 	{"config should implement the script:, run:, or trigger: keyword", "cfg.script"},
 	{"config contains unknown keys: ", "cfg.schema"},
 	{"script can't be blank", "cfg.schema"},
+	{"config should be a hash or a string", "cfg.schema"},
+	{" name can't be blank", "cfg.schema"},
+	{" name can contain only letters", "cfg.schema"},
+	{" when should be a string", "cfg.schema"},
+	{" when should be one of: ", "cfg.schema"},
+	{"cannot use \"parallel: <number>\"", "cfg.schema"},
+	{"must be greater than or equal to 1", "cfg.schema"},
 	{"jobs config should contain at least one visible job", "cfg.jobs"},
 }
 
@@ -42,10 +49,29 @@ type scriptDivergence struct {
 	why        string
 }
 
-var scriptDivergences = map[string]scriptDivergence{}
+var scriptDivergences = map[string]scriptDivergence{
+	"27_needs_bridge_child_error": {
+		serverOnly: []string{
+			"jobs:build:environment name can't be blank",
+			"jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+		},
+		tail: 599,
+		why:  "ADR-0426: glci stops an environment given as a list at the form sentence and adds no sentences about the name",
+	},
+	"29_bridge_when_delayed_start_in": {
+		serverOnly: []string{"jobs:build config should contain either a trigger or a needs:pipeline"},
+		tail:       601,
+		why:        "ADR-0426 D6: glci does not compose the trigger sentence for a bridge that has trigger",
+	},
+	"30_bridge_when_int": {
+		serverOnly: []string{"jobs:build config should contain either a trigger or a needs:pipeline"},
+		tail:       601,
+		why:        "ADR-0426 D6: glci does not compose the trigger sentence for a bridge that has trigger",
+	},
+}
 
 // Ratchet: changes with scriptDivergences in one diff; growth moves the border
-const knownScriptDivergences = 0
+const knownScriptDivergences = 3
 
 func TestScriptAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -119,7 +145,7 @@ func TestScriptAgainstTheOracle(t *testing.T) {
 					t.Errorf("errors[%d] %q is positioned at %q, want a line of %s", i, e.Msg, e.Pos.String(), rootFile)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, durationServerWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 
@@ -135,7 +161,7 @@ func TestScriptAgainstTheOracle(t *testing.T) {
 			if diff := cmp.Diff(laxErrs, diagMessages(lax.Diag), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors with --allow-unknown-keys (-want +glci):\n%s\nthe flag lowers an unknown key only; cfg.script stays an error (SPEC §9.8)", diff)
 			}
-			if diff := cmp.Diff(laxWarns, diagMessages(lax.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(laxWarns, durationServerWarnings(lax.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings with --allow-unknown-keys (-want +glci):\n%s", diff)
 			}
 		})

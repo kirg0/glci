@@ -1,0 +1,4 @@
+build:
+  trigger: {project: a/b}
+  when: delayed
+  start_in: 1 hour

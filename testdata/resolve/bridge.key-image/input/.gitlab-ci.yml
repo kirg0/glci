@@ -1,0 +1,4 @@
+child:
+  trigger:
+    include: cases/bridge.key-image/child.yml
+  image: alpine

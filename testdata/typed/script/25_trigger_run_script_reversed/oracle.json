@@ -1,0 +1,24 @@
+{
+  "signature": {
+    "case": "25_trigger_run_script_reversed",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  trigger: {project: a/b}\n  run:\n    - {name: s, script: echo}\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config these keys cannot be used together: trigger, script",
+      "jobs:build config these keys cannot be used together: trigger, run",
+      "jobs:build config contains unknown keys: trigger",
+      "jobs:build config these keys cannot be used together: run, script"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  trigger:\n    project: a/b\n  run:\n  - name: s\n    script: echo\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

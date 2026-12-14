@@ -184,6 +184,9 @@ type Key struct {
     ValueText    ValueText   // style of the server text on a miss: one_of/pull_policy/unknown_value/retry
     ValueType    ValueType   // type the server's shared validator checks: string, array_of_strings, nested_array_of_strings, array_of_strings_or_string
     Attribute    bool        // judged as an attribute of the parent: "<parent> <key> should be ...", not "<location> config should be ..."
+    Bridge       bool        // a key of a bridge job (one with trigger: or needs: and no script: or run:), checked against the bridge list
+    BridgeValues []string    // the values a bridge accepts where they differ from Values (when without delayed)
+    MaxLength    int         // longest accepted string in characters, 0 for no limit (workflow:name, 255)
     Doc          string      // one line to help the error message
     Note         string      // where the number came from, or why the key is accepted
 }

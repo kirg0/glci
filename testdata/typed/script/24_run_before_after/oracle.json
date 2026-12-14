@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "24_run_before_after",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  before_script: [echo]\n  run:\n    - {name: s, script: echo}\n  after_script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config these keys cannot be used together: before_script, run",
+      "jobs:build config these keys cannot be used together: run, after_script"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  before_script:\n  - echo\n  run:\n  - name: s\n    script: echo\n  after_script:\n  - echo\n",
+    "includes": []
+  }
+}

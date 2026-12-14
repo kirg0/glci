@@ -86,11 +86,7 @@ func emitNode(b *strings.Builder, n *node) {
 		fmt.Fprintf(b, "\t\t\tElement: %s,\n", strconv.Quote(n.src.Element))
 	}
 	if len(n.src.Values) != 0 {
-		quoted := make([]string, 0, len(n.src.Values))
-		for _, v := range n.src.Values {
-			quoted = append(quoted, strconv.Quote(v))
-		}
-		fmt.Fprintf(b, "\t\t\tValues: []string{%s},\n", strings.Join(quoted, ", "))
+		fmt.Fprintf(b, "\t\t\tValues: []string{%s},\n", quoteAll(n.src.Values))
 	}
 	if n.valueText != "" {
 		fmt.Fprintf(b, "\t\t\tValueText: %s,\n", n.valueText)
@@ -101,6 +97,15 @@ func emitNode(b *strings.Builder, n *node) {
 	if n.src.Attribute {
 		b.WriteString("\t\t\tAttribute: true,\n")
 	}
+	if n.src.Bridge {
+		b.WriteString("\t\t\tBridge: true,\n")
+	}
+	if len(n.src.BridgeValues) != 0 {
+		fmt.Fprintf(b, "\t\t\tBridgeValues: []string{%s},\n", quoteAll(n.src.BridgeValues))
+	}
+	if n.src.MaxLength != nil {
+		fmt.Fprintf(b, "\t\t\tMaxLength: %d,\n", *n.src.MaxLength)
+	}
 	if n.src.Doc != "" {
 		fmt.Fprintf(b, "\t\t\tDoc: %s,\n", strconv.Quote(n.src.Doc))
 	}
@@ -108,6 +113,15 @@ func emitNode(b *strings.Builder, n *node) {
 		fmt.Fprintf(b, "\t\t\tNote: %s,\n", strconv.Quote(n.src.Note))
 	}
 	b.WriteString("\t\t},\n")
+}
+
+func quoteAll(values []string) string {
+	quoted := make([]string, 0, len(values))
+	for _, v := range values {
+		quoted = append(quoted, strconv.Quote(v))
+	}
+
+	return strings.Join(quoted, ", ")
 }
 
 const zeroVersion = "gitlabver.Version{}"
