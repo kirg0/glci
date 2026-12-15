@@ -1,0 +1,9 @@
+stages:
+  - test
+
+a:
+  stage: nope
+  script:
+    - echo a
+  needs:
+    - ghost

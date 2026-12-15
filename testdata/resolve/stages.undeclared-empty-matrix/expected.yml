@@ -1,0 +1,15 @@
+---
+stages:
+- ".pre"
+- build
+- ".post"
+ok:
+  stage: build
+  script:
+  - x
+job:
+  stage: nope
+  script:
+  - x
+  parallel:
+    matrix: []

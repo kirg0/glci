@@ -1,0 +1,47 @@
+{
+  "signature": {
+    "case": "neg.processor-order-include",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T11:40:18Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/neg.processor-order-include/lib.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "z job: undefined need: ghostz"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nz:\n  stage: test\n  script:\n  - echo z\n  needs:\n  - ghostz\nstages:\n- \".pre\"\n- test\n- \".post\"\na:\n  stage: test\n  script:\n  - echo a\n  needs:\n  - ghosta\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/neg.processor-order-include/lib.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/6a8632f74c05562b3ef19042aa9ec90e86752296/cases/neg.processor-order-include/lib.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/6a8632f74c05562b3ef19042aa9ec90e86752296/cases/neg.processor-order-include/lib.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "6a8632f74c05562b3ef19042aa9ec90e86752296"
+      }
+    ]
+  }
+}

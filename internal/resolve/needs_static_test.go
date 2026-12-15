@@ -26,8 +26,6 @@ func TestStaticNeedsSkipATemplate(t *testing.T) {
 	}{
 		{name: "a configuration", want: []string{
 			"build job: need test is not defined in current or prior stages",
-			"build job: undefined need: ghost",
-			"The pipeline has circular dependencies: self-dependency: test",
 		}},
 		{name: "a template", template: true},
 	} {

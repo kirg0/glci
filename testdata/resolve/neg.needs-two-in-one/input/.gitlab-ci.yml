@@ -1,0 +1,16 @@
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  script:
+    - echo build
+  needs:
+    - ghost
+    - test
+
+test:
+  stage: test
+  script:
+    - echo test

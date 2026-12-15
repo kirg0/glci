@@ -243,7 +243,8 @@ func TestSettleHoldsBackWhatARefusedEntryWouldNotCompose(t *testing.T) {
 			w := newEntryWalk()
 			tt.build(w)
 			var got []string
-			for _, e := range w.diags.settle(w.tree).Errs {
+			settled, _ := w.diags.settle(w.tree)
+			for _, e := range settled.Errs {
 				got = append(got, e.Msg)
 			}
 			if diff := cmp.Diff(tt.want, got, cmpopts.EquateEmpty()); diff != "" {
@@ -260,8 +261,12 @@ func TestSettleWithNoRefusalKeepsEverything(t *testing.T) {
 	w.say(w.tree.child(rootEntry, "variables"), "variables")
 	w.say(rootEntry, "root")
 	w.say(w.tree.child(w.tree.child(w.job(), "cache"), "key"), "cache key")
-	if diff := cmp.Diff(w.diags.list, w.diags.settle(w.tree)); diff != "" {
+	settled, held := w.diags.settle(w.tree)
+	if diff := cmp.Diff(w.diags.list, settled); diff != "" {
 		t.Errorf("settle (-ledger +settled):\n%s", diff)
+	}
+	if len(held.first) != 0 || len(held.refused) != 0 {
+		t.Errorf("settle withheld %+v, want nothing: no refusal and no repeat", held)
 	}
 }
 

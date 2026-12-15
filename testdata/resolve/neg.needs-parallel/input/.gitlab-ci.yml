@@ -1,0 +1,10 @@
+stages:
+  - test
+
+test:
+  stage: test
+  script:
+    - echo test
+  parallel: 2
+  needs:
+    - ghost

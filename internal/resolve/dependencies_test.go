@@ -322,13 +322,9 @@ func TestDependenciesBoundaries(t *testing.T) {
 			want: []string{"jobs:c dependencies the a should be part of needs"},
 		},
 		{
-			// glci's choice, ADR-0181 D3: the server answers with the first bad target alone
-			name: "a missing and a later target in one job are one diagnostic each",
+			name: "a missing and a later target in one job are one diagnostic, the first",
 			src:  stages + "z:\n  stage: three\n  script: [echo]\nc:\n  stage: two\n  script: [echo]\n  dependencies: [ghost, z]\n",
-			want: []string{
-				"c job: undefined dependency: ghost",
-				"c job: dependency z is not defined in current or prior stages",
-			},
+			want: []string{"c job: undefined dependency: ghost"},
 		},
 	}
 

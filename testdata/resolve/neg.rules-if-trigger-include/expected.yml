@@ -1,0 +1,7 @@
+---
+child:
+  trigger:
+    include:
+    - local: cases/neg.rules-if-trigger-include/child.yml
+      rules:
+      - if: "$A =="

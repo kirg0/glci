@@ -79,12 +79,11 @@ func TestNeedsOfAJobPastTheMatrixCeilingAreFoundByName(t *testing.T) {
 			want: nil,
 		},
 		{
-			name: "a job of an earlier stage names them",
+			name: "a job of an earlier stage names the first",
 			src: "a: {stage: test, parallel: 9000, script: [x]}\nb: {stage: test, parallel: 9000, script: [x]}\n" +
 				"c: {stage: build, needs: [a, b], script: [x]}\n",
 			want: []string{
 				"c job: need a is not defined in current or prior stages",
-				"c job: need b is not defined in current or prior stages",
 			},
 		},
 	}

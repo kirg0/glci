@@ -99,6 +99,8 @@ type LintResult struct {
 	storeClosed   []resolve.Form
 	pinnedChecked bool
 	downstream    *downstream
+
+	withheld, withheldByRefusal []string
 }
 
 func (r LintResult) Failed() bool { return !r.Diags.IsEmpty() }
@@ -314,6 +316,7 @@ func resolveRun(
 	res.skipped = st.Skipped
 	res.unfetched = st.Unfetched
 	res.routes, res.asked, res.storeClosed, res.pinnedChecked = st.Routes, st.Asked, st.StoreClosed, st.PinnedChecked
+	res.withheld, res.withheldByRefusal = st.Withheld, st.WithheldByRefusal
 	res.Reached = reached.last
 	res.missing, res.inputSpec = st.MissingInputs, st.Spec
 	res.Diags.Append(st.Diag)

@@ -3,6 +3,7 @@ package check
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,6 +30,8 @@ type ResolveReport struct {
 	CachedStrategy       bool
 	PinnedChecked        bool
 	Unfetched            []UnfetchedInclude
+	Withheld             []string
+	WithheldByRefusal    []string
 }
 
 type MissingInput struct {
@@ -151,6 +154,12 @@ func (c configCheck) run(_ context.Context, e *Env) Result {
 		}
 
 		return res
+	case slices.Contains(rep.Withheld, c.id.String()):
+		return withheldResult("GitLab reports only the first error of its job checks (cfg.stages, cfg.dependencies, cfg.needs); "+
+			"this check reports once that error is fixed", noted)
+	case slices.Contains(rep.WithheldByRefusal, c.id.String()):
+		return withheldResult("GitLab does not run its job checks while a key of the configuration is refused; "+
+			"this check reports once that is fixed", noted)
 	case len(noted) > 0:
 		return Result{Status: c.notes, Detail: diagSummary(noted), Long: diagLong(noted)}
 	case e.opts.AsTemplate && templateSkipOf(c.id) == templateSkipWhenSilent:
@@ -165,6 +174,13 @@ func (c configCheck) run(_ context.Context, e *Env) Result {
 	}
 
 	return passed(c.pass)
+}
+
+func withheldResult(detail string, noted []errs.Error) Result {
+	res := notApplicable(detail)
+	res.Long = diagLong(noted)
+
+	return res
 }
 
 func cacheIdle(rep *ResolveReport) (Result, bool) {

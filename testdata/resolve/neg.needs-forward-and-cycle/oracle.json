@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.needs-forward-and-cycle",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T11:40:18Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "build job: need test is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - test\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - test\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "build job: need test is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - test\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - test\n",
+    "includes": []
+  }
+}

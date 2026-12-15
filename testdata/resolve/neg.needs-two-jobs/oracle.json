@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.needs-two-jobs",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T11:40:18Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "b job: undefined need: ghost1"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nb:\n  stage: test\n  script:\n  - echo b\n  needs:\n  - ghost1\na:\n  stage: test\n  script:\n  - echo a\n  needs:\n  - ghost2\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "b job: undefined need: ghost1"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nb:\n  stage: test\n  script:\n  - echo b\n  needs:\n  - ghost1\na:\n  stage: test\n  script:\n  - echo a\n  needs:\n  - ghost2\n",
+    "includes": []
+  }
+}

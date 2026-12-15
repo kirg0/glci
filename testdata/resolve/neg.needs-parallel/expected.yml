@@ -1,0 +1,12 @@
+---
+stages:
+- ".pre"
+- test
+- ".post"
+test:
+  stage: test
+  script:
+  - echo test
+  parallel: 2
+  needs:
+  - ghost

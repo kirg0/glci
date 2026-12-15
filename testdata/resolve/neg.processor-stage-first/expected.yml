@@ -1,0 +1,11 @@
+---
+stages:
+- ".pre"
+- test
+- ".post"
+a:
+  stage: nope
+  script:
+  - echo a
+  needs:
+  - ghost

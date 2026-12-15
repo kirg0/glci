@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.dependencies-target-undeclared-stage",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T12:19:46Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "a job: dependency b is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\na:\n  stage: build\n  script:\n  - x\n  dependencies:\n  - b\nb:\n  stage: nope\n  script:\n  - x\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "a job: dependency b is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\na:\n  stage: build\n  script:\n  - x\n  dependencies:\n  - b\nb:\n  stage: nope\n  script:\n  - x\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,12 @@
+stages:
+  - test
+
+test:
+  stage: test
+  script:
+    - echo test
+  parallel:
+    matrix:
+      - A: [x, y]
+  needs:
+    - ghost

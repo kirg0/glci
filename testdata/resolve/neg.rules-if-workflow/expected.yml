@@ -1,0 +1,7 @@
+---
+workflow:
+  rules:
+  - if: "$A =="
+job:
+  script:
+  - echo job

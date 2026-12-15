@@ -34,13 +34,57 @@ func TestLintReportsStaticNeeds(t *testing.T) {
 			want:   []errorEvent{{Code: "cfg.needs", Message: "test job: undefined need: ghost", Line: 3}},
 		},
 		{
-			name:   "a forward need and a cycle",
+			name:   "a forward need",
+			config: "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\n  needs: [test]\ntest:\n  stage: test\n  script: [make]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.needs", Message: "build job: need test is not defined in current or prior stages", Line: 2}},
+		},
+		{
+			name:   "a forward need hides a cycle",
 			config: "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\n  needs: [test]\ntest:\n  stage: test\n  script: [make]\n  needs: [test]\n",
 			code:   2,
-			want: []errorEvent{
-				{Code: "cfg.needs", Message: "build job: need test is not defined in current or prior stages", Line: 2},
-				{Code: "cfg.needs", Message: "The pipeline has circular dependencies: self-dependency: test", Line: 6},
-			},
+			want:   []errorEvent{{Code: "cfg.needs", Message: "build job: need test is not defined in current or prior stages", Line: 2}},
+		},
+		{
+			name:   "a cycle alone",
+			config: "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\ntest:\n  stage: test\n  script: [make]\n  needs: [test]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.needs", Message: "The pipeline has circular dependencies: self-dependency: test", Line: 5}},
+		},
+		{
+			name:   "two jobs with undefined needs: the first job alone",
+			config: "b:\n  script: [make]\n  needs: [ghost1]\na:\n  script: [make]\n  needs: [ghost2]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.needs", Message: "b job: undefined need: ghost1", Line: 1}},
+		},
+		{
+			name:   "a need of a parallel job names the first instance",
+			config: "test:\n  script: [make]\n  parallel: 2\n  needs: [ghost]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.needs", Message: "test 1/2 job: undefined need: ghost", Line: 1}},
+		},
+		{
+			name:   "a stage and a need of one job: the stage alone",
+			config: "stages: [build]\nc:\n  stage: build\n  script: [make]\na:\n  stage: nope\n  script: [make]\n  needs: [ghost]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.stages", Message: "a job: chosen stage nope does not exist; available stages are .pre, build, .post", Line: 6}},
+		},
+		{
+			name:   "a dependency on a target in an undeclared stage",
+			config: "stages: [build]\na:\n  stage: build\n  script: [make]\n  dependencies: [b]\nb:\n  stage: nope\n  script: [make]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.dependencies", Message: "a job: dependency b is not defined in current or prior stages", Line: 2}},
+		},
+		{
+			name:   "a job of an empty matrix keeps its undeclared stage to itself",
+			config: "stages: [build]\nok:\n  stage: build\n  script: [make]\nm:\n  stage: nope\n  script: [make]\n  parallel:\n    matrix: []\n",
+			code:   0,
+		},
+		{
+			name:   "a need on a target in an undeclared stage",
+			config: "stages: [build]\na:\n  stage: build\n  script: [make]\n  needs: [b]\nb:\n  stage: nope\n  script: [make]\n",
+			code:   2,
+			want:   []errorEvent{{Code: "cfg.needs", Message: "a job: need b is not defined in current or prior stages", Line: 2}},
 		},
 	}
 

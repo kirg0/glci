@@ -31,6 +31,7 @@ type entryShape struct {
 	children     map[string]entryKind
 	items        entryKind
 	afterEntries bool
+	first        bool
 	beside       bool
 }
 
@@ -81,7 +82,7 @@ func entryShapes() map[entryKind]entryShape {
 			children:   map[string]entryKind{rulesKey: entryRules},
 		},
 		entryRules:     {gates: true, items: entryRule},
-		entryProcessor: {afterEntries: true},
+		entryProcessor: {afterEntries: true, first: true},
 		entryBeside:    {beside: true},
 		entryRule: {
 			gates:      true,
@@ -182,7 +183,12 @@ func (l *ledger) lower() {
 	l.lowered = append(l.lowered, l.at)
 }
 
-func (l *ledger) settle(tree *entryTree) errs.List {
+type withheld struct {
+	first   []string
+	refused []string
+}
+
+func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
 	refused := make([]bool, len(tree.nodes))
 	for _, n := range slices.Concat(l.owners, l.lowered) {
 		if tree.shapes[tree.nodes[n].kind].gates {
@@ -198,12 +204,24 @@ func (l *ledger) settle(tree *entryTree) errs.List {
 		}
 	}
 
+	var held withheld
+	taken := make(map[int]bool)
 	var kept []int
 	for i := range l.list.Errs {
-		n := l.owners[i]
-		if silenced(tree, refused, n) || entryFailed && after(n) {
+		n, code := l.owners[i], l.list.Errs[i].Code
+		switch {
+		case silenced(tree, refused, n):
+			continue
+		case entryFailed && after(n):
+			held.refused = withCode(held.refused, code)
+
+			continue
+		case tree.shapes[tree.nodes[n].kind].first && taken[n]:
+			held.first = withCode(held.first, code)
+
 			continue
 		}
+		taken[n] = true
 		kept = append(kept, i)
 	}
 	for _, i := range slices.Clone(kept) {
@@ -217,7 +235,15 @@ func (l *ledger) settle(tree *entryTree) errs.List {
 		out.Add(l.list.Errs[i])
 	}
 
-	return out
+	return out, held
+}
+
+func withCode(codes []string, code string) []string {
+	if slices.Contains(codes, code) {
+		return codes
+	}
+
+	return append(codes, code)
 }
 
 func (l *ledger) placeBeside(tree *entryTree, kept []int, i int) []int {

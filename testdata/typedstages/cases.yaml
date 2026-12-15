@@ -93,7 +93,7 @@
   source: S1, S2, S4
   oracle_open: "the text and the uniq of the list are read from the code, not measured on ci/lint"
 
-- name: undeclared stages are refused in the order of the document
+- name: of two undeclared stages the first in the order of the document is refused alone
   src: |
     stages: [build]
     zeta:
@@ -107,7 +107,6 @@
       script: [make]
   errors:
     - {code: cfg.stages, line: 3, msg_has: "zeta job: chosen stage one does not exist"}
-    - {code: cfg.stages, line: 9, msg_has: "alpha job: chosen stage two does not exist"}
   source: S1
 
 - name: pre and post jobs are valid under any non-empty stages list
@@ -181,7 +180,7 @@
   source: S1, S2
   oracle_open: "the default list and the text are read from the code, not measured on ci/lint"
 
-- name: an empty stages list leaves every job without a stage to choose
+- name: an empty stages list leaves the first job without a stage to choose
   src: |
     stages: []
     compile:
@@ -192,7 +191,6 @@
       script: [make]
   errors:
     - {code: cfg.stages, line: 3, msg: "compile job: chosen stage build does not exist; available stages are "}
-    - {code: cfg.stages, line: 6, msg: "lint job: chosen stage lint does not exist; available stages are "}
   source: S1
   measured: stages.empty-implicit
 
@@ -301,6 +299,37 @@
   warnings:
     - {code: cfg.stages, line: 2, msg_has: "stage build is declared but no job uses it"}
   source: S1
+
+- name: an undeclared stage of a parallel job is named on the first instance
+  src: |
+    stages: [build]
+    test:
+      stage: nope
+      script: [make]
+      parallel: 2
+  errors:
+    - {code: cfg.stages, line: 3, msg: "test 1/2 job: chosen stage nope does not exist; available stages are .pre, build, .post"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+  source: S1
+  measured: stages.undeclared-parallel
+
+- name: an undeclared stage of the first job hides the undeclared stage of a parallel one
+  src: |
+    stages: [build]
+    a:
+      stage: one
+      script: [make]
+    test:
+      stage: two
+      script: [make]
+      parallel: 2
+  errors:
+    - {code: cfg.stages, line: 3, msg_has: "a job: chosen stage one does not exist"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+  source: S1
+  oracle_open: "the pair is not measured; the first job in the order of the document is the processor's reading (neg.needs-two-jobs for needs)"
 
 # --- parallel: below 1 (cfg.schema, phase 8, once per job) ---
 

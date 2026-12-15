@@ -1,0 +1,14 @@
+stages:
+  - build
+
+a:
+  stage: build
+  script:
+    - x
+  dependencies:
+    - b
+
+b:
+  stage: nope
+  script:
+    - x

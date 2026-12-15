@@ -52,6 +52,7 @@ const (
 	textTooLong         = "is too long (maximum is %d characters)"
 	textTooMany         = "config is too long (maximum is %d)"
 	textWorkflowName    = "workflow:name must be a string"
+	textArrayOfHashes   = "should be an array of hashes"
 )
 
 const hintWorkflowName = `GitLab answers any other value with an internal error ("Undefined error") and creates no pipeline; quote the value`
@@ -61,7 +62,17 @@ const (
 	workflowRulesPath     = schema.SectionTop + "." + workflowKey + "." + rulesKey
 	triggerIncludePath    = schema.SectionJob + "." + triggerKey + ".include"
 	triggerIncludeMaximum = 3
+	triggerRulesPath      = triggerIncludePath + "." + rulesKey
 )
+
+// The rules of a trigger:include are Entry::Include::Rules, refused as cfg.rules like those of include:
+func structureCheck(path string) string {
+	if path == triggerRulesPath || strings.HasPrefix(path, triggerRulesPath+".") {
+		return checkRules
+	}
+
+	return checkSchema
+}
 
 // Not version-gated: the version that introduced the limit is unknown, SPEC §23 item 18
 const commandsNesting = 10
@@ -135,13 +146,17 @@ func (p typedPhase) Run(_ context.Context, st *State) errs.List {
 		t.diags.addTo(t.jobsEntry, noVisibleJob(st.File, body))
 	}
 	leaveEntries := t.within(entryTree.add(rootEntry, entryProcessor))
-	t.stages(pipe, p.opts.AsTemplate)
-	t.needs(pipe, p.opts.AsTemplate)
-	t.dependencies(pipe, p.opts.AsTemplate)
+	t.stages(pipe)
+	if !p.opts.AsTemplate {
+		t.processor(pipe)
+	}
 	leaveEntries()
 	st.Warnings.Append(t.warns)
 
-	return t.diags.settle(t.entries)
+	diags, held := t.diags.settle(t.entries)
+	st.Withheld, st.WithheldByRefusal = held.first, held.refused
+
+	return diags
 }
 
 type typer struct {
@@ -343,7 +358,7 @@ func (t *typer) mapping(entries []yamlutil.Entry, parent, loc, text string, acce
 	if len(refused) > 0 {
 		hints = append([]string{hintBridgeKeys + strings.Join(refused, ", ")}, hints...)
 	}
-	t.unknown(unknown, loc, text, hints)
+	t.unknown(unknown, parent, loc, text, hints)
 	for _, known := range later {
 		t.key(known.entry, known.key, loc, accepted)
 	}
@@ -366,7 +381,7 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 
 	switch t.target.State(gate) {
 	case gitlabver.KeyTooNew:
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), t.target.CheckKey(gate).Error()))
+		t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), t.target.CheckKey(gate).Error()))
 
 		return false
 	case gitlabver.KeyDeprecated:
@@ -399,13 +414,16 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	if jobRulesKey(k) && !t.jobRulesShape(entry, loc) {
 		return false
 	}
-	if rulesEntry(k) && !t.rulesFilled(entry, loc) {
+	if k.Path == triggerRulesPath && !t.hashRules(entry, loc) {
+		return false
+	}
+	if rulesEntry(k) && !t.rulesFilled(entry, k, loc) {
 		return false
 	}
 	if imageEntry(k) && !t.image(entry, here) {
 		return false
 	}
-	if existsEntry(k) && !t.exists(entry, here) {
+	if existsEntry(k) && !t.exists(entry, k, here) {
 		return false
 	}
 	if ruleNeedsEntry(k) && !t.ruleNeeds(entry, here) {
@@ -425,7 +443,7 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 			return false
 		}
 	} else if !k.Accepts(form) {
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, formText(k.Forms))))
+		t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), serverText(here, formText(k.Forms))))
 
 		return false
 	}
@@ -499,7 +517,11 @@ func (t *typer) below(value yamlutil.Node, k *schema.Key, here string, accepted 
 
 	items, _ := yamlutil.Sequence(value)
 	for i, item := range items {
-		if fields, isMapping := t.files.Mapping(t.file, item); isMapping {
+		fields, isMapping := t.files.Mapping(t.file, item)
+		if k.Path == triggerRulesPath && isMapping && len(fields) == 0 {
+			t.diags.Add(errs.New(checkRules, position(t.files.NodePos(t.file, item)), serverText(itemLoc, textBlank)))
+		}
+		if isMapping {
 			leave := t.within(t.entries.item(t.diags.at, i))
 			if t.delayedRules(k) {
 				t.ruleDelayed(fields, itemLoc)
@@ -607,15 +629,35 @@ func jobRulesKey(k *schema.Key) bool {
 }
 
 func rulesEntry(k *schema.Key) bool {
-	return jobRulesKey(k) || k.Path == workflowRulesPath
+	return jobRulesKey(k) || k.Path == workflowRulesPath || k.Path == triggerRulesPath
 }
 
-func (t *typer) rulesFilled(entry yamlutil.Entry, loc string) bool {
+func (t *typer) rulesFilled(entry yamlutil.Entry, k *schema.Key, loc string) bool {
 	items, isSequence := yamlutil.Sequence(entry.Value)
 	if !isSequence || len(items) > 0 {
 		return true
 	}
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(locate(loc, rulesKey), textBlank)))
+	t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), serverText(locate(loc, rulesKey), textBlank)))
+
+	return false
+}
+
+// Entry::Include validates its rules attribute before the rules entry is composed
+func (t *typer) hashRules(entry yamlutil.Entry, loc string) bool {
+	v, ok := yamlutil.Value(entry.Value)
+	if !ok || v == nil {
+		return true
+	}
+	items, hashes := v.([]any)
+	for _, item := range items {
+		if _, isHash := item.(map[string]any); !isHash {
+			hashes = false
+		}
+	}
+	if hashes {
+		return true
+	}
+	t.diags.Add(errs.New(checkRules, position(entry.Pos), entryText(loc, rulesKey, textArrayOfHashes)))
 
 	return false
 }
@@ -783,7 +825,7 @@ func (t *typer) valueType(entry yamlutil.Entry, k *schema.Key, loc, here string)
 	if k.Attribute {
 		msg = serverText(loc, strings.ReplaceAll(entry.Key, "_", " ")+" "+text)
 	}
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos), msg))
+	t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), msg))
 
 	return false
 }
@@ -838,7 +880,7 @@ func (t *typer) length(entry yamlutil.Entry, k *schema.Key, loc, here string) bo
 	if k.Attribute {
 		msg = serverText(loc, strings.ReplaceAll(entry.Key, "_", " ")+" "+fmt.Sprintf(textTooLong, k.MaxLength))
 	}
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos), msg))
+	t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), msg))
 
 	return false
 }
@@ -900,7 +942,7 @@ func (t *typer) options(fields []yamlutil.Entry, loc string, pos yamlutil.Pos) {
 	t.diags.Add(errs.New(checkSchema, position(pos), serverText(loc, textNotInOptions)))
 }
 
-func (t *typer) unknown(entries []yamlutil.Entry, loc, text string, hints []string) {
+func (t *typer) unknown(entries []yamlutil.Entry, parent, loc, text string, hints []string) {
 	if len(entries) == 0 {
 		return
 	}
@@ -910,7 +952,7 @@ func (t *typer) unknown(entries []yamlutil.Entry, loc, text string, hints []stri
 		names[i] = entry.Key
 	}
 
-	d := errs.New(checkSchema, position(entries[0].Pos), serverText(loc, text+strings.Join(names, ", ")))
+	d := errs.New(structureCheck(parent), position(entries[0].Pos), serverText(loc, text+strings.Join(names, ", ")))
 	if len(hints) > 0 {
 		d = d.WithHint(strings.Join(hints, "; "))
 	}

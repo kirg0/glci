@@ -1,0 +1,8 @@
+stages:
+  - build
+
+test:
+  stage: nope
+  script:
+    - echo test
+  parallel: 2

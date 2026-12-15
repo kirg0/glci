@@ -174,104 +174,118 @@ type includeRule struct {
 }
 
 // Phase 3a, not 8: phase 3d merges every document without its include:
-func (f *fetcher) includeRules(file string, entries []yamlutil.Entry) (list []includeRule, written, valid bool) {
+func (f *fetcher) includeRules(file string, entries []yamlutil.Entry, notes *errs.List) ([]includeRule, bool, *errs.Error) {
 	e, written := writes(entries, rulesKey)
 	if !written || isNull(e.Value) {
-		return nil, false, true
+		return nil, false, nil
 	}
 	if f.dict == nil {
 		f.dict = schema.New()
 	}
 	seqKey, known := f.dict.Lookup(schema.SectionTop + ".include." + rulesKey)
 	if !known {
-		return nil, false, true
+		return nil, false, nil
 	}
 	items, isSequence := yamlutil.Sequence(e.Value)
 	switch {
 	case !isSequence:
-		f.diags.Add(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textArray)))
-
-		return nil, true, false
+		return nil, true, ruleDefect(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textArray)))
 	case len(items) == 0:
-		f.diags.Add(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textBlank)))
-
-		return nil, true, false
+		return nil, true, ruleDefect(errs.New(checkRules, position(e.Pos), serverText(includeRulesLoc, textBlank)))
 	}
 
-	before := f.diags.Len()
+	list := make([]includeRule, 0, len(items))
 	fileOf := func(yamlutil.Node) string { return file }
 	for _, item := range items {
 		at := yamlutil.NodePos(file, item)
 		fields, isMapping := yamlutil.Mapping(file, item)
 		switch {
 		case !isMapping:
-			f.diags.Add(errs.New(checkRules, position(at), serverText(includeRuleLoc, textHash)))
-
-			continue
+			return nil, true, ruleDefect(errs.New(checkRules, position(at), serverText(includeRuleLoc, textHash)))
 		case len(fields) == 0:
-			f.diags.Add(errs.New(checkRules, position(at), serverText(includeRuleLoc, textBlank)))
-
-			continue
+			return nil, true, ruleDefect(errs.New(checkRules, position(at), serverText(includeRuleLoc, textBlank)))
 		}
-		f.includeRule(file, fields, seqKey)
+		if d := f.includeRule(file, fields, seqKey, notes); d != nil {
+			return nil, true, d
+		}
 		list = append(list, includeRule{Rule: ruleOf(fields, at, fileOf), fields: fields})
 	}
 
-	return list, true, f.diags.Len() == before
+	return list, true, nil
 }
 
-func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *schema.Key) {
-	when, _ := f.dict.Lookup(seqKey.Path + "." + whenKey)
+func ruleDefect(d errs.Error) *errs.Error {
+	return &d
+}
+
+// Rule#validations, v18.11.9-ee: unknown keys, if, when; the errors of exists: and changes: follow the rule's own
+func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *schema.Key, notes *errs.List) *errs.Error {
 	var unknown []string
 	var unknownAt yamlutil.Pos
 	for _, field := range fields {
 		switch field.Key {
-		case ifKey:
-			at := position(yamlutil.NodePos(file, field.Value))
-			switch hint, verdict := expressionDefect(field.Value, f.target); verdict {
-			case exprInvalid:
-				f.diags.Add(expressionDiag(includeRuleLoc, at, hint))
-			case exprTooManyTokens:
-				f.warns.Add(tokensDiag(includeRuleLoc, at, hint))
-			case exprValid:
-			}
-		case existsKey, changesKey:
-			if field.Key == existsKey {
-				f.includeExists(file, field, seqKey)
-			}
-			// disable_simple_exists_paths_limit: an include: rule's exists: array has no limit
-			simple := field.Key == changesKey
-			limit := f.target.RulePathsLimit()
-			if attr, list, over := rulePaths(file, field.Value, limit, simple); over {
-				f.warns.Add(pathsDiag(includeRuleLoc, field.Key, attr, position(yamlutil.NodePos(file, list)), limit))
-			}
-		case whenKey:
-			f.includeWhen(field, when)
-		default:
-			if _, known := f.dict.Lookup(seqKey.Path + "." + field.Key); known && !strings.Contains(field.Key, ".") {
-				continue
-			}
-			if unknown == nil {
-				unknownAt = field.Pos
-			}
-			unknown = append(unknown, field.Key)
+		case ifKey, existsKey, changesKey, whenKey:
+			continue
 		}
+		if _, known := f.dict.Lookup(seqKey.Path + "." + field.Key); known && !strings.Contains(field.Key, ".") {
+			continue
+		}
+		if unknown == nil {
+			unknownAt = field.Pos
+		}
+		unknown = append(unknown, field.Key)
 	}
 	if unknown != nil {
-		f.diags.Add(errs.New(checkRules, position(unknownAt), serverText(includeRuleLoc, textUnknownKeys+strings.Join(unknown, ", "))))
+		return ruleDefect(errs.New(checkRules, position(unknownAt), serverText(includeRuleLoc, textUnknownKeys+strings.Join(unknown, ", "))))
 	}
+
+	if field, written := writes(fields, ifKey); written {
+		at := position(yamlutil.NodePos(file, field.Value))
+		switch hint, verdict := expressionDefect(field.Value, f.target); verdict {
+		case exprInvalid:
+			return ruleDefect(expressionDiag(includeRuleLoc, at, hint))
+		case exprTooManyTokens:
+			notes.Add(tokensDiag(includeRuleLoc, at, hint))
+		case exprValid:
+		}
+	}
+	if field, written := writes(fields, whenKey); written {
+		when, _ := f.dict.Lookup(seqKey.Path + "." + whenKey)
+		if d := includeWhen(field, when); d != nil {
+			return d
+		}
+	}
+
+	for _, field := range fields {
+		if field.Key != existsKey && field.Key != changesKey {
+			continue
+		}
+		if field.Key == existsKey {
+			if d := f.includeExists(file, field, seqKey); d != nil {
+				return d
+			}
+		}
+		// disable_simple_exists_paths_limit: an include: rule's exists: array has no limit
+		simple := field.Key == changesKey
+		limit := f.target.RulePathsLimit()
+		if attr, list, over := rulePaths(file, field.Value, limit, simple); over {
+			notes.Add(pathsDiag(includeRuleLoc, field.Key, attr, position(yamlutil.NodePos(file, list)), limit))
+		}
+	}
+
+	return nil
 }
 
-func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schema.Key) {
+func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schema.Key) *errs.Error {
 	loc := locate(includeRuleLoc, existsKey)
 	v, _ := yamlutil.Value(field.Value)
-	for _, defect := range existsDefects(v) {
-		f.diags.Add(errs.New(checkRules, position(field.Pos), serverText(loc, defect)))
+	if defects := existsDefects(v); len(defects) > 0 {
+		return ruleDefect(errs.New(checkRules, position(field.Pos), serverText(loc, defects[0])))
 	}
 
 	children, isMapping := yamlutil.Mapping(file, field.Value)
 	if !isMapping {
-		return
+		return nil
 	}
 	var unknown []string
 	var unknownAt yamlutil.Pos
@@ -285,28 +299,43 @@ func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schem
 		unknown = append(unknown, child.Key)
 	}
 	if unknown != nil {
-		f.diags.Add(errs.New(checkRules, position(unknownAt), serverText(loc, textUnknownKeys+strings.Join(unknown, ", "))))
+		return ruleDefect(errs.New(checkRules, position(unknownAt), serverText(loc, textUnknownKeys+strings.Join(unknown, ", "))))
 	}
+
+	return nil
 }
 
-func (f *fetcher) includeWhen(field yamlutil.Entry, when *schema.Key) {
+func includeWhen(field yamlutil.Entry, when *schema.Key) *errs.Error {
 	if when == nil || len(when.Values) == 0 {
-		return
+		return nil
 	}
 	v, ok := yamlutil.Value(field.Value)
 	if !ok || v == nil {
-		return
+		return nil
 	}
 	text, isScalar := scalarText(field.Value)
 	if !isScalar || when.AllowsValue(text) {
-		return
+		return nil
 	}
-	f.diags.Add(errs.New(checkRules, position(field.Pos), entryText(includeRuleLoc, whenKey, textUnknownValue+text)))
+
+	return ruleDefect(errs.New(checkRules, position(field.Pos), entryText(includeRuleLoc, whenKey, textUnknownValue+text)))
 }
 
 func (f *fetcher) admitted(file string, entries []yamlutil.Entry, env ConfigVariables) bool {
-	list, written, valid := f.includeRules(file, entries)
-	if !written || !valid {
+	var notes errs.List
+	list, written, defect := f.includeRules(file, entries, &notes)
+	if !f.trigger || f.parent >= 0 {
+		f.warns.Append(notes)
+		if defect != nil {
+			f.diags.Add(*defect)
+		}
+	}
+	if defect != nil {
+		f.halted, f.refused = true, true
+
+		return false
+	}
+	if !written {
 		return true
 	}
 

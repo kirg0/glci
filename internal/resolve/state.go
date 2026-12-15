@@ -44,6 +44,10 @@ type State struct {
 	// Under --as-template only: the one mode where input values come from outside the YAML, ADR-0297
 	MissingInputs MissingInputs
 
+	// Check IDs phase 8 found and did not report: behind the first error of the job checks, or behind a refused key
+	Withheld          []string
+	WithheldByRefusal []string
+
 	halted bool
 }
 

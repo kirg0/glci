@@ -15,7 +15,7 @@
 #   tree          files of the git tree rules:exists asks; [] is an empty tree.
 #   diff          changed files rules:changes asks; [] is an empty diff; left out, there is no diff.
 #   repo          complete: a repository without a diff list that knows no ref and says its clone is whole.
-#   included      the files phase 3 fetched, in order; stated on every row without code and on a malformed rules: refusal, where the entry stays included (ADR-0346 D6).
+#   included      the files phase 3 fetched, in order; stated on every row without code and on a malformed rules: refusal, where no entry is fetched: a refused rule stops phase 3 before the first fetch.
 #   code          the one blocking diagnostic phase 3 reports; empty: none.
 #   at_file       the file whose text `at` is searched in; src when left out.
 #   at            text of that file the diagnostic sits at, first occurrence; required with code.
@@ -419,7 +419,7 @@
   code: cfg.rules
   at: "bogus:"
   has: "contains unknown keys: bogus"
-  included: [ci/a.yml]
+  included: []
   why: SPEC §5.4, a rule of include accepts if, exists, changes, when.
   oracle_open: the prefix of the sentence and the position are not measured; tail 180
 
@@ -433,7 +433,7 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: "rules:"
-  included: [ci/a.yml]
+  included: []
   why: SPEC §5.4, rules is a sequence of rules.
   oracle_open: the sentence and the position are not measured; tail 180
 
@@ -447,7 +447,7 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: just text
-  included: [ci/a.yml]
+  included: []
   why: SPEC §5.4, a rule is a mapping.
   oracle_open: the sentence and the position are not measured; tail 180
 
@@ -462,7 +462,7 @@
   code: cfg.rules
   at: "exists:"
   has: "include:rule:exists config missing required keys: project"
-  included: [ci/a.yml]
+  included: []
   why: oracle gitlab-ce 18.11.9, an exists mapping with ref and no project is refused at the entry.
 
 - name: an exists mapping with an unknown key is refused like a rule with one
@@ -476,7 +476,7 @@
   code: cfg.rules
   at: "foo: x"
   has: "contains unknown keys: foo"
-  included: [ci/a.yml]
+  included: []
   why: phase 3 has no allow-unknown-keys option, so an unknown key of an exists mapping stays cfg.rules exactly as the unknown key of the rule itself does (the row "a rule with a key outside its list is refused").
 
 - name: an empty rule is refused
@@ -489,9 +489,54 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: "{}"
-  included: [ci/a.yml]
+  included: []
   why: SPEC §5.4, a rule with no clause is invalid.
   oracle_open: the sentence and the position are not measured; tail 180
+
+- name: bad rules of an entry whose file does not exist are the only refusal
+  src: |
+    include:
+      - local: ci/nope.yml
+        rules:
+          - foo: 1
+  code: cfg.rules
+  at: "foo: 1"
+  has: "include:rule config contains unknown keys: foo"
+  included: []
+  why: oracle include.rules-err-missing-file, gitlab-ce 18.11.9, the rules are read before the file is asked for and no inc.local follows.
+
+- name: of two entries with bad rules the first is refused alone
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - foo: 1
+      - local: ci/b.yml
+        rules: x
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+    ci/b.yml: "job_b:\n  script: echo b\n"
+  code: cfg.rules
+  at: "foo: 1"
+  has: "include:rule config contains unknown keys: foo"
+  included: []
+  why: oracle include.rules-err-two-entries, gitlab-ce 18.11.9, one error for the configuration.
+
+- name: of three errors of one rule the unknown key is refused alone
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - if: '$A =='
+            when: sometimes
+            foo: 1
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "foo: 1"
+  has: "include:rule config contains unknown keys: foo"
+  included: []
+  why: oracle include.rules-err-two-in-rule, gitlab-ce 18.11.9, the unknown keys are read before the clauses.
 
 - name: every shape a rule has is accepted
   src: |

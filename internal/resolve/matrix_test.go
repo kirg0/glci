@@ -607,7 +607,7 @@ func TestMatrixPhaseNeedsDoNotReachTheTypedJob(t *testing.T) {
 		},
 		{
 			name:     "needs kept as written",
-			upstream: []string{"cfg.needs", "cfg.needs"},
+			upstream: []string{"cfg.needs"},
 			src: "" +
 				"build:\n  stage: build\n  script: [make]\n  parallel: 2\n" +
 				"lint:\n  stage: build\n  script: [make]\n  needs: [build]\n" +

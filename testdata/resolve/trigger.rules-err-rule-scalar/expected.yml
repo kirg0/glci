@@ -1,0 +1,7 @@
+---
+child:
+  trigger:
+    include:
+    - local: cases/trigger.rules-err-rule-scalar/child.yml
+      rules:
+      - x

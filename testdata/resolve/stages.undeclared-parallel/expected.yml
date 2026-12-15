@@ -1,0 +1,10 @@
+---
+stages:
+- ".pre"
+- build
+- ".post"
+test:
+  stage: nope
+  script:
+  - echo test
+  parallel: 2

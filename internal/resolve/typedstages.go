@@ -2,10 +2,10 @@ package resolve
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
-	"github.com/kirg0/glci/internal/graph"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
@@ -75,7 +75,7 @@ func (t *typer) recordStage(name string, fields []yamlutil.Entry) {
 	}
 }
 
-func (t *typer) stages(pipe *model.Pipeline, asTemplate bool) {
+func (t *typer) stages(pipe *model.Pipeline) {
 	var items []yamlutil.Node
 	if t.stagesList != nil {
 		items = stageItems(t.stagesList.Value)
@@ -90,36 +90,21 @@ func (t *typer) stages(pipe *model.Pipeline, asTemplate bool) {
 		used[stageOfJob(job)] = true
 	}
 
-	if !asTemplate {
-		t.undeclaredStages(pipe)
-	}
 	t.stageNotes(items, used)
 }
 
-func (t *typer) undeclaredStages(pipe *model.Pipeline) {
-	available := uniqueStages(graph.ComposeStages(pipe.Stages))
-	declared := make(map[string]bool, len(available))
-	for _, s := range available {
-		declared[s] = true
+func (t *typer) undeclaredStage(rj *model.ResolvedJob, available []string, diags *errs.List) {
+	stage := stageOfJob(rj.Job)
+	if slices.Contains(available, stage) {
+		return
 	}
-
-	for _, name := range pipe.Order {
-		job := pipe.Jobs[name]
-		if job == nil || strings.HasPrefix(name, ".") {
-			continue
-		}
-		stage := stageOfJob(job)
-		if declared[stage] {
-			continue
-		}
-		at, ok := t.stageAt[name]
-		if !ok {
-			at = errs.At(job.Pos.File, job.Pos.Line, job.Pos.Col)
-		}
-		t.diags.Add(errs.New(checkStages, at, fmt.Sprintf(
-			"%s job: chosen stage %s does not exist; available stages are %s",
-			name, stage, strings.Join(available, ", "))))
+	at, ok := t.stageAt[rj.Job.Name]
+	if !ok {
+		at = jobPos(rj.Job)
 	}
+	diags.Add(errs.New(checkStages, at, fmt.Sprintf(
+		"%s job: chosen stage %s does not exist; available stages are %s",
+		rj.Name, stage, strings.Join(available, ", "))))
 }
 
 func (t *typer) stageNotes(items []yamlutil.Node, used map[string]bool) {

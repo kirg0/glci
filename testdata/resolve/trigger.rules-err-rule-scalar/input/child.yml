@@ -1,0 +1,3 @@
+child-job:
+  script:
+    - echo child

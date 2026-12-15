@@ -717,7 +717,6 @@
         - build
   typed_diags:
     - {code: cfg.needs, line: 5, msg: "test 1/2 has the following needs duplicated: build"}
-    - {code: cfg.needs, line: 5, msg: "test 2/2 has the following needs duplicated: build"}
   want:
     count: 4
     needs:
@@ -750,8 +749,9 @@
                 B: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p]
                 C: [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, "0", "1", "2", "3", "4", "5"]
   # Every expanded name is undefined - build has two instances - and the two
-  # lists repeat each other: 2 x 8192 undefined needs and one repeat.
-  typed_counts: {cfg.needs: 16385}
+  # lists repeat each other; the first undefined need of the first instance is
+  # the one refusal of the configuration.
+  typed_counts: {cfg.needs: 1}
   want:
     count: 3
     needs_len:

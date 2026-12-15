@@ -1,0 +1,14 @@
+stages:
+  - build
+
+a:
+  stage: build
+  script:
+    - echo a
+  needs:
+    - b
+
+b:
+  stage: nope
+  script:
+    - echo b

@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.needs-dup-and-undefined",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T11:40:18Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nx:\n  stage: build\n  script:\n  - echo x\ntest:\n  stage: test\n  script:\n  - echo test\n  needs:\n  - x\n  - x\n  - ghost\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nx:\n  stage: build\n  script:\n  - echo x\ntest:\n  stage: test\n  script:\n  - echo test\n  needs:\n  - x\n  - x\n  - ghost\n",
+    "includes": []
+  }
+}

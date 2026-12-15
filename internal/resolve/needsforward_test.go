@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,10 +76,19 @@ func TestNeedsForwardAgainstTheOracle(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		needer string
+		notes  []string
 	}{
 		{name: "needs.same-stage"},
 		{name: "neg.needs-forward", needer: "build"},
 		{name: "neg.needs-forward-optional", needer: "build"},
+		{name: "neg.needs-two-jobs", needer: "b", notes: []string{"stages: stage build is declared but no job uses it"}},
+		{name: "neg.needs-two-in-one", needer: "build"},
+		{name: "neg.needs-dup-and-undefined", needer: "test"},
+		{name: "neg.needs-forward-and-cycle", needer: "build"},
+		{name: "neg.needs-parallel", needer: "test"},
+		{name: "neg.needs-matrix", needer: "test"},
+		{name: "neg.needs-rules-after-job", needer: "a"},
+		{name: "neg.needs-target-undeclared-stage", needer: "a"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -142,7 +152,7 @@ func TestNeedsForwardAgainstTheOracle(t *testing.T) {
 			if !diags.IsEmpty() {
 				t.Errorf("phase 12 said the verdict again: %v (ADR-0194 - the static half is phase 8's)", diagMessages(diags))
 			}
-			if diff := cmp.Diff(want.Warnings, diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(append(slices.Clone(want.Warnings), tc.notes...), diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 

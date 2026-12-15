@@ -1,0 +1,15 @@
+---
+stages:
+- ".pre"
+- build
+- ".post"
+a:
+  stage: build
+  script:
+  - echo a
+  needs:
+  - b
+b:
+  stage: nope
+  script:
+  - echo b

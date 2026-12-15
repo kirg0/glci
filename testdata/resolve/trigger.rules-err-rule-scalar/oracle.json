@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "trigger.rules-err-rule-scalar",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T12:19:46Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:child:trigger:include:include rules should be an array of hashes"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include:\n    - local: cases/trigger.rules-err-rule-scalar/child.yml\n      rules:\n      - x\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:child:trigger:include:include rules should be an array of hashes"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nchild:\n  trigger:\n    include:\n    - local: cases/trigger.rules-err-rule-scalar/child.yml\n      rules:\n      - x\n",
+    "includes": []
+  }
+}

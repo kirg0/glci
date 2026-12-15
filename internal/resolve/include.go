@@ -146,12 +146,18 @@ type includePhase struct {
 	rules     []IncludeRule
 	pinned    bool
 	refresh   func(addr, raw string) bool
+	trigger   bool
 }
 
 type IncludeOption func(*includePhase)
 
 func WithRemote(r Remote) IncludeOption {
 	return func(p *includePhase) { p.remote = r }
+}
+
+// At the root level the child run is silent on rules: the parent's phase 8 checks them
+func WithTriggerInclude() IncludeOption {
+	return func(p *includePhase) { p.trigger = true }
 }
 
 func NewIncludePhase(loader Loader, inputs InputSources, variables IncludeVariables, opts ...IncludeOption) Phase {
@@ -218,6 +224,7 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 		rules:     p.rules,
 		pinned:    p.pinned,
 		refresh:   p.refresh,
+		trigger:   p.trigger,
 		sink:      st.Sink(),
 		target:    st.Target,
 		strict:    p.variables.Strict,
@@ -289,6 +296,7 @@ type fetcher struct {
 	pinnedChecked bool
 	refresh       func(addr, raw string) bool
 	refreshed     []PinnedSource
+	trigger       bool
 	sink          yamlutil.OriginSink
 	target        gitlabver.Target
 	strict        bool
@@ -368,6 +376,9 @@ func (f *fetcher) skip(d Directive, env ConfigVariables) {
 func (f *fetcher) level(file string, body yamlutil.Node, env ConfigVariables) []Directive {
 	var out []Directive
 	for _, d := range f.directives(file, body, env) {
+		if f.halted {
+			return nil
+		}
 		if !f.formComplete(d, env) {
 			continue
 		}
@@ -784,7 +795,11 @@ func (f *fetcher) directives(file string, body yamlutil.Node, env ConfigVariable
 
 	out := make([]Directive, 0, len(items))
 	for _, item := range items {
-		if d, ok := f.directiveOf(file, item, env); ok {
+		d, ok := f.directiveOf(file, item, env)
+		if f.halted {
+			return nil
+		}
+		if ok {
 			out = append(out, d)
 		}
 	}

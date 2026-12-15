@@ -267,7 +267,7 @@ func TestNeedNameLength(t *testing.T) {
 				t.Fatalf("Lint returned an environment error: %v", err)
 			}
 			var want []needsDiag
-			for _, inst := range []string{tc.base + " 1/2", tc.base + " 2/2"} {
+			for _, inst := range []string{tc.base + " 1/2"} {
 				if tc.long {
 					want = append(want, needsDiag{Line: 2, Msg: "build job: need `" + inst + "` name is too long (maximum is 255 characters)"})
 				} else {

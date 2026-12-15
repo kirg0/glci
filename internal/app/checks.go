@@ -135,6 +135,7 @@ func ResolveReportOf(res LintResult) *check.ResolveReport {
 		Offline: res.offline, CachedStrategy: slices.ContainsFunc(res.loaded.Config.Includes, func(inc config.Include) bool { return inc.Strategy == config.StrategyCached }),
 		PinnedChecked: res.pinnedChecked,
 		Unfetched:     unfetchedIncludes(res.unfetched),
+		Withheld:      res.withheld, WithheldByRefusal: res.withheldByRefusal,
 	}
 	rep.Diags.Append(res.Diags)
 	rep.Warnings.Append(res.runLevel)

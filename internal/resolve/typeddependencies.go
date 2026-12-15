@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
-	"github.com/kirg0/glci/internal/graph"
 	"github.com/kirg0/glci/internal/model"
 )
 
@@ -17,28 +16,14 @@ const (
 	depsNotInNeedsPrefix = "the "
 )
 
-func (t *typer) dependencies(pipe *model.Pipeline, asTemplate bool) {
-	if asTemplate {
-		return
-	}
-	var dropped errs.List
-	jobs, groups := expandInstances(pipe, t.target.MatrixLimit(), &dropped)
-	composed, processor := staticDependencies(pipe, jobs, groups)
-	for _, jd := range composed {
-		t.diags.addTo(t.entries.add(t.jobEntries[jd.job], entryComposed), jd.diag)
-	}
-	t.diags.Append(processor)
-}
-
 type jobDiag struct {
 	job  string
 	diag errs.Error
 }
 
 // Entry::Job's layer, then YamlProcessor's; the second never runs once any entry fails: ADR-0198
-func staticDependencies(pipe *model.Pipeline, jobs []model.ResolvedJob, groups map[string][]string) ([]jobDiag, errs.List) {
+func entryLayerDependencies(pipe *model.Pipeline) ([]jobDiag, map[*model.Job]bool) {
 	var composed []jobDiag
-	var diags errs.List
 	skipped := make(map[*model.Job]bool)
 	for _, name := range pipe.Order {
 		job := pipe.Jobs[name]
@@ -56,22 +41,7 @@ func staticDependencies(pipe *model.Pipeline, jobs []model.ResolvedJob, groups m
 		}
 	}
 
-	byName := instanceNames(jobs)
-	stageAt := stageIndices(graph.ComposeStages(pipe.Stages))
-	var dropped errs.List
-	var deps []string
-	for i := range jobs {
-		rj := &jobs[i]
-		if rj.Job == nil || rj.Dependencies == nil || skipped[rj.Job] {
-			continue
-		}
-		if i == 0 || jobs[i-1].Job != rj.Job {
-			deps = expandDependencies(rj.Job, groups, &dropped)
-		}
-		processorDependencies(rj, deps, jobs, groups, byName, stageAt, &diags)
-	}
-
-	return composed, diags
+	return composed, skipped
 }
 
 func entryDependencies(job *model.Job) (string, bool) {
@@ -113,7 +83,6 @@ func processorDependencies(rj *model.ResolvedJob, deps []string, jobs []model.Re
 	byName, stageAt map[string]int, diags *errs.List,
 ) {
 	at := jobPos(rj.Job)
-	jobStage, jobKnown := stageAt[rj.Stage]
 	for _, d := range deps {
 		t, found := lookupJob(d, byName, groups)
 		if !found {
@@ -121,8 +90,7 @@ func processorDependencies(rj *model.ResolvedJob, deps []string, jobs []model.Re
 
 			continue
 		}
-		depStage, depKnown := stageAt[jobs[t].Stage]
-		if jobKnown && depKnown && depStage > jobStage {
+		if laterStage(stageAt, rj.Stage, jobs[t].Stage) {
 			diags.Add(errs.New(checkDependencies, at, rj.Name+depForwardPrefix+d+depForwardSuffix))
 		}
 	}

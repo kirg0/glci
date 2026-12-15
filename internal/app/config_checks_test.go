@@ -227,12 +227,13 @@ func TestConfigChecksOverALintRun(t *testing.T) {
 			lacks:   map[check.ID]string{check.CfgNeeds: " more"},
 		},
 		{
-			name: "a forward need and a cycle", dir: "needs-two", reached: 8,
-			leading: []string{"cfg.needs", "cfg.needs"},
+			name: "a forward need and a cycle: the first error alone", dir: "needs-two", reached: 8,
+			leading: []string{"cfg.needs"},
 			want:    map[check.ID]string{check.CfgNeeds: fail, check.CfgStages: pass},
 			detail: map[check.ID]string{
-				check.CfgNeeds: ".gitlab-ci.yml:2:1: build job: need test is not defined in current or prior stages and 1 more",
+				check.CfgNeeds: ".gitlab-ci.yml:2:1: build job: need test is not defined in current or prior stages",
 			},
+			lacks: map[check.ID]string{check.CfgNeeds: " more"},
 		},
 		{
 			name: "unknown key", dir: "schema-unknown", reached: 8,

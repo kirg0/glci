@@ -1,0 +1,6 @@
+z:
+  stage: test
+  script:
+    - echo z
+  needs:
+    - ghostz

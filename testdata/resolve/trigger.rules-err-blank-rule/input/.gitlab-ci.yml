@@ -1,0 +1,5 @@
+child:
+  trigger:
+    include:
+      - local: cases/trigger.rules-err-blank-rule/child.yml
+        rules: [{}]

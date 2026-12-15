@@ -61,14 +61,14 @@ func existsDefects(v any) []string {
 	return []string{textExistsForm}
 }
 
-func (t *typer) exists(entry yamlutil.Entry, here string) bool {
+func (t *typer) exists(entry yamlutil.Entry, k *schema.Key, here string) bool {
 	v, ok := yamlutil.Value(entry.Value)
 	if !ok {
 		return true
 	}
 	defects := existsDefects(v)
 	for _, defect := range defects {
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, defect)))
+		t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), serverText(here, defect)))
 	}
 
 	return !slices.Contains(defects, textExistsForm)

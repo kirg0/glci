@@ -1,0 +1,8 @@
+include:
+  - local: cases/include.rules-err-missing-file/nope.yml
+    rules:
+      - foo: 1
+
+job:
+  script:
+    - echo job

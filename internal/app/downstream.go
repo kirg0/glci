@@ -248,7 +248,8 @@ func (d *downstream) child(v *runVariables, st *resolve.State, b bridge, depth i
 
 func (d *downstream) configPhases(cv *runVariables) []resolve.Phase {
 	return []resolve.Phase{
-		resolve.NewIncludePhase(resolve.NewLocalLoader(d.root), nil, cv.include(), includeOptions(d.opts, d.loaded, d.ports)...),
+		resolve.NewIncludePhase(resolve.NewLocalLoader(d.root), nil, cv.include(),
+			append(includeOptions(d.opts, d.loaded, d.ports), resolve.WithTriggerInclude())...),
 		resolve.NewExtendsPhase(),
 		resolve.NewReferencePhase(),
 		resolve.NewDefaultsPhase(),

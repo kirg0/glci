@@ -257,7 +257,7 @@
     diags: []
   source: U (any rule)
 
-- name: an undefined need of a parallel job is reported on every instance
+- name: an undefined need of a parallel job is reported on the first instance alone
   src: |
     test:
       script: [make]
@@ -265,11 +265,10 @@
       needs: [ghost]
   upstream:
     - {code: cfg.needs, msg: "test 1/2 job: undefined need: ghost"}
-    - {code: cfg.needs, msg: "test 2/2 job: undefined need: ghost"}
   want:
     nodes: [test 1/2, test 2/2]
     diags: []
-  source: U (every instance phase 10 made)
+  source: U (the first instance phase 10 made; neg.needs-parallel)
 
 - name: a need matrix in another order of names names no instance
   src: |
@@ -411,7 +410,7 @@
   source: F (measured once, ADR-0043 - validate_job_needs! walks job[:rules] with the same validate_job_dependency!)
   oracle_open: measured once on 18.11.9 with an if:-rule, no golden holds it; the text is "the same error" of the measurement
 
-- name: a forward need on a parallel job is refused for every instance
+- name: a forward need on a parallel job is refused for the first instance alone
   src: |
     stages: [build, test]
     build:
@@ -424,15 +423,14 @@
       parallel: 2
   upstream:
     - {code: cfg.needs, msg: "build job: need test 1/2 is not defined in current or prior stages"}
-    - {code: cfg.needs, msg: "build job: need test 2/2 is not defined in current or prior stages"}
   want:
     nodes: [build, test 1/2, test 2/2]
     preds: {build: []}
     diags: []
   source: F, P (the need is expanded onto the instances before validate_job_dependency! sees it, as U reports it on them)
-  oracle_open: not measured; the instance names in the text and one refusal per instance (rather than the first alone) are glci's reading, as in the parallel row of U
+  oracle_open: not measured; the instance name in the text is glci's reading, as in neg.needs-parallel
 
-- name: a missing target is undefined and an existing later one is forward - never the other way
+- name: a missing target is reported and an existing later one is not - the first error alone
   src: |
     stages: [build, test]
     build:
@@ -444,12 +442,10 @@
       script: [make]
   upstream:
     - {code: cfg.needs, msg: "build job: undefined need: ghost"}
-    - {code: cfg.needs, msg: "build job: need test is not defined in current or prior stages"}
   want:
     preds: {build: []}
     diags: []
-  source: U, F (validate_job_dependency! - the missing target is decided first and its stage is never compared; ADR-0043 measured the undefined need as another error)
-  oracle_open: one job with both breakages is not measured; glci reports each need on its own
+  source: U, F (validate_job_dependency! - the missing target is decided first and its stage is never compared; neg.needs-two-in-one)
 
 - name: optional lifts a missing target but not a forward one
   src: |

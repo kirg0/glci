@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "neg.needs-parallel",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T11:40:18Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "test 1/2 job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- test\n- \".post\"\ntest:\n  stage: test\n  script:\n  - echo test\n  parallel: 2\n  needs:\n  - ghost\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "test 1/2 job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- test\n- \".post\"\ntest:\n  stage: test\n  script:\n  - echo test\n  parallel: 2\n  needs:\n  - ghost\n",
+    "includes": []
+  }
+}
