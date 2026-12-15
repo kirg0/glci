@@ -57,6 +57,8 @@
 #     diags                diagnostics of phase 9: {code, line}.
 #   source       where the expectation comes from; required.
 #   oracle_open  why the row is not measured on the instance, when it is not.
+#   upstream     the codes phases 1 to 8 report on the document, in order;
+#                absent: none, and a report fails the row.
 #   pending      reason to skip the row: the fact is not settled, and a
 #                guessed answer would freeze it.
 
@@ -94,9 +96,18 @@
       rules: []
     build:
       script: [make]
-  want: {evaluated: true, created: false, index: -1, evaluations: 0}
-  source: typedrules.go keeps rules [] apart from absent
-  pending: "TODO: oracle - whether GitLab creates a pipeline for workflow:rules: [] is not measured"
+  upstream: [cfg.schema]
+  want: {evaluated: false, created: true}
+  source: ADR-0427 (workflow:rules [] is refused as cfg.schema, phase 9 reads it as null), empty.workflow-rules-empty
+
+- name: a null rules key creates the pipeline and evaluates nothing
+  src: |
+    workflow:
+      rules:
+    build:
+      script: [make]
+  want: {evaluated: false, created: true}
+  source: mr.workflow-rules-null
 
 # --- W2: the first match decides ---------------------------------------------
 

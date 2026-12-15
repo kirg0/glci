@@ -94,6 +94,34 @@ func TestForkCopiesTypedDeeply(t *testing.T) {
 	}
 }
 
+func TestForkKeepsAnEmptyStagesListApartFromAbsent(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name   string
+		stages []string
+	}{
+		{name: "empty", stages: []string{}},
+		{name: "absent", stages: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			st := forkFixture(t)
+			st.Typed.Stages = tc.stages
+			cp := st.Fork()
+
+			if (cp.Typed.Stages == nil) != (tc.stages == nil) {
+				t.Errorf("copy Stages nil = %t, original nil = %t; the two answers differ for the graph",
+					cp.Typed.Stages == nil, tc.stages == nil)
+			}
+			if len(cp.Typed.Stages) != 0 {
+				t.Errorf("copy Stages = %q, want none", cp.Typed.Stages)
+			}
+		})
+	}
+}
+
 func TestForkKeepsTheRestOfTheState(t *testing.T) {
 	t.Parallel()
 

@@ -551,18 +551,21 @@
 
 # --- rules: [] and rules: null ----------------------------------------------
 
-- name: an empty rules list excludes the job
+- name: an empty rules list is read as a null rules and drops the default only
   src: |
     build:
       script: [make]
       rules: []
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  upstream: [cfg.schema]
   want:
     jobs:
-      - {name: build, path: rules, included: false, when: never, index: -1, evaluations: 0}
-  source: jobrules.go Run doc (rules [] goes through rules.Decide and matches nothing)
-  oracle_open: "rules: [] alone is not measured on the instance"
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: ADR-0427 (the refusal of rules [] is cfg.schema; phase 11 reads [] as null), empty.job-rules-empty
 
-- name: a null rules takes the only except path with the default only
+- name: a null rules drops the default only
   src: |
     build:
       script: [make]
@@ -572,9 +575,37 @@
     - {name: CI_COMMIT_REF_NAME, value: feature}
   want:
     jobs:
-      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: true, included: false}}
-  source: jobrules.go Run doc (the model does not tell rules null from no rules), current behaviour
-  oracle_open: "rules: null - rules.PolicyContext.DefaultOnly says a null rules: key drops the default only, phase 11 keeps it"
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: mr.rules-null
+
+- name: a null rules keeps an explicit only
+  src: |
+    build:
+      script: [make]
+      rules:
+      only: [main]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: push}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  want:
+    jobs:
+      - {name: build, path: policy, included: false, when: on_success, policy: {default_only: false, included: false}}
+  source: mr.rules-null-only-mr, empty.job-rules-null-only
+
+- name: a null workflow rules drops the default only of a job
+  src: |
+    workflow:
+      rules:
+    build:
+      script: [make]
+  vars:
+    - {name: CI_PIPELINE_SOURCE, value: merge_request_event}
+    - {name: CI_COMMIT_REF_NAME, value: feature}
+  phase9: true
+  want:
+    jobs:
+      - {name: build, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+  source: mr.workflow-rules-null
 
 # --- phase 9 before phase 11 ------------------------------------------------
 

@@ -266,7 +266,14 @@ func checkInstances(t *testing.T, st *resolve.State) {
 	if st.Jobs == nil {
 		t.Fatal("State.Jobs is nil after phase 10 over a typed pipeline; empty is not nil")
 	}
-	if diff := cmp.Diff(visibleOrder(st.Typed), typedNamesOf(st.Jobs)); diff != "" {
+	expected := []string{}
+	for _, name := range visibleOrder(st.Typed) {
+		if par := st.Typed.Jobs[name].Parallel; par != nil && par.Matrix != nil && len(par.Matrix) == 0 {
+			continue
+		}
+		expected = append(expected, name)
+	}
+	if diff := cmp.Diff(expected, typedNamesOf(st.Jobs)); diff != "" {
 		t.Errorf("the jobs of State.Jobs do not follow Typed.Order, or the instances of one job do not stand together (-typed +jobs):\n%s", diff)
 	}
 

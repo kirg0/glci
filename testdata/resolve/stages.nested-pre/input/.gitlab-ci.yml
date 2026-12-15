@@ -1,0 +1,9 @@
+stages: [[.pre, build], deploy]
+
+pre-job:
+  script: [echo]
+  stage: .pre
+
+build-job:
+  script: [echo]
+  stage: build

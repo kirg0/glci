@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "case": "empty.job-rules-null-only",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T06:55:41Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  rules:\n  only:\n  - main\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  rules:\n  only:\n  - main\n",
+    "includes": []
+  }
+}

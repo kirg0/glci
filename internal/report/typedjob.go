@@ -155,7 +155,6 @@ func servicesNode(services []model.Service, at yamlutil.Pos) yamlutil.Node {
 	return yamlutil.SequenceNode(nodes, at)
 }
 
-// nil, not empty: "rules: []" is not an absent rules:
 func rulesNode(rules []model.Rule, at yamlutil.Pos) yamlutil.Node {
 	if rules == nil {
 		return nil

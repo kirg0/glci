@@ -22,16 +22,12 @@ func TestComposeStages(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name       string
-		declared   []string
-		want       []string
-		oracleOpen string
+		name     string
+		declared []string
+		want     []string
 	}{
 		{name: "nil_is_the_default_list", declared: nil, want: defaultStages},
-		{
-			name: "empty_is_the_default_list", declared: []string{}, want: defaultStages,
-			oracleOpen: "stages: [] - SPEC §9.6 leaves the edge step off an empty list, what the graph sees is not measured",
-		},
+		{name: "empty_stays_empty_without_edges", declared: []string{}, want: []string{}},
 		{name: "declared_gets_the_edges", declared: []string{"build", "deploy"}, want: []string{".pre", "build", "deploy", ".post"}},
 		{
 			name:     "edges_in_the_middle_move_to_the_ends",
@@ -44,9 +40,6 @@ func TestComposeStages(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if tc.oracleOpen != "" {
-				t.Logf("oracle open: %s", tc.oracleOpen)
-			}
 			before := slices.Clone(tc.declared)
 
 			got := graph.ComposeStages(tc.declared)

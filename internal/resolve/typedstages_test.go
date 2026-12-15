@@ -25,6 +25,7 @@ type typedStagesCase struct {
 	Warnings   []typedStagesDiag `yaml:"warnings"`
 	Source     string            `yaml:"source"`
 	OracleOpen string            `yaml:"oracle_open"`
+	Measured   string            `yaml:"measured"`
 	Pending    string            `yaml:"pending"`
 }
 
@@ -75,8 +76,8 @@ func loadTypedStagesCases(t *testing.T) []typedStagesCase {
 				if d.Msg != "" && d.MsgHas != "" {
 					t.Fatalf("row %q: a diagnostic states msg or msg_has, not both", row.Name)
 				}
-				if d.Msg != "" && row.OracleOpen == "" {
-					t.Fatalf("row %q: an exact msg without oracle_open; no text of this table is measured", row.Name)
+				if d.Msg != "" && row.OracleOpen == "" && row.Measured == "" {
+					t.Fatalf("row %q: an exact msg without oracle_open or measured; no text of this table is measured", row.Name)
 				}
 			}
 		}

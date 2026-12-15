@@ -1,0 +1,13 @@
+stages: [[build, test], build, deploy]
+
+build-job:
+  script: [echo]
+  stage: build
+
+test-job:
+  script: [echo]
+  stage: test
+
+deploy-job:
+  script: [echo]
+  stage: deploy

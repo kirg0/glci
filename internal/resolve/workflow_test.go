@@ -36,6 +36,7 @@ type workflowCase struct {
 	Source     string        `yaml:"source"`
 	OracleOpen string        `yaml:"oracle_open"`
 	Pending    string        `yaml:"pending"`
+	Upstream   []string      `yaml:"upstream"`
 }
 
 type workflowVar struct {
@@ -241,6 +242,13 @@ func TestWorkflowPhase(t *testing.T) {
 			opts := resolve.WorkflowOptions{Variables: cliVars(row.Vars), Strict: row.Strict}
 			if row.Changed != nil {
 				opts.Changes = rules.NewChanges(rules.Base{Changed: row.Changed})
+			}
+
+			if len(row.Upstream) != 0 {
+				st := typedStateReporting(t, row.Src, row.Upstream)
+				checkWorkflowRow(t, row, st, runPhase(t, resolve.NewWorkflowPhase(opts), st))
+
+				return
 			}
 
 			st, diags := runWorkflow(t, row.Src, opts)
@@ -655,9 +663,9 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 			want: &model.Workflow{Name: "release"},
 		},
 		{
-			name: "rules_empty_is_not_absent",
-			src:  "workflow:\n  rules: []\nbuild:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{}},
+			name: "rules_null_is_a_written_key_without_rules",
+			src:  "workflow:\n  rules:\nbuild:\n  script: [make]\n",
+			want: &model.Workflow{HasRules: true},
 		},
 		{
 			name: "changes_written_before_if",
@@ -668,7 +676,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"      if: $A\n" +
 				"      when: never\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{{
 				If:      "$A",
 				Changes: &model.Changes{Paths: []string{"src/*"}},
 				Clauses: []model.ClauseKind{model.ClauseChanges, model.ClauseIf},
@@ -684,7 +692,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"    - changes:\n" +
 				"        paths: [a]\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{
 				{Changes: &model.Changes{Paths: []string{"a"}}, Clauses: []model.ClauseKind{model.ClauseChanges}},
 				{Changes: &model.Changes{Paths: []string{"a"}}, Clauses: []model.ClauseKind{model.ClauseChanges}},
 			}},
@@ -698,7 +706,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"        paths: [a]\n" +
 				"        compare_to: main\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{
 				{Changes: &model.Changes{Paths: []string{"a"}, CompareTo: "main"}, Clauses: []model.ClauseKind{model.ClauseChanges}},
 			}},
 		},
@@ -713,7 +721,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"        project: group/other\n" +
 				"        ref: main\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{
 				{Exists: &model.Exists{Paths: []string{"Dockerfile"}}, Clauses: []model.ClauseKind{model.ClauseExists}},
 				{Exists: &model.Exists{Paths: []string{"Dockerfile"}, Project: "group/other", Ref: "main"}, Clauses: []model.ClauseKind{model.ClauseExists}},
 			}},
@@ -727,7 +735,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"      changes: null\n" +
 				"      exists: [x]\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{
 				{Exists: &model.Exists{Paths: []string{"x"}}, Clauses: []model.ClauseKind{model.ClauseExists}},
 			}},
 		},
@@ -740,7 +748,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"      allow_failure: true\n" +
 				"      needs: [x]\n" +
 				"build:\n  script: [make]\n",
-			want: &model.Workflow{Rules: []model.WorkflowRule{{
+			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{{
 				If:           "$A",
 				Clauses:      []model.ClauseKind{model.ClauseIf},
 				AllowFailure: true,
@@ -763,6 +771,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"build:\n  script: [make]\n",
 			want: &model.Workflow{
 				AutoCancel: &model.AutoCancel{OnNewCommit: "interruptible"},
+				HasRules:   true,
 				Rules: []model.WorkflowRule{{
 					When: model.WhenAlways,
 					Variables: model.Variables{

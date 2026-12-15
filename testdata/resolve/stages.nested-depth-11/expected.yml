@@ -1,0 +1,9 @@
+---
+stages:
+- ".pre"
+- - - - - - - - - - - build
+- ".post"
+job:
+  script:
+  - echo
+  stage: build

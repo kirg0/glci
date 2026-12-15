@@ -853,3 +853,117 @@
       - {name: build, job: build, instance: 0, total: 0}
   source: matrix.go expandJob ("No combination at all ... the job stays one instance here")
   oracle_open: "GitLab rejects or drops such a job; which, and with which text, is not measured"
+
+# --- an empty matrix list: zero instances (ADR-0427) ---
+
+- name: an empty matrix list generates no instance at all
+  src: |
+    job:
+      script: [make]
+      parallel:
+        matrix: []
+  want:
+    count: 0
+  source: empty.parallel-matrix
+
+- name: an empty matrix list takes only its own job out
+  src: |
+    a:
+      script: [make]
+      parallel:
+        matrix: []
+    b:
+      script: [make]
+  want:
+    count: 1
+    jobs:
+      - {name: b, job: b, instance: 0, total: 0}
+  source: empty.parallel-matrix-plain
+
+- name: a need on a job without instances disappears and leaves an empty list
+  src: |
+    a:
+      script: [make]
+      parallel:
+        matrix: []
+    b:
+      script: [make]
+      needs: [a]
+  want:
+    count: 1
+    jobs:
+      - {name: b, job: b, instance: 0, total: 0}
+    needs:
+      b: []
+  source: empty.parallel-matrix-needs
+
+- name: a need that names a matrix on a job without instances disappears too
+  src: |
+    a:
+      script: [make]
+      parallel:
+        matrix: []
+    b:
+      script: [make]
+      needs:
+        - job: a
+          parallel:
+            matrix: []
+  want:
+    count: 1
+    jobs:
+      - {name: b, job: b, instance: 0, total: 0}
+    needs:
+      b: []
+  source: empty.parallel-matrix-needs-parallel
+
+- name: a need on a job without instances leaves the other needs of the job
+  src: |
+    a:
+      script: [make]
+      parallel:
+        matrix: []
+    c:
+      script: [make]
+    b:
+      script: [make]
+      needs: [a, c]
+  want:
+    count: 2
+    jobs:
+      - {name: c, job: c, instance: 0, total: 0}
+      - {name: b, job: b, instance: 0, total: 0}
+    needs:
+      b:
+        - {job: c}
+  source: ADR-0427 (the need on the empty group is dropped, the others stay)
+
+- name: a dependency on a job without instances disappears
+  src: |
+    a:
+      script: [make]
+      parallel:
+        matrix: []
+    b:
+      script: [make]
+      dependencies: [a]
+  want:
+    count: 1
+    jobs:
+      - {name: b, job: b, instance: 0, total: 0}
+    dependencies:
+      b: []
+  source: ADR-0427 (staticNeeds, Normalizer and baseNeeds treat dependencies like needs)
+
+- name: a matrix that is a bare scalar list is one instance
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix: [foo]
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: ADR-0427 (the entry is no hash, so the job stays one instance)
+

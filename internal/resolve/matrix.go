@@ -50,31 +50,49 @@ func (matrixPhase) Run(_ context.Context, st *State) errs.List {
 
 func expandInstances(pipe *model.Pipeline, limit int, warns *errs.List) ([]model.ResolvedJob, map[string][]string) {
 	jobs := []model.ResolvedJob{}
-	groups := make(map[string][]string)
 	for _, name := range pipe.Order {
 		job := pipe.Jobs[name]
 		if job == nil || strings.HasPrefix(name, ".") {
 			continue
 		}
-		instances := expandJob(job, limit, warns)
-		if instances[0].Instance > 0 {
-			names := make([]string, 0, len(instances))
-			for _, rj := range instances {
-				names = append(names, rj.Name)
-			}
-			groups[name] = names
-		}
-		jobs = append(jobs, instances...)
+		jobs = append(jobs, expandJob(job, limit, warns)...)
 	}
 
-	return jobs, groups
+	return jobs, instanceGroups(pipe, jobs)
+}
+
+func instanceGroups(pipe *model.Pipeline, jobs []model.ResolvedJob) map[string][]string {
+	groups := make(map[string][]string)
+	if pipe != nil {
+		for _, name := range pipe.Order {
+			if job := pipe.Jobs[name]; job != nil && !strings.HasPrefix(name, ".") && noInstances(job) {
+				groups[name] = []string{}
+			}
+		}
+	}
+	for i := range jobs {
+		if rj := &jobs[i]; rj.Job != nil && rj.Instance > 0 {
+			groups[rj.Job.Name] = append(groups[rj.Job.Name], rj.Name)
+		}
+	}
+
+	return groups
+}
+
+func noInstances(job *model.Job) bool {
+	p := job.Parallel
+
+	return p != nil && p.Matrix != nil && len(p.Matrix) == 0
 }
 
 func expandJob(job *model.Job, limit int, warns *errs.List) []model.ResolvedJob {
 	single := []model.ResolvedJob{{Job: job, Name: job.Name}}
 	p := job.Parallel
-	if p == nil {
+	switch {
+	case p == nil:
 		return single
+	case noInstances(job):
+		return nil
 	}
 	at := errs.At(job.Pos.File, job.Pos.Line, job.Pos.Col)
 
@@ -110,7 +128,7 @@ func expandJob(job *model.Job, limit int, warns *errs.List) []model.ResolvedJob 
 			serverText("jobs:"+job.Name+":parallel:matrix", "config generates too many jobs (maximum is "+strconv.Itoa(limit)+")")))
 	}
 	if total == 0 || total > expansionCeiling {
-		// What GitLab does with no combination at all is oracle-open; the job stays one instance
+		// [{A: []}] combines nothing; what GitLab does then is oracle-open, the job stays one instance
 		return single
 	}
 

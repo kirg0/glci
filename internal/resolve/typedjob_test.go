@@ -143,7 +143,10 @@ func TestTypedFillsTheJob(t *testing.T) {
 		{name: "type_key_is_not_job_kind", src: job + "  type: deploy\n", field: "Kind", want: ""},
 
 		{name: "rules_absent_is_nil", src: job, field: "Rules", want: []model.Rule(nil)},
-		{name: "rules_empty_is_not_absent", src: job + "  rules: []\n", field: "Rules", want: []model.Rule{}},
+		{name: "rules_null_is_nil_rules", src: job + "  rules:\n", field: "Rules", want: []model.Rule(nil)},
+		{name: "rules_absent_is_no_written_key", src: job, field: "HasRules", want: false},
+		{name: "rules_null_is_a_written_key", src: job + "  rules:\n", field: "HasRules", want: true},
+		{name: "rules_list_is_a_written_key", src: job + "  rules:\n    - when: always\n", field: "HasRules", want: true},
 		{
 			name:  "rules_if_and_when",
 			src:   job + "  rules:\n    - if: '$CI_COMMIT_BRANCH == \"main\"'\n      when: manual\n",

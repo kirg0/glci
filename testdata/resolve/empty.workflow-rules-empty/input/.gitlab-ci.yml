@@ -1,0 +1,5 @@
+workflow:
+  rules: []
+
+job:
+  script: [echo]

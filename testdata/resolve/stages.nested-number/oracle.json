@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "stages.nested-number",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-15T06:55:41Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "stages config should be an array of strings or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- - build\n  - 1\n- deploy\n- \".post\"\nbuild-job:\n  script:\n  - echo\n  stage: build\ndeploy-job:\n  script:\n  - echo\n  stage: deploy\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "stages config should be an array of strings or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- - build\n  - 1\n- deploy\n- \".post\"\nbuild-job:\n  script:\n  - echo\n  stage: build\ndeploy-job:\n  script:\n  - echo\n  stage: deploy\n",
+    "includes": []
+  }
+}

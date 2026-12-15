@@ -12,14 +12,33 @@ import (
 
 const textParallelNumber = `config cannot use "parallel: <number>".`
 
-// parallel: without matrix: gets the same text; the server's wording is not measured: tail 85
-func (t *typer) parallelBelowOne(job *model.Job, loc string, at errs.Position) {
-	p := job.Parallel
-	if p == nil || len(p.Matrix) > 0 || p.Count >= 1 {
+const matrixKey = "matrix"
+
+func (t *typer) parallelBelowOne(fields []yamlutil.Entry, loc string, at errs.Position) {
+	field, written := writes(fields, parallelKey)
+	if !written {
+		return
+	}
+	if count, numeric := intOf(field.Value); !numeric || count >= 1 {
 		return
 	}
 	t.diags.Add(errs.New(checkSchema, at,
-		serverText(locate(loc, "parallel"), "config must be greater than or equal to 1")))
+		serverText(locate(loc, parallelKey), "config must be greater than or equal to 1")))
+}
+
+func (t *typer) parallelMatrix(fields []yamlutil.Entry, loc string, at errs.Position) {
+	field, written := writes(fields, parallelKey)
+	if !written {
+		return
+	}
+	entries, isMapping := t.files.Mapping(t.file, field.Value)
+	if !isMapping {
+		return
+	}
+	if _, hasMatrix := writes(entries, matrixKey); hasMatrix {
+		return
+	}
+	t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), textMissingKeys+matrixKey)))
 }
 
 func (t *typer) bridgeParallel(fields []yamlutil.Entry, loc string, at errs.Position) {
@@ -56,15 +75,10 @@ func (t *typer) recordStage(name string, fields []yamlutil.Entry) {
 	}
 }
 
-// stages: [] is measured against the default list, as phase 12 builds it: tail 166
 func (t *typer) stages(pipe *model.Pipeline, asTemplate bool) {
 	var items []yamlutil.Node
 	if t.stagesList != nil {
-		seq, ok := yamlutil.Sequence(t.stagesList.Value)
-		if !ok {
-			return
-		}
-		items = seq
+		items = stageItems(t.stagesList.Value)
 	}
 
 	used := make(map[string]bool)

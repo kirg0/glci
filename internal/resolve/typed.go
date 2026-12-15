@@ -58,6 +58,7 @@ const hintWorkflowName = `GitLab answers any other value with an internal error 
 
 const (
 	workflowNamePath      = schema.SectionTop + "." + workflowKey + "." + nameKey
+	workflowRulesPath     = schema.SectionTop + "." + workflowKey + "." + rulesKey
 	triggerIncludePath    = schema.SectionJob + "." + triggerKey + ".include"
 	triggerIncludeMaximum = 3
 )
@@ -271,7 +272,8 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	t.typeJob(job, owned)
 	leave := t.within(t.entries.child(node, parallelKey))
 	at := keyPos(fields, parallelKey, entry.Pos)
-	t.parallelBelowOne(job, loc, at)
+	t.parallelBelowOne(fields, loc, at)
+	t.parallelMatrix(fields, loc, at)
 	if bridge {
 		t.bridgeParallel(fields, loc, at)
 	}
@@ -395,6 +397,9 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 		return t.policy(entry, k, loc, here, accepted)
 	}
 	if jobRulesKey(k) && !t.jobRulesShape(entry, loc) {
+		return false
+	}
+	if rulesEntry(k) && !t.rulesFilled(entry, loc) {
 		return false
 	}
 	if imageEntry(k) && !t.image(entry, here) {
@@ -599,6 +604,20 @@ func (t *typer) scriptBlank(entry yamlutil.Entry, k *schema.Key, loc string, v a
 
 func jobRulesKey(k *schema.Key) bool {
 	return k.Path == schema.SectionJob+"."+rulesKey
+}
+
+func rulesEntry(k *schema.Key) bool {
+	return jobRulesKey(k) || k.Path == workflowRulesPath
+}
+
+func (t *typer) rulesFilled(entry yamlutil.Entry, loc string) bool {
+	items, isSequence := yamlutil.Sequence(entry.Value)
+	if !isSequence || len(items) > 0 {
+		return true
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(locate(loc, rulesKey), textBlank)))
+
+	return false
 }
 
 // The validator's max_level is not measured and not enforced
@@ -1021,11 +1040,11 @@ func (t *typer) variable(entry yamlutil.Entry) (model.Variable, bool) {
 }
 
 func stageNames(n yamlutil.Node) []string {
-	items, ok := yamlutil.Sequence(n)
-	if !ok {
+	if _, ok := yamlutil.Sequence(n); !ok {
 		return nil
 	}
 
+	items := stageItems(n)
 	out := make([]string, 0, len(items))
 	for _, item := range items {
 		name, ok := yamlutil.Scalar(item)
@@ -1033,6 +1052,21 @@ func stageNames(n yamlutil.Node) []string {
 			continue
 		}
 		out = append(out, name)
+	}
+
+	return out
+}
+
+func stageItems(n yamlutil.Node) []yamlutil.Node {
+	items, _ := yamlutil.Sequence(n)
+	out := make([]yamlutil.Node, 0, len(items))
+	for _, item := range items {
+		if _, nested := yamlutil.Sequence(item); nested {
+			out = append(out, stageItems(item)...)
+
+			continue
+		}
+		out = append(out, item)
 	}
 
 	return out

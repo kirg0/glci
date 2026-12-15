@@ -103,7 +103,7 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 		layer:         jobLayer,
 		acyclic:       acyclic,
 		conditions:    rules.NewConditions(ruleTarget(st.Target)),
-		workflowRules: pipe.Workflow != nil && pipe.Workflow.Rules != nil,
+		workflowRules: pipe.Workflow != nil && pipe.Workflow.HasRules,
 	}
 	var diags errs.List
 	for i := range st.Jobs {
@@ -245,7 +245,7 @@ func (p jobRulesPhase) byPolicy(rj *model.ResolvedJob, env model.Variables, fact
 		Changes:     p.opts.Changes,
 		// GitLab defines CI_KUBERNETES_ACTIVE only for an active deployment platform
 		KubernetesActive: kube != "",
-		DefaultOnly:      rj.Only == nil && !workflowRules,
+		DefaultOnly:      rj.Only == nil && !rj.HasRules && !workflowRules,
 		Masked:           maskedIn(raw),
 		MaskText:         raw.Mask,
 	}

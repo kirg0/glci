@@ -1,0 +1,4 @@
+stages: []
+
+job:
+  script: [echo]

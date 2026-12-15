@@ -35,8 +35,14 @@ func TestTypedSeparatesRootKeysFromJobs(t *testing.T) {
 			jobs:   []string{"build"},
 		},
 		{
+			name:   "nested stages are flattened in depth and not made unique",
+			src:    "stages: [[build, test], build]\nbuild:\n  stage: build\n  script: [make]\n",
+			stages: []string{"build", "test", "build"},
+			jobs:   []string{"build"},
+		},
+		{
 			name:  "every root key of the dictionary is configuration",
-			src:   "variables:\n  A: '1'\ndefault:\n  image: golang\nworkflow:\n  rules: []\n",
+			src:   "variables:\n  A: '1'\ndefault:\n  image: golang\nworkflow:\n  rules:\n    - when: always\n",
 			codes: []string{"cfg.jobs"},
 		},
 		{

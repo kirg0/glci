@@ -16,8 +16,11 @@ func defaultStages() []string {
 }
 
 func ComposeStages(declared []string) []string {
-	if len(declared) == 0 {
+	switch {
+	case declared == nil:
 		return defaultStages()
+	case len(declared) == 0:
+		return []string{}
 	}
 
 	out := make([]string, 0, len(declared)+2)

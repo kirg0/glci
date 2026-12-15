@@ -154,6 +154,7 @@ type InputRule struct {
 
 type Workflow struct {
 	Rules      []WorkflowRule
+	HasRules   bool
 	Name       string
 	AutoCancel *AutoCancel
 	Pos        Position
@@ -477,6 +478,7 @@ type Job struct {
 	AfterScript  []string
 	Variables    Variables
 	Rules        []Rule
+	HasRules     bool
 	Only         *Filter
 	Except       *Filter
 	Needs        []Need

@@ -35,7 +35,7 @@ func (t *typer) needs(pipe *model.Pipeline, asTemplate bool) {
 func staticNeeds(declared []string, jobs []model.ResolvedJob, groups map[string][]string) errs.List {
 	var diags errs.List
 	byName := instanceNames(jobs)
-	base := baseNeeds(jobs)
+	base := baseNeeds(jobs, groups)
 	stageAt := stageIndices(graph.ComposeStages(declared))
 
 	for i := range jobs {

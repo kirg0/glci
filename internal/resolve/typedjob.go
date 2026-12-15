@@ -26,7 +26,7 @@ func jobFieldTypers() map[string]jobFieldTyper {
 		"image":         func(t *typer, j *model.Job, n yamlutil.Node) { j.Image = imageOf(t.fileOf(n), n) },
 		"services":      func(t *typer, j *model.Job, n yamlutil.Node) { j.Services = t.servicesOf(n) },
 		variablesKey:    func(t *typer, j *model.Job, n yamlutil.Node) { j.Variables = t.variablesOfJob(j.Name, n) },
-		rulesKey:        func(t *typer, j *model.Job, n yamlutil.Node) { j.Rules = t.jobRules(n) },
+		rulesKey:        func(t *typer, j *model.Job, n yamlutil.Node) { j.Rules, j.HasRules = t.jobRules(n), true },
 		onlyKey:         func(t *typer, j *model.Job, n yamlutil.Node) { j.Only = filterOf(t.fileOf(n), n) },
 		exceptKey:       func(t *typer, j *model.Job, n yamlutil.Node) { j.Except = filterOf(t.fileOf(n), n) },
 		needsKey:        func(t *typer, j *model.Job, n yamlutil.Node) { j.Needs = t.needsOf(n) },
@@ -94,7 +94,7 @@ func stated(fields []yamlutil.Entry, key string) bool {
 
 func (t *typer) jobRules(n yamlutil.Node) []model.Rule {
 	items, isSequence := yamlutil.Sequence(n)
-	if !isSequence {
+	if !isSequence || len(items) == 0 {
 		return nil
 	}
 
@@ -428,7 +428,7 @@ func (t *typer) parallelMatrixOf(n yamlutil.Node) ([]model.MatrixEntry, bool) {
 		return nil, false
 	}
 	for _, field := range fields {
-		if field.Key == "matrix" {
+		if field.Key == matrixKey {
 			return matrixOf(t.fileOf(field.Value), field.Value), true
 		}
 	}
@@ -458,6 +458,9 @@ func matrixOf(file string, n yamlutil.Node) []model.MatrixEntry {
 		}
 		out = append(out, entry)
 	}
+	if len(out) == 0 && len(items) > 0 {
+		return nil
+	}
 
 	return out
 }
@@ -473,7 +476,7 @@ func parallelOf(file string, n yamlutil.Node) *model.Parallel {
 
 	p := &model.Parallel{}
 	for _, field := range fields {
-		if field.Key == "matrix" {
+		if field.Key == matrixKey {
 			p.Matrix = matrixOf(file, field.Value)
 		}
 	}

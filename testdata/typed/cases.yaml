@@ -1676,13 +1676,55 @@
   errors:
     - {code: cfg.schema, line: 1, msg: "stages config should be an array of strings or a nested array of strings up to 10 levels deep"}
 
+# Oracle: testdata/resolve/stages.nested, stages.nested-repeat. The list is
+# flattened in depth and not made unique; the repeat is glci's own note.
 - name: stages as a nested list are accepted
-  pending: "cfg.stages reads stages: [[a, b]] as no stages (chosen stage a is reported missing); whether the server flattens a nested list is not shown by the oracle - decide in production code, then drop the pending (tail 167, flattening of nested stages, outside the checkbox)"
   src: |
     stages: [[a, b]]
     build:
       script: [make]
       stage: a
+    test:
+      script: [make]
+      stage: b
+  jobs: [build, test]
+
+- name: a stage repeated across a nested list is noted at the repeat
+  src: |
+    stages: [[build, test], build]
+    build:
+      script: [make]
+      stage: build
+    test:
+      script: [make]
+      stage: test
+  warnings:
+    - {code: cfg.stages, line: 1}
+  jobs: [build, test]
+
+- name: stages nested ten levels deep are accepted
+  src: |
+    stages: [[[[[[[[[[build]]]]]]]]]]
+    build:
+      script: [make]
+      stage: build
+  jobs: [build]
+
+- name: stages nested eleven levels deep are refused
+  src: |
+    stages: [[[[[[[[[[[build]]]]]]]]]]]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "stages config should be an array of strings or a nested array of strings up to 10 levels deep"}
+
+- name: a number inside nested stages is refused
+  src: |
+    stages: [[build, 1], deploy]
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 1, msg: "stages config should be an array of strings or a nested array of strings up to 10 levels deep"}
 
 - name: an integer junit report is refused
   src: |
@@ -2196,3 +2238,65 @@
           aud: x
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build config contains unknown keys: id_tokens"}
+
+# --- an empty rules list (oracle: testdata/resolve/empty.*-rules-empty*) ---
+
+- name: an empty rules list of a job is refused at the rules key
+  src: |
+    build:
+      script: [make]
+      rules: []
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:rules config can't be blank"}
+  jobs: [build]
+
+- name: an empty rules list of the workflow is refused at the rules key
+  src: |
+    workflow:
+      rules: []
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 2, msg: "workflow:rules config can't be blank"}
+  jobs: [build]
+
+- name: an empty rules list beside only is refused for the mixing alone
+  src: |
+    build:
+      script: [make]
+      rules: []
+      only: [main]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build config key may not be used with `rules`: only"}
+  jobs: [build]
+
+- name: the empty rules lists of the workflow and a job are refused in the order of the document
+  src: |
+    workflow:
+      rules: []
+    build:
+      script: [make]
+      rules: []
+  errors:
+    - {code: cfg.schema, line: 2, msg: "workflow:rules config can't be blank"}
+    - {code: cfg.schema, line: 5, msg: "jobs:build:rules config can't be blank"}
+  jobs: [build]
+
+- name: a null rules key is accepted for the job and the workflow
+  src: |
+    workflow:
+      rules:
+    build:
+      script: [make]
+      rules:
+  jobs: [build]
+
+- name: a null stages list is the default list for the stage a job chose
+  src: |
+    stages:
+    build:
+      script: [make]
+      stage: foo
+  errors:
+    - {code: cfg.stages, line: 4, msg: "build job: chosen stage foo does not exist; available stages are .pre, build, test, deploy, .post"}
+  jobs: [build]

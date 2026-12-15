@@ -1,0 +1,6 @@
+---
+stages: []
+job:
+  script:
+  - echo
+  stage: ".pre"

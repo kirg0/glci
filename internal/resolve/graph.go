@@ -38,7 +38,7 @@ func (graphPhase) Run(_ context.Context, st *State) errs.List {
 	var diags errs.List
 	jobs := st.Jobs
 	byName := instanceNames(jobs)
-	base := baseNeeds(jobs)
+	base := baseNeeds(jobs, instanceGroups(st.Typed, jobs))
 	stages := graph.ComposeStages(stagesOf(st.Typed))
 
 	// Phase 8 reports this cycle; it is found again only so the graph's is not said twice
@@ -103,14 +103,7 @@ func lookupJob(name string, byName map[string]int, groups map[string][]string) (
 }
 
 // Needs before any rule: Seed::Build checks these, not the rule's, ADR-0178
-func baseNeeds(jobs []model.ResolvedJob) [][]model.Need {
-	groups := make(map[string][]string)
-	for i := range jobs {
-		if rj := &jobs[i]; rj.Job != nil && rj.Instance > 0 {
-			groups[rj.Job.Name] = append(groups[rj.Job.Name], rj.Name)
-		}
-	}
-
+func baseNeeds(jobs []model.ResolvedJob, groups map[string][]string) [][]model.Need {
 	out := make([][]model.Need, len(jobs))
 	var dropped errs.List
 	for i := range jobs {

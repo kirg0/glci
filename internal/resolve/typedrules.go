@@ -37,6 +37,7 @@ func (t *typer) workflow(entry yamlutil.Entry) *model.Workflow {
 			wf.AutoCancel = autoCancelOf(t.fileOf(field.Value), field.Value)
 		case rulesKey:
 			wf.Rules = t.workflowRules(field.Value)
+			wf.HasRules = true
 		}
 	}
 
@@ -45,7 +46,7 @@ func (t *typer) workflow(entry yamlutil.Entry) *model.Workflow {
 
 func (t *typer) workflowRules(n yamlutil.Node) []model.WorkflowRule {
 	items, isSequence := yamlutil.Sequence(n)
-	if !isSequence {
+	if !isSequence || len(items) == 0 {
 		return nil
 	}
 

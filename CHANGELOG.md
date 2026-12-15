@@ -28,6 +28,16 @@ which change needs a major, minor or patch release, is described in
     with an internal error);
   - in a bridge job: a numeric `parallel`, `when: delayed`, and any key that bridge jobs do not
     accept. A job with only `needs:` is now checked as a bridge job.
+- Empty and `null` values now follow GitLab:
+  - an empty `rules: []` on a job or under `workflow:` is rejected under `cfg.schema`, with the
+    server's "rules config can't be blank";
+  - `rules: null` on a job or under `workflow:` now drops the default `only`, as GitLab does; the
+    job's own `only` and `except` still apply;
+  - `stages: []` leaves no stage at all, `.pre` and `.post` included, so every job is refused under
+    `cfg.stages`;
+  - `parallel: {}` is rejected with "missing required keys: matrix";
+  - a nested `stages:` list is accepted and flattened, up to ten levels deep;
+  - `parallel: {matrix: []}` is accepted and produces no job.
 
 ### Fixed
 

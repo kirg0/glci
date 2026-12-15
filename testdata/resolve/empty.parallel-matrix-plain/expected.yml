@@ -1,0 +1,9 @@
+---
+a:
+  script:
+  - echo
+  parallel:
+    matrix: []
+b:
+  script:
+  - echo

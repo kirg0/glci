@@ -37,7 +37,8 @@
 #   warnings     State.Warnings after phase 8, as errors.
 #   source       the facts above the row rests on; required.
 #   oracle_open  why the row is not measured; required on a row that states
-#                an exact msg, since no text of this table is measured yet.
+#                an exact msg unless measured names the oracle case.
+#   measured     the resolver golden whose server text the row repeats.
 #   pending      reason to skip the row.
 
 # --- cfg.stages: the stage of a visible job is declared ---
@@ -109,7 +110,7 @@
     - {code: cfg.stages, line: 9, msg_has: "alpha job: chosen stage two does not exist"}
   source: S1
 
-- name: pre and post jobs are valid under any stages list
+- name: pre and post jobs are valid under any non-empty stages list
   src: |
     stages: [build]
     first:
@@ -180,12 +181,7 @@
   source: S1, S2
   oracle_open: "the default list and the text are read from the code, not measured on ci/lint"
 
-# GitLab: Config::Stages of "stages: []" is the empty list, without the edges
-# and without the default (ADR-0180 D2, oracle-open). glci measures it against
-# the default list, the way phase 12 composes it. The row pins glci's current
-# behaviour, not the server's: when the oracle measures it, the expectation
-# changes with the code.
-- name: an empty stages list is measured against the default list
+- name: an empty stages list leaves every job without a stage to choose
   src: |
     stages: []
     compile:
@@ -195,9 +191,32 @@
       stage: lint
       script: [make]
   errors:
-    - {code: cfg.stages, line: 6, msg: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"}
-  source: S1 (glci's reading, ADR-0180 D2)
-  oracle_open: "the server's list for stages: [] is not measured; this row pins glci's current behaviour"
+    - {code: cfg.stages, line: 3, msg: "compile job: chosen stage build does not exist; available stages are "}
+    - {code: cfg.stages, line: 6, msg: "lint job: chosen stage lint does not exist; available stages are "}
+  source: S1
+  measured: stages.empty-implicit
+
+- name: an empty stages list refuses a job in the pre stage
+  src: |
+    stages: []
+    job:
+      script: [echo]
+      stage: .pre
+  errors:
+    - {code: cfg.stages, line: 4, msg: "job job: chosen stage .pre does not exist; available stages are "}
+  source: S1
+  measured: stages.empty-pre
+
+- name: an empty stages list refuses a job in the post stage
+  src: |
+    stages: []
+    job:
+      script: [echo]
+      stage: .post
+  errors:
+    - {code: cfg.stages, line: 4, msg: "job job: chosen stage .post does not exist; available stages are "}
+  source: S1
+  measured: stages.empty-post
 
 - name: as template does not refuse an undeclared stage and still notes the list
   as_template: true
@@ -338,3 +357,30 @@
       script: [make]
       parallel: 1
   source: P0
+
+- name: parallel with an empty hash is refused for the missing matrix key
+  src: |
+    build:
+      script: [make]
+      parallel: {}
+  errors:
+    - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config missing required keys: matrix"}
+  source: P0
+  measured: empty.parallel-hash
+
+- name: parallel with an empty matrix list is clean
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix: []
+  source: P0
+  measured: empty.parallel-matrix
+
+- name: parallel null is clean
+  src: |
+    build:
+      script: [make]
+      parallel:
+  source: P0
+  measured: empty.parallel-null

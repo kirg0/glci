@@ -1,0 +1,15 @@
+---
+stages:
+- ".pre"
+- - build
+  - 1
+- deploy
+- ".post"
+build-job:
+  script:
+  - echo
+  stage: build
+deploy-job:
+  script:
+  - echo
+  stage: deploy
