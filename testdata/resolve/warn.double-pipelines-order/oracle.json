@@ -1,0 +1,55 @@
+{
+  "signature": {
+    "case": "warn.double-pipelines-order",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-16T12:17:19Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/warn.double-pipelines-order/inc.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [
+      "jobs:from-include may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:z-success may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:b-manual may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:d-failure may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:e-extends may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:f-reference may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:g-matrix may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:h-bridge may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:a-first may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nfrom-include:\n  script:\n  - echo inc\n  rules:\n  - when: always\n\".hidden\":\n  script:\n  - echo hidden\n  rules:\n  - when: always\n\".snippet\":\n  rules:\n  - when: always\nz-success:\n  script:\n  - echo z\n  rules:\n  - when: on_success\nb-manual:\n  script:\n  - echo b\n  rules:\n  - when: manual\nc-delayed:\n  script:\n  - echo c\n  rules:\n  - when: delayed\n    start_in: 5 minutes\nd-failure:\n  script:\n  - echo d\n  rules:\n  - when: on_failure\ne-extends:\n  script:\n  - echo hidden\n  rules:\n  - when: always\n  extends: \".hidden\"\nf-reference:\n  script:\n  - echo f\n  rules:\n  - when: always\ng-matrix:\n  script:\n  - echo g\n  parallel:\n    matrix:\n    - X:\n      - a\n      - b\n      - c\n  rules:\n  - when: always\nh-bridge:\n  trigger:\n    include: cases/warn.double-pipelines-order/child.yml\n  rules:\n  - when: on_success\na-first:\n  script:\n  - echo a\n  rules:\n  - when: always\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/warn.double-pipelines-order/inc.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/503c6fe938d0fa03efee16fe35d93cd8a0e5a9b7/cases/warn.double-pipelines-order/inc.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/503c6fe938d0fa03efee16fe35d93cd8a0e5a9b7/cases/warn.double-pipelines-order/inc.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "503c6fe938d0fa03efee16fe35d93cd8a0e5a9b7"
+      }
+    ]
+  }
+}

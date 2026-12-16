@@ -1,0 +1,66 @@
+include:
+  - local: cases/warn.double-pipelines-order/inc.yml
+
+.hidden:
+  script:
+    - echo hidden
+  rules:
+    - when: always
+
+.snippet:
+  rules:
+    - when: always
+
+z-success:
+  script:
+    - echo z
+  rules:
+    - when: on_success
+
+b-manual:
+  script:
+    - echo b
+  rules:
+    - when: manual
+
+c-delayed:
+  script:
+    - echo c
+  rules:
+    - when: delayed
+      start_in: 5 minutes
+
+d-failure:
+  script:
+    - echo d
+  rules:
+    - when: on_failure
+
+e-extends:
+  extends: .hidden
+
+f-reference:
+  script:
+    - echo f
+  rules: !reference [.snippet, rules]
+
+g-matrix:
+  script:
+    - echo g
+  parallel:
+    matrix:
+      - X: [a, b, c]
+  rules:
+    - when: always
+
+h-bridge:
+  trigger:
+    include: cases/warn.double-pipelines-order/child.yml
+  rules:
+    - when: on_success
+
+a-first:
+  script:
+    - echo a
+  rules:
+    - when: always

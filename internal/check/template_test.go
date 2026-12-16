@@ -145,8 +145,8 @@ func TestRunUnderAsTemplate(t *testing.T) {
 func TestRunUnderAsTemplateSkipsExactlyItsChecks(t *testing.T) {
 	t.Parallel()
 
-	t.Log("expected set from SPEC §4.4: pipe.empty, job.needs.excluded, cfg.jobs; cfg.stages, cfg.needs and cfg.dependencies are decided by the bridge")
-	want := []check.ID{check.CfgJobs, check.JobNeedsExcluded, check.PipeEmpty}
+	t.Log("expected set from SPEC §4.4: pipe.empty, job.needs.excluded, cfg.duplicatepipelines, cfg.jobs; cfg.stages, cfg.needs and cfg.dependencies are decided by the bridge")
+	want := []check.ID{check.CfgDuplicatepipelines, check.CfgJobs, check.JobNeedsExcluded, check.PipeEmpty}
 
 	c := &calls{}
 	var plan []check.Step

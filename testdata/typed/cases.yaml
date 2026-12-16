@@ -1296,13 +1296,15 @@
         - if: '"x" =~ ($B == null)'
   jobs: [build]
 
-- name: a null rules if is no condition and no diagnostic
+- name: a null rules if is no condition and no error
   src: |
     build:
       script: [make]
       rules:
         - if: null
           when: manual
+  warnings:
+    - {code: cfg.duplicatepipelines, line: 4}
   jobs: [build]
 
 - name: every rule with a broken if is reported in the order written

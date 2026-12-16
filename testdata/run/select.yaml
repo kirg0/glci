@@ -361,6 +361,9 @@
 - name: a matrix with one manual instance plays it and is no error
   why: ADR-0317 D6 only the manual instances are marked played; the error needs none of them manual
   src: &mixed |
+    workflow:
+      rules:
+        - when: always
     stages: [one]
     build:
       stage: one

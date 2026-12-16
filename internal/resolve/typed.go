@@ -16,16 +16,17 @@ import (
 )
 
 const (
-	checkSchema       = "cfg.schema"
-	checkAccepted     = "cfg.accepted"
-	checkDeprecated   = "cfg.deprecated"
-	checkJobs         = "cfg.jobs"
-	checkJobname      = "cfg.jobname"
-	checkScript       = "cfg.script"
-	checkDependencies = "cfg.dependencies"
-	checkDelayed      = "cfg.delayed"
-	checkCachekey     = "cfg.cachekey"
-	checkVarname      = "cfg.varname"
+	checkSchema             = "cfg.schema"
+	checkAccepted           = "cfg.accepted"
+	checkDeprecated         = "cfg.deprecated"
+	checkDuplicatePipelines = "cfg.duplicatepipelines"
+	checkJobs               = "cfg.jobs"
+	checkJobname            = "cfg.jobname"
+	checkScript             = "cfg.script"
+	checkDependencies       = "cfg.dependencies"
+	checkDelayed            = "cfg.delayed"
+	checkCachekey           = "cfg.cachekey"
+	checkVarname            = "cfg.varname"
 )
 
 const (
@@ -152,6 +153,9 @@ func (p typedPhase) Run(_ context.Context, st *State) errs.List {
 	}
 	leaveEntries()
 	st.Warnings.Append(t.warns)
+	if !p.opts.AsTemplate && st.Diag.IsEmpty() && (pipe.Workflow == nil || !pipe.Workflow.HasRules) {
+		st.Warnings.Append(t.duplicatePipelines())
+	}
 
 	diags, held := t.diags.settle(t.entries)
 	st.Withheld, st.WithheldByRefusal = held.first, held.refused
@@ -179,6 +183,7 @@ type typer struct {
 	jobEntries   map[string]int
 	diags        ledger
 	warns        errs.List
+	loneWhens    []loneWhen
 }
 
 func (t *typer) root(pipe *model.Pipeline, entry yamlutil.Entry) bool {
@@ -294,6 +299,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	}
 	leave()
 	t.recordStage(name, fields)
+	t.recordLoneWhen(name, node, fields)
 	if _, trigger := writes(fields, triggerKey); bridge && !trigger {
 		t.diags.addTo(t.entries.add(node, entryBeside),
 			errs.New(checkScript, position(entry.Pos), serverText(loc, textBridgeNeeds)))

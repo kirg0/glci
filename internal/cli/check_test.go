@@ -352,7 +352,10 @@ func TestCheckStreamsEveryCheckOnABrokenConfiguration(t *testing.T) {
 	}
 }
 
-const checkNeedsSourceConfig = "build:\n" +
+const checkNeedsSourceConfig = "workflow:\n" +
+	"  rules:\n" +
+	"    - when: always\n" +
+	"build:\n" +
 	"  stage: build\n" +
 	"  script: make\n" +
 	"  rules:\n" +

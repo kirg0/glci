@@ -1,0 +1,13 @@
+with-if:
+  script:
+    - echo job
+  rules:
+    - if: '$CI'
+      when: always
+
+with-allow-failure:
+  script:
+    - echo job
+  rules:
+    - when: always
+      allow_failure: true

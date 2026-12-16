@@ -1,0 +1,5 @@
+from-include:
+  script:
+    - echo inc
+  rules:
+    - when: always

@@ -1,0 +1,10 @@
+---
+warns:
+  script:
+  - echo job
+  rules:
+  - when: always
+bad-schema:
+  script: 5
+  rules:
+  - when: always

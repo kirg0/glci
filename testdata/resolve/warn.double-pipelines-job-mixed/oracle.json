@@ -1,0 +1,41 @@
+{
+  "signature": {
+    "case": "warn.double-pipelines-job-mixed",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-16T12:17:24Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:mixed config key may not be used with `rules`: only"
+    ],
+    "warnings": [
+      "jobs:clean may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nmixed:\n  script:\n  - echo job\n  only:\n  - main\n  rules:\n  - when: always\nclean:\n  script:\n  - echo job\n  rules:\n  - when: always\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:mixed config key may not be used with `rules`: only"
+    ],
+    "warnings": [
+      "jobs:clean may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nmixed:\n  script:\n  - echo job\n  only:\n  - main\n  rules:\n  - when: always\nclean:\n  script:\n  - echo job\n  rules:\n  - when: always\n",
+    "includes": []
+  }
+}

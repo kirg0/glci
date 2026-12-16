@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "warn.double-pipelines-needs-bridge",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-16T12:28:12Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "jobs:nb config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [
+      "jobs:nb may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:clean may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ]
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "jobs:nb config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [
+      "jobs:nb may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning",
+      "jobs:clean may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ]
+  }
+}

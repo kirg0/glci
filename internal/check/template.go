@@ -10,12 +10,13 @@ const (
 // SPEC §4.4. A WhenSilent check still reports what it finds in a fragment: duplicate stages, needs inside it
 func templateSkips() map[ID]templateSkip {
 	return map[ID]templateSkip{
-		PipeEmpty:        templateSkipAlways,
-		JobNeedsExcluded: templateSkipAlways,
-		CfgJobs:          templateSkipAlways,
-		CfgStages:        templateSkipWhenSilent,
-		CfgNeeds:         templateSkipWhenSilent,
-		CfgDependencies:  templateSkipWhenSilent,
+		PipeEmpty:             templateSkipAlways,
+		JobNeedsExcluded:      templateSkipAlways,
+		CfgJobs:               templateSkipAlways,
+		CfgDuplicatepipelines: templateSkipAlways,
+		CfgStages:             templateSkipWhenSilent,
+		CfgNeeds:              templateSkipWhenSilent,
+		CfgDependencies:       templateSkipWhenSilent,
 	}
 }
 

@@ -1,0 +1,12 @@
+if-null:
+  script:
+    - echo job
+  rules:
+    - when: always
+      if: null
+
+when-null:
+  script:
+    - echo job
+  rules:
+    - when: null

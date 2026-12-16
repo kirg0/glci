@@ -1,0 +1,11 @@
+nb:
+  needs:
+    - clean
+  rules:
+    - when: always
+
+clean:
+  script:
+    - echo job
+  rules:
+    - when: always

@@ -1,0 +1,489 @@
+# Table of the cfg.duplicatepipelines warning of phase 8: the
+# server's "may allow multiple pipelines to run for a single action" warning.
+#
+# Read by TestTypedDuplicatePipelines in
+# internal/resolve/typedduplicatepipelines_test.go. One row is one document
+# run through phases 1 to 8 as internal/app assembles them. Every warning of
+# the run is listed in order: a row that lists nothing asserts silence.
+#
+# Fields of a row:
+#   name          subtest name, English, unique.
+#   src           the root document; lines count from 1 at its first line.
+#   files         files the root includes, path to content.
+#   allow_unknown --allow-unknown-keys.
+#   as_template   --as-template.
+#   warnings      the cfg.duplicatepipelines warnings, each {job, line,
+#                 file}; file is the root file when absent. The text is
+#                 composed by the test from the job.
+#   errors        codes of the errors of the run, in order; absent means
+#                 none.
+#   source        what the row rests on; required: a resolver golden of the
+#                 pinned instance (testdata/resolve/<case>) or a glci rule.
+#   pending       reason to skip the row.
+
+- name: the four values of when that start a pipeline each warn
+  source: testdata/resolve/warn.double-pipelines-order, glci rule
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: always
+    b:
+      script: [make]
+      rules:
+        - when: on_success
+    c:
+      script: [make]
+      rules:
+        - when: manual
+    d:
+      script: [make]
+      rules:
+        - when: on_failure
+  warnings:
+    - {job: a, line: 4}
+    - {job: b, line: 8}
+    - {job: c, line: 12}
+    - {job: d, line: 16}
+
+- name: when never does not warn
+  source: testdata/resolve/warn.double-pipelines-never
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: never
+
+- name: a rule with when and if does not warn, with when and a null if it does
+  source: testdata/resolve/warn.double-pipelines-nulls, glci rule
+  src: |
+    cond:
+      script: [make]
+      rules:
+        - if: $A
+          when: always
+    nullif:
+      script: [make]
+      rules:
+        - when: always
+          if: null
+  warnings:
+    - {job: nullif, line: 9}
+
+- name: a rule with when and another key does not warn
+  source: glci rule
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: always
+          allow_failure: true
+    b:
+      script: [make]
+      rules:
+        - when: manual
+          variables: {X: y}
+
+- name: a null when does not warn
+  source: testdata/resolve/warn.double-pipelines-nulls
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: null
+
+- name: when delayed does not warn
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: delayed
+          start_in: 5 minutes
+
+- name: only the last rule counts
+  source: glci rule
+  src: |
+    last:
+      script: [make]
+      rules:
+        - if: $A
+        - when: always
+    notlast:
+      script: [make]
+      rules:
+        - when: always
+        - if: $A
+  warnings:
+    - {job: last, line: 5}
+
+- name: a nested rules list is flattened before the last rule is read
+  source: glci rule
+  src: |
+    flat:
+      script: [make]
+      rules:
+        - [{if: $A}, {when: always}]
+    emptytail:
+      script: [make]
+      rules:
+        - when: always
+        - []
+  warnings:
+    - {job: flat, line: 4}
+    - {job: emptytail, line: 8}
+
+- name: a rule that arrives through extends from a hidden job warns
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    .base:
+      script: [make]
+      rules:
+        - when: always
+    child:
+      extends: .base
+  warnings:
+    - {job: child, line: 4}
+
+- name: a rule that arrives through reference warns
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    .snippet:
+      rules:
+        - when: always
+    job:
+      script: [make]
+      rules: !reference [.snippet, rules]
+  warnings:
+    - {job: job, line: 3}
+
+- name: a hidden job is not warned about
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    .hidden:
+      script: [make]
+      rules:
+        - when: always
+    visible:
+      script: [make]
+
+- name: a bridge with trigger warns
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    bridge:
+      trigger:
+        project: group/other
+      rules:
+        - when: on_success
+  warnings:
+    - {job: bridge, line: 5}
+
+- name: a bridge that holds only needs is refused and still warns, before its neighbour
+  source: testdata/resolve/warn.double-pipelines-needs-bridge
+  src: |
+    nb:
+      needs:
+        - clean
+      rules:
+        - when: always
+    clean:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.script]
+  warnings:
+    - {job: nb, line: 5}
+    - {job: clean, line: 9}
+
+- name: a missing local include stops the run before phase 8 and nothing is warned
+  source: testdata/resolve/warn.double-pipelines-include-missing
+  src: |
+    include:
+      - local: missing.yml
+    job:
+      script: [make]
+      rules:
+        - when: always
+  errors: [inc.local]
+
+- name: the case of the job name is kept in the text
+  source: testdata/resolve/warn.double-pipelines-case
+  src: |
+    Build-Job:
+      script: [make]
+      rules:
+        - when: manual
+  warnings:
+    - {job: Build-Job, line: 4}
+
+- name: a matrix job warns once
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    m:
+      script: [make]
+      parallel:
+        matrix:
+          - X: [a, b, c]
+      rules:
+        - when: always
+  warnings:
+    - {job: m, line: 7}
+
+- name: a job without rules does not warn
+  source: testdata/resolve/warn.double-pipelines
+  src: |
+    a:
+      script: [make]
+
+- name: workflow with a name only does not stop the warning
+  source: testdata/resolve/warn.double-pipelines-workflow-norules
+  src: |
+    workflow:
+      name: x
+    a:
+      script: [make]
+      rules:
+        - when: always
+  warnings:
+    - {job: a, line: 6}
+
+- name: workflow rules silence every job
+  source: testdata/resolve/warn.double-pipelines-workflow
+  src: |
+    workflow:
+      rules:
+        - when: always
+    a:
+      script: [make]
+      rules:
+        - when: always
+
+- name: a null workflow rules key still silences, the key is written
+  source: testdata/resolve/warn.double-pipelines-workflow-null
+  src: |
+    workflow:
+      rules:
+    a:
+      script: [make]
+      rules:
+        - when: always
+
+- name: workflow rules of an included file silence the root jobs
+  source: testdata/resolve/warn.double-pipelines-workflow-include
+  files:
+    inc.yml: |
+      workflow:
+        rules:
+          - when: always
+  src: |
+    include:
+      - local: inc.yml
+    a:
+      script: [make]
+      rules:
+        - when: always
+
+- name: jobs of an included file come before the root jobs
+  source: testdata/resolve/warn.double-pipelines-order
+  files:
+    inc.yml: |
+      from-include:
+        script: [make]
+        rules:
+          - when: always
+  src: |
+    include:
+      - local: inc.yml
+    a-first:
+      script: [make]
+      rules:
+        - when: always
+  warnings:
+    - {job: from-include, line: 4, file: inc.yml}
+    - {job: a-first, line: 6}
+
+- name: keys of the root are warned in the order they are written
+  source: testdata/resolve/warn.double-pipelines-order
+  src: |
+    z:
+      script: [make]
+      rules:
+        - when: always
+    a:
+      script: [make]
+      rules:
+        - when: always
+  warnings:
+    - {job: z, line: 4}
+    - {job: a, line: 8}
+
+- name: a bad rules if drops the warning of its job
+  source: testdata/resolve/warn.double-pipelines-with-error, glci rule
+  src: |
+    bad:
+      script: [make]
+      rules:
+        - if: $A =
+          when: always
+        - when: always
+    good:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.rules]
+  warnings:
+    - {job: good, line: 10}
+
+- name: an unknown key of a rule drops the warning of its job
+  source: glci rule
+  src: |
+    bad:
+      script: [make]
+      rules:
+        - when: always
+          bogus: 1
+        - when: always
+    good:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.schema]
+  warnings:
+    - {job: good, line: 10}
+
+- name: a value of when outside the list drops the warning of its job
+  source: glci rule
+  src: |
+    bad:
+      script: [make]
+      rules:
+        - when: Always
+    good:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.rules]
+  warnings:
+    - {job: good, line: 8}
+
+- name: an unknown key lowered by allow-unknown-keys still drops the warning of its job
+  source: glci rule
+  allow_unknown: true
+  src: |
+    bad:
+      script: [make]
+      rules:
+        - when: always
+          bogus: 1
+    good:
+      script: [make]
+      rules:
+        - when: always
+  warnings:
+    - {job: good, line: 9}
+
+- name: a job with an unknown key is refused and its neighbour still warns
+  source: testdata/resolve/warn.double-pipelines-job-refused
+  src: |
+    refused:
+      script: [make]
+      scirpt_typo: x
+      rules:
+        - when: always
+    clean:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.schema]
+  warnings:
+    - {job: clean, line: 9}
+
+- name: rules together with only refuse the job and its neighbour still warns
+  source: testdata/resolve/warn.double-pipelines-job-mixed
+  src: |
+    mixed:
+      script: [make]
+      only: [main]
+      rules:
+        - when: always
+    clean:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.schema]
+  warnings:
+    - {job: clean, line: 9}
+
+- name: a script of the wrong type does not drop the warning of its own job
+  source: testdata/resolve/warn.double-pipelines-with-schema-error
+  src: |
+    warns:
+      script: [make]
+      rules:
+        - when: always
+    bad-schema:
+      script: 5
+      rules:
+        - when: always
+  errors: [cfg.schema]
+  warnings:
+    - {job: warns, line: 4}
+    - {job: bad-schema, line: 8}
+
+- name: an undeclared stage in a neighbour does not drop the warning
+  source: testdata/resolve/warn.double-pipelines-with-error
+  src: |
+    warns:
+      script: [make]
+      rules:
+        - when: always
+    bad-stage:
+      script: [make]
+      stage: nope
+  errors: [cfg.stages]
+  warnings:
+    - {job: warns, line: 4}
+
+- name: as-template does not warn
+  source: glci rule
+  as_template: true
+  src: |
+    a:
+      script: [make]
+      rules:
+        - when: always
+
+- name: an error of an earlier phase silences the warning of the whole configuration, image defined twice
+  source: testdata/resolve/warn.double-pipelines-inherit
+  src: |
+    image: alpine
+    default:
+      image: alpine
+    job:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.inherit]
+
+- name: an error of an earlier phase silences the warning, a rule of an input that is not declared
+  source: glci-only cfg.spec refusal, a rule of an input names an undeclared input
+  files:
+    comp.yml: |
+      spec:
+        inputs:
+          a:
+            rules:
+              - if: '$[[ inputs.zz ]] == "x"'
+                default: q
+      ---
+      job:
+        script:
+          - echo "$[[ inputs.a ]]"
+  src: |
+    include:
+      - local: comp.yml
+    other:
+      script: [make]
+      rules:
+        - when: always
+  errors: [cfg.spec]

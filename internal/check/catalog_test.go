@@ -38,6 +38,7 @@ var implementedChecks = []check.ID{
 	check.CfgRules,
 	check.CfgNeeds,
 	check.CfgLimits,
+	check.CfgDuplicatepipelines,
 	check.CfgScript,
 	check.CfgJobname,
 	check.CfgDependencies,

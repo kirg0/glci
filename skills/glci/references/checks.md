@@ -63,6 +63,7 @@ E, jobs of a profile.
 | `cfg.interp` | B | block | every `$[[ inputs.NAME ]]` names a declared input and every function is known |
 | `cfg.limits` | B | warn | the configuration stays within the instance limits of the target version |
 | `cfg.deprecated` | B | info | `only`/`except` and other deprecated keywords are reported |
+| `cfg.duplicatepipelines` | B | warn | without `workflow:rules`, no job's last rule is a lone `when` other than `never` (GitLab's duplicate pipelines warning) |
 | `cfg.unreachable` | B | warn | jobs unreachable under every profile of the set are reported (`glci matrix`) |
 | `cfg.version` | B | info | no target GitLab version was given, so the newest known one is used |
 | `comp.layout` | B | block | the component sits at `templates/<name>.yml` or `templates/<name>/template.yml`, with no rival file |

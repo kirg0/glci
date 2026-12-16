@@ -1,0 +1,10 @@
+image: alpine
+
+default:
+  image: alpine
+
+job:
+  script:
+    - echo job
+  rules:
+    - when: always

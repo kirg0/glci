@@ -1,0 +1,20 @@
+refused:
+  script:
+    - echo job
+  scirpt_typo: x
+  rules:
+    - when: always
+
+mixed:
+  script:
+    - echo job
+  only:
+    - main
+  rules:
+    - when: always
+
+clean:
+  script:
+    - echo job
+  rules:
+    - when: always

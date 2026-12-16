@@ -8,6 +8,13 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `cfg.duplicatepipelines` (warn): GitLab's warning that a job whose last rule is a lone `when`
+  other than `never`, in a configuration without `workflow:rules`, may run in duplicate
+  pipelines. `glci lint` and `glci check` report it with GitLab's text, at most 25 per
+  configuration.
+
 ### Changed
 
 - `glci check` and `glci lint` now reject these value forms under `cfg.schema`, with the text

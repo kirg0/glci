@@ -96,6 +96,7 @@ func Catalog() []Spec {
 		{ID: CfgInterp, Group: GroupConfiguration, Severity: SeverityBlock, Scope: ScopeResolve, Title: "every $[[ inputs.NAME ]] names a declared input and every interpolation function is known", Implemented: true},
 		{ID: CfgLimits, Group: GroupConfiguration, Severity: SeverityWarn, Scope: ScopeResolve, Title: "the configuration stays within the instance limits of the target version", Implemented: true},
 		{ID: CfgDeprecated, Group: GroupConfiguration, Severity: SeverityInfo, Scope: ScopeResolve, Title: "only/except and other deprecated keywords are reported", Implemented: true},
+		{ID: CfgDuplicatepipelines, Group: GroupConfiguration, Severity: SeverityWarn, Scope: ScopeResolve, Title: "no job may run in duplicate pipelines: with no workflow:rules, no job's last rule is a lone when other than never", Implemented: true},
 		{ID: CfgUnreachable, Group: GroupConfiguration, Severity: SeverityWarn, Scope: ScopeSet, Implemented: true, Title: "jobs unreachable under every known profile are reported"},
 		{ID: CfgVersion, Group: GroupConfiguration, Severity: SeverityInfo, Scope: ScopeResolve, Title: "no target GitLab version was given, so the newest known specification is used", Implemented: true},
 

@@ -1,0 +1,8 @@
+workflow:
+  name: x
+
+job:
+  script:
+    - echo job
+  rules:
+    - when: always

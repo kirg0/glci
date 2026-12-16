@@ -1,0 +1,5 @@
+child-job:
+  script:
+    - echo child
+  rules:
+    - when: always

@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "warn.double-pipelines-workflow-include",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-16T11:53:47Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/warn.double-pipelines-workflow-include/wf.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - when: always\njob:\n  script:\n  - echo job\n  rules:\n  - when: always\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/warn.double-pipelines-workflow-include/wf.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/081df4ebb5278fbeea50511597b0c4ba65afcd4d/cases/warn.double-pipelines-workflow-include/wf.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/081df4ebb5278fbeea50511597b0c4ba65afcd4d/cases/warn.double-pipelines-workflow-include/wf.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "081df4ebb5278fbeea50511597b0c4ba65afcd4d"
+      }
+    ]
+  }
+}

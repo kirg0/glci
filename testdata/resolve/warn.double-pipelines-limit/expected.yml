@@ -1,0 +1,151 @@
+---
+job01:
+  script:
+  - echo 01
+  rules:
+  - when: always
+job02:
+  script:
+  - echo 02
+  rules:
+  - when: always
+job03:
+  script:
+  - echo 03
+  rules:
+  - when: always
+job04:
+  script:
+  - echo 04
+  rules:
+  - when: always
+job05:
+  script:
+  - echo 05
+  rules:
+  - when: always
+job06:
+  script:
+  - echo 06
+  rules:
+  - when: always
+job07:
+  script:
+  - echo 07
+  rules:
+  - when: always
+job08:
+  script:
+  - echo 08
+  rules:
+  - when: always
+job09:
+  script:
+  - echo 09
+  rules:
+  - when: always
+job10:
+  script:
+  - echo 10
+  rules:
+  - when: always
+job11:
+  script:
+  - echo 11
+  rules:
+  - when: always
+job12:
+  script:
+  - echo 12
+  rules:
+  - when: always
+job13:
+  script:
+  - echo 13
+  rules:
+  - when: always
+job14:
+  script:
+  - echo 14
+  rules:
+  - when: always
+job15:
+  script:
+  - echo 15
+  rules:
+  - when: always
+job16:
+  script:
+  - echo 16
+  rules:
+  - when: always
+job17:
+  script:
+  - echo 17
+  rules:
+  - when: always
+job18:
+  script:
+  - echo 18
+  rules:
+  - when: always
+job19:
+  script:
+  - echo 19
+  rules:
+  - when: always
+job20:
+  script:
+  - echo 20
+  rules:
+  - when: always
+job21:
+  script:
+  - echo 21
+  rules:
+  - when: always
+job22:
+  script:
+  - echo 22
+  rules:
+  - when: always
+job23:
+  script:
+  - echo 23
+  rules:
+  - when: always
+job24:
+  script:
+  - echo 24
+  rules:
+  - when: always
+job25:
+  script:
+  - echo 25
+  rules:
+  - when: always
+job26:
+  script:
+  - echo 26
+  rules:
+  - when: always
+job27:
+  script:
+  - echo 27
+  rules:
+  - when: always
+job28:
+  script:
+  - echo 28
+  rules:
+  - when: always
+job29:
+  script:
+  - echo 29
+  rules:
+  - when: always
+job30:
+  script:
+  - echo 30
+  rules:
+  - when: always

@@ -188,13 +188,29 @@ type withheld struct {
 	refused []string
 }
 
-func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
+func (l *ledger) refusals(tree *entryTree) []bool {
 	refused := make([]bool, len(tree.nodes))
 	for _, n := range slices.Concat(l.owners, l.lowered) {
 		if tree.shapes[tree.nodes[n].kind].gates {
 			refused[n] = true
 		}
 	}
+
+	return refused
+}
+
+func (l *ledger) failsWithin(tree *entryTree, node int) bool {
+	for _, n := range slices.Concat(l.owners, l.lowered) {
+		if n == node || descends(tree, n, node) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
+	refused := l.refusals(tree)
 	after := func(n int) bool { return tree.shapes[tree.nodes[n].kind].afterEntries }
 
 	entryFailed := false

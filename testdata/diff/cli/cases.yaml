@@ -112,6 +112,9 @@
     cells agree, only soak differs
   files:
     .gitlab-ci.yml: |
+      workflow:
+        rules:
+          - when: always
       build:
         script: [make]
         rules:

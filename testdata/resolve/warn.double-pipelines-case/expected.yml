@@ -1,0 +1,6 @@
+---
+Build-Job:
+  script:
+  - echo job
+  rules:
+  - when: manual

@@ -1,0 +1,8 @@
+include:
+  - local: cases/warn.double-pipelines-include-missing/missing.yml
+
+job:
+  script:
+    - echo job
+  rules:
+    - when: always

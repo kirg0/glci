@@ -77,6 +77,7 @@ func configRows() []configCheck {
 		{id: CfgReference, phase: 5, pass: "every !reference resolves, with no circular chain"},
 		{id: CfgAccepted, phase: 8, pass: "no key is accepted without a local effect"},
 		{id: CfgDeprecated, phase: 8, pass: "no deprecated keyword is used"},
+		{id: CfgDuplicatepipelines, phase: 8, pass: "the configuration has workflow:rules, or no job's last rule is a lone when other than never"},
 		{id: CfgSchema, phase: 8, pass: "every key is known and every value has the right type", notes: StatusWarn},
 		{id: CfgStages, phase: 8, pass: "every stage used by a job is declared, once, and used", notes: StatusPass},
 		{id: CfgScript, phase: 8, pass: "every job has exactly one of script, run or trigger"},

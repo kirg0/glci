@@ -1,0 +1,8 @@
+include:
+  - local: cases/warn.double-pipelines-workflow-include/wf.yml
+
+job:
+  script:
+    - echo job
+  rules:
+    - when: always

@@ -35,6 +35,7 @@ Configuration
   OK    cfg.interp                every $[[ ]] names a declared input and calls a known function with the right arguments
   OK    cfg.limits                the paths of rules and the tokens of rules:if stay within GitLab's limits
   OK    cfg.deprecated            no deprecated keyword is used
+  OK    cfg.duplicatepipelines    the configuration has workflow:rules, or no job's last rule is a lone when other than never
   OK    cfg.version               a target GitLab version was given
   SKIP  comp.layout               the repository root has no templates/ directory with files in it (not_applicable)
   SKIP  comp.spec                 the repository root has no templates/ directory with files in it (not_applicable)
@@ -46,7 +47,7 @@ Runnable
   OK    job.needs.excluded        no job needs a job excluded by rules in this profile
   OK    pipe.empty                the pipeline is created with 5 jobs
 
-  OK 27, WARN 1, SKIP 5
+  OK 28, WARN 1, SKIP 5
 
 Profile mr
 Runnable
