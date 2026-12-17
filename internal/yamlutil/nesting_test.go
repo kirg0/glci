@@ -92,7 +92,7 @@ func TestExpandAnchorsBudgetLeavesATree(t *testing.T) {
 	}
 	input := fuzzCount(r.Body).all
 
-	out, found := ExpandAnchors("t.yml", r.Body)
+	out, found := ExpandAnchors("t.yml", r.Body, NewAliasBudget())
 	if found.Len() == 0 {
 		t.Fatal("ExpandAnchors on laughs 9x10 reported nothing, want a budget diagnostic")
 	}

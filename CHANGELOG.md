@@ -17,6 +17,11 @@ which change needs a major, minor or patch release, is described in
 
 ### Changed
 
+- A mapping with many keys is parsed in linear time: 200 000 keys take a fraction of a second
+  instead of about 20 seconds.
+- The budget of nodes copied by YAML aliases (500 000) now covers the whole configuration, the
+  root file and its includes together, instead of each file. Running out of it in an included
+  file stops the resolve.
 - `glci check` and `glci lint` now reject these value forms under `cfg.schema`, with the text
   GitLab prints for them:
   - a boolean or a number in `stage`, `stages`, `tags` and `default:tags`;

@@ -11,6 +11,7 @@ import (
 	"github.com/kirg0/glci/internal/resolve"
 	"github.com/kirg0/glci/internal/testfs"
 	"github.com/kirg0/glci/internal/vars"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const askedSource = "the Input form"
@@ -288,7 +289,7 @@ func TestMissingInputsAreReportedOnlyUnderAsTemplate(t *testing.T) {
 		if !diags.IsEmpty() {
 			t.Fatalf("Parse: %v", diags)
 		}
-		body, diags := resolve.ExpandAnchors(resolve.TemplateRootFile, parsed.Body)
+		body, diags := resolve.ExpandAnchors(resolve.TemplateRootFile, parsed.Body, yamlutil.NewAliasBudget())
 		if !diags.IsEmpty() {
 			t.Fatalf("ExpandAnchors: %v", diags)
 		}

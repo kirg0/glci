@@ -48,7 +48,8 @@ type State struct {
 	Withheld          []string
 	WithheldByRefusal []string
 
-	halted bool
+	halted  bool
+	aliases *yamlutil.AliasBudget
 }
 
 func (st *State) Body() yamlutil.Node {
@@ -78,4 +79,12 @@ func (st *State) Halt() {
 
 func (st *State) Halted() bool {
 	return st.halted
+}
+
+func (st *State) aliasBudget() *yamlutil.AliasBudget {
+	if st.aliases == nil {
+		st.aliases = yamlutil.NewAliasBudget()
+	}
+
+	return st.aliases
 }

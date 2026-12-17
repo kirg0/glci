@@ -20,7 +20,7 @@ func runTemplate(t *testing.T, root, path string, max int, sources []resolve.Val
 	if !diags.IsEmpty() {
 		t.Fatalf("Parse(%q) = %v, want no diagnostics", src, diags)
 	}
-	body, diags := resolve.ExpandAnchors(resolve.TemplateRootFile, parsed.Body)
+	body, diags := resolve.ExpandAnchors(resolve.TemplateRootFile, parsed.Body, yamlutil.NewAliasBudget())
 	if !diags.IsEmpty() {
 		t.Fatalf("ExpandAnchors(%q) = %v, want no diagnostics", src, diags)
 	}

@@ -11,19 +11,31 @@ const (
 	anchorNodeBudget = 500_000
 )
 
-func ExpandAnchors(file string, node Node) (Node, errs.List) {
-	e := &expander{file: file, anchors: map[string]ast.Node{}, budget: anchorNodeBudget}
+type AliasBudget struct {
+	left      int
+	exhausted bool
+}
+
+func NewAliasBudget() *AliasBudget {
+	return &AliasBudget{left: anchorNodeBudget}
+}
+
+func (b *AliasBudget) Exhausted() bool {
+	return b.exhausted
+}
+
+func ExpandAnchors(file string, node Node, budget *AliasBudget) (Node, errs.List) {
+	e := &expander{file: file, anchors: map[string]ast.Node{}, budget: budget}
 	// The input copy is not charged: the budget bounds what aliases unfold (SPEC §9.2)
 	out := e.expand(copyNode(node, nil), 0)
 	return out, e.diags
 }
 
 type expander struct {
-	file      string
-	anchors   map[string]ast.Node
-	diags     errs.List
-	budget    int
-	budgetHit bool
+	file    string
+	anchors map[string]ast.Node
+	diags   errs.List
+	budget  *AliasBudget
 }
 
 func (e *expander) expand(node Node, depth int) Node {
@@ -52,7 +64,7 @@ func (e *expander) expand(node Node, depth int) Node {
 				"undefined anchor alias *"+name))
 			return node
 		}
-		return e.copy(target)
+		return copyNode(target, func() bool { return e.charge(v) })
 
 	case *ast.MappingNode:
 		return e.expandMapping(v, depth)
@@ -199,31 +211,27 @@ func isMergeKey(key ast.MapKeyNode) bool {
 	return ok && s.Value == "<<"
 }
 
-func (e *expander) copy(node Node) Node {
-	return copyNode(node, e.charge)
-}
-
-func (e *expander) charge(node Node) bool {
-	if e.budget <= 0 {
-		if !e.budgetHit {
-			e.budgetHit = true
-			e.diags.Add(errs.New("cfg.yaml", e.pos(node),
-				"anchor expansion node budget exhausted, the document expands to too many nodes"))
+func (e *expander) charge(alias *ast.AliasNode) bool {
+	if e.budget.left <= 0 {
+		if !e.budget.exhausted {
+			e.budget.exhausted = true
+			e.diags.Add(errs.New("cfg.yaml", e.pos(alias),
+				"anchor expansion node budget exhausted, the configuration expands to too many nodes"))
 		}
 		return false
 	}
-	e.budget--
+	e.budget.left--
 	return true
 }
 
-func copyNode(node Node, charge func(Node) bool) Node {
+func copyNode(node Node, charge func() bool) Node {
 	if node == nil {
 		return nil
 	}
 
 	switch v := node.(type) {
 	case *ast.MappingNode:
-		if charge != nil && !charge(node) {
+		if charge != nil && !charge() {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v
@@ -236,7 +244,7 @@ func copyNode(node Node, charge func(Node) bool) Node {
 		return &cp
 
 	case *ast.MappingValueNode:
-		if charge != nil && !charge(node) {
+		if charge != nil && !charge() {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v
@@ -244,7 +252,7 @@ func copyNode(node Node, charge func(Node) bool) Node {
 		return &cp
 
 	case *ast.SequenceNode:
-		if charge != nil && !charge(node) {
+		if charge != nil && !charge() {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v
@@ -257,7 +265,7 @@ func copyNode(node Node, charge func(Node) bool) Node {
 		return &cp
 
 	case *ast.AnchorNode:
-		if charge != nil && !charge(node) {
+		if charge != nil && !charge() {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v
@@ -265,7 +273,7 @@ func copyNode(node Node, charge func(Node) bool) Node {
 		return &cp
 
 	case *ast.TagNode:
-		if charge != nil && !charge(node) {
+		if charge != nil && !charge() {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v

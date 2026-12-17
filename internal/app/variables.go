@@ -143,7 +143,7 @@ func yamlVarFile(path string, raw []byte) ([]vars.Var, errs.List) {
 	if !diags.IsEmpty() || res.Body == nil {
 		return nil, diags
 	}
-	body, expanded := yamlutil.ExpandAnchors(path, res.Body)
+	body, expanded := yamlutil.ExpandAnchors(path, res.Body, yamlutil.NewAliasBudget())
 	if !expanded.IsEmpty() {
 		return nil, expanded
 	}

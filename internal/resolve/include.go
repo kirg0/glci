@@ -230,6 +230,7 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 		strict:    p.variables.Strict,
 		variables: p.variables,
 		max:       st.Target.Limits.WithDefaults().CIMaxIncludes,
+		aliases:   st.aliasBudget(),
 		parent:    -1,
 		current:   -1,
 	}
@@ -306,6 +307,7 @@ type fetcher struct {
 	existsSet     bool
 	max           int
 	expandset     []location
+	aliases       *yamlutil.AliasBudget
 	halted        bool
 	files         []*File
 	refused       bool
@@ -598,8 +600,12 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 		return
 	}
 
-	body, diags := ExpandAnchors(name, parsed.Body)
-	if !diags.IsEmpty() {
+	body, diags := ExpandAnchors(name, parsed.Body, f.aliases)
+	exhausted := f.aliases.Exhausted()
+	if exhausted {
+		f.halted, f.refused = true, true
+	}
+	if exhausted || !diags.IsEmpty() {
 		f.diags.Append(diags)
 
 		return

@@ -189,8 +189,8 @@ func FuzzParseDocument(f *testing.F) {
 
 		inputNodes := fuzzCount(first.Body).all
 
-		out, diags := ExpandAnchors("f.yml", first.Body)
-		again, againDiags := ExpandAnchors("f.yml", second.Body)
+		out, diags := ExpandAnchors("f.yml", first.Body, NewAliasBudget())
+		again, againDiags := ExpandAnchors("f.yml", second.Body, NewAliasBudget())
 		if !slices.Equal(fuzzDiags(diags), fuzzDiags(againDiags)) || fuzzRender(out) != fuzzRender(again) {
 			t.Fatalf("ExpandAnchors(%q) differs between runs", src)
 		}

@@ -14,7 +14,7 @@ func NewAnchorsPhase() Phase { return anchorsPhase{} }
 func (anchorsPhase) ID() PhaseID { return PhaseAnchors }
 
 func (anchorsPhase) Run(_ context.Context, st *State) errs.List {
-	body, diags := ExpandAnchors(st.File, st.Body())
+	body, diags := ExpandAnchors(st.File, st.Body(), st.aliasBudget())
 	st.SetBody(body)
 	if !diags.IsEmpty() {
 		st.Halt()
@@ -23,6 +23,6 @@ func (anchorsPhase) Run(_ context.Context, st *State) errs.List {
 	return diags
 }
 
-func ExpandAnchors(file string, node yamlutil.Node) (yamlutil.Node, errs.List) {
-	return yamlutil.ExpandAnchors(file, node)
+func ExpandAnchors(file string, node yamlutil.Node, budget *yamlutil.AliasBudget) (yamlutil.Node, errs.List) {
+	return yamlutil.ExpandAnchors(file, node, budget)
 }

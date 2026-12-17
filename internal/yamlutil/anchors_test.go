@@ -13,7 +13,7 @@ func expandSrc(t *testing.T, src string) (string, []string) {
 	if !diags.IsEmpty() {
 		t.Fatalf("Parse(%q) = %v, want no diagnostics", src, diags)
 	}
-	out, warns := ExpandAnchors("t.yml", r.Body)
+	out, warns := ExpandAnchors("t.yml", r.Body, NewAliasBudget())
 	msgs := make([]string, 0, warns.Len())
 	for _, e := range warns.Errs {
 		msgs = append(msgs, e.Code+": "+e.Msg)
@@ -30,7 +30,7 @@ func expandKey(t *testing.T, src, key string) (string, []string) {
 	if !diags.IsEmpty() {
 		t.Fatalf("Parse(%q) = %v, want no diagnostics", src, diags)
 	}
-	out, warns := ExpandAnchors("t.yml", r.Body)
+	out, warns := ExpandAnchors("t.yml", r.Body, NewAliasBudget())
 	msgs := make([]string, 0, warns.Len())
 	for _, e := range warns.Errs {
 		msgs = append(msgs, e.Code+": "+e.Msg)
@@ -224,7 +224,7 @@ func TestExpandAnchorsDuplicateMergeKey(t *testing.T) {
 		t.Errorf("Parse warned %d times about two merge keys, want none: %v", got, parsed.Warnings.Errs)
 	}
 
-	body, diags := ExpandAnchors("t.yml", parsed.Body)
+	body, diags := ExpandAnchors("t.yml", parsed.Body, NewAliasBudget())
 	if !diags.IsEmpty() {
 		t.Fatalf("ExpandAnchors = %v, want both merge keys expanded", diags.Errs)
 	}
@@ -279,7 +279,7 @@ func TestExpandAnchorsDoesNotMutateInput(t *testing.T) {
 	}
 	before := r.Body.String()
 
-	if _, warns := ExpandAnchors("t.yml", r.Body); !warns.IsEmpty() {
+	if _, warns := ExpandAnchors("t.yml", r.Body, NewAliasBudget()); !warns.IsEmpty() {
 		t.Fatalf("ExpandAnchors = %v, want no diagnostics", warns)
 	}
 
@@ -290,7 +290,7 @@ func TestExpandAnchorsDoesNotMutateInput(t *testing.T) {
 
 func TestExpandAnchorsAliasesDoNotShareNodes(t *testing.T) {
 	r, _ := Parse("t.yml", []byte("base: &b\n  image: alpine\nj1: *b\nj2: *b\n"))
-	out, warns := ExpandAnchors("t.yml", r.Body)
+	out, warns := ExpandAnchors("t.yml", r.Body, NewAliasBudget())
 	if !warns.IsEmpty() {
 		t.Fatalf("ExpandAnchors = %v, want no diagnostics", warns)
 	}
@@ -328,7 +328,7 @@ func TestExpandAnchorsDepthLimit(t *testing.T) {
 }
 
 func TestExpandAnchorsEmpty(t *testing.T) {
-	out, warns := ExpandAnchors("t.yml", nil)
+	out, warns := ExpandAnchors("t.yml", nil, NewAliasBudget())
 	if out != nil {
 		t.Errorf("ExpandAnchors(nil) = %v, want nil", out)
 	}

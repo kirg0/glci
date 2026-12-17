@@ -81,7 +81,7 @@ func includeReadsOf(t *testing.T, tc includeReadsCase) resolve.IncludeReads {
 	if !diags.IsEmpty() {
 		t.Fatalf("Parse: %v", diags)
 	}
-	body, diags := resolve.ExpandAnchors(file, parsed.Body)
+	body, diags := resolve.ExpandAnchors(file, parsed.Body, yamlutil.NewAliasBudget())
 	if !diags.IsEmpty() {
 		t.Fatalf("ExpandAnchors: %v", diags)
 	}

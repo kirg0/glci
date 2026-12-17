@@ -56,3 +56,5 @@ require (
 	go.opentelemetry.io/otel/trace v1.35.0 // indirect
 	golang.org/x/sync v0.21.0 // indirect
 )
+
+replace github.com/goccy/go-yaml => ./third_party/go-yaml

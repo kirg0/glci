@@ -323,11 +323,11 @@ Where glci knowingly behaves differently from GitLab:
   letters and digits can pass in glci and fail in GitLab.
 - The CI/CD catalog publishes releases, but `comp.version` looks at git tags, so a tag
   without a release passes. Branches and SHAs are not checked.
-- glci refuses YAML nested more than 1000 deep, a file with more than 100 anchors or 500 000
-  alias nodes, and `!reference` chains that produce more than 500 000 nodes. What GitLab does
-  with such a document is not known. A job expands to at most 16 384 `parallel:matrix`
-  instances or `needs` entries, and variable references in `script` nested deeper than 64
-  shell levels are not scanned.
+- glci refuses YAML nested more than 1000 deep, anchors nested more than 100 deep, a
+  configuration whose aliases unfold to more than 500 000 nodes, and `!reference` chains that
+  produce more than 500 000 nodes. What GitLab does with such a document is not known. A job
+  expands to at most 16 384 `parallel:matrix` instances or `needs` entries, and variable
+  references in `script` nested deeper than 64 shell levels are not scanned.
 
 In `glci run`:
 

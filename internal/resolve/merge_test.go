@@ -633,7 +633,7 @@ func phase12(t *testing.T, file, src string) yamlutil.Node {
 	if !diags.IsEmpty() {
 		t.Fatalf("Parse(%q) = %v, want no diagnostics", src, diags)
 	}
-	body, diags := resolve.ExpandAnchors(file, parsed.Body)
+	body, diags := resolve.ExpandAnchors(file, parsed.Body, yamlutil.NewAliasBudget())
 	if !diags.IsEmpty() {
 		t.Fatalf("ExpandAnchors(%q) = %v, want no diagnostics", src, diags)
 	}

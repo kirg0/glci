@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 func TestParse(t *testing.T) {
@@ -72,7 +73,7 @@ func TestExpandAnchors(t *testing.T) {
 		t.Fatalf("Parse = %v, want no diagnostics", diags)
 	}
 
-	out, warns := resolve.ExpandAnchors("t.yml", parsed.Body)
+	out, warns := resolve.ExpandAnchors("t.yml", parsed.Body, yamlutil.NewAliasBudget())
 	if !warns.IsEmpty() {
 		t.Fatalf("ExpandAnchors = %v, want no diagnostics", warns)
 	}
@@ -91,7 +92,7 @@ func TestExpandAnchors(t *testing.T) {
 func TestExpandAnchorsUndefined(t *testing.T) {
 	parsed, _ := resolve.Parse("t.yml", []byte("build:\n  <<: *nosuch\n"))
 
-	_, warns := resolve.ExpandAnchors("t.yml", parsed.Body)
+	_, warns := resolve.ExpandAnchors("t.yml", parsed.Body, yamlutil.NewAliasBudget())
 	if warns.Len() != 1 {
 		t.Fatalf("ExpandAnchors = %v, want one diagnostic", warns)
 	}
