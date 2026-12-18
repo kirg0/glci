@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_then_changes",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  E: ''\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$E && \\\"x\\\" =~ true\"\n      changes:\n        paths: [a]\n        compare_to: no-such-ref\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  E: ''\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: $E \u0026\u0026 \"x\" =~ true\n    changes:\n      paths:\n      - a\n      compare_to: no-such-ref\n",
+    "includes": []
+  }
+}

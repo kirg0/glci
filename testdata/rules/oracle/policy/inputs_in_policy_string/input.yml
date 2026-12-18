@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    b:
+      default: x
+---
+anchor:
+  script: [x]
+j:
+  script: [x]
+  except:
+    variables:
+      - $[[ inputs.b ]] == null

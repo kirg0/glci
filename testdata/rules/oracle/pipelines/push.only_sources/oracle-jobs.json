@@ -1,0 +1,26 @@
+{
+  "signature": {
+    "case": "push.only_sources",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "jobs": [
+    {
+      "name": "a_push",
+      "stage": "test"
+    },
+    {
+      "name": "a_pushes",
+      "stage": "test"
+    },
+    {
+      "name": "anchor",
+      "stage": "test"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "when_on_failure_is_refused_in_a_workflow_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - when: on_failure\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule when unknown value: on_failure"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - when: on_failure\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

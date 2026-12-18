@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "NUL_is_stripped_from_the_ends_of_the_name",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  name: \"\\0build\\0\"\nbuild:\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  name: \"\\0build\\0\"\nbuild:\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "build",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "make"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "refs_regexp_anchored_end_hit",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    - '/cle$/'\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  only:\n  - \"/cle$/\"\n",
+    "includes": []
+  }
+}

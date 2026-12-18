@@ -55,8 +55,11 @@
 #     asked        the exact lists asked, in order: top | all ([] = the tree
 #                  is not asked at all); checked when present
 #   source       where the expectation comes from
-#   oracle_open  why the row is not measured, when it follows the literal code
-#                and was never observed on the instance
+#   oracle_open  why the row is not measured: "unmeasurable: <why>" or
+#                "not measured: <why>"
+#   A row whose name is a directory of testdata/rules/oracle/exists is the
+#   answer of the instance: want.satisfied is whether the job probe is in the
+#   simulated answer.
 
 cases:
   # --- E1: an empty clause asks nothing -------------------------------------
@@ -356,21 +359,18 @@ cases:
     clause: {paths: [dir/]}
     want: {satisfied: false, match: none, asked: [all]}
     source: 'E6 (low=0 high=3: mid=1 y false -> low=2; mid=2 z false -> low=3; not satisfied)'
-    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
 
   - name: dir_slash_missed_left_of_the_middle
     all: [a, dir/x, y, z]
     clause: {paths: [dir/]}
     want: {satisfied: false, match: none, asked: [all]}
     source: 'E6 (low=0 high=4: mid=2 y false -> low=3; mid=3 z false -> low=4; not satisfied)'
-    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
 
   - name: dir_slash_missed_between_two_probes
     all: [a, b, c, dir/x, e]
     clause: {paths: [dir/]}
     want: {satisfied: false, match: none, asked: [all]}
     source: 'E6 (low=0 high=5: mid=2 c false -> low=3; mid=4 e false -> low=5; not satisfied - index 3 is never probed)'
-    oracle_open: the miss follows find-minimum bsearch over a non-monotonic block literally, not measured on the instance
 
   - name: dir_slash_absent_directory
     all: [a, b]

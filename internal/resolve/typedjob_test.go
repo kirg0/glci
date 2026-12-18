@@ -161,7 +161,7 @@ func TestTypedFillsTheJob(t *testing.T) {
 			src:   job + "  rules:\n    - changes:\n        paths: [src/**/*]\n        compare_to: main\n      exists:\n        paths: [Dockerfile]\n        project: group/proj\n        ref: main\n",
 			field: "Rules",
 			want: []model.Rule{{
-				Changes: &model.Changes{Paths: []string{"src/**/*"}, CompareTo: "main"},
+				Changes: &model.Changes{Paths: []string{"src/**/*"}, CompareTo: new("main")},
 				Exists:  &model.Exists{Paths: []string{"Dockerfile"}, Project: "group/proj", Ref: "main"},
 				Clauses: []model.ClauseKind{model.ClauseChanges, model.ClauseExists},
 			}},

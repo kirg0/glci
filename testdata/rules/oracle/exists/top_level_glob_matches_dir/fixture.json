@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-top_level_glob_matches_dir",
+  "branches": [
+    {
+      "name": "rt-exists-top_level_glob_matches_dir",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "docs/a.md",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

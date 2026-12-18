@@ -1,0 +1,20 @@
+anchor:
+  script: [x]
+j_old:
+  script: [x]
+  rules:
+    - changes:
+        paths: [old.txt]
+        compare_to: rt-cmp-base
+j_new:
+  script: [x]
+  rules:
+    - changes:
+        paths: [new.txt]
+        compare_to: rt-cmp-base
+j_any:
+  script: [x]
+  rules:
+    - changes:
+        paths: ['*']
+        compare_to: rt-cmp-base

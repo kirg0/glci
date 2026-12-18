@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: $A
+      when: on_success
+build:
+  script: [make]

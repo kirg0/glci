@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "invalid_sha_like_missing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - changes:\n        paths: [a]\n        compare_to: 0000000000000000000000000000000000000000\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule:changes compare to should be a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: 0\n",
+    "includes": [],
+    "jobs": []
+  }
+}

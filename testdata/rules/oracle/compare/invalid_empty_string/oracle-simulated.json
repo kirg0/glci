@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "invalid_empty_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - changes:\n        paths: [a]\n        compare_to: ''\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Failed to parse rule for probe: rules:changes:compare_to is not a valid ref"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: ''\n",
+    "includes": [],
+    "jobs": []
+  }
+}

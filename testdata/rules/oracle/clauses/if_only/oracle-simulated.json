@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  E: ''\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$E && \\\"x\\\" =~ true\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

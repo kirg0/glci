@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "workflow_second_rule_variables_dropped",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $NOPE\n      variables:\n        W: first\n    - variables:\n        W: second\nanchor:\n  script: [x]\nj_first:\n  script: [x]\n  rules:\n    - if: '$W == \"first\"'\nj_second:\n  script: [x]\n  rules:\n    - if: '$W == \"second\"'\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$NOPE\"\n    variables:\n      W: first\n  - variables:\n      W: second\nanchor:\n  script:\n  - x\nj_first:\n  script:\n  - x\n  rules:\n  - if: $W == \"first\"\nj_second:\n  script:\n  - x\n  rules:\n  - if: $W == \"second\"\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_second",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

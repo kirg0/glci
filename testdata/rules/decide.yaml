@@ -663,3 +663,165 @@ cases:
             - {kind: exists, satisfied: true, reason: 'exists is true: the files of project "group/other" are not visible locally'}
       tree_asked: []
     source: exists.yaml project_is_unseen_without_asking; exists.go (the reason)
+
+  # --- Clause order against the instance: the clauses of a rule are built in the order written, and the first to fail ends the rules ---
+
+  - name: changes_then_if_ends_with_the_parse_error_before_the_if_is_evaluated
+    rules:
+      - changes: {paths: [a], compare_to: no-such-ref}
+        if: '$E && "x" =~ true'
+        clauses: [changes, if]
+    vars: {E: ''}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          condition: '$E && "x" =~ true'
+          satisfied: false
+          variables: [{name: E, defined: true, value: ''}]
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F2, F4 (the clauses are built in the order written)
+    server: 'Failed to parse rule for probe: rules:changes:compare_to is not a valid ref'
+    probe: clauses/changes_then_if
+
+  - name: if_then_changes_ends_with_the_condition_error_before_git_is_asked
+    rules:
+      - if: '$E && "x" =~ true'
+        changes: {paths: [a], compare_to: no-such-ref}
+        clauses: [if, changes]
+    vars: {E: ''}
+    base: {head: H, default: main, clone: complete}
+    repo: {}
+    want:
+      error_type: condition
+      error_has: ['neither a string nor a regular expression']
+      error_index: 0
+      evaluations:
+        - index: 0
+          condition: '$E && "x" =~ true'
+          satisfied: false
+          variables: [{name: E, defined: true, value: ''}]
+          clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
+      asked: []
+    source: F2, F5 (the if is built first and raises; the compare_to is never parsed)
+    server: HTTP 500
+    probe: clauses/if_then_changes
+
+  - name: changes_alone_with_an_unknown_compare_to_is_the_parse_error
+    rules:
+      - changes: {paths: [a], compare_to: no-such-ref}
+    vars: {E: ''}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F4
+    server: 'Failed to parse rule for probe: rules:changes:compare_to is not a valid ref'
+    probe: clauses/changes_only
+
+  - name: an_if_alone_that_raises_is_the_condition_error
+    rules:
+      - if: '$E && "x" =~ true'
+    vars: {E: ''}
+    want:
+      error_type: condition
+      error_has: ['neither a string nor a regular expression']
+      error_index: 0
+      evaluations:
+        - index: 0
+          condition: '$E && "x" =~ true'
+          satisfied: false
+          variables: [{name: E, defined: true, value: ''}]
+          clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
+    source: F5 (an empty string is truthy, the right of && is evaluated)
+    server: HTTP 500
+    probe: clauses/if_only
+
+  - name: a_bad_changes_in_the_first_rule_hides_a_raising_if_in_the_second
+    rules:
+      - changes: {paths: [a], compare_to: no-such-ref}
+      - if: '$E && "x" =~ true'
+    vars: {E: ''}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F1, F4 (the rules are evaluated in order, the first failure ends them)
+    server: 'Failed to parse rule for probe: rules:changes:compare_to is not a valid ref'
+    probe: clauses/two_rules_first_bad_second_bad_if
+
+  - name: a_false_if_in_the_first_rule_does_not_hide_a_bad_changes_in_the_second
+    rules:
+      - if: $NEVER
+      - changes: {paths: [a], compare_to: no-such-ref}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 1
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          condition: $NEVER
+          satisfied: false
+          variables: [{name: NEVER}]
+          clauses: [{kind: if, satisfied: false}]
+        - index: 1
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F1, F4
+    server: 'Failed to parse rule for probe: rules:changes:compare_to is not a valid ref'
+    probe: clauses/two_rules_second_bad
+
+  - name: a_when_beside_a_bad_changes_does_not_change_the_error
+    rules:
+      - when: always
+        changes: {paths: [a], compare_to: no-such-ref}
+    base: {head: H, default: main, clone: complete}
+    repo:
+      commits: {no-such-ref: '!absent', refs/remotes/origin/no-such-ref: '!absent'}
+    want:
+      error_type: rule
+      error: 'rules:changes:compare_to is not a valid ref'
+      error_index: 0
+      seed: 'Failed to parse rule for build: rules:changes:compare_to is not a valid ref'
+      evaluations:
+        - index: 0
+          satisfied: false
+          variables: []
+          clauses:
+            - {kind: changes, satisfied: false, reason: 'rules:changes:compare_to is not a valid ref'}
+    source: F4, F7 (Decide does not look at when:)
+    server: 'Failed to parse rule for probe: rules:changes:compare_to is not a valid ref'
+    probe: clauses/when_between

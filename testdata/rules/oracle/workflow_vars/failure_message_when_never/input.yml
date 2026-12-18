@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - when: never
+anchor:
+  script: [x]

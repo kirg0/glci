@@ -92,6 +92,7 @@ const (
 	JobExcluded      ID = "job.excluded"
 	JobNeedsExcluded ID = "job.needs.excluded"
 	PipeEmpty        ID = "pipe.empty"
+	PipeRules        ID = "pipe.rules"
 	JobTrigger       ID = "job.trigger"
 	JobUnsupported   ID = "job.unsupported"
 	ArtPaths         ID = "art.paths"

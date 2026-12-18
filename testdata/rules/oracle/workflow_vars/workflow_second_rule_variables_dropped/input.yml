@@ -1,0 +1,17 @@
+workflow:
+  rules:
+    - if: $NOPE
+      variables:
+        W: first
+    - variables:
+        W: second
+anchor:
+  script: [x]
+j_first:
+  script: [x]
+  rules:
+    - if: '$W == "first"'
+j_second:
+  script: [x]
+  rules:
+    - if: '$W == "second"'

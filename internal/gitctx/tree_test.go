@@ -270,3 +270,34 @@ func TestFilesToldGitNotRunningFromAnEmptyTree(t *testing.T) {
 		}
 	}
 }
+
+func TestRealFilesListsSymlinkEntriesNotGitlinks(t *testing.T) {
+	t.Parallel()
+
+	r := newRepo(t)
+	r.write("a", "a\n")
+	r.write("docs/a.md", "doc\n")
+	r.write("pointer.tmp", "a")
+	r.git("add", "--", "a", "docs/a.md")
+	pointer := r.git("hash-object", "-w", "pointer.tmp")
+	const gitlink = "1111111111111111111111111111111111111111"
+	r.git("update-index", "--add", "--cacheinfo", "120000,"+pointer+",link")
+	r.git("update-index", "--add", "--cacheinfo", "120000,"+pointer+",dir_link")
+	r.git("update-index", "--add", "--cacheinfo", "160000,"+gitlink+",sub")
+	r.git("-c", "commit.gpgsign=false", "commit", "-m", "tree")
+
+	listing := r.git("ls-tree", "HEAD")
+	for _, want := range []string{"120000 blob " + pointer + "\tlink", "160000 commit " + gitlink + "\tsub"} {
+		if !strings.Contains(listing, want) {
+			t.Fatalf("the fixture does not hold the entry %q; ls-tree says:\n%s", want, listing)
+		}
+	}
+
+	d := r.differ()
+	if diff := cmp.Diff([]string{"a", "dir_link", "link"}, files(t, d, "HEAD", true)); diff != "" {
+		t.Errorf("Files(HEAD, top level) with a symlink entry and a gitlink (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"a", "dir_link", "docs/a.md", "link"}, files(t, d, "HEAD", false)); diff != "" {
+		t.Errorf("Files(HEAD, full) with a symlink entry and a gitlink (-want +got):\n%s", diff)
+	}
+}

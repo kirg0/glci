@@ -1,0 +1,7 @@
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - exists:
+        - "big.bin"

@@ -6,8 +6,10 @@
 # cases.yaml are; every diagnostic of the run is listed, in order - a row
 # lists nothing where the answer is silence.
 #
-# The facts were read in GitLab v18.11.9-ee for the checkbox (workflow.rb,
-# rules/rule.rb), not measured on the instance:
+# The facts were read in GitLab v18.11.9-ee (workflow.rb, rules/rule.rb) and
+# measured on the instance: one directory of testdata/rules/oracle/typed_workflow
+# per row that has one, held equal to the errors of the row by
+# TestRulesTablesAgreeWithTheInstance:
 #
 #   T1  a workflow rule takes the keys of a job rule - allow_failure and
 #       needs included, which it does nothing with (issue 436473) - and so
@@ -26,8 +28,13 @@
 #   warnings     the warnings of phase 8, in order: {code, line, msg}.
 #                msg is stated only where the text is the server's; the text
 #                of cfg.accepted is glci's own and is left unstated.
+#   server_only  the sentences of the server's static answer that glci does
+#                not give, in order, each with its tail in source.
+#   probe        the directory under testdata/rules/oracle that holds the
+#                answer, group/name, when it is not the name of the row.
 #   source       where the expectation comes from.
-#   oracle_open  why the row is not measured on the instance.
+#   oracle_open  why the row is not measured on the instance: "unmeasurable:
+#                <why>" or "not measured: <why>".
 
 - name: allow_failure and needs are accepted in a workflow rule
   src: |
@@ -42,7 +49,6 @@
     - {code: cfg.accepted, line: 4}
     - {code: cfg.accepted, line: 5}
   source: T1 (workflow.rb at v18.11.9-ee, issue 436473)
-  oracle_open: the two keys under workflow:rules are not measured on the instance
 
 - name: interruptible is unknown in a workflow rule
   src: |
@@ -53,9 +59,8 @@
     build:
       script: [make]
   errors:
-    - {code: cfg.schema, line: 4}
+    - {code: cfg.schema, line: 4, msg: "workflow:rules:rule config contains unknown keys: interruptible"}
   source: T2 (workflow.rb at v18.11.9-ee)
-  oracle_open: the text of the server for interruptible under workflow:rules is not measured
 
 - name: when always and never are taken by a workflow rule
   src: |
@@ -79,7 +84,6 @@
   errors:
     - {code: cfg.rules, line: 4, msg: "workflow:rules:rule when unknown value: on_success"}
   source: T3; SPEC §12.5 (workflow with when on_success is refused by GitLab)
-  oracle_open: the text is read from the source, not measured on the instance
 
 - name: when manual is refused in a workflow rule
   src: |
@@ -91,7 +95,6 @@
   errors:
     - {code: cfg.rules, line: 3, msg: "workflow:rules:rule when unknown value: manual"}
   source: T3; SPEC §12.5
-  oracle_open: the text is read from the source, not measured on the instance
 
 - name: when delayed is refused in a workflow rule
   src: |
@@ -118,7 +121,6 @@
   errors:
     - {code: cfg.rules, line: 3, msg: "workflow:rules:rule when unknown value: on_failure"}
   source: T3; SPEC §12.5
-  oracle_open: the text is read from the source, not measured on the instance
 
 - name: when on_success is taken by a job rule
   src: |

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "hash_project_without_ref",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - exists:\n        paths: [a]\n        project: root/glci-oracle\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - exists:\n      paths:\n      - a\n      project: root/glci-oracle\n",
+    "includes": []
+  }
+}

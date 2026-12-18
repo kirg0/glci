@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "workflow_second_rule_variables_dropped",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $NOPE\n      variables:\n        W: first\n    - variables:\n        W: second\nanchor:\n  script: [x]\nj_first:\n  script: [x]\n  rules:\n    - if: '$W == \"first\"'\nj_second:\n  script: [x]\n  rules:\n    - if: '$W == \"second\"'\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$NOPE\"\n    variables:\n      W: first\n  - variables:\n      W: second\nanchor:\n  script:\n  - x\nj_first:\n  script:\n  - x\n  rules:\n  - if: $W == \"first\"\nj_second:\n  script:\n  - x\n  rules:\n  - if: $W == \"second\"\n",
+    "includes": []
+  }
+}

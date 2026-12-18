@@ -1,0 +1,5 @@
+anchor:
+  script: [x]
+j:
+  script: [x]
+  only: ['/a@b/']

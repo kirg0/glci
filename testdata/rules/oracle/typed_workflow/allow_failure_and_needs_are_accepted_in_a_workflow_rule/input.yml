@@ -1,0 +1,7 @@
+workflow:
+  rules:
+    - if: $A
+      allow_failure: true
+      needs: [x]
+build:
+  script: [make]

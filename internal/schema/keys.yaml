@@ -773,7 +773,10 @@ keys:
               - path: top.include.rules.changes.compare_to
                 state: supported
                 forms: [scalar]
+                value_type: string
+                attribute: true
                 doc: "ref the changed paths are computed against"
+                note: "type: String in lib/gitlab/ci/config/entry/rules/rule/changes.rb at v18.11.9-ee"
           - path: top.include.rules.when
             state: supported
             forms: [scalar]
@@ -999,7 +1002,10 @@ keys:
               - path: top.workflow.rules.changes.compare_to
                 state: supported
                 forms: [scalar]
+                value_type: string
+                attribute: true
                 doc: "ref the changed paths are computed against"
+                note: "type: String in lib/gitlab/ci/config/entry/rules/rule/changes.rb at v18.11.9-ee"
           - path: top.workflow.rules.exists
             state: supported
             forms: [scalar, seq, map]
@@ -1866,7 +1872,10 @@ keys:
           - path: job.rules.changes.compare_to
             state: supported
             forms: [scalar]
+            value_type: string
+            attribute: true
             doc: "ref the changed paths are computed against"
+            note: "type: String in lib/gitlab/ci/config/entry/rules/rule/changes.rb at v18.11.9-ee"
       - path: job.rules.exists
         state: supported
         forms: [scalar, seq, map]
@@ -2187,7 +2196,10 @@ keys:
                   - path: job.trigger.include.rules.changes.compare_to
                     state: supported
                     forms: [scalar]
+                    value_type: string
+                    attribute: true
                     doc: "ref the changed paths are computed against"
+                    note: "type: String in lib/gitlab/ci/config/entry/rules/rule/changes.rb at v18.11.9-ee"
               - path: job.trigger.include.rules.when
                 state: supported
                 forms: [scalar]

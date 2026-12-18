@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "null_sub-keys_are_allowed",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only:\n    refs:\n    variables:\n    changes:\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only:\n    refs:\n    variables:\n    changes:\n",
+    "includes": []
+  }
+}

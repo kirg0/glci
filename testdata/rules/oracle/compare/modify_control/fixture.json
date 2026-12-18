@@ -1,0 +1,35 @@
+{
+  "ref": "rt-cmp-modify",
+  "branches": [
+    {
+      "name": "rt-cmp-base",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "old.txt",
+              "content": "line1\nline2\nline3\nline4\nline5\nline6\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rt-cmp-modify",
+      "from": "rt-cmp-base",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "update",
+              "file_path": "old.txt",
+              "content": "changed\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

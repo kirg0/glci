@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "interruptible_is_unknown_in_a_workflow_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $A\n      interruptible: true\nbuild:\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule config contains unknown keys: interruptible"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$A\"\n    interruptible: true\nbuild:\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

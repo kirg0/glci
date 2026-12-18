@@ -23,7 +23,7 @@ const jobCasesFile = "../../testdata/checks/jobs.yaml"
 
 var jobProfileCheckIDs = []check.ID{
 	check.JobTags, check.JobManual, check.JobExcluded, check.JobTrigger, check.ResConcurrency,
-	check.JobNeedsExcluded, check.PipeEmpty,
+	check.JobNeedsExcluded, check.PipeEmpty, check.PipeRules,
 }
 
 var clauseKinds = map[string]model.ClauseKind{
@@ -46,11 +46,20 @@ type jobCase struct {
 	Input  string     `yaml:"input"`
 	Jobs   []jobInRow `yaml:"jobs"`
 	Needs  []string   `yaml:"needs"`
+	Rules  []ruleDiag `yaml:"rules"`
 	Absent []string   `yaml:"absent"`
 	Status string     `yaml:"status"`
 	Reason string     `yaml:"reason"`
 	Detail string     `yaml:"detail"`
 	Long   *string    `yaml:"long"`
+}
+
+type ruleDiag struct {
+	Msg  string `yaml:"msg"`
+	Hint string `yaml:"hint"`
+	File string `yaml:"file"`
+	Line int    `yaml:"line"`
+	Col  int    `yaml:"col"`
 }
 
 type jobInRow struct {
@@ -265,6 +274,9 @@ func (c jobCase) input() *check.JobsInput {
 	for _, msg := range c.Needs {
 		in.Needs = append(in.Needs, errs.New(check.JobNeedsExcluded.String(), errs.Position{}, msg))
 	}
+	for _, d := range c.Rules {
+		in.Rules = append(in.Rules, errs.New(check.PipeRules.String(), errs.Position{File: d.File, Line: d.Line, Col: d.Col}, d.Msg).WithHint(d.Hint))
+	}
 
 	return in
 }
@@ -369,6 +381,7 @@ func TestJobChecksAreTheirCatalogRows(t *testing.T) {
 		check.ResConcurrency:   check.ScopeProfile,
 		check.JobNeedsExcluded: check.ScopeProfile,
 		check.PipeEmpty:        check.ScopeProfile,
+		check.PipeRules:        check.ScopeProfile,
 		check.JobUnsupported:   check.ScopeResolve,
 		check.ArtPaths:         check.ScopeResolve,
 		check.ArtSize:          check.ScopeProfile,

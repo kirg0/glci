@@ -127,7 +127,12 @@ func changesOver(t *testing.T, dir, baseRef string) *rules.Changes {
 func evalChanges(t *testing.T, c *rules.Changes, compareTo string, paths ...string) (rules.ChangesDecision, error) {
 	t.Helper()
 
-	return c.Eval(model.Changes{Paths: paths, CompareTo: compareTo}, nil)
+	var ref *string
+	if compareTo != "" {
+		ref = &compareTo
+	}
+
+	return c.Eval(model.Changes{Paths: paths, CompareTo: ref}, nil)
 }
 
 func TestRealChainTakesTheMergeBaseWithTheDefaultBranch(t *testing.T) {

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "workflow_unknown_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - when: sometimes\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule when unknown value: sometimes"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - when: sometimes\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

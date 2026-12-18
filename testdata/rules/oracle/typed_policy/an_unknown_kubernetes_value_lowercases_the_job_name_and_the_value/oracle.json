@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "an_unknown_kubernetes_value_lowercases_the_job_name_and_the_value",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "Build:\n  script: [make]\n  only:\n    kubernetes: X\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:only kubernetes unknown value: x"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nBuild:\n  script:\n  - make\n  only:\n    kubernetes: X\n",
+    "includes": []
+  }
+}

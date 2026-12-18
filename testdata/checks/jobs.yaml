@@ -1,5 +1,5 @@
 # Table of the profile checks of group E: job.tags, job.manual, job.excluded,
-# job.trigger, res.concurrency, job.needs.excluded and pipe.empty (SPEC §5.7). Read by TestJobCheckTable in
+# job.trigger, res.concurrency, job.needs.excluded, pipe.empty and pipe.rules. Read by TestJobCheckTable in
 # internal/check/jobs_test.go. The jobs are check.JobsInput as phase 11 leaves
 # it; the end-to-end rows from YAML live in internal/app/jobchecks_test.go.
 #
@@ -23,6 +23,8 @@
 #     policy          PolicyDecision: included, default_only, only, except with
 #                     kind, satisfied, match, path, reason, variables.
 #   needs     the messages of the job.needs.excluded verdicts of phase 12.
+#   rules     the pipe.rules diagnostics of phases 9 and 11: msg, hint, file,
+#             line, col.
 #   absent    values present in jobs that must appear nowhere in the result.
 #   status    pass, fail or skip. reason: not_applicable for a skip, none else.
 #   detail    the exact Detail.
@@ -700,4 +702,102 @@
   status: fail
   reason: none
   detail: only .pre and .post jobs survive the rules in this profile
+  long: The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs
+
+# --- pipe.rules and its neighbour ---
+
+- name: pipe rules without resolved jobs
+  check: pipe.rules
+  why: Jobs nil means phase 11 did not run, Skip/not_applicable
+  input: absent
+  status: skip
+  reason: not_applicable
+  detail: the jobs of the profile were not resolved in this run
+  long: ""
+
+- name: pipe rules when every rule evaluates
+  check: pipe.rules
+  why: the control of the rows below, the same jobs with no diagnostic of phase 11
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+    - {name: test, stage: test, included: true, when: on_success}
+  status: pass
+  reason: none
+  detail: workflow:rules and the rules and only/except of every job evaluate without an error in this profile
+  long: ""
+
+- name: pipe rules with one failure
+  check: pipe.rules
+  why: the detail is the first diagnostic with its position, the long text adds its hint under it
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+  rules:
+    - {file: .gitlab-ci.yml, line: 4, col: 7, msg: "jobs:build:rules:rule if cannot be evaluated", hint: "GitLab creates no pipeline"}
+  status: fail
+  reason: none
+  detail: ".gitlab-ci.yml:4:7: jobs:build:rules:rule if cannot be evaluated"
+  long: |-
+    .gitlab-ci.yml:4:7: jobs:build:rules:rule if cannot be evaluated
+      GitLab creates no pipeline
+
+- name: pipe rules with two failures
+  check: pipe.rules
+  why: the detail counts the rest, the long text lists every diagnostic; a failure in workflow:rules does not hide one of a job
+  jobs: []
+  rules:
+    - {msg: "workflow:rules:rule if cannot be evaluated", hint: "first hint"}
+    - {msg: "jobs:build:only variables cannot be evaluated", hint: "second hint"}
+  status: fail
+  reason: none
+  detail: workflow:rules:rule if cannot be evaluated and 1 more
+  long: |-
+    workflow:rules:rule if cannot be evaluated
+      first hint
+    jobs:build:only variables cannot be evaluated
+      second hint
+
+- name: pipe rules when workflow creates no pipeline
+  check: pipe.rules
+  why: a pipeline that is not created for the rules of workflow is no reason to skip, the rules still evaluate
+  input: not_created
+  rules:
+    - {msg: "workflow:rules:rule if cannot be evaluated", hint: "GitLab creates no pipeline"}
+  status: fail
+  reason: none
+  detail: workflow:rules:rule if cannot be evaluated
+  long: |-
+    workflow:rules:rule if cannot be evaluated
+      GitLab creates no pipeline
+
+- name: pipe empty is not applicable when the rules fail to evaluate
+  check: pipe.empty
+  why: GitLab creates no pipeline for another reason, pipe.rules reports it; without the failure the same jobs fail pipe.empty (the row below)
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+  rules:
+    - {msg: "jobs:build:rules:rule if cannot be evaluated", hint: "GitLab creates no pipeline"}
+  status: skip
+  reason: not_applicable
+  detail: GitLab creates no pipeline in this profile because its rules fail to evaluate, which pipe.rules reports
+  long: ""
+
+- name: pipe empty is not applicable when workflow rules fail to evaluate
+  check: pipe.empty
+  why: the failure of workflow:rules leaves no pipeline, and pipe.empty must not say the pipeline did not run
+  input: not_created
+  rules:
+    - {msg: "workflow:rules:rule if cannot be evaluated", hint: "GitLab creates no pipeline"}
+  status: skip
+  reason: not_applicable
+  detail: GitLab creates no pipeline in this profile because its rules fail to evaluate, which pipe.rules reports
+  long: ""
+
+- name: pipe empty control with every job excluded and no failure
+  check: pipe.empty
+  why: the control of the two rows above, the same excluded jobs and no diagnostic
+  jobs:
+    - {name: build, stage: build, included: false, when: never}
+  status: fail
+  reason: none
+  detail: every job is excluded by rules in this profile
   long: The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs

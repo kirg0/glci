@@ -168,7 +168,7 @@ func profileNeeds(rj *model.ResolvedJob, base []model.Need, jobs []model.Resolve
 			continue
 		}
 		t, found := byName[n.Job]
-		if !found || jobs[t].Included {
+		if !found || jobs[t].Included || jobs[t].Err != nil {
 			continue
 		}
 		diags.Add(errs.New(checkNeedsExcluded, jobPos(rj.Job), "'"+rj.Name+"' job needs '"+n.Job+"' job, but '"+n.Job+

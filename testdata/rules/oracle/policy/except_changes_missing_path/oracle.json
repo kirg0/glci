@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "except_changes_missing_path",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  except:\n    changes:\n      - no/such/path\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  except:\n    changes:\n    - no/such/path\n",
+    "includes": []
+  }
+}

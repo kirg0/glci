@@ -46,7 +46,7 @@ func changed(t *testing.T, d gitctx.Differ, base, head string) []string {
 	if !baseSHA.OK() || !headSHA.OK() {
 		t.Fatalf("Commit(%q) = %s, Commit(%q) = %s; the fixture has both", base, renderValue(baseSHA), head, renderValue(headSHA))
 	}
-	paths, err := d.Changed(baseSHA.Text, headSHA.Text)
+	paths, err := d.Changed(baseSHA.Text, headSHA.Text, false)
 	if err != nil {
 		t.Fatalf("Changed(%s, %s): %v", base, head, err)
 	}
@@ -303,7 +303,107 @@ func TestDifferToldGitNotRunningFromNoAnswer(t *testing.T) {
 	gitDiff := &fakeGit{t: t, answers: map[string]answer{
 		"diff --name-only -z --no-renames a b": broken(),
 	}}
-	if paths, err := (gitctx.Differ{Root: ".", Git: gitDiff, Ctx: context.Background()}).Changed("a", "b"); err == nil {
+	if paths, err := (gitctx.Differ{Root: ".", Git: gitDiff, Ctx: context.Background()}).Changed("a", "b", false); err == nil {
 		t.Errorf("Changed with git not starting = %q, nil; want an error", paths)
+	}
+}
+
+func changedWithRenames(t *testing.T, d gitctx.Differ, base, head string, renames bool) []string {
+	t.Helper()
+
+	baseSHA := d.Commit(base)
+	headSHA := d.Commit(head)
+	if !baseSHA.OK() || !headSHA.OK() {
+		t.Fatalf("Commit(%q) = %s, Commit(%q) = %s; the fixture has both", base, renderValue(baseSHA), head, renderValue(headSHA))
+	}
+	paths, err := d.Changed(baseSHA.Text, headSHA.Text, renames)
+	if err != nil {
+		t.Fatalf("Changed(%s, %s, %v): %v", base, head, renames, err)
+	}
+
+	return sorted(paths)
+}
+
+func TestRealChangedRenameFlagDecidesWhetherTheOldNameIsListed(t *testing.T) {
+	t.Parallel()
+
+	const body = "line1\nline2\nline3\nline4\nline5\nline6\n"
+	cases := []struct {
+		name    string
+		edit    string
+		renames bool
+		want    []string
+	}{
+		{name: "pure rename without the flag", renames: false, want: []string{"new.txt", "old.txt"}},
+		{name: "pure rename with the flag", renames: true, want: []string{"new.txt"}},
+		{name: "rename with an edit without the flag", edit: "line3 edited\n", renames: false, want: []string{"new.txt", "old.txt"}},
+		{name: "rename with an edit with the flag", edit: "line3 edited\n", renames: true, want: []string{"new.txt"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newRepo(t)
+			r.write("old.txt", body)
+			r.write("keep.txt", "keep\n")
+			r.commitAll("base")
+			base := r.git("rev-parse", "HEAD")
+
+			r.git("mv", "old.txt", "new.txt")
+			if tc.edit != "" {
+				r.write("new.txt", strings.Replace(body, "line3\n", tc.edit, 1))
+			}
+			r.commitAll("rename")
+
+			got := changedWithRenames(t, r.differ(), base, "HEAD", tc.renames)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("%s (-want +got):\n%s", tc.name, diff)
+			}
+		})
+	}
+}
+
+func TestRealChangedRenameFlagKeepsAddAndModifyApart(t *testing.T) {
+	t.Parallel()
+
+	for _, renames := range []bool{false, true} {
+		r := newRepo(t)
+		r.write("edit.txt", "line1\nline2\nline3\nline4\nline5\nline6\n")
+		r.write("keep.txt", "keep\n")
+		r.commitAll("base")
+		base := r.git("rev-parse", "HEAD")
+
+		r.write("edit.txt", "line1\nline2\nline3 edited\nline4\nline5\nline6\n")
+		r.write("added.txt", "something unrelated\n")
+		r.commitAll("edit and add")
+
+		got := changedWithRenames(t, r.differ(), base, "HEAD", renames)
+		if diff := cmp.Diff([]string{"added.txt", "edit.txt"}, got); diff != "" {
+			t.Errorf("an edit and an addition with renames=%v (-want +got):\n%s", renames, diff)
+		}
+	}
+}
+
+func TestDifferChangedAsksGitForTheModeOfTheFlag(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		renames bool
+		ask     string
+	}{
+		{renames: false, ask: "diff --name-only -z --no-renames a b"},
+		{renames: true, ask: "diff --name-only -z --find-renames a b"},
+	} {
+		git := &fakeGit{t: t, answers: map[string]answer{tc.ask: {out: "x\x00"}}}
+		got, err := (gitctx.Differ{Root: ".", Git: git, Ctx: context.Background()}).Changed("a", "b", tc.renames)
+		if err != nil {
+			t.Fatalf("Changed(a, b, %v): %v", tc.renames, err)
+		}
+		if diff := cmp.Diff([]string{"x"}, got); diff != "" {
+			t.Errorf("Changed(a, b, %v) (-want +got):\n%s", tc.renames, diff)
+		}
+		if diff := cmp.Diff([]string{tc.ask}, git.questions()); diff != "" {
+			t.Errorf("the questions asked with renames=%v (-want +got):\n%s", tc.renames, diff)
+		}
 	}
 }

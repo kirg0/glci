@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "array_with_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - exists: [5]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule:exists config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - exists:\n    - 5\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,4 @@
+workflow:
+  name: "n-$CI_COMMIT_BRANCH"
+anchor:
+  script: [x]

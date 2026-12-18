@@ -1,0 +1,4 @@
+mixed:
+  script: [make]
+  rules:
+  only: [main]

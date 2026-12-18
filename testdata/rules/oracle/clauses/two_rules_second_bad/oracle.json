@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "two_rules_second_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  E: ''\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: $NEVER\n    - changes:\n        paths: [a]\n        compare_to: no-such-ref\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  E: ''\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$NEVER\"\n  - changes:\n      paths:\n      - a\n      compare_to: no-such-ref\n",
+    "includes": []
+  }
+}

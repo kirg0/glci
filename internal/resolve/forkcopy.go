@@ -241,6 +241,7 @@ func (c *typedCopy) rule(r model.Rule) model.Rule {
 func (c *typedCopy) changes(ch model.Changes) model.Changes {
 	out := ch
 	out.Paths = slices.Clone(ch.Paths)
+	out.CompareTo = ref(c, ch.CompareTo, itself)
 
 	return out
 }

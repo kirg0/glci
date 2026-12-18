@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "only_as_a_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only: main\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:only has to be either an array of conditions or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only: main\n",
+    "includes": [],
+    "jobs": []
+  }
+}

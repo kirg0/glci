@@ -27,6 +27,11 @@
 #       profile list, --changed or git is looked at (ADR-0032, ADR-0170)
 #   G2  with compare_to the diff is taken on every source and on a tag, and
 #       an invalid compare_to is the error on every source
+#   D6  a compare_to that is '' or null names no commit anywhere: the error
+#       comes as soon as the clause is reached, before the profile list,
+#       --changed and the gate of the source
+#   D7  only the diff of a compare_to looks for renames (--find-renames, the
+#       old name is not listed); every other diff lists both names
 #
 # and where the row states what GitLab does, it cites changes.rb and
 # expand_variables.rb of the pinned instance (18.11.9), read on the instance.
@@ -48,9 +53,14 @@
 #            that state instead of a sha
 #     commits      ref -> sha                 (Repo.Commit)
 #     merge_bases  "a b" -> sha               (Repo.MergeBase)
-#     diffs        "base head" -> [paths]     (Repo.Changed)
+#     diffs        "base head" -> [paths]     (Repo.Changed); asked as
+#                                             "diff <base> <head>", with
+#                                             " renames" after it when the
+#                                             diff looks for renames
 #   vars     CI variables the clause is expanded with
-#   clause   {paths, compare_to}
+#   clause   {paths, compare_to, compare_to_null}: compare_to absent = the key
+#            is not written, '' = written empty; compare_to_null = written
+#            with no value
 #   want     the decision:
 #     satisfied, source (none|profile|flag|base_ref|merge_base|parent|
 #     compare_to), base, changed, pattern, path - each checked when present;
@@ -110,8 +120,8 @@ cases:
       merge_bases: {M H: B}
       diffs: {B H: [src/a.go]}
     clause: {paths: ['src/*.go']}
-    want: {satisfied: true, source: merge_base, base: B}
-    source: D1
+    want: {satisfied: true, source: merge_base, base: B, asked: [commit refs/remotes/origin/main, merge-base M H, diff B H]}
+    source: D1, D7 (the diff of the chain keeps both names of a rename)
 
   # --- D1, D2: the git part of the chain --------------------------------------
 
@@ -260,8 +270,8 @@ cases:
       merge_bases: {T H: B}
       diffs: {B H: [src/a.go]}
     clause: {paths: ['src/*.go'], compare_to: v1.0}
-    want: {satisfied: true, source: compare_to, base: B}
-    source: D3, D2; changes.rb modified_paths_since = diff_stats(merge_base(compare_to, sha), sha)
+    want: {satisfied: true, source: compare_to, base: B, asked: [commit v1.0, merge-base T H, diff B H renames]}
+    source: D3, D2, D5 (a renamed file is listed under its new name only); changes.rb modified_paths_since = diff_stats(merge_base(compare_to, sha), sha)
 
   - name: compare_to_found_as_a_branch_of_origin
     base: {head: H, default: main, clone: complete}
@@ -270,7 +280,7 @@ cases:
       merge_bases: {M H: B}
       diffs: {B H: [src/a.go]}
     clause: {paths: ['src/*.go'], compare_to: main}
-    want: {satisfied: true, source: compare_to, base: B}
+    want: {satisfied: true, source: compare_to, base: B, asked: [commit main, commit refs/remotes/origin/main, merge-base M H, diff B H renames]}
     source: D3 (GitLab resolves the branch on the server)
 
   - name: compare_to_full_ref_is_not_retried_on_origin
@@ -297,6 +307,55 @@ cases:
     clause: {paths: ['src/*.go'], compare_to: -x}
     want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
     source: D5 (a ref that starts with - names no commit and never reaches git)
+
+  - name: compare_to_empty_string_is_the_error_before_the_profile_list
+    base: {profile: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: ''}
+    want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
+    source: 'D6 (oracle testdata/rules/oracle/compare/invalid_empty_string: GitLab fails to parse the rule)'
+
+  - name: compare_to_empty_string_is_the_error_before_the_changed_flag
+    base: {changed: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: ''}
+    want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
+    source: D6
+
+  - name: compare_to_empty_string_is_the_error_on_a_source_without_a_diff
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: ''}
+    want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
+    source: D6, G1 (the gate of the source does not hold it back)
+
+  - name: compare_to_empty_string_is_the_error_on_a_tag
+    base: {tag: true, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to: ''}
+    want: {error: 'rules:changes:compare_to is not a valid ref', asked: []}
+    source: D6, G1
+
+  - name: compare_to_null_is_an_error_before_the_profile_list
+    base: {profile: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to_null: true}
+    want: {error: 'rules:changes:compare_to is null', asked: []}
+    source: 'D6 (oracle testdata/rules/oracle/compare/invalid_null: the instance answers HTTP 500)'
+
+  - name: compare_to_null_is_an_error_before_the_changed_flag
+    base: {changed: [src/a.go], head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to_null: true}
+    want: {error: 'rules:changes:compare_to is null', asked: []}
+    source: D6
+
+  - name: compare_to_null_is_an_error_on_a_source_without_a_diff
+    base: {pipeline_source: schedule, head: H, default: main, clone: complete}
+    repo: {}
+    clause: {paths: ['src/*.go'], compare_to_null: true}
+    want: {error: 'rules:changes:compare_to is null', asked: []}
+    source: D6, G1
 
   - name: compare_to_unknown_on_a_shallow_clone_is_true
     base: {head: H, default: main, clone: incomplete}
@@ -568,7 +627,7 @@ cases:
       source: compare_to
       base: B
       changed: [docs/a.md]
-      asked: [commit v1.0, merge-base T H, diff B H]
+      asked: [commit v1.0, merge-base T H, diff B H renames]
     source: 'G2; changes.rb modified_paths_since(compare_to) does not depend on the source'
 
   - name: compare_to_on_schedule_matches_the_diff
@@ -593,7 +652,7 @@ cases:
       source: compare_to
       base: B
       changed: [docs/a.md]
-      asked: [commit v1.0, merge-base T H, diff B H]
+      asked: [commit v1.0, merge-base T H, diff B H renames]
     source: 'G2; changes.rb modified_paths_since(compare_to) on a tag too'
 
   - name: compare_to_invalid_on_schedule_is_gitlabs_error

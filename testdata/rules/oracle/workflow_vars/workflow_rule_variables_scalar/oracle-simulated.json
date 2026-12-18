@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "workflow_rule_variables_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - variables: x\nanchor:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule:variables config should be a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - variables: x\nanchor:\n  script:\n  - x\n",
+    "includes": [],
+    "jobs": []
+  }
+}

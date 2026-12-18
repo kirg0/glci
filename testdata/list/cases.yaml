@@ -198,7 +198,7 @@
     rules: path and on a failed evaluation (resolve/jobrules.go, Run doc) -
     so included, not when, is what says it is out.
 
-- name: an if that fails to evaluate excludes the job and is not a diagnostic
+- name: an if that fails to evaluate fails the pipeline and emits no composition
   src: |
     variables:
       B: "1"
@@ -209,21 +209,11 @@
         - when: always
     fine:
       script: [make]
-  want: |
-    {"created": true,
-     "stages": [".pre", "build", "test", "deploy", ".post"],
-     "jobs": [
-       {"name": "broken", "stage": "test", "when": "never", "included": false, "bridge": false,
-        "needs": [], "allow_failure": false,
-        "rule_decision": {"kind": "rules", "matched": false, "index": -1}},
-       {"name": "fine", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
-        "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
+  diags: [pipe.rules]
   why: >
-    phase 11 keeps the failure on the job (ResolvedJob.Err) and the run goes
-    on: the job is listed as excluded with when never, and the run emits the
-    event with no diagnostic - the bridge from Err to a diagnostic is not
-    written yet (ADR-0172, testdata/jobrules "an if whose evaluation raises").
+    GitLab fails with an internal error and creates no pipeline when the
+    expression raises, so there is no composition to list: the
+    run stops on pipe.rules and the event is not emitted.
 
 # --- the fields of a job ---
 

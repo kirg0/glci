@@ -27,6 +27,8 @@ type policyCase struct {
 	Src        string          `yaml:"src"`
 	Errors     []policyDiagRow `yaml:"errors"`
 	Warnings   []policyDiagRow `yaml:"warnings"`
+	ServerOnly []string        `yaml:"server_only"`
+	Probe      string          `yaml:"probe"`
 	Source     string          `yaml:"source"`
 	OracleOpen string          `yaml:"oracle_open"`
 }

@@ -198,7 +198,8 @@ func rulesOf(row decideRow) []model.Rule {
 	for _, r := range row.Rules {
 		rule := model.Rule{If: r.If}
 		if r.Changes != nil {
-			rule.Changes = &model.Changes{Paths: r.Changes.Paths, CompareTo: r.Changes.CompareTo}
+			changes := r.Changes.clause()
+			rule.Changes = &changes
 		}
 		if r.Exists != nil {
 			rule.Exists = &model.Exists{Paths: r.Exists.Paths, Project: r.Exists.Project, Ref: r.Exists.Ref}
@@ -514,7 +515,7 @@ func TestDecideCarriesTheChangesDecision(t *testing.T) {
 		t.Run(row.Name, func(t *testing.T) {
 			t.Parallel()
 
-			clause := model.Changes{Paths: row.Clause.Paths, CompareTo: row.Clause.CompareTo}
+			clause := row.Clause.clause()
 			expand := patternExpander(t, row.Vars)
 			direct, derr := rules.NewChanges(baseOf(row.Base, newFakeRepo(t, row.Repo))).Eval(clause, expand)
 
@@ -663,7 +664,7 @@ func TestDecideMasksClauseTexts(t *testing.T) {
 		},
 		{
 			name:     "changes_reason_naming_the_compare_to",
-			rule:     model.Rule{Changes: &model.Changes{Paths: []string{"src/*.go"}, CompareTo: "$SECRET"}},
+			rule:     model.Rule{Changes: &model.Changes{Paths: []string{"src/*.go"}, CompareTo: new("$SECRET")}},
 			base:     changesBaseRow{Head: "H", Default: "main", Clone: "incomplete"},
 			repo:     absentRef,
 			inReason: true,
@@ -738,7 +739,7 @@ func TestDecideMasksTheFailingClauseNotTheError(t *testing.T) {
 		seen = append(seen, s)
 		return strings.ReplaceAll(s, secret, masked)
 	}
-	rs := []model.Rule{{Changes: &model.Changes{Paths: []string{"src/*.go"}, CompareTo: "$SECRET"}}}
+	rs := []model.Rule{{Changes: &model.Changes{Paths: []string{"src/*.go"}, CompareTo: new("$SECRET")}}}
 
 	got, err := rules.Decide(rs, ctx)
 	var re *rules.RuleError

@@ -192,8 +192,19 @@ func changesNode(c *model.Changes, at yamlutil.Pos) yamlutil.Node {
 
 	return mappingOf(at,
 		field{"paths", statedStringsNode(c.Paths, at)},
-		field{"compare_to", textNode(c.CompareTo, at)},
+		field{"compare_to", compareToNode(c, at)},
 	)
+}
+
+func compareToNode(c *model.Changes, at yamlutil.Pos) yamlutil.Node {
+	switch {
+	case c.CompareToNull:
+		return yamlutil.ValueNode(nil, at)
+	case c.CompareTo != nil:
+		return yamlutil.StringNode(*c.CompareTo, at)
+	}
+
+	return nil
 }
 
 func existsNode(e *model.Exists, at yamlutil.Pos) yamlutil.Node {

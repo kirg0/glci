@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "workflow_name_value",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  name: \"n-$CI_COMMIT_BRANCH\"\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  name: n-$CI_COMMIT_BRANCH\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

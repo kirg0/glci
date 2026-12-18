@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_workflow_variable_is_expanded_in_the_name_and_kept_raw_on_the_pipeline",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  G: g\nworkflow:\n  name: $W\n  rules:\n    - variables:\n        W: $G-x\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  G: g\nworkflow:\n  name: \"$W\"\n  rules:\n  - variables:\n      W: \"$G-x\"\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

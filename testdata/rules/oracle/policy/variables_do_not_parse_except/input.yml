@@ -1,0 +1,11 @@
+variables:
+  A: a
+  B: set
+anchor:
+  script: [x]
+j:
+  script: [x]
+  except:
+    variables:
+      - '$A =='
+      - $B

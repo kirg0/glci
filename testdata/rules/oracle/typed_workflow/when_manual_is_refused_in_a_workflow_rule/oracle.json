@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "when_manual_is_refused_in_a_workflow_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - when: manual\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule when unknown value: manual"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - when: manual\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

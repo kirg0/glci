@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-file_exact",
+  "branches": [
+    {
+      "name": "rt-exists-file_exact",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "docs/a.md",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

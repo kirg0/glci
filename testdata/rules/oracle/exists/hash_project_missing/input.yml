@@ -1,0 +1,8 @@
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - exists:
+        paths: [a]
+        project: root/no-such-project

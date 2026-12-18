@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - when: manual
+build:
+  script: [make]

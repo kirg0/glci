@@ -1,0 +1,11 @@
+variables:
+  E: ''
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$E && \"x\" =~ true"
+      changes:
+        paths: [a]
+        compare_to: no-such-ref

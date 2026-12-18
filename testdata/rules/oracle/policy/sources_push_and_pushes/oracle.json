@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "sources_push_and_pushes",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\na:\n  script: [x]\n  only: [push]\nb:\n  script: [x]\n  only: [pushes]\nc:\n  script: [x]\n  only: [web]\nd:\n  script: [x]\n  only: [webs]\ne:\n  script: [x]\n  only: [api]\nf:\n  script: [x]\n  only: [apis]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\na:\n  script:\n  - x\n  only:\n  - push\nb:\n  script:\n  - x\n  only:\n  - pushes\nc:\n  script:\n  - x\n  only:\n  - web\nd:\n  script:\n  - x\n  only:\n  - webs\ne:\n  script:\n  - x\n  only:\n  - api\nf:\n  script:\n  - x\n  only:\n  - apis\n",
+    "includes": []
+  }
+}

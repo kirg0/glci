@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "workflow_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $A\n      bogus: 1\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$A\"\n    bogus: 1\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

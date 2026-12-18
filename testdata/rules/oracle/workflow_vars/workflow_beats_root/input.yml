@@ -1,0 +1,16 @@
+variables:
+  A: g
+workflow:
+  rules:
+    - variables:
+        A: w
+anchor:
+  script: [x]
+j_w:
+  script: [x]
+  rules:
+    - if: '$A == "w"'
+j_g:
+  script: [x]
+  rules:
+    - if: '$A == "g"'

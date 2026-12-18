@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_null_rules_is_no_rules_and_only_is_legacy",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "mixed:\n  script: [make]\n  rules:\n  only: [main]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nmixed:\n  script:\n  - make\n  rules:\n  only:\n  - main\n",
+    "includes": []
+  }
+}

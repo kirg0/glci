@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "allow_failure_and_needs_are_accepted_in_a_workflow_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $A\n      allow_failure: true\n      needs: [x]\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$A\"\n    allow_failure: true\n    needs:\n    - x\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

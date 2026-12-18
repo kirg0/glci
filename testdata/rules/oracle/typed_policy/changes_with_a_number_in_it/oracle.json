@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "changes_with_a_number_in_it",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  except:\n    changes: [src/a.go, 1]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:except changes should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  except:\n    changes:\n    - src/a.go\n    - 1\n",
+    "includes": []
+  }
+}

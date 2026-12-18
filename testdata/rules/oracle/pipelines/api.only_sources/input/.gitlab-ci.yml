@@ -1,0 +1,26 @@
+anchor:
+  script: [x]
+a_api:
+  script: [x]
+  only: [api]
+a_apis:
+  script: [x]
+  only: [apis]
+a_web:
+  script: [x]
+  only: [web]
+a_webs:
+  script: [x]
+  only: [webs]
+a_push:
+  script: [x]
+  only: [push]
+a_pushes:
+  script: [x]
+  only: [pushes]
+a_schedules:
+  script: [x]
+  only: [schedules]
+a_triggers:
+  script: [x]
+  only: [triggers]

@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: $A
+      interruptible: true
+build:
+  script: [make]

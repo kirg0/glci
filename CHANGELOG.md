@@ -17,6 +17,10 @@ which change needs a major, minor or patch release, is described in
 
 ### Changed
 
+- A failure to evaluate rules in a profile now stops the command with exit code 2 and the new check `pipe.rules`, because GitLab creates no pipeline in that case: a `compare_to` that names no commit, is `''` or is null, and an `if` or an `only`/`except: variables` that raises with the variables of the pipeline. glci used to report such a job as failed and carry on with exit code 0. `glci run` starts no job.
+- `compare_to` diffs with rename detection, so a renamed file, with or without an edit, counts under its new name only. Without `compare_to` both names still count.
+- `compare_to` must be a string: a number, a list or a boolean is refused when the configuration loads.
+- The keys named in "config key may not be used with `rules`" follow the order they are written in the file.
 - glci evaluates every `rules:if`, and every `only: variables` and `except: variables` expression, with no variables set when it loads the configuration, the way GitLab does, and refuses one that fails: exit code 2, `cfg.rules` (`cfg.schema` for `only`/`except`). For example `$E || "x" =~ true` is refused even when `E` is set in `variables:`, and a regular expression on the left of `==` or `!=` with anything but a regular expression on the right is refused. Hidden jobs are not checked.
 - A mapping with many keys is parsed in linear time: 200 000 keys take a fraction of a second
   instead of about 20 seconds.
@@ -64,6 +68,7 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- `exists: [5]`, an array with an element that is not a string, is refused with GitLab's text, `config should be an array of strings`.
 - A string made only of ASCII whitespace and NUL is blank in a `rules:if` condition; glci used to count other Unicode spaces such as U+00A0 and U+3000 as blank too.
 - Two regular expressions in `rules:if` are equal when their sources and flags are, so `/ab/i == /(?i)ab/` is true.
 - Arrays and mappings turned into text by `$[[ inputs.X ]]` or `=~` print their strings the way Ruby's `String#inspect` does.

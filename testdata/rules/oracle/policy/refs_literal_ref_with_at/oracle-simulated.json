@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "refs_literal_ref_with_at",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only: ['a@b']\n",
+    "ref": "a@b",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  only:\n  - a@b\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

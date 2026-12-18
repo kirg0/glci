@@ -30,7 +30,8 @@
 #       workflow:rules stays; except: alone keeps the default only:
 #       (ADR-0173 F3, SPEC §12.4)
 #   F6  an if: that fails to parse is false and the next rule runs; one whose
-#       evaluation raises ends the rules with an error (ADR-0172)
+#       evaluation raises ends the rules with an error and fails the pipeline
+#       with pipe.rules
 #
 # Fields of a row:
 #   name         subtest name, English, unique.
@@ -58,8 +59,17 @@
 #       env_order      Env.Order; absent: not checked.
 #       err            condition | rule | policy | any: the kind of Err;
 #                      absent means Err is nil.
+#     diags      the diagnostics phase 11 returns, in order: {code, msg};
+#                absent means none.
 #   source       where the expectation comes from; required.
-#   oracle_open  why the row is not measured on the instance, when it is not.
+#   server       the answer of the instance when it is not valid: the one error
+#                of the simulated answer, or Undefined error, or HTTP 500;
+#                absent = valid, and the included jobs of want.jobs are the
+#                jobs of the simulated answer.
+#   probe        the directory under testdata/rules/oracle that holds the
+#                answer, group/name, when it is not the name of the row.
+#   oracle_open  why the row is not measured on the instance: "unmeasurable:
+#                <why>" or "not measured: <why>".
 #   pending      reason to skip the row.
 #   upstream     the codes phases 1 to 8 report on the document, in order;
 #                absent means none. Only a row about what phase 11 does with
@@ -394,7 +404,7 @@
       - {name: build, path: rules, included: true, when: manual, index: 1, evaluations: 2}
   source: F6 (Statement#truthful? rescues ExpressionError); testdata/rules/decide.yaml
 
-- name: an if whose evaluation raises is the job's error and the run goes on
+- name: an if whose evaluation raises fails the pipeline
   src: |
     variables:
       B: "1"
@@ -409,10 +419,13 @@
     jobs:
       - {name: broken, path: rules, included: false, when: never, index: -1, evaluations: 1, err: condition}
       - {name: fine, path: policy, included: true, when: on_success, policy: {default_only: true, included: true}}
-  source: F6, ADR-0172 (ConditionError ends the rules); ADR-0173 (the expression raises without inputs); jobrules.go Run doc
-  oracle_open: "how the unhandled exception looks on the server (rules.ConditionError)"
+    diags:
+      - {code: pipe.rules, msg: "jobs:broken:rules:rule if cannot be evaluated"}
+  source: F6 (ConditionError ends the rules); the server fails with an internal error and creates no pipeline)
+  server: HTTP 500
+  probe: jobrules/an_if_whose_evaluation_raises_is_the_job_s_error_and_the_run_goes_on
 
-- name: a variables policy whose evaluation raises is the job's error
+- name: a variables policy whose evaluation raises fails the pipeline
   src: |
     variables:
       B: "1"
@@ -424,8 +437,11 @@
   want:
     jobs:
       - {name: broken, path: policy, included: false, when: never, policy: {default_only: false, included: false}, err: policy}
-  source: "ADR-0173 (the accepted divergence, PolicyError); model.ResolvedJob.EffectiveWhen (a failed evaluation is never, on both paths - lead's decision)"
-  oracle_open: "GitLab's form for a PolicyError is unmeasured: the server fails the pipeline here (ADR-0173 accepted divergence)"
+    diags:
+      - {code: pipe.rules, msg: "jobs:broken:only variables cannot be evaluated"}
+  source: "the server fails with an internal error and creates no pipeline); model.ResolvedJob.EffectiveWhen (a failed evaluation is never, on both paths - lead's decision)"
+  server: HTTP 500
+  probe: jobrules/a_variables_policy_whose_evaluation_raises_is_the_job_s_error
 
 - name: a changes clause without an evaluator is the job's error
   src: |

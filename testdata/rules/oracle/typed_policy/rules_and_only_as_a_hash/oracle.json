@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "rules_and_only_as_a_hash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "mixed:\n  script: [make]\n  rules:\n    - if: $CI_COMMIT_BRANCH\n  only:\n    refs: [main]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:mixed config key may not be used with `rules`: only"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nmixed:\n  script:\n  - make\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n  only:\n    refs:\n    - main\n",
+    "includes": []
+  }
+}

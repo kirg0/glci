@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "an_if_whose_evaluation_raises_is_the_job_s_error_and_the_run_goes_on",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  B: \"1\"\nbroken:\n  script: [make]\n  rules:\n    - if: '$B && \"x\" =~ true'\n    - when: always\nfine:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [
+      "jobs:broken may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nvariables:\n  B: '1'\nbroken:\n  script:\n  - make\n  rules:\n  - if: $B \u0026\u0026 \"x\" =~ true\n  - when: always\nfine:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

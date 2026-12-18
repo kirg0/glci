@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-dir_with_slash",
+  "branches": [
+    {
+      "name": "rt-exists-dir_with_slash",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "docs/a.md",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

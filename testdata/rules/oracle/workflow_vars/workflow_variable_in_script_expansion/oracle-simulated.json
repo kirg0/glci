@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "workflow_variable_in_script_expansion",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  G: g\nworkflow:\n  rules:\n    - variables:\n        W: $G-x\nanchor:\n  script: [x]\nj:\n  script: [echo $W]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  G: g\nworkflow:\n  rules:\n  - variables:\n      W: \"$G-x\"\nanchor:\n  script:\n  - x\nj:\n  script:\n  - echo $W\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "echo $W"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

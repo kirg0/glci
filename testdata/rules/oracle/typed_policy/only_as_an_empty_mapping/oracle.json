@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "only_as_an_empty_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only: {}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:only config can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only: {}\n",
+    "includes": []
+  }
+}

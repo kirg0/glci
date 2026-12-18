@@ -1,0 +1,7 @@
+anchor:
+  script: [x]
+j:
+  script: [x]
+  only:
+    changes:
+      - '**/*'

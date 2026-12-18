@@ -1,0 +1,10 @@
+variables:
+  B: x
+  A: $B
+workflow:
+  rules:
+    - if: '$A == "x"'
+      when: never
+    - if: '$A == "$B"'
+anchor:
+  script: [x]

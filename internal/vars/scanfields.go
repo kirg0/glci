@@ -238,10 +238,10 @@ func changesPaths(key string, c *model.Changes, at model.Position) []fieldValue 
 }
 
 func changesCompareTo(key string, c *model.Changes, at model.Position) []fieldValue {
-	if c == nil {
+	if c == nil || c.CompareTo == nil {
 		return nil
 	}
-	return one(key, c.CompareTo, at)
+	return one(key, *c.CompareTo, at)
 }
 
 func existsPaths(key string, e *model.Exists, at model.Position) []fieldValue {

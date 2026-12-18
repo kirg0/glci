@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "the_keys_are_named_in_the_order_of_the_list_and_not_as_written",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "mixed:\n  script: [make]\n  except: [tags]\n  only: [main]\n  rules:\n    - if: $CI_COMMIT_BRANCH\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:mixed config key may not be used with `rules`: except, only"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nmixed:\n  script:\n  - make\n  except:\n  - tags\n  only:\n  - main\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n",
+    "includes": [],
+    "jobs": []
+  }
+}

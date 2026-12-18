@@ -1,0 +1,14 @@
+spec:
+  inputs:
+    b:
+      type: boolean
+      default: true
+---
+anchor:
+  script: [x]
+j:
+  script: [x]
+  only:
+    variables:
+      - $[[ inputs.b ]]
+      - '"x" =~ $[[ inputs.b ]]'

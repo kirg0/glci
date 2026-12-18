@@ -1,0 +1,13 @@
+one:
+  script: [make]
+  rules:
+    - if: $A
+  only: [main]
+two:
+  script: [make]
+  only: [main]
+three:
+  script: [make]
+  rules:
+    - if: $A
+  except: [main]

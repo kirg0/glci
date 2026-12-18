@@ -89,7 +89,13 @@ func readInstanceTable(t *testing.T, table string) []instanceRow {
 func readInstanceAnswer(t *testing.T, dir string) instanceAnswer {
 	t.Helper()
 
-	path := filepath.Join(oracleProbesDir, filepath.FromSlash(dir), "oracle-simulated.json")
+	return readInstanceAnswerFile(t, dir, "oracle-simulated.json")
+}
+
+func readInstanceAnswerFile(t *testing.T, dir, file string) instanceAnswer {
+	t.Helper()
+
+	path := filepath.Join(oracleProbesDir, filepath.FromSlash(dir), file)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
@@ -234,11 +240,14 @@ func TestRulesTablesAgreeWithTheInstance(t *testing.T) {
 		}
 	}
 
+	reg := checkRegistry(t, add)
+
 	if probed == 0 || dirs == 0 {
 		t.Fatalf("no probe directory was matched to a table row: %d rows, %d probed, %d directories", rows, probed, dirs)
 	}
 	for _, p := range problems {
 		t.Errorf("%s (%s): %s", p.row, p.dir, p.problem)
 	}
-	fmt.Printf("ruleprobes: %d rows, %d with a probe, %d probe directories checked, %d disagreements\n", rows, probed, dirs, len(problems))
+	fmt.Printf("ruleprobes: %d rows, %d with a probe, %d probe directories checked, %d registry rows, %d of them with an answer, %d oracle_open left (%d unmeasurable, %d not measured), %d disagreements\n",
+		rows, probed, dirs, reg.rows, reg.answered, reg.open, reg.unmeasurable, reg.notMeasured, len(problems))
 }

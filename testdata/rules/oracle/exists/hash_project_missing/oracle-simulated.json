@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "hash_project_missing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - exists:\n        paths: [a]\n        project: root/no-such-project\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Failed to parse rule for probe: rules:exists:project `root/no-such-project` not found or access denied"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - exists:\n      paths:\n      - a\n      project: root/no-such-project\n",
+    "includes": [],
+    "jobs": []
+  }
+}

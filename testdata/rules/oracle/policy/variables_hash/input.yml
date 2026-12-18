@@ -1,0 +1,53 @@
+variables:
+  A: a
+anchor:
+  script: [x]
+v_ref:
+  script: [x]
+  only:
+    variables:
+      - $CI_COMMIT_REF_NAME == "oracle"
+v_branch:
+  script: [x]
+  only:
+    variables:
+      - $CI_COMMIT_BRANCH == "oracle"
+v_source:
+  script: [x]
+  only:
+    variables:
+      - $CI_PIPELINE_SOURCE == "push"
+v_project:
+  script: [x]
+  only:
+    variables:
+      - $CI_PROJECT_PATH == "root/glci-oracle"
+v_root:
+  script: [x]
+  only:
+    variables:
+      - $A == "a"
+v_job:
+  script: [x]
+  variables:
+    J: j
+  only:
+    variables:
+      - $J == "j"
+v_job_unset_on_root:
+  script: [x]
+  variables:
+    J: j
+  only:
+    variables:
+      - $J
+v_sha:
+  script: [x]
+  only:
+    variables:
+      - $CI_COMMIT_SHA
+v_server:
+  script: [x]
+  only:
+    variables:
+      - $GITLAB_CI == "true"

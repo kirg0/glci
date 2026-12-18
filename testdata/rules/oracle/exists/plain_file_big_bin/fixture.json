@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-plain_file_big_bin",
+  "branches": [
+    {
+      "name": "rt-exists-plain_file_big_bin",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "big.bin",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

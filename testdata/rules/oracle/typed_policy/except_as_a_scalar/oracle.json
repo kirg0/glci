@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "except_as_a_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  except: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:except has to be either an array of conditions or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  except: true\n",
+    "includes": []
+  }
+}

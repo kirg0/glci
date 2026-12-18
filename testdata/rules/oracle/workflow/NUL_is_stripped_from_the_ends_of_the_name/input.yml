@@ -1,0 +1,4 @@
+workflow:
+  name: "\0build\0"
+build:
+  script: [make]

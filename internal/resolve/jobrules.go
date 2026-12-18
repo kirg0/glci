@@ -2,7 +2,9 @@ package resolve
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"strconv"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/model"
@@ -20,7 +22,16 @@ const (
 
 const originJobVariables = "job:variables"
 
-const checkVarExpand = "var.expand"
+const (
+	checkVarExpand = "var.expand"
+	checkPipeRules = "pipe.rules"
+)
+
+const (
+	workflowRuleLoc   = "workflow:rules:rule"
+	hintRuleRaises    = "; GitLab evaluates the expression with the variables of the pipeline when it creates it, fails with an internal error and creates no pipeline"
+	hintCompareToNull = "compare_to is null; GitLab fails with an internal error when it evaluates this clause and creates no pipeline"
+)
 
 const originMatrixVariables = "job:parallel:matrix"
 
@@ -110,7 +121,7 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 		if st.Jobs[i].Job == nil {
 			continue
 		}
-		p.resolve(&st.Jobs[i], run, st)
+		diags.Append(p.resolve(&st.Jobs[i], run, st))
 		diags.Append(circularVariables(&st.Jobs[i], run))
 	}
 
@@ -150,7 +161,7 @@ type jobRun struct {
 	workflowRules bool
 }
 
-func (p jobRulesPhase) resolve(rj *model.ResolvedJob, run jobRun, st *State) {
+func (p jobRulesPhase) resolve(rj *model.ResolvedJob, run jobRun, st *State) errs.List {
 	job := rj.Job
 	rj.Included = false
 	rj.Decision = model.RuleDecision{Index: -1}
@@ -170,6 +181,64 @@ func (p jobRulesPhase) resolve(rj *model.ResolvedJob, run jobRun, st *State) {
 	} else {
 		p.byPolicy(rj, env, run.collection.get(), raw, run.workflowRules, st)
 	}
+
+	var diags errs.List
+	if d, failed := pipeRulesError(rj.Name, rj.Rules, jobPos(job), rj.Err, raw.Mask); failed {
+		diags.Add(d)
+	}
+
+	return diags
+}
+
+func pipeRulesError(job string, list []model.Rule, jobAt errs.Position, err error, mask func(string) string) (errs.Error, bool) {
+	if err == nil {
+		return errs.Error{}, false
+	}
+	loc := workflowRuleLoc
+	if job != "" {
+		loc = locate("jobs", job) + ":rules:rule"
+	}
+	ruleAt := func(i int) errs.Position {
+		if i < 0 || i >= len(list) {
+			return jobAt
+		}
+
+		return errs.At(list[i].Pos.File, list[i].Pos.Line, list[i].Pos.Col)
+	}
+
+	if pe, isPolicy := errors.AsType[*rules.PolicyError](err); isPolicy {
+		key := onlyKey
+		if pe.Except {
+			key = exceptKey
+		}
+		msg := locate(locate("jobs", job), key) + " variables " + textCannotEvaluate
+
+		return errs.New(checkPipeRules, jobAt, msg).WithHint(mask(pe.Err.Error()) + hintRuleRaises), true
+	}
+	if ce, isCondition := errors.AsType[*rules.ConditionError](err); isCondition {
+		msg := loc + " if " + textCannotEvaluate
+
+		return errs.New(checkPipeRules, ruleAt(ce.Index), msg).WithHint(mask(ce.Err.Error()) + hintRuleRaises), true
+	}
+	re, isRule := errors.AsType[*rules.RuleError](err)
+	cte, isCompareTo := errors.AsType[*rules.CompareToError](err)
+	if !isRule || !isCompareTo {
+		return errs.Error{}, false
+	}
+	at := ruleAt(re.Index)
+	if cte.Null {
+		return errs.New(checkPipeRules, at, loc+":changes compare_to "+textCannotEvaluate).WithHint(hintCompareToNull), true
+	}
+	msg := loc + ":changes compare_to is not a valid ref"
+	if job != "" {
+		msg = re.SeedText(job)
+	}
+	hint := "compare_to " + strconv.Quote(mask(cte.Ref)) + " names no commit, and this clone is complete; GitLab creates no pipeline"
+	if cte.Ref == "" {
+		hint = "compare_to is empty, so it names no commit; GitLab creates no pipeline"
+	}
+
+	return errs.New(checkPipeRules, at, msg).WithHint(hint), true
 }
 
 func matrixEnv(job, matrix model.Variables) model.Variables {

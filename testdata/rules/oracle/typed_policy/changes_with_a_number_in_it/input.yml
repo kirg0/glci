@@ -1,0 +1,4 @@
+build:
+  script: [make]
+  except:
+    changes: [src/a.go, 1]

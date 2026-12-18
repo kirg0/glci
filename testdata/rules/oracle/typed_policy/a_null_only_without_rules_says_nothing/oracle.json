@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_null_only_without_rules_says_nothing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only:\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only:\n",
+    "includes": []
+  }
+}

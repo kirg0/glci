@@ -1,0 +1,4 @@
+build:
+  script: [make]
+  except:
+    variables: ['$A ==', '$B', '"unterminated']

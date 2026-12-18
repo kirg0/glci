@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - variables:
+        W: 5
+anchor:
+  script: [x]

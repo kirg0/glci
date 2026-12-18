@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: $A
+      bogus: 1
+anchor:
+  script: [x]

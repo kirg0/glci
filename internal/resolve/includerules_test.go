@@ -181,7 +181,7 @@ func (emptyRepo) Commit(string) gitctx.Value { return gitctx.Absent("zzz") }
 
 func (emptyRepo) MergeBase(string, string) gitctx.Value { return gitctx.Absent("zzz") }
 
-func (emptyRepo) Changed(string, string) ([]string, error) { return nil, nil }
+func (emptyRepo) Changed(string, string, bool) ([]string, error) { return nil, nil }
 
 type fakeTree []string
 

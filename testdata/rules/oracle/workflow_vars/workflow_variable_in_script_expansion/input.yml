@@ -1,0 +1,10 @@
+variables:
+  G: g
+workflow:
+  rules:
+    - variables:
+        W: $G-x
+anchor:
+  script: [x]
+j:
+  script: [echo $W]

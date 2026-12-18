@@ -1,0 +1,20 @@
+{
+  "ref": "a@b",
+  "branches": [
+    {
+      "name": "a@b",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "f",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

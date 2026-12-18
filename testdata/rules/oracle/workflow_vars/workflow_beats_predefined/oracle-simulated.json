@@ -1,0 +1,63 @@
+{
+  "signature": {
+    "case": "workflow_beats_predefined",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - variables:\n        CI_COMMIT_REF_NAME: zzz\n        CI_PIPELINE_SOURCE: yyy\nanchor:\n  script: [x]\nj_zzz:\n  script: [x]\n  rules:\n    - if: '$CI_COMMIT_REF_NAME == \"zzz\"'\nj_oracle:\n  script: [x]\n  rules:\n    - if: '$CI_COMMIT_REF_NAME == \"oracle\"'\nj_yyy:\n  script: [x]\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"yyy\"'\nj_push:\n  script: [x]\n  rules:\n    - if: '$CI_PIPELINE_SOURCE == \"push\"'\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - variables:\n      CI_COMMIT_REF_NAME: zzz\n      CI_PIPELINE_SOURCE: yyy\nanchor:\n  script:\n  - x\nj_zzz:\n  script:\n  - x\n  rules:\n  - if: $CI_COMMIT_REF_NAME == \"zzz\"\nj_oracle:\n  script:\n  - x\n  rules:\n  - if: $CI_COMMIT_REF_NAME == \"oracle\"\nj_yyy:\n  script:\n  - x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"yyy\"\nj_push:\n  script:\n  - x\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_zzz",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_yyy",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

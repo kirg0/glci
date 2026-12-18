@@ -516,4 +516,6 @@
         needs: [{job: prep}]
         start_in: 0s
         interruptible: "true"
+    diags:
+      - {code: pipe.rules, msg: "jobs:test:rules:rule if cannot be evaluated"}
   source: O5; cases.yaml F6 (an if whose evaluation raises)

@@ -6,7 +6,10 @@ import (
 	"strings"
 )
 
-const renameMode = "--no-renames"
+const (
+	noRenames   = "--no-renames"
+	findRenames = "--find-renames"
+)
 
 const noMergeBase = 1
 
@@ -43,8 +46,12 @@ func (d Differ) MergeBase(a, b string) Value {
 	}
 }
 
-func (d Differ) Changed(base, head string) ([]string, error) {
-	out, err := d.Git.Run(d.Ctx, d.Root, "diff", "--name-only", "-z", renameMode, base, head)
+func (d Differ) Changed(base, head string, renames bool) ([]string, error) {
+	mode := noRenames
+	if renames {
+		mode = findRenames
+	}
+	out, err := d.Git.Run(d.Ctx, d.Root, "diff", "--name-only", "-z", mode, base, head)
 	if err != nil {
 		return nil, err
 	}

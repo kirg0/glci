@@ -1,0 +1,25 @@
+{
+  "ref": "rt-exists-file_top_level_exact",
+  "branches": [
+    {
+      "name": "rt-exists-file_top_level_exact",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "a",
+              "content": "x\n"
+            },
+            {
+              "action": "create",
+              "file_path": "b",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

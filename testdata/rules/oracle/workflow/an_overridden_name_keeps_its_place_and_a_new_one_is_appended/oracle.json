@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "an_overridden_name_keeps_its_place_and_a_new_one_is_appended",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: g\n  B: b\nworkflow:\n  rules:\n    - variables:\n        C: c\n        A: w\nbuild:\n  variables:\n    J: j\n  script: [make]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: g\n  B: b\nworkflow:\n  rules:\n  - variables:\n      C: c\n      A: w\nbuild:\n  variables:\n    J: j\n  script:\n  - make\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,6 @@
+.template:
+  rules:
+    - if: $CI_COMMIT_BRANCH
+  only: [main]
+build:
+  script: [make]

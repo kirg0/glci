@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_variables_policy_whose_evaluation_raises_is_the_job_s_error",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  B: \"1\"\nbroken:\n  script: [make]\n  only:\n    variables:\n      - '$B && \"x\" =~ true'\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

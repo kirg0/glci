@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_hidden_job_is_not_validated_as_a_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".template:\n  rules:\n    - if: $CI_COMMIT_BRANCH\n  only: [main]\nbuild:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".template\":\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n  only:\n  - main\nbuild:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

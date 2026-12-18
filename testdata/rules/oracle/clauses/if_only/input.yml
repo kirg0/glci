@@ -1,0 +1,8 @@
+variables:
+  E: ''
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$E && \"x\" =~ true"

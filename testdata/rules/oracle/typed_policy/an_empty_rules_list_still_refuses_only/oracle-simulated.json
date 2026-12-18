@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "an_empty_rules_list_still_refuses_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "mixed:\n  script: [make]\n  rules: []\n  only: [main]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:mixed config key may not be used with `rules`: only"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nmixed:\n  script:\n  - make\n  rules: []\n  only:\n  - main\n",
+    "includes": [],
+    "jobs": []
+  }
+}

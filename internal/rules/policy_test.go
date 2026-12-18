@@ -54,6 +54,8 @@ type policyRow struct {
 	Repo             changesRepoRow    `yaml:"repo"`
 	Want             policyWantRow     `yaml:"want"`
 	Source           string            `yaml:"source"`
+	Server           string            `yaml:"server"`
+	Probe            string            `yaml:"probe"`
 	OracleOpen       string            `yaml:"oracle_open"`
 }
 
@@ -87,6 +89,7 @@ type policySourceRow struct {
 	Name       string `yaml:"name"`
 	Plural     string `yaml:"plural"`
 	Branch     bool   `yaml:"branch"`
+	Probe      string `yaml:"probe"`
 	OracleOpen string `yaml:"oracle_open"`
 }
 

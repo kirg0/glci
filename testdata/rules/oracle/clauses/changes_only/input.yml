@@ -1,0 +1,10 @@
+variables:
+  E: ''
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - changes:
+        paths: [a]
+        compare_to: no-such-ref

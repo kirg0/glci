@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "inputs_in_policy_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      default: x\n---\nanchor:\n  script: [x]\nj:\n  script: [x]\n  except:\n    variables:\n      - $[[ inputs.b ]] == null\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:except variables invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  except:\n    variables:\n    - x == null\n",
+    "includes": [],
+    "jobs": []
+  }
+}

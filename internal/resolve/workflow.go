@@ -55,12 +55,13 @@ func (p workflowPhase) Run(_ context.Context, st *State) errs.List {
 	}
 
 	env := &workflowEnv{collection: p.opts.Variables.once(), globals: pipe.Variables}
+	var diags errs.List
 	if wf.Rules != nil {
 		res.Evaluated = true
-		p.decide(res, wf.Rules, env, st.Target)
+		diags.Append(p.decide(res, wf.Rules, env, st.Target))
 	}
 	if !res.Created {
-		return errs.List{}
+		return diags
 	}
 
 	if res.Decision.Matched {
@@ -71,16 +72,21 @@ func (p workflowPhase) Run(_ context.Context, st *State) errs.List {
 	return p.name(res, wf, env)
 }
 
-func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.WorkflowRule, env *workflowEnv, target gitlabver.Target) {
+func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.WorkflowRule, env *workflowEnv, target gitlabver.Target) errs.List {
 	raw, expanded := env.ifCollections()
 	ctx := ruleContext(raw, func() vars.Collection { return expanded }, target, p.opts.Changes, p.opts.Exists)
 
-	d, err := rules.Decide(decisionRules(wfRules), ctx)
+	list := decisionRules(wfRules)
+	d, err := rules.Decide(list, ctx)
 	res.Decision = d
+	var diags errs.List
 	switch {
 	case err != nil:
 		res.Err = err
 		res.Created = false
+		if diag, failed := pipeRulesError("", list, errs.Position{}, err, raw.Mask); failed {
+			diags.Add(diag)
+		}
 	case !d.Matched:
 		res.Created = false
 	default:
@@ -91,6 +97,8 @@ func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.Workflo
 		res.When = when
 		res.Created = when != model.WhenNever
 	}
+
+	return diags
 }
 
 func ruleTarget(target gitlabver.Target) gitlabver.Target {

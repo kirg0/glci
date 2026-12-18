@@ -1,0 +1,23 @@
+workflow:
+  rules:
+    - variables:
+        CI_COMMIT_REF_NAME: zzz
+        CI_PIPELINE_SOURCE: yyy
+anchor:
+  script: [x]
+j_zzz:
+  script: [x]
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "zzz"'
+j_oracle:
+  script: [x]
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "oracle"'
+j_yyy:
+  script: [x]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "yyy"'
+j_push:
+  script: [x]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'

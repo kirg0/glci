@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "schedule.only_sources",
+    "trigger": "schedule",
+    "source": "schedule",
+    "ref": "oracle-schedule",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "jobs": [
+    {
+      "name": "a_schedules",
+      "stage": "test"
+    },
+    {
+      "name": "anchor",
+      "stage": "test"
+    }
+  ]
+}

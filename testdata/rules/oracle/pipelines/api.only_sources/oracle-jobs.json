@@ -1,0 +1,26 @@
+{
+  "signature": {
+    "case": "api.only_sources",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "jobs": [
+    {
+      "name": "a_api",
+      "stage": "test"
+    },
+    {
+      "name": "a_apis",
+      "stage": "test"
+    },
+    {
+      "name": "anchor",
+      "stage": "test"
+    }
+  ]
+}

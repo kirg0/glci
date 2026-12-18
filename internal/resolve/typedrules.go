@@ -152,7 +152,14 @@ func changesOf(file string, n yamlutil.Node) *model.Changes {
 		case pathsKey:
 			c.Paths = policyList(field.Value)
 		case compareToKey:
-			c.CompareTo, _ = scalarText(field.Value)
+			if isNull(field.Value) {
+				c.CompareToNull = true
+
+				continue
+			}
+			if text, ok := scalarText(field.Value); ok {
+				c.CompareTo = &text
+			}
 		}
 	}
 

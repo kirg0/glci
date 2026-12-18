@@ -29,7 +29,7 @@ func (r *countingRepo) MergeBase(a, b string) gitctx.Value {
 	return gitctx.Value{}
 }
 
-func (r *countingRepo) Changed(base, head string) ([]string, error) {
+func (r *countingRepo) Changed(base, head string, _ bool) ([]string, error) {
 	r.t.Helper()
 	r.t.Fatalf("Changed(%q, %q) was asked", base, head)
 

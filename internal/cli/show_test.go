@@ -408,7 +408,7 @@ const showCompareToConfig = "job:\n" +
 	"        compare_to: nosuchref\n"
 
 // The clone of a bare origin carries origin/HEAD: only a clone known complete turns an unknown compare_to into the error
-func TestShowARuleThatFailsToEvaluate(t *testing.T) {
+func TestShowStopsOnARuleThatFailsToEvaluate(t *testing.T) {
 	t.Parallel()
 
 	if _, err := exec.LookPath("git"); err != nil {
@@ -432,46 +432,22 @@ func TestShowARuleThatFailsToEvaluate(t *testing.T) {
 	plain := runCLI(t, args)
 	asJSON := runCLI(t, append(slices.Clone(args), "--output", "json"))
 
-	const serverText = "rules:changes:compare_to is not a valid ref"
-	lines := strings.Split(plain.stdout, "\n")
-	if !slices.Contains(lines, "error: "+serverText) {
-		t.Errorf("plain: no line %q in the header:\n%s", "error: "+serverText, plain.stdout)
+	const want = "Failed to parse rule for job: rules:changes:compare_to is not a valid ref"
+	if plain.code != 2 || asJSON.code != 2 {
+		t.Errorf("exit codes = %d plain, %d json, want 2 and 2: GitLab creates no pipeline", plain.code, asJSON.code)
 	}
-	if !slices.Contains(lines, "      changes: false ("+serverText+")") {
-		t.Errorf("plain: the changes clause does not carry the error as its reason:\n%s", plain.stdout)
+	if !strings.Contains(plain.stderr, want) {
+		t.Errorf("plain: stderr %q does not say %q", plain.stderr, want)
 	}
-	if strings.Contains(plain.stdout, "no rule matched") {
-		t.Errorf("plain: says no rule matched; the error is the reason, not the rules (ADR-0227 D7):\n%s", plain.stdout)
+	if strings.Contains(plain.stdout, "no rule matched") || strings.Contains(plain.stdout, "included") {
+		t.Errorf("plain: stdout %q describes the job, but the pipeline is not created", plain.stdout)
 	}
 
-	var shown struct {
-		Included bool   `json:"included"`
-		Error    string `json:"error"`
+	sum := summarizePipeRulesStream(t, asJSON.stdout)
+	if len(sum.diags) != 1 || sum.diags[0].Code != "pipe.rules" || sum.diags[0].Message != want || sum.diags[0].Severity != "block" {
+		t.Errorf("json: diagnostics = %+v, want one block pipe.rules saying %q", sum.diags, want)
 	}
-	found := 0
-	for line := range strings.SplitSeq(strings.TrimSuffix(asJSON.stdout, "\n"), "\n") {
-		var env struct {
-			Event string          `json:"event"`
-			Data  json.RawMessage `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(line), &env); err != nil {
-			t.Fatalf("a line of the stream does not parse: %v\n%s", err, line)
-		}
-		if env.Event == "job_shown" {
-			found++
-			if err := json.Unmarshal(env.Data, &shown); err != nil {
-				t.Fatalf("job_shown: %v", err)
-			}
-		}
+	if strings.Contains(asJSON.stdout, `"event":"job_shown"`) {
+		t.Errorf("json: the stream carries job_shown, but the pipeline is not created:\n%s", asJSON.stdout)
 	}
-	if found != 1 {
-		t.Fatalf("json: %d job_shown events, want 1:\n%s", found, asJSON.stdout)
-	}
-	if shown.Error != serverText || shown.Included {
-		t.Errorf("json: job_shown error = %q, included = %t; want %q and false", shown.Error, shown.Included, serverText)
-	}
-	if plain.code != asJSON.code {
-		t.Errorf("plain ends with %d, json with %d", plain.code, asJSON.code)
-	}
-	t.Logf("exit code %d, not pinned: SPEC §12.3 calls the error of compare_to a pipeline error (Failed to parse rule for <job>), no diagnostic carries it yet", plain.code)
 }

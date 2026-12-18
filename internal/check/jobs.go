@@ -20,6 +20,7 @@ type JobsInput struct {
 	Jobs       []model.ResolvedJob
 	Needs      []errs.Error
 	Expand     []errs.Error
+	Rules      []errs.Error
 	Downstream []Downstream
 }
 
@@ -68,6 +69,7 @@ func JobChecks() []Check {
 
 	out = append(out,
 		envCheck(PipeEmpty, []ID{CfgScript, CfgJobs}, nil, runPipeEmpty),
+		envCheck(PipeRules, nil, nil, runPipeRules),
 		envCheck(JobUnsupported, nil, nil, runJobUnsupported),
 		envCheck(ArtPaths, nil, nil, runArtPaths),
 		envCheck(ArtSize, nil, artSizeResources, runArtSize),
@@ -261,6 +263,8 @@ func runPipeEmpty(_ context.Context, e *Env) Result {
 	switch {
 	case in == nil:
 		return notApplicable("the jobs of the profile were not resolved in this run")
+	case len(in.Rules) > 0:
+		return notApplicable("GitLab creates no pipeline in this profile because its rules fail to evaluate, which pipe.rules reports")
 	case !in.Created:
 		return failed("workflow:rules create no pipeline in this profile",
 			"The pipeline did not run. Review the workflow:rules configuration for the pipeline")
@@ -277,6 +281,18 @@ func runPipeEmpty(_ context.Context, e *Env) Result {
 	}
 
 	return failed("only .pre and .post jobs survive the rules in this profile", pipeNoJobs)
+}
+
+func runPipeRules(_ context.Context, e *Env) Result {
+	in := e.opts.Jobs
+	switch {
+	case in == nil:
+		return notApplicable("the jobs of the profile were not resolved in this run")
+	case len(in.Rules) == 0:
+		return passed("workflow:rules and the rules and only/except of every job evaluate without an error in this profile")
+	}
+
+	return failed(diagSummary(in.Rules), diagLong(in.Rules))
 }
 
 func exclusion(rj *model.ResolvedJob) []string {

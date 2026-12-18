@@ -25,7 +25,7 @@
 #   W5  workflow:name is expanded against the global and the matching rule's
 #       variables, an unknown name is empty, stripped before and after; empty
 #       is no name and no error; an uncreated pipeline has no name
-#   W6  an evaluation that fails leaves no pipeline, says nothing and does
+#   W6  an evaluation that fails leaves no pipeline, gives pipe.rules and does
 #       not halt
 #   W7  --strict-vars makes an unknown name in workflow:name var.undefined
 #
@@ -56,7 +56,14 @@
 #     job_order            job -> the order of its variables.
 #     diags                diagnostics of phase 9: {code, line}.
 #   source       where the expectation comes from; required.
-#   oracle_open  why the row is not measured on the instance, when it is not.
+#   server       the answer of the instance when it is not valid: the one error
+#                of the simulated answer, or Undefined error, or HTTP 500;
+#                absent = valid, and the jobs of want.jobs are the jobs of the
+#                simulated answer.
+#   probe        the directory under testdata/rules/oracle that holds the
+#                answer, group/name, when it is not the name of the row.
+#   oracle_open  why the row is not measured on the instance: "unmeasurable:
+#                <why>" or "not measured: <why>".
 #   upstream     the codes phases 1 to 8 report on the document, in order;
 #                absent: none, and a report fails the row.
 #   pending      reason to skip the row: the fact is not settled, and a
@@ -270,9 +277,9 @@
         - if: $A == "$B"
     build:
       script: [make]
-  want: {evaluated: true, created: true, when: always, index: 1, evaluations: 2}
-  source: SPEC §11.2; decide.yaml F6 (if reads the raw variables)
-  oracle_open: the raw reading is measured for job rules, not for the global context of workflow:rules
+  want: {evaluated: true, created: true, when: always, index: 1, evaluations: 2, jobs: {build: {B: x, A: "$B"}}}
+  source: decide.yaml F6 (if reads the raw variables); oracle (testdata/rules/oracle/workflow, GitLab 18.11.9)
+  probe: workflow/if_reads_the_raw_value_of_a_global_variable
 
 # --- W4: the variables of the matching rule -----------------------------------
 
@@ -330,7 +337,7 @@
     job_order:
       build: [J, A, B, C]
   source: W4; applyWorkflowVariables (a held name keeps its place, a new one is appended)
-  oracle_open: the order of the merged variables is not measured on the instance
+  oracle_open: 'not measured: the place of a variable that workflow:rules:variables overrides is shown by no channel yet'
 
 - name: a job's own variable wins over the workflow variable
   src: |
@@ -523,7 +530,7 @@
       script: [make]
   want: {evaluated: false, created: true, name: build}
   source: W5; Ruby String#strip removes leading and trailing null
-  oracle_open: the NUL around workflow:name is not measured on the instance
+  oracle_open: 'not measured: workflow:name is shown by no channel, the NUL at its ends is not seen'
 
 - name: the variables of a rule that did not match do not reach the name
   src: |
@@ -562,7 +569,7 @@
     jobs:
       build: {G: g, W: $G-x}
   source: W5; ADR-0163 (the name is expanded against the expanded collection; variables reach the jobs raw, SPEC §11.2)
-  oracle_open: the expansion of $VAR inside the values of workflow:rules:variables is not measured on the instance
+  oracle_open: 'not measured: the expansion in workflow:name'
 
 - name: a pipeline that is not created has no name
   src: |
@@ -691,3 +698,47 @@
       script: [make]
   want: {evaluated: true, created: false, when: "", index: -1, evaluations: 2, err: true, name: ""}
   source: W6; model.WorkflowResult.Err (no pipeline, the evaluations up to the failing rule)
+
+- name: an if whose evaluation raises fails the pipeline
+  src: |
+    variables:
+      B: "1"
+    workflow:
+      rules:
+        - if: '$B && "x" =~ true'
+    build:
+      script: [make]
+  want:
+    evaluated: true
+    created: false
+    when: ""
+    index: -1
+    evaluations: 1
+    err: true
+    name: ""
+    diags:
+      - {code: pipe.rules, line: 5, msg: "workflow:rules:rule if cannot be evaluated"}
+  source: the server fails with an internal error and creates no pipeline); decide.yaml (the evaluation raises on =~ true)
+
+- name: an if that raises after one that fails to match fails the pipeline at the second rule
+  src: |
+    variables:
+      B: "1"
+    workflow:
+      rules:
+        - if: $UNSET
+        - if: '$B && "x" =~ true'
+        - when: always
+    build:
+      script: [make]
+  want:
+    evaluated: true
+    created: false
+    when: ""
+    index: -1
+    evaluations: 2
+    err: true
+    name: ""
+    diags:
+      - {code: pipe.rules, line: 6, msg: "workflow:rules:rule if cannot be evaluated"}
+  source: the clauses are evaluated in the order written, the first failure ends the evaluation)

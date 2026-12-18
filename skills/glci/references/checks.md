@@ -106,6 +106,7 @@ E, jobs of a profile.
 | `job.excluded` | E | info | jobs excluded by `rules` in this profile are listed with the rule that decided |
 | `job.needs.excluded` | E | block | no job needs a job excluded by `rules` in this profile without `optional: true` |
 | `pipe.empty` | E | block | a pipeline is created: `workflow:rules` let it through and at least one job is left |
+| `pipe.rules` | E | block | the rules of the profile evaluate without a failure: a `compare_to` that names no commit, or an `if` or `only`/`except: variables` that raises, would make GitLab create no pipeline |
 | `job.trigger` | E | warn | `trigger:` child pipelines are resolved but never run |
 | `job.unsupported` | E | warn | keys that glci accepts without effect are used |
 | `art.paths` | E | warn | artifact paths stay inside the working directory |

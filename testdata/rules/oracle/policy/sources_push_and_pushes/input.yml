@@ -1,0 +1,20 @@
+anchor:
+  script: [x]
+a:
+  script: [x]
+  only: [push]
+b:
+  script: [x]
+  only: [pushes]
+c:
+  script: [x]
+  only: [web]
+d:
+  script: [x]
+  only: [webs]
+e:
+  script: [x]
+  only: [api]
+f:
+  script: [x]
+  only: [apis]

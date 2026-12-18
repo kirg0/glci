@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "null_sub-keys_are_allowed",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only:\n    refs:\n    variables:\n    changes:\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only:\n    refs:\n    variables:\n    changes:\n",
+    "includes": [],
+    "jobs": []
+  }
+}

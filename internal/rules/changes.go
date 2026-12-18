@@ -11,7 +11,10 @@ import (
 
 const MaxPatternComparisons = 50_000
 
-const compareToInvalid = "rules:changes:compare_to is not a valid ref"
+const (
+	compareToInvalid = "rules:changes:compare_to is not a valid ref"
+	compareToNull    = "rules:changes:compare_to is null"
+)
 
 const originRefs = "refs/remotes/origin/"
 
@@ -60,7 +63,7 @@ func (s ChangeSource) String() string {
 type Repo interface {
 	Commit(ref string) gitctx.Value
 	MergeBase(a, b string) gitctx.Value
-	Changed(base, head string) ([]string, error)
+	Changed(base, head string, renames bool) ([]string, error)
 }
 
 type Base struct {
@@ -84,10 +87,15 @@ type ChangesDecision struct {
 }
 
 type CompareToError struct {
-	Ref string
+	Ref  string
+	Null bool
 }
 
 func (e *CompareToError) Error() string {
+	if e.Null {
+		return compareToNull
+	}
+
 	return compareToInvalid
 }
 
@@ -169,17 +177,22 @@ func (c *Changes) EvalPolicy(globs []string) ChangesDecision {
 }
 
 func (c *Changes) source(clause model.Changes, expand Expander) changeSet {
+	stated := clause.CompareTo != nil
 	switch {
-	case clause.CompareTo == "" && c.base.Tag:
+	case clause.CompareToNull:
+		return changeSet{err: &CompareToError{Null: true}}
+	case stated && *clause.CompareTo == "":
+		return changeSet{err: &CompareToError{}}
+	case !stated && c.base.Tag:
 		return none("a tag pipeline has no changed paths")
-	case clause.CompareTo == "" && c.base.Source != "" && !diffSource(c.base.Source):
+	case !stated && c.base.Source != "" && !diffSource(c.base.Source):
 		return none("pipeline source " + strconv.Quote(c.base.Source) + " has no changed paths")
 	case c.base.Profile != nil:
 		return changeSet{source: ChangeSourceProfile, paths: c.base.Profile, reason: "the profile lists the changed paths"}
 	case len(c.base.Changed) > 0:
 		return changeSet{source: ChangeSourceFlag, paths: c.base.Changed, reason: "--changed lists the changed paths"}
-	case clause.CompareTo != "":
-		ref := expand(clause.CompareTo)
+	case stated:
+		ref := expand(*clause.CompareTo)
 		set, ok := c.byRef[ref]
 		if !ok {
 			set = c.compareTo(ref)
@@ -301,7 +314,7 @@ func (c *Changes) diff(source ChangeSource, label string, mb gitctx.Value, head 
 	if !mb.OK() {
 		return changeSet{}, label + ": " + mb.Reason
 	}
-	paths, err := c.base.Repo.Changed(mb.Text, head)
+	paths, err := c.base.Repo.Changed(mb.Text, head, source == ChangeSourceCompareTo)
 	if err != nil {
 		return changeSet{}, label + ": " + err.Error()
 	}

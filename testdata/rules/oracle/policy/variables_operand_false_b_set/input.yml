@@ -1,0 +1,10 @@
+variables:
+  A: a
+  B: set
+anchor:
+  script: [x]
+j:
+  script: [x]
+  only:
+    variables:
+      - '"x" =~ ($B == null)'

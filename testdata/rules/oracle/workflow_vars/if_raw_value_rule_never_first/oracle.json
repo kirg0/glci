@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_raw_value_rule_never_first",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  B: x\n  A: $B\nworkflow:\n  rules:\n    - if: '$A == \"x\"'\n      when: never\n    - if: '$A == \"$B\"'\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  B: x\n  A: \"$B\"\nworkflow:\n  rules:\n  - if: $A == \"x\"\n    when: never\n  - if: $A == \"$B\"\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

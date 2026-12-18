@@ -1875,7 +1875,25 @@
       rules:
         - exists: [1]
   errors:
-    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists should be a string, an array of strings, or a hash"}
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config should be an array of strings"}
+
+- name: an exists list holding one integer among strings of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: [a, 5]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config should be an array of strings"}
+
+- name: an exists list of one integer of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - exists: [5]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:rules:rule:exists config should be an array of strings"}
 
 - name: an exists mapping without project of a job rule is refused
   src: |
@@ -1939,7 +1957,7 @@
     build:
       script: [make]
   errors:
-    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists should be a string, an array of strings, or a hash"}
+    - {code: cfg.schema, line: 3, msg: "workflow:rules:rule:exists config should be an array of strings"}
 
 - name: an exists mapping without project of a workflow rule is refused
   src: |
@@ -2313,3 +2331,101 @@
   errors:
     - {code: cfg.stages, line: 4, msg: "build job: chosen stage foo does not exist; available stages are .pre, build, test, deploy, .post"}
   jobs: [build]
+
+# --- compare_to of rules:changes is a string (oracle gitlab-ce 18.11.9: a number and a list; a boolean shares the validator, not measured) ---
+
+- name: an integer compare_to of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: 5
+  errors:
+    - {code: cfg.schema, line: 6, msg: "jobs:build:rules:rule:changes compare to should be a string"}
+
+- name: a list compare_to of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: [oracle]
+  errors:
+    - {code: cfg.schema, line: 6, msg: "jobs:build:rules:rule:changes compare to should be a string"}
+
+- name: a compare_to of forty zeros of a job rule is a number and is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: 0000000000000000000000000000000000000000
+  errors:
+    - {code: cfg.schema, line: 6, msg: "jobs:build:rules:rule:changes compare to should be a string"}
+
+- name: a boolean compare_to of a job rule is refused
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: true
+  errors:
+    - {code: cfg.schema, line: 6, msg: "jobs:build:rules:rule:changes compare to should be a string"}
+
+- name: a quoted number compare_to of a job rule is a string and is accepted
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: "5"
+
+- name: a null compare_to of a job rule is accepted
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to:
+
+- name: an empty compare_to of a job rule is accepted
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: ''
+
+- name: an integer compare_to of a workflow rule is refused
+  src: |
+    workflow:
+      rules:
+        - changes:
+            paths: [a]
+            compare_to: 5
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 5, msg: "workflow:rules:rule:changes compare to should be a string"}
+
+- name: an integer compare_to of a rule of trigger include is refused
+  src: |
+    build:
+      trigger:
+        include:
+          - local: child.yml
+            rules:
+              - changes:
+                  paths: [a]
+                  compare_to: 5
+  errors:
+    - {code: cfg.rules, line: 8}

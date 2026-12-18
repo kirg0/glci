@@ -1,0 +1,9 @@
+workflow:
+  rules:
+    - if: $NOPE
+anchor:
+  script: [x]
+j:
+  script: [x]
+  rules:
+    - when: always

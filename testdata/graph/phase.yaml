@@ -62,6 +62,8 @@
 #   limit        ci_needs_size_limit of the target; absent: the default.
 #   upstream     every diagnostic phases 1 to 8 report, {code, msg}, in
 #                order; absent: none.
+#   rules        every diagnostic phase 11 returns on the input, {code, msg}, in
+#                order; absent: none.
 #   want:
 #     graph_nil  State.Graph is nil after phase 12.
 #     stages     Graph.Stages; absent: not checked.
@@ -699,6 +701,27 @@
   source: L (internal/gitlabver/limits.go defaultCINeedsSizeLimit)
 
 # --- X: needs on excluded jobs ----------------------------------------------------
+
+- name: a need on a job whose rules fail to evaluate is not a second error
+  src: |
+    variables:
+      B: "1"
+    build:
+      stage: build
+      script: [make]
+      rules:
+        - if: '$B && "x" =~ true'
+    test:
+      stage: test
+      script: [make]
+      needs: [build]
+  rules:
+    - {code: pipe.rules, msg: "jobs:build:rules:rule if cannot be evaluated"}
+  want:
+    nodes: [test]
+    preds: {test: []}
+    diags: []
+  source: a failing rule (the failing rule is the one error of the pipeline; the next row is the control, where the rules exclude build without failing)
 
 - name: a need on a job the rules exclude stops the pipeline
   src: |

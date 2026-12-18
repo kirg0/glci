@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "failure_message_never_matches_anything",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $NOPE\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$NOPE\"\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

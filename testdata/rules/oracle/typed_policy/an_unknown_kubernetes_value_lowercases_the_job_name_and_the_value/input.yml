@@ -1,0 +1,4 @@
+Build:
+  script: [make]
+  only:
+    kubernetes: X

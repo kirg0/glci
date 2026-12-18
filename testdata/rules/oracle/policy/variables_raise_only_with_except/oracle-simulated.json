@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "variables_raise_only_with_except",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    variables:\n      - '\"x\" =~ ($B == null)'\n  except:\n    refs: [main]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA55EHQ0VQDS4114MRKQ1QBM)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

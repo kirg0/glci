@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-dir_slash_alone",
+  "branches": [
+    {
+      "name": "rt-exists-dir_slash_alone",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "dir/x",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

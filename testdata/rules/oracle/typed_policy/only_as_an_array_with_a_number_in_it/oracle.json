@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "only_as_an_array_with_a_number_in_it",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only: [main, 1]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:only config should be an array of strings or regular expressions using re2 syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only:\n  - main\n  - 1\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_null_only_beside_rules_is_not_written",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "mixed:\n  script: [make]\n  rules:\n    - if: $CI_COMMIT_BRANCH\n  only:\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nmixed:\n  script:\n  - make\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n  only:\n",
+    "includes": []
+  }
+}

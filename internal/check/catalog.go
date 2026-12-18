@@ -143,6 +143,7 @@ func Catalog() []Spec {
 		{ID: JobExcluded, Group: GroupRunnable, Severity: SeverityInfo, Scope: ScopeProfile, Implemented: true, Title: "jobs excluded by rules in this profile are listed with the rule that fired"},
 		{ID: JobNeedsExcluded, Group: GroupRunnable, Severity: SeverityBlock, Scope: ScopeProfile, Implemented: true, Title: "no job needs a job excluded by rules in this profile without optional: true"},
 		{ID: PipeEmpty, Group: GroupRunnable, Severity: SeverityBlock, Scope: ScopeProfile, Implemented: true, Title: "a pipeline is created: workflow:rules let it through and at least one job survives"},
+		{ID: PipeRules, Group: GroupRunnable, Severity: SeverityBlock, Scope: ScopeProfile, Implemented: true, Title: "workflow:rules and the rules and only/except of every job evaluate without an error in this profile"},
 		{ID: JobTrigger, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeProfile, Implemented: true, Title: "trigger: child pipelines are resolved but never executed"},
 		{ID: JobUnsupported, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeResolve, Implemented: true, Title: "keys in the accepted state are taken without effect"},
 		{ID: ArtPaths, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeResolve, Implemented: true, Title: "artifact paths stay inside the working directory"},

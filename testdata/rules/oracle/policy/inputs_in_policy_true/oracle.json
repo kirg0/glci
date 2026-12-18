@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "inputs_in_policy_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    variables:\n      - $[[ inputs.b ]]\n      - '\"x\" =~ $[[ inputs.b ]]'\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

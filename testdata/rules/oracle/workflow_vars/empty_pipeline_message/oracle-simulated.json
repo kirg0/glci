@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "empty_pipeline_message",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [x]\n  rules:\n    - if: $NOPE\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - x\n  rules:\n  - if: \"$NOPE\"\n",
+    "includes": [],
+    "jobs": []
+  }
+}

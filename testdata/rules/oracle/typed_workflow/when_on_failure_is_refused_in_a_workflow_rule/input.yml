@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - when: on_failure
+build:
+  script: [make]

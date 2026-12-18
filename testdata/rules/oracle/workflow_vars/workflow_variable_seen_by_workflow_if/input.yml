@@ -1,0 +1,12 @@
+workflow:
+  rules:
+    - if: '$W == "1"'
+      variables:
+        W: "1"
+    - when: always
+anchor:
+  script: [x]
+j:
+  script: [x]
+  rules:
+    - if: '$W == "1"'

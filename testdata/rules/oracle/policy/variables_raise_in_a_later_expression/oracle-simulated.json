@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "variables_raise_in_a_later_expression",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    variables:\n      - $A\n      - '\"x\" =~ ($B == null)'\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA55EHJTA1KWC0WSE8BVQQ8G)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

@@ -1,0 +1,9 @@
+variables:
+  G: g
+workflow:
+  name: $W
+  rules:
+    - variables:
+        W: $G-x
+build:
+  script: [make]

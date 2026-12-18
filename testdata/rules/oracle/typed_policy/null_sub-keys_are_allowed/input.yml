@@ -1,0 +1,6 @@
+build:
+  script: [make]
+  only:
+    refs:
+    variables:
+    changes:

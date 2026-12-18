@@ -1,0 +1,37 @@
+{
+  "ref": "rt-exists-special",
+  "branches": [
+    {
+      "name": "rt-exists-special",
+      "from": "",
+      "commits": null,
+      "entries": [
+        {
+          "mode": "100644",
+          "path": "a",
+          "content": "a\n"
+        },
+        {
+          "mode": "120000",
+          "path": "link",
+          "content": "a"
+        },
+        {
+          "mode": "120000",
+          "path": "dir_link",
+          "content": "docs"
+        },
+        {
+          "mode": "160000",
+          "path": "sub",
+          "sha": "1111111111111111111111111111111111111111"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/x.md",
+          "content": "x\n"
+        }
+      ]
+    }
+  ]
+}

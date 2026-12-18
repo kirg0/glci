@@ -1,0 +1,7 @@
+variables:
+  B: "1"
+broken:
+  script: [make]
+  only:
+    variables:
+      - '$B && "x" =~ true'

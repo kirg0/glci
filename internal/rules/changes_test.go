@@ -22,7 +22,10 @@ import (
 
 const changesCasesFile = "../../testdata/rules/changes.yaml"
 
-const compareToInvalid = "rules:changes:compare_to is not a valid ref"
+const (
+	compareToInvalid  = "rules:changes:compare_to is not a valid ref"
+	compareToNullText = "rules:changes:compare_to is null"
+)
 
 const (
 	scriptAbsent  = "!absent"
@@ -72,8 +75,13 @@ type changesRepoRow struct {
 }
 
 type changesClauseRow struct {
-	Paths     []string `yaml:"paths"`
-	CompareTo string   `yaml:"compare_to"`
+	Paths         []string `yaml:"paths"`
+	CompareTo     *string  `yaml:"compare_to"`
+	CompareToNull bool     `yaml:"compare_to_null"`
+}
+
+func (c changesClauseRow) clause() model.Changes {
+	return model.Changes{Paths: c.Paths, CompareTo: c.CompareTo, CompareToNull: c.CompareToNull}
 }
 
 type changesWantRow struct {
@@ -179,9 +187,13 @@ func (r *fakeRepo) MergeBase(a, b string) gitctx.Value {
 	return scripted(s)
 }
 
-func (r *fakeRepo) Changed(base, head string) ([]string, error) {
+func (r *fakeRepo) Changed(base, head string, renames bool) ([]string, error) {
 	key := base + " " + head
-	r.note("diff " + key)
+	question := "diff " + key
+	if renames {
+		question += " renames"
+	}
+	r.note(question)
 	paths, ok := r.diffs[key]
 	if !ok {
 		r.t.Fatalf("the chain asked Changed(%q, %q), which the script does not state", base, head)
@@ -279,7 +291,7 @@ func TestChanges(t *testing.T) {
 			}
 			expand := patternExpander(t, row.Vars)
 
-			got, err := rules.NewChanges(base).Eval(model.Changes{Paths: row.Clause.Paths, CompareTo: row.Clause.CompareTo}, expand)
+			got, err := rules.NewChanges(base).Eval(row.Clause.clause(), expand)
 			if row.Want.Asked != nil {
 				if diff := cmp.Diff(*row.Want.Asked, repo.questions(), cmpopts.EquateEmpty()); diff != "" {
 					t.Errorf("git questions (-want +got):\n%s", diff)
@@ -315,8 +327,15 @@ func checkCompareToError(t *testing.T, row changesRow, expand rules.Expander, er
 	if err.Error() != row.Want.Error {
 		t.Errorf("Eval: error text %q, want GitLab's %q verbatim", err.Error(), row.Want.Error)
 	}
-	if want := expand(row.Clause.CompareTo); cte.Ref != want {
+	var want string
+	if row.Clause.CompareTo != nil && !row.Clause.CompareToNull {
+		want = expand(*row.Clause.CompareTo)
+	}
+	if cte.Ref != want {
 		t.Errorf("CompareToError.Ref = %q, want the expanded compare_to %q", cte.Ref, want)
+	}
+	if cte.Null != row.Clause.CompareToNull {
+		t.Errorf("CompareToError.Null = %v, want %v", cte.Null, row.Clause.CompareToNull)
 	}
 }
 
@@ -373,16 +392,16 @@ func TestChangesAsksGitOncePerProfile(t *testing.T) {
 		{Paths: []string{"src/*.go"}},
 		{Paths: []string{"docs/*"}},
 		{Paths: []string{"**/*"}},
-		{Paths: []string{"src/*.go"}, CompareTo: "v1"},
-		{Paths: []string{"docs/*"}, CompareTo: "v1"},
-		{Paths: []string{"docs/*"}, CompareTo: "$T"},
-		{Paths: []string{"src/*.go"}, CompareTo: "v2"},
+		{Paths: []string{"src/*.go"}, CompareTo: new("v1")},
+		{Paths: []string{"docs/*"}, CompareTo: new("v1")},
+		{Paths: []string{"docs/*"}, CompareTo: new("$T")},
+		{Paths: []string{"src/*.go"}, CompareTo: new("v2")},
 		{Paths: []string{"src/*.go"}},
 	}
 	wantOnce := map[string]int{
 		"commit refs/remotes/origin/main": 1, "merge-base M H": 1, "diff B H": 1,
-		"commit v1": 1, "merge-base T1 H": 1, "diff B1 H": 1,
-		"commit v2": 1, "merge-base T2 H": 1, "diff B2 H": 1,
+		"commit v1": 1, "merge-base T1 H": 1, "diff B1 H renames": 1,
+		"commit v2": 1, "merge-base T2 H": 1, "diff B2 H renames": 1,
 	}
 
 	repo := newFakeRepo(t, script)
@@ -598,8 +617,8 @@ func TestChangesTableCoverage(t *testing.T) {
 		switch {
 		case row.Want.Error != "":
 			errorsN++
-			if row.Want.Error != compareToInvalid {
-				t.Errorf("row %q expects error %q; the only error of changes is GitLab's %q", row.Name, row.Want.Error, compareToInvalid)
+			if row.Want.Error != compareToInvalid && row.Want.Error != compareToNullText {
+				t.Errorf("row %q expects error %q; the errors of changes are GitLab's %q and glci's %q", row.Name, row.Want.Error, compareToInvalid, compareToNullText)
 			}
 		case *row.Want.Satisfied:
 			trueN++

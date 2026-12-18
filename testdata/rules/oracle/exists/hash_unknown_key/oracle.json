@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "hash_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - exists:\n        paths: [a]\n        bogus: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule:exists config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - exists:\n      paths:\n      - a\n      bogus: 1\n",
+    "includes": []
+  }
+}

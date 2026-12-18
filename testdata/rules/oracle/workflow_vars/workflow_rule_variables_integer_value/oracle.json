@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "workflow_rule_variables_integer_value",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - variables:\n        W: 5\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - variables:\n      W: 5\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

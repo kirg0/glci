@@ -1,0 +1,6 @@
+mixed:
+  script: [make]
+  rules:
+    - if: $CI_COMMIT_BRANCH
+  only:
+  except: [main]

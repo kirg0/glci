@@ -1,0 +1,40 @@
+{
+  "ref": "rt-exists-dir_slash_missed_between_two_probes",
+  "branches": [
+    {
+      "name": "rt-exists-dir_slash_missed_between_two_probes",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "a",
+              "content": "x\n"
+            },
+            {
+              "action": "create",
+              "file_path": "b",
+              "content": "x\n"
+            },
+            {
+              "action": "create",
+              "file_path": "c",
+              "content": "x\n"
+            },
+            {
+              "action": "create",
+              "file_path": "dir/x",
+              "content": "x\n"
+            },
+            {
+              "action": "create",
+              "file_path": "e",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

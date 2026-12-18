@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "kubernetes_other_than_active_in_except",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  except:\n    kubernetes: always\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:except kubernetes unknown value: always"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  except:\n    kubernetes: always\n",
+    "includes": [],
+    "jobs": []
+  }
+}

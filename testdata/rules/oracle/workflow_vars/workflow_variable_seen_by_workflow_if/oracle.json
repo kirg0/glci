@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "workflow_variable_seen_by_workflow_if",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: '$W == \"1\"'\n      variables:\n        W: \"1\"\n    - when: always\nanchor:\n  script: [x]\nj:\n  script: [x]\n  rules:\n    - if: '$W == \"1\"'\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: $W == \"1\"\n    variables:\n      W: '1'\n  - when: always\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  rules:\n  - if: $W == \"1\"\n",
+    "includes": []
+  }
+}

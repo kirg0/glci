@@ -286,8 +286,9 @@ type Rule struct {
 }
 
 type Changes struct {
-	Paths     []string
-	CompareTo string
+	Paths         []string
+	CompareTo     *string
+	CompareToNull bool
 }
 
 type Exists struct {

@@ -1,0 +1,9 @@
+anchor:
+  script: [x]
+j:
+  script: [x]
+  only:
+    variables:
+      - '"x" =~ ($B == null)'
+  except:
+    refs: [main]

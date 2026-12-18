@@ -11,6 +11,7 @@ import (
 
 const (
 	textExistsForm      = "should be a string, an array of strings, or a hash"
+	textExistsItems     = "config " + textArrayOfStrings
 	textMissingKeys     = "config missing required keys: "
 	textUnsupportedType = "has an unsupported type"
 	textInvalidTypes    = "config uses invalid types: "
@@ -42,6 +43,8 @@ func existsDefects(v any) []string {
 		if stringItems(v) {
 			return nil
 		}
+
+		return []string{textExistsItems}
 	case map[string]any:
 		if len(v) == 0 {
 			return nil
@@ -71,7 +74,7 @@ func (t *typer) exists(entry yamlutil.Entry, k *schema.Key, here string) bool {
 		t.diags.Add(errs.New(structureCheck(k.Path), position(entry.Pos), serverText(here, defect)))
 	}
 
-	return !slices.Contains(defects, textExistsForm)
+	return !slices.Contains(defects, textExistsForm) && !slices.Contains(defects, textExistsItems)
 }
 
 func ruleNeedsEntry(k *schema.Key) bool {

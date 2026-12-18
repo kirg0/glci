@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "workflow_beats_root",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: g\nworkflow:\n  rules:\n    - variables:\n        A: w\nanchor:\n  script: [x]\nj_w:\n  script: [x]\n  rules:\n    - if: '$A == \"w\"'\nj_g:\n  script: [x]\n  rules:\n    - if: '$A == \"g\"'\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: g\nworkflow:\n  rules:\n  - variables:\n      A: w\nanchor:\n  script:\n  - x\nj_w:\n  script:\n  - x\n  rules:\n  - if: $A == \"w\"\nj_g:\n  script:\n  - x\n  rules:\n  - if: $A == \"g\"\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_w",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

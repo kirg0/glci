@@ -1,0 +1,9 @@
+variables:
+  B: x
+  A: $B
+workflow:
+  rules:
+    - if: $A == "x"
+    - if: $A == "$B"
+build:
+  script: [make]

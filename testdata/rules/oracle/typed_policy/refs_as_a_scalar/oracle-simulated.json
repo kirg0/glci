@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "refs_as_a_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  except:\n    refs: main\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:except refs should be an array of strings or regular expressions using re2 syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  except:\n    refs: main\n",
+    "includes": [],
+    "jobs": []
+  }
+}

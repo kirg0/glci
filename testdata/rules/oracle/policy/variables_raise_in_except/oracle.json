@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "variables_raise_in_except",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only: [main]\n  except:\n    variables:\n      - '\"x\" =~ ($B == null)'\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

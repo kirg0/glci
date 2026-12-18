@@ -29,6 +29,7 @@ type graphCase struct {
 	Phase9     bool             `yaml:"phase9"`
 	Limit      int              `yaml:"limit"`
 	Upstream   *[]graphDiagWant `yaml:"upstream"`
+	Rules      []graphDiagWant  `yaml:"rules"`
 	Want       graphWant        `yaml:"want"`
 	Source     string           `yaml:"source"`
 	OracleOpen string           `yaml:"oracle_open"`
@@ -150,8 +151,13 @@ func graphState(t *testing.T, row graphCase) *resolve.State {
 	}
 	seedInstances(t, st)
 	opts := resolve.JobRulesOptions{Variables: cliVars(row.Vars)}
-	if diags := runPhase(t, resolve.NewJobRulesPhase(opts), st); !diags.IsEmpty() {
-		t.Fatalf("phase 11 reported on the input; the row is about phase 12:\n%s", renderTypedDiags(diags))
+	diags := runPhase(t, resolve.NewJobRulesPhase(opts), st)
+	have := make([]graphDiagWant, 0, len(diags.Errs))
+	for _, e := range diags.Errs {
+		have = append(have, graphDiagWant{Code: e.Code, Msg: e.Msg})
+	}
+	if diff := cmp.Diff(row.Rules, have, cmpopts.EquateEmpty()); diff != "" {
+		t.Fatalf("phase 11 reported other than the row's rules (-rules +got):\n%s", diff)
 	}
 	if st.Diag.Len() != len(upstreamOf(row)) {
 		t.Fatalf("phases 1 to 11 reported on the input:\n%s", renderTypedDiags(st.Diag))
@@ -195,10 +201,10 @@ func graphInPipeline(t *testing.T, row graphCase) (*resolve.State, errs.List) {
 	if mark.calls != 1 {
 		t.Fatalf("phase 11 ran %d times in the pipeline, want once: %v", mark.calls, diagMessages(st.Diag))
 	}
-	if mark.n != len(upstreamOf(row)) {
+	if mark.n != len(upstreamOf(row))+len(row.Rules) {
 		t.Fatalf("phases 1 to 11 reported in the pipeline:\n%s", renderTypedDiags(st.Diag))
 	}
-	checkUpstream(t, row, st.Diag.Errs[:mark.n])
+	checkUpstream(t, row, st.Diag.Errs[:len(upstreamOf(row))])
 
 	return st, errs.List{Errs: st.Diag.Errs[mark.n:]}
 }

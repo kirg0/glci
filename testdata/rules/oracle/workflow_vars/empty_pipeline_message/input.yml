@@ -1,0 +1,4 @@
+j:
+  script: [x]
+  rules:
+    - if: $NOPE

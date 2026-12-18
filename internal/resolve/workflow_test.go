@@ -34,6 +34,8 @@ type workflowCase struct {
 	Strict     bool          `yaml:"strict"`
 	Want       workflowWant  `yaml:"want"`
 	Source     string        `yaml:"source"`
+	Server     string        `yaml:"server"`
+	Probe      string        `yaml:"probe"`
 	OracleOpen string        `yaml:"oracle_open"`
 	Pending    string        `yaml:"pending"`
 	Upstream   []string      `yaml:"upstream"`
@@ -570,6 +572,8 @@ type typedWorkflowCase struct {
 	Src        string          `yaml:"src"`
 	Errors     []policyDiagRow `yaml:"errors"`
 	Warnings   []policyDiagRow `yaml:"warnings"`
+	ServerOnly []string        `yaml:"server_only"`
+	Probe      string          `yaml:"probe"`
 	Source     string          `yaml:"source"`
 	OracleOpen string          `yaml:"oracle_open"`
 }
@@ -707,7 +711,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 				"        compare_to: main\n" +
 				"build:\n  script: [make]\n",
 			want: &model.Workflow{HasRules: true, Rules: []model.WorkflowRule{
-				{Changes: &model.Changes{Paths: []string{"a"}, CompareTo: "main"}, Clauses: []model.ClauseKind{model.ClauseChanges}},
+				{Changes: &model.Changes{Paths: []string{"a"}, CompareTo: new("main")}, Clauses: []model.ClauseKind{model.ClauseChanges}},
 			}},
 		},
 		{

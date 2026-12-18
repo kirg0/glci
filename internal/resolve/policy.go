@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -131,13 +132,17 @@ func (t *typer) legacyPolicy(fields []yamlutil.Entry, loc string) {
 	if _, hasRules := written(rulesKey); hasRules {
 		var names []string
 		var first yamlutil.Entry
-		for _, key := range rulesExclusive() {
-			if f, ok := written(key); ok {
-				if names == nil {
-					first = f
-				}
-				names = append(names, key)
+		for _, f := range fields {
+			if !slices.Contains(rulesExclusive(), f.Key) || slices.Contains(names, f.Key) {
+				continue
 			}
+			if _, ok := written(f.Key); !ok {
+				continue
+			}
+			if names == nil {
+				first = f
+			}
+			names = append(names, f.Key)
 		}
 		if names != nil {
 			t.diags.Add(errs.New(checkSchema, position(first.Pos),

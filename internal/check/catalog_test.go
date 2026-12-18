@@ -85,6 +85,7 @@ var implementedChecks = []check.ID{
 	check.JobExcluded,
 	check.JobNeedsExcluded,
 	check.PipeEmpty,
+	check.PipeRules,
 	check.JobTrigger,
 	check.JobUnsupported,
 	check.ArtPaths,

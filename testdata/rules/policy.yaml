@@ -70,15 +70,25 @@
 #     error          {except, index, has: [substrings]}: a *rules.PolicyError
 #     asked          the exact git questions, in order ([] = none)
 #   source           where the expectation comes from
+#   server           the answer of the instance when it is not "valid": the one
+#                    error of the simulated answer, or Undefined error, or
+#                    HTTP 500; absent = valid, and want.included is whether the
+#                    job j is in the simulated answer
+#   probe            the directory under testdata/rules/oracle that holds the
+#                    answer, group/name; absent = none
 #   oracle_open      why the row is not measured on the instance, when it is
-#                    not
+#                    not: "unmeasurable: <why>" when no channel of
+#                    the instance shows it, "not measured: <why>"
+#                    when one does and the tail is open
 #
 # Fields of a source:
 #   source       CI_PIPELINE_SOURCE as SPEC §7.2 lists it ("" = push)
 #   name         the source without _event
 #   plural       ActiveSupport's String#pluralize of name
 #   branch       whether the pipeline is a branch pipeline (Ci::Pipeline#branch?)
-#   oracle_open  why the row is not measured, when it is not
+#   probe        pipelines/<source>.only_sources: the jobs a_<name> and
+#                a_<plural> of its input that the answer lists
+#   oracle_open  why the row is not measured, as in a case
 
 cases:
   # --- P1: the default only: --------------------------------------------------
@@ -358,7 +368,7 @@ cases:
     only: ['/release/']
     want: {included: true, only: [{kind: refs, satisfied: true, match: '/release/'}]}
     source: P6
-    oracle_open: whether UntrustedRegexp#match? anchors the pattern in refs (ADR-0173)
+    probe: policy/refs_regexp_unanchored_inside
 
   - name: regexp_flags
     ref: main
@@ -489,7 +499,7 @@ cases:
       included: false
       only: [{kind: refs, satisfied: false, reason: 'passed over: "/^a@b$/" names project "b$/"'}]
     source: P7 (split('@', 2) does not know a regexp)
-    oracle_open: a regexp with @ inside - split('@', 2) cuts it (ADR-0173)
+    probe: policy/refs_regexp_with_at_whole
 
   - name: pattern_at_this_project_in_except
     ref: main
@@ -570,7 +580,8 @@ cases:
           reason_has: ['"$A ==": ', 'Invalid left operand']
           variables: [{name: A, defined: true, value: x}, {name: B}]
     source: P8 (truthful? rescues ExpressionError); parser.yaml (the text of '$A ==')
-    oracle_open: the server refuses such an expression at validation; this is the evaluator alone
+    server: jobs:j:only variables invalid expression syntax
+    probe: policy/variables_do_not_parse
 
   - name: variables_that_do_not_parse_then_one_that_holds
     ref: main
@@ -585,7 +596,8 @@ cases:
           reason_has: ['"$A ==": ', 'Invalid left operand']
           variables: [{name: A, defined: true, value: x}, {name: B, defined: true, value: y}]
     source: P8
-    oracle_open: the server refuses such an expression at validation; this is the evaluator alone
+    server: jobs:j:only variables invalid expression syntax
+    probe: policy/variables_do_not_parse
 
   - name: variables_masked_value_is_not_recorded
     ref: main
@@ -624,7 +636,8 @@ cases:
           reason_has: ['neither a string nor a regular expression']
           variables: [{name: B}]
     source: P8 (truthful? rescues ExpressionError only, ADR-0172); eval.go (glci's text)
-    oracle_open: how the unrescued exception looks on the server is read from the source
+    server: Undefined error
+    probe: policy/variables_raise_only_with_except
 
   - name: variables_that_raise_in_a_later_expression
     ref: main
@@ -637,7 +650,8 @@ cases:
           reason_has: ['neither a string nor a regular expression']
           variables: [{name: A}, {name: B}]
     source: P8
-    oracle_open: how the unrescued exception looks on the server is read from the source
+    server: Undefined error
+    probe: policy/variables_raise_in_a_later_expression
 
   - name: variables_that_raise_after_one_that_holds_are_not_evaluated
     ref: main
@@ -661,7 +675,8 @@ cases:
           reason_has: ['neither a string nor a regular expression']
           variables: [{name: B}]
     source: P3, P8
-    oracle_open: how the unrescued exception looks on the server is read from the source
+    server: Undefined error
+    probe: policy/variables_raise_in_except
 
   - name: variables_that_raise_in_an_except_never_reached
     ref: main
@@ -680,7 +695,8 @@ cases:
       included: false
       only: [{kind: variables, satisfied: false, variables: [{name: B, defined: true, value: set}]}]
     source: P8 (matches.rb - return false unless regexp, false stops before build_and_evaluate)
-    oracle_open: typed evaluation right of =~ is read from the source, not measured
+    server: Undefined error
+    probe: policy/variables_operand_false_b_set
 
   - name: variables_read_an_input_as_nil
     ref: main
@@ -690,7 +706,8 @@ cases:
       included: false
       only: [{kind: variables, satisfied: false, variables: [{name: b, input: true}]}]
     source: P8 (policy/variables.rb Statement.new(statement, context.variables_hash) - no inputs; nil right of =~ is false, no raise)
-    oracle_open: an input lexeme in a policy expression is read from the source, not measured
+    server: Undefined error
+    probe: policy/inputs_in_policy_true
 
   - name: variables_read_an_input_as_nil_in_except
     ref: main
@@ -700,7 +717,8 @@ cases:
       included: false
       except: [{kind: variables, satisfied: true, match: '$[[ inputs.b ]] == null', variables: [{name: b, input: true}]}]
     source: P3, P8 (no inputs in variables_hash)
-    oracle_open: an input lexeme in a policy expression is read from the source, not measured
+    server: jobs:j:except variables invalid expression syntax
+    probe: policy/inputs_in_policy_string
 
   # --- P9: changes ------------------------------------------------------------
 
@@ -902,18 +920,18 @@ cases:
     source: P3, P10
 
 sources:
-  - {source: '', name: push, plural: pushes, branch: true}
-  - {source: push, name: push, plural: pushes, branch: true}
-  - {source: web, name: web, plural: webs, branch: true, oracle_open: 'the plural webs (ADR-0173)'}
-  - {source: schedule, name: schedule, plural: schedules, branch: true}
-  - {source: api, name: api, plural: apis, branch: true, oracle_open: 'the plural apis (ADR-0173)'}
+  - {source: '', name: push, plural: pushes, branch: true, probe: pipelines/push.only_sources}
+  - {source: push, name: push, plural: pushes, branch: true, probe: pipelines/push.only_sources}
+  - {source: web, name: web, plural: webs, branch: true, oracle_open: 'unmeasurable: no web pipeline can be created on the instance; apis is measured by the same pluralize'}
+  - {source: schedule, name: schedule, plural: schedules, branch: true, probe: pipelines/schedule.only_sources}
+  - {source: api, name: api, plural: apis, branch: true, probe: pipelines/api.only_sources}
   - {source: trigger, name: trigger, plural: triggers, branch: true}
   - {source: chat, name: chat, plural: chats, branch: true}
   - {source: webide, name: webide, plural: webides, branch: true}
   - {source: external, name: external, plural: externals, branch: true}
   - {source: merge_request_event, name: merge_request, plural: merge_requests, branch: false}
   - {source: external_pull_request_event, name: external_pull_request, plural: external_pull_requests, branch: true}
-  - {source: parent_pipeline, name: parent_pipeline, plural: parent_pipelines, branch: true, oracle_open: 'whether a child of a merge request pipeline is itself a merge request pipeline'}
+  - {source: parent_pipeline, name: parent_pipeline, plural: parent_pipelines, branch: true, oracle_open: 'not measured: whether a child of a merge request pipeline is itself a merge request pipeline'}
   - {source: pipeline, name: pipeline, plural: pipelines, branch: true}
   - {source: ondemand_dast_scan, name: ondemand_dast_scan, plural: ondemand_dast_scans, branch: true}
   - {source: ondemand_dast_validation, name: ondemand_dast_validation, plural: ondemand_dast_validations, branch: true}

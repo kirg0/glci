@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "variables_do_not_parse_except",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: a\n  B: set\nanchor:\n  script: [x]\nj:\n  script: [x]\n  except:\n    variables:\n      - '$A =='\n      - $B\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:except variables invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: a\n  B: set\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  except:\n    variables:\n    - \"$A ==\"\n    - \"$B\"\n",
+    "includes": []
+  }
+}

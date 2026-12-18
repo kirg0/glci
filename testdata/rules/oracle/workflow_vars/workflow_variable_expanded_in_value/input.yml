@@ -1,0 +1,16 @@
+variables:
+  G: g
+workflow:
+  rules:
+    - variables:
+        W: $G-x
+anchor:
+  script: [x]
+j_raw:
+  script: [x]
+  rules:
+    - if: '$W == "$G-x"'
+j_exp:
+  script: [x]
+  rules:
+    - if: '$W == "g-x"'

@@ -36,6 +36,8 @@ func (s *jobsSnapshot) AfterPhase(id resolve.PhaseID, st *resolve.State) {
 				s.input.Needs = append(s.input.Needs, d)
 			case check.VarExpand.String():
 				s.input.Expand = append(s.input.Expand, d)
+			case check.PipeRules.String():
+				s.input.Rules = append(s.input.Rules, d)
 			}
 		}
 	}

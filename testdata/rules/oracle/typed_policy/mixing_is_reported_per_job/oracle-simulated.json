@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "mixing_is_reported_per_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "one:\n  script: [make]\n  rules:\n    - if: $A\n  only: [main]\ntwo:\n  script: [make]\n  only: [main]\nthree:\n  script: [make]\n  rules:\n    - if: $A\n  except: [main]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:one config key may not be used with `rules`: only"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\none:\n  script:\n  - make\n  rules:\n  - if: \"$A\"\n  only:\n  - main\ntwo:\n  script:\n  - make\n  only:\n  - main\nthree:\n  script:\n  - make\n  rules:\n  - if: \"$A\"\n  except:\n  - main\n",
+    "includes": [],
+    "jobs": []
+  }
+}

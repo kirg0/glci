@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "variables_with_an_expression_that_does_not_parse",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  only:\n    variables: ['$A ==']\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:only variables invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  only:\n    variables:\n    - \"$A ==\"\n",
+    "includes": [],
+    "jobs": []
+  }
+}

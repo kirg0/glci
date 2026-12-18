@@ -1,0 +1,12 @@
+variables:
+  A: g
+  B: b
+workflow:
+  rules:
+    - variables:
+        C: c
+        A: w
+build:
+  variables:
+    J: j
+  script: [make]

@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitctx"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/model"
@@ -37,6 +38,8 @@ type jobRulesCase struct {
 	Phase9     bool             `yaml:"phase9"`
 	Want       jobRulesWant     `yaml:"want"`
 	Source     string           `yaml:"source"`
+	Server     string           `yaml:"server"`
+	Probe      string           `yaml:"probe"`
 	OracleOpen string           `yaml:"oracle_open"`
 	Pending    string           `yaml:"pending"`
 	Upstream   []string         `yaml:"upstream"`
@@ -48,7 +51,22 @@ type jobRulesChanges struct {
 }
 
 type jobRulesWant struct {
-	Jobs *[]jobWant `yaml:"jobs"`
+	Jobs  *[]jobWant     `yaml:"jobs"`
+	Diags []jobRulesDiag `yaml:"diags"`
+}
+
+type jobRulesDiag struct {
+	Code string `yaml:"code"`
+	Msg  string `yaml:"msg"`
+}
+
+func jobRulesDiagsOf(l errs.List) []jobRulesDiag {
+	out := make([]jobRulesDiag, 0, len(l.Errs))
+	for _, e := range l.Errs {
+		out = append(out, jobRulesDiag{Code: e.Code, Msg: e.Msg})
+	}
+
+	return out
 }
 
 type jobWant struct {
@@ -280,8 +298,8 @@ func runJobRulesTable(t *testing.T, rows []jobRulesCase) {
 			_, opts := jobRulesOptions(row)
 			phase := resolve.NewJobRulesPhase(opts)
 			diags := runPhase(t, phase, st)
-			if !diags.IsEmpty() {
-				t.Errorf("phase 11 reported:\n%s", renderTypedDiags(diags))
+			if diff := cmp.Diff(row.Want.Diags, jobRulesDiagsOf(diags), cmpopts.EquateEmpty()); diff != "" {
+				t.Errorf("phase 11 diagnostics (-want +got):\n%s\n%s", diff, renderTypedDiags(diags))
 			}
 			if st.Diag.Len() != before {
 				t.Errorf("State.Diag grew from %d to %d over phase 11", before, st.Diag.Len())
@@ -297,8 +315,8 @@ func runJobRulesTable(t *testing.T, rows []jobRulesCase) {
 
 			first := summarizeJobs(st.Jobs)
 			seedInstances(t, st)
-			if diags := runPhase(t, phase, st); !diags.IsEmpty() {
-				t.Errorf("phase 11 reported on its second run:\n%s", renderTypedDiags(diags))
+			if diff := cmp.Diff(row.Want.Diags, jobRulesDiagsOf(runPhase(t, phase, st)), cmpopts.EquateEmpty()); diff != "" {
+				t.Errorf("phase 11 diagnostics on its second run (-want +got):\n%s", diff)
 			}
 			if diff := cmp.Diff(first, summarizeJobs(st.Jobs)); diff != "" {
 				t.Errorf("a second run of phase 11 over the same state decided differently (-first +second):\n%s", diff)
@@ -329,8 +347,12 @@ func jobRulesInPipeline(t *testing.T, row jobRulesCase) *resolve.State {
 	}
 	phases = append(phases, resolve.NewMatrixPhase(), resolve.NewJobRulesPhase(jr))
 	mustPipeline(t, resolve.PipelineOptions{Phases: phases}).Run(context.Background(), st)
-	if diff := cmp.Diff(row.Upstream, codesOfDiags(st.Diag), cmpopts.EquateEmpty()); diff != "" {
-		t.Fatalf("the pipeline up to phase 11 reported other than the row's upstream codes (-upstream +got):\n%s\n%s",
+	wantCodes := slices.Clone(row.Upstream)
+	for _, d := range row.Want.Diags {
+		wantCodes = append(wantCodes, d.Code)
+	}
+	if diff := cmp.Diff(wantCodes, codesOfDiags(st.Diag), cmpopts.EquateEmpty()); diff != "" {
+		t.Fatalf("the pipeline up to phase 11 reported other than the row's upstream and phase 11 codes (-want +got):\n%s\n%s",
 			diff, renderTypedDiags(st.Diag))
 	}
 
@@ -727,11 +749,11 @@ func (absentRepo) MergeBase(string, string) gitctx.Value {
 	return gitctx.Absent("no merge base")
 }
 
-func (absentRepo) Changed(string, string) ([]string, error) {
+func (absentRepo) Changed(string, string, bool) ([]string, error) {
 	return nil, errors.New("absentRepo: Changed is never asked")
 }
 
-func TestJobRulesCompareToFailureIsTheJobsError(t *testing.T) {
+func TestJobRulesCompareToFailureFailsThePipeline(t *testing.T) {
 	t.Parallel()
 
 	const src = "" +
@@ -757,8 +779,17 @@ func TestJobRulesCompareToFailureIsTheJobsError(t *testing.T) {
 	})
 	seedInstances(t, st)
 	diags := runPhase(t, resolve.NewJobRulesPhase(resolve.JobRulesOptions{Changes: changes}), st)
-	if !diags.IsEmpty() || !st.Diag.IsEmpty() {
-		t.Errorf("phase 11 reported: %v %v", diagMessages(diags), diagMessages(st.Diag))
+	const serverText = "Failed to parse rule for broken: rules:changes:compare_to is not a valid ref"
+	if diff := cmp.Diff([]jobRulesDiag{{Code: "pipe.rules", Msg: serverText}}, jobRulesDiagsOf(diags)); diff != "" {
+		t.Errorf("phase 11 diagnostics (-want +got):\n%s", diff)
+	}
+	if !st.Diag.IsEmpty() {
+		t.Errorf("State.Diag = %v: the phase returns its diagnostics, the pipeline appends them", diagMessages(st.Diag))
+	}
+	if len(diags.Errs) == 1 {
+		if d := diags.Errs[0]; d.Pos.Line != 4 || d.Pos.Col != 7 || !strings.Contains(d.Hint, "creates no pipeline") {
+			t.Errorf("diagnostic at line %d col %d with hint %q, want 4:7 (the rule) and a hint that says GitLab creates no pipeline", d.Pos.Line, d.Pos.Col, d.Hint)
+		}
 	}
 	if st.Halted() {
 		t.Error("phase 11 halted the run")

@@ -1,0 +1,20 @@
+{
+  "ref": "rt-exists-dir_double_star",
+  "branches": [
+    {
+      "name": "rt-exists-dir_double_star",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "docs/a.md",
+              "content": "x\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
