@@ -18,6 +18,8 @@ import (
 const (
 	bombItems   = 999
 	bombPerCopy = bombItems + 1
+
+	roomyYAMLSize = int64(1) << 40
 )
 
 func aliasBomb(copies int, tail string) string {
@@ -49,7 +51,7 @@ func runBudgeted(t *testing.T, root, src string) (*resolve.State, []string) {
 	t.Helper()
 
 	loader := &loadRecorder{inner: resolve.NewLocalLoader(root)}
-	target, _ := gitlabver.Resolve(gitlabver.Sources{})
+	target, _ := gitlabver.Resolve(gitlabver.Sources{Limits: gitlabver.Limits{MaxYAMLSizeBytes: roomyYAMLSize}})
 	st := &resolve.State{File: rootFile, Source: []byte(src), Prov: provenance.NewBuilder(), Target: target}
 	phases := []resolve.Phase{
 		resolve.NewParsePhase(),

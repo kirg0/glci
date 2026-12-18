@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
 
@@ -14,7 +15,7 @@ func NewParsePhase() Phase { return parsePhase{} }
 func (parsePhase) ID() PhaseID { return PhaseParse }
 
 func (parsePhase) Run(_ context.Context, st *State) errs.List {
-	res, diags := parseRoot(st.File, st.Source)
+	res, diags := parseRoot(st.File, st.Source, st.Target.Limits.WithDefaults())
 	if res != nil {
 		st.Warnings.Append(res.Warnings)
 	}
@@ -67,11 +68,16 @@ func parseFile(file string, src []byte) (*ParseResult, errs.List) {
 
 const checkFile = "cfg.file"
 
-func parseRoot(file string, src []byte) (*ParseResult, errs.List) {
+func parseRoot(file string, src []byte, limits gitlabver.Limits) (*ParseResult, errs.List) {
 	var diags errs.List
 	if yamlutil.EmptySource(src) {
 		diags.Add(errs.New(checkFile, errs.Position{File: file}, "the configuration file is empty").
 			WithHint("GitLab refuses it with \"Please provide content of .gitlab-ci.yml\""))
+
+		return nil, diags
+	}
+	if refusal, over := oversizedSource(file, src, limits); over {
+		diags.Add(refusal)
 
 		return nil, diags
 	}

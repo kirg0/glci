@@ -53,6 +53,12 @@ func validateGitLab(cfg Config, keys Keys, d *Diags) {
 	if limits.MaxArtifactsSize < 0 {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.max_artifacts_size"), "gitlab.limits.max_artifacts_size must not be negative"))
 	}
+	if limits.MaxYAMLSizeBytes < 0 {
+		d.Errors.Add(diag(keys.Pos("gitlab.limits.max_yaml_size_bytes"), "gitlab.limits.max_yaml_size_bytes must not be negative"))
+	}
+	if limits.MaxYAMLDepth < 0 {
+		d.Errors.Add(diag(keys.Pos("gitlab.limits.max_yaml_depth"), "gitlab.limits.max_yaml_depth must not be negative"))
+	}
 }
 
 func validateIncludes(cfg Config, keys Keys, d *Diags) {

@@ -1,0 +1,5 @@
+include:
+  - local: cases/limits.total-nested/a.yml
+  - local: cases/limits.total-nested/b.yml
+job:
+  script: [echo]

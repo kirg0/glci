@@ -15,6 +15,8 @@ import (
 
 const bombTimeout = time.Minute
 
+const roomyBombConfig = "version: 1\ngitlab:\n  limits:\n    max_yaml_size_bytes: 1099511627776\n"
+
 func bombLaughs(levels, fan int) string {
 	var b strings.Builder
 	b.WriteString("a0: &a0 [" + strings.TrimSuffix(strings.Repeat("x, ", fan), ", ") + "]\n")
@@ -89,18 +91,40 @@ func TestLintRefusesBombsWithoutExhaustingTheMachine(t *testing.T) {
 		files map[string]string
 		id    string
 		text  string
+		not   string
 	}{
 		{
-			name:  "laughs of 9 levels with 10 aliases in the root file",
+			name:  "laughs of 9 levels with 10 aliases in the root file at the default limits",
 			files: map[string]string{".gitlab-ci.yml": bombLaughs(9, 10)},
 			id:    "cfg.yaml",
-			text:  "anchor expansion node budget exhausted",
+			text:  "The parsed YAML is too big",
+			not:   "budget exhausted",
 		},
 		{
-			name: "the same laughs in an included local file",
+			name: "laughs of 9 levels with 10 aliases in the root file under a raised size limit",
+			files: map[string]string{
+				".gitlab-ci.yml":   bombLaughs(9, 10),
+				".glci/config.yml": roomyBombConfig,
+			},
+			id:   "cfg.yaml",
+			text: "anchor expansion node budget exhausted",
+		},
+		{
+			name: "the same laughs in an included local file at the default limits",
 			files: map[string]string{
 				".gitlab-ci.yml": "include:\n  - local: bomb.yml\njob:\n  script: [x]\n",
 				"bomb.yml":       bombLaughs(9, 10),
+			},
+			id:   "cfg.yaml",
+			text: "The parsed YAML is too big",
+			not:  "budget exhausted",
+		},
+		{
+			name: "the same laughs in an included local file under a raised size limit",
+			files: map[string]string{
+				".gitlab-ci.yml":   "include:\n  - local: bomb.yml\njob:\n  script: [x]\n",
+				"bomb.yml":         bombLaughs(9, 10),
+				".glci/config.yml": roomyBombConfig,
 			},
 			id:   "cfg.yaml",
 			text: "anchor expansion node budget exhausted",
@@ -129,6 +153,9 @@ func TestLintRefusesBombsWithoutExhaustingTheMachine(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := testfs.TempDir(t)
 			for name, body := range tt.files {
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o777); err != nil {
+					t.Fatal(err)
+				}
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 					t.Fatal(err)
 				}
@@ -146,6 +173,9 @@ func TestLintRefusesBombsWithoutExhaustingTheMachine(t *testing.T) {
 			}
 			if !strings.Contains(out, tt.text) {
 				t.Errorf("lint output has no %q:\n%.2000s", tt.text, out)
+			}
+			if tt.not != "" && strings.Contains(out, tt.not) {
+				t.Errorf("lint output has %q:\n%.2000s", tt.not, out)
 			}
 		})
 	}

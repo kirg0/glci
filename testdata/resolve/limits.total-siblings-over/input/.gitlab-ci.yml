@@ -1,0 +1,7 @@
+include:
+  - local: cases/limits.total-siblings-over/a.yml
+  - local: cases/limits.total-siblings-over/b.yml
+  - local: cases/limits.total-siblings-over/c.yml
+  - local: cases/limits.total-siblings-over/d.yml
+job:
+  script: [echo]

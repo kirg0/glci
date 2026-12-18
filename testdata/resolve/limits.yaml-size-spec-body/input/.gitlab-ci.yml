@@ -1,0 +1,4 @@
+include:
+  - local: cases/limits.yaml-size-spec-body/s.yml
+job:
+  script: [echo]

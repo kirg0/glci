@@ -41,16 +41,18 @@ func TestABombHaltsTheResolverAtThePhaseThatFoundIt(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name string
-		src  string
-		code string
-		text string
+		name  string
+		src   string
+		code  string
+		text  string
+		roomy bool
 	}{
 		{
-			name: "an anchor budget stops the run before include",
-			src:  laughsSource(9, 10) + "include: nowhere.yml\n",
-			code: "cfg.yaml",
-			text: "anchor expansion node budget exhausted",
+			name:  "an anchor budget stops the run before include",
+			src:   laughsSource(9, 10) + "include: nowhere.yml\n",
+			code:  "cfg.yaml",
+			text:  "anchor expansion node budget exhausted",
+			roomy: true,
 		},
 		{
 			name: "a !reference budget stops the run before defaults",
@@ -63,7 +65,11 @@ func TestABombHaltsTheResolverAtThePhaseThatFoundIt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			target, _ := gitlabver.Resolve(gitlabver.Sources{})
+			sources := gitlabver.Sources{}
+			if tt.roomy {
+				sources.Limits.MaxYAMLSizeBytes = roomyYAMLSize
+			}
+			target, _ := gitlabver.Resolve(sources)
 			st := &resolve.State{
 				File:   rootFile,
 				Source: []byte(tt.src),
@@ -96,7 +102,8 @@ func TestAnAnchorBombInAnIncludedFileIsBlockedWhereItIsRead(t *testing.T) {
 
 	root := repo(t, map[string]string{"bomb.yml": laughsSource(9, 10)})
 
-	_, diags := run(t, root, "include: bomb.yml\n")
+	target, _ := gitlabver.Resolve(gitlabver.Sources{Limits: gitlabver.Limits{MaxYAMLSizeBytes: roomyYAMLSize}})
+	_, diags := runWith(t, root, rootFile, "include: bomb.yml\n", includeOptions{Target: &target})
 
 	found := false
 	for _, e := range diags.Errs {

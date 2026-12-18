@@ -50,6 +50,16 @@ which change needs a major, minor or patch release, is described in
   - `parallel: {}` is rejected with "missing required keys: matrix";
   - a nested `stages:` list is accepted and flattened, up to ten levels deep;
   - `parallel: {matrix: []}` is accepted and produces no job.
+- `glci check` and `glci lint` now enforce GitLab's size limits:
+  - under `cfg.yaml`, a document longer than `max_yaml_size_bytes` ("The provided YAML is too
+    big"), and a document nested deeper than `max_yaml_depth` or with an estimated parsed size
+    above `max_yaml_size_bytes` ("The parsed YAML is too big");
+  - under `inc.limits`, an include list whose files, counted as 40 bytes each, add up to more
+    than `ci_max_total_yaml_size_bytes`; the default limits never reach this;
+  - under `comp.layout`, a `templates/` directory with more components than a CI/CD Catalog
+    release accepts: 10, 30 from GitLab 16.9, 100 from 18.5.
+- `gitlab.limits` accepts two new keys, `max_yaml_size_bytes` (default 2 097 152) and
+  `max_yaml_depth` (default 100). `glci init` reads them from `application/settings`.
 
 ### Fixed
 

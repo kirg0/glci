@@ -230,6 +230,7 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 		strict:    p.variables.Strict,
 		variables: p.variables,
 		max:       st.Target.Limits.WithDefaults().CIMaxIncludes,
+		total:     st.Target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes,
 		aliases:   st.aliasBudget(),
 		parent:    -1,
 		current:   -1,
@@ -306,6 +307,7 @@ type fetcher struct {
 	exists        *rules.Exists
 	existsSet     bool
 	max           int
+	total         int64
 	expandset     []location
 	aliases       *yamlutil.AliasBudget
 	halted        bool
@@ -344,6 +346,7 @@ func (f *fetcher) walk(ctx context.Context, file string, body yamlutil.Node, env
 			return
 		}
 	}
+	n := int64(0)
 	for _, d := range level {
 		if f.halted {
 			return
@@ -366,6 +369,19 @@ func (f *fetcher) walk(ctx context.Context, file string, body yamlutil.Node, env
 			f.skip(d, env)
 		}
 		f.close(idx, diags, skips)
+		if !f.attachedNodes[idx] || f.diags.Len() != diags {
+			continue
+		}
+		n++
+		if yamlutil.RubySlotBytes*n > f.total {
+			f.diags.Add(errs.New("inc.limits", d.Pos,
+				fmt.Sprintf("include: %s %s brings this include list to %d files, which GitLab counts as at least %d bytes, and ci_max_total_yaml_size_bytes is %d",
+					d.Form, strconv.Quote(env.get().Mask(d.Target)), n, yamlutil.RubySlotBytes*n, f.total)).
+				WithHint("GitLab refuses the pipeline: Total size of combined CI/CD configuration is too big"))
+			f.halted, f.refused = true, true
+
+			return
+		}
 	}
 }
 
@@ -592,6 +608,12 @@ func (f *fetcher) fetch(ctx context.Context, caller string, d Directive, env Con
 }
 
 func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d Directive, env ConfigVariables, site *projectSite) {
+	limits := f.target.Limits.WithDefaults()
+	if refusal, over := oversizedSource(name, src, limits); over {
+		f.diags.Add(refusal)
+
+		return
+	}
 	parsed, diags := parseFile(name, src)
 	f.warns.Append(parsed.Warnings)
 	if !diags.IsEmpty() {
@@ -605,6 +627,7 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 	if exhausted {
 		f.halted, f.refused = true, true
 	}
+	diags = expandedRefusal(name, parsed.Specs, body, diags, exhausted, limits)
 	if exhausted || !diags.IsEmpty() {
 		f.diags.Append(diags)
 

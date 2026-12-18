@@ -325,9 +325,16 @@ Where glci knowingly behaves differently from GitLab:
   without a release passes. Branches and SHAs are not checked.
 - glci refuses YAML nested more than 1000 deep, anchors nested more than 100 deep, a
   configuration whose aliases unfold to more than 500 000 nodes, and `!reference` chains that
-  produce more than 500 000 nodes. What GitLab does with such a document is not known. A job
-  expands to at most 16 384 `parallel:matrix` instances or `needs` entries, and variable
-  references in `script` nested deeper than 64 shell levels are not scanned.
+  produce more than 500 000 nodes. GitLab may accept such a configuration on an instance with
+  raised size limits. A job expands to at most 16 384 `parallel:matrix` instances or `needs`
+  entries, and variable references in `script` nested deeper than 64 shell levels are not scanned.
+- glci does not count the carriage returns of CRLF line ends toward `max_yaml_size_bytes`,
+  because a Windows checkout may add them to a file stored with LF. GitLab counts the bytes
+  stored in the repository, so a document committed with CRLF can pass in glci and fail in
+  GitLab. glci estimates the parsed size of a document from below, so it can also accept a
+  document that GitLab refuses with "The parsed YAML is too big". For
+  `ci_max_total_yaml_size_bytes` it counts every included file as 40 bytes, the least GitLab
+  counts for one file, so a list of short files or templates can pass in glci and fail in GitLab.
 
 In `glci run`:
 

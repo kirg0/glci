@@ -36,6 +36,8 @@ type Limits struct {
 	DotenvVariables         int   `yaml:"dotenv_variables"`
 	DotenvSize              int64 `yaml:"dotenv_size"`
 	MaxArtifactsSize        int   `yaml:"max_artifacts_size"`
+	MaxYAMLSizeBytes        int64 `yaml:"max_yaml_size_bytes"`
+	MaxYAMLDepth            int   `yaml:"max_yaml_depth"`
 }
 
 type Include struct {

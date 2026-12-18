@@ -113,6 +113,7 @@ type componentLayout struct {
 	findings   []finding
 	flat       map[string]bool
 	target     gitlabver.Target
+	paths      int
 }
 
 func (e *Env) templateFiles() ([]string, Result, bool) {
@@ -196,6 +197,7 @@ func (l *componentLayout) flatFile(f string) {
 			return
 		}
 		l.flat[name] = true
+		l.paths++
 		l.components = append(l.components, component{name: name, path: at})
 	case rivalExt:
 		l.findings = append(l.findings, finding{path: at, msg: rivalMsg})
@@ -210,7 +212,11 @@ func (l *componentLayout) directory(dir string, rest []string) {
 	switch {
 	case slices.Contains(rest, componentFile):
 		entry := at + componentFile
-		switch problem := l.nameProblem(dir); {
+		problem := l.nameProblem(dir)
+		if problem == "" {
+			l.paths++
+		}
+		switch {
 		case problem != "":
 			l.findings = append(l.findings, finding{path: entry, msg: problem})
 		case l.flat[dir]:
@@ -281,10 +287,16 @@ func runCompLayout(_ context.Context, e *Env) Result {
 	if !ok {
 		return r
 	}
-	l := layoutOf(files, e.target())
+	target := e.target()
+	l := layoutOf(files, target)
 
-	lines := make([]string, 0, len(l.findings))
+	lines := make([]string, 0, len(l.findings)+1)
 	failing := false
+	if limit := target.ComponentsLimit(); l.paths > limit {
+		lines = append(lines, fmt.Sprintf("templates/ holds %d components and a CI/CD Catalog release of GitLab %s takes at most %d; "+
+			"GitLab refuses the release: Release cannot contain more than %d components", l.paths, target.Version, limit, limit))
+		failing = true
+	}
 	for _, f := range l.findings {
 		lines = append(lines, f.path+": "+f.msg)
 		failing = failing || !f.warn

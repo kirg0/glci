@@ -648,6 +648,26 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `limit.trigger-include-4` | `trigger:include` из четырёх записей при пределе 3 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
 | `limit.workflow-name-256` | `workflow:name` в 256 символов при пределе 255 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
 | `limit.workflow-name-255-cyrillic` | `workflow:name` в 255 кириллических символов, контроль: предел считается в символах | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limits.yaml-depth-100` | вложенность 100 при `max_yaml_depth` 100, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limits.yaml-depth-101` | вложенность 101 при `max_yaml_depth` 100 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.yaml-depth-alias` | глубина 101 только через цепочку из ста алиасов | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.yaml-depth-reference` | `!reference` на сотом уровне: лист, а не последовательность | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limits.yaml-depth-include` | включаемый файл глубиной 101 | эталон снят (GitLab 18.11.9); отвергнут в simulated; static не видит включаемые файлы |
+| `limits.yaml-parsed-bomb` | «миллиард смеха» 6×10 меньше килобайта при `max_yaml_size_bytes` по умолчанию | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.yaml-parsed-wide` | 1900 коротких скаляров, 4000 байт при `max_yaml_size_bytes` 4096 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.yaml-size-root` | корень в 4097 байт при `max_yaml_size_bytes` 4096 | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.yaml-size-root-edge` | корень ровно в 4096 байт, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limits.yaml-size-include` | включаемый файл в 4097 байт | эталон снят (GitLab 18.11.9); отвергнут в simulated; static не видит включаемые файлы |
+| `limits.yaml-size-spec` | заголовок `spec:` и тело по 2500 байт: меряются порознь | эталон снят (GitLab 18.11.9); принят в simulated; static не видит включаемые файлы |
+| `limits.yaml-size-spec-body` | тело включаемого файла в 4097 байт при заголовке `spec:` под пределом | эталон снят (GitLab 18.11.9); отвергнут в simulated; static не видит включаемые файлы |
+| `limits.yaml-size-crlf` | 4000 байт после нормализации CRLF, 4182 сырьём: сервер меряет сырьё | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.total-siblings-edge` | три соседних include по 4200 байт при `ci_max_total_yaml_size_bytes` 120 | эталон снят (GitLab 18.11.9); принят в simulated; static не видит включаемые файлы |
+| `limits.total-siblings-over` | четыре соседних include по 2000 байт при пределе 120 | эталон снят (GitLab 18.11.9); отвергнут в simulated (`Total size of combined CI/CD configuration is too big`); static не видит включаемые файлы |
+| `limits.total-nested` | корень `[a, b]`, `a` включает `[c, d, e]`, файлы по 2000 байт | эталон снят (GitLab 18.11.9); принят в simulated; static не видит включаемые файлы |
+| `limits.total-nested-over` | корень `[a]`, `a` включает `[b, c, d, e]`, файлы по 2000 байт | эталон снят (GitLab 18.11.9); отвергнут в simulated (`Total size of combined CI/CD configuration is too big`); static не видит включаемые файлы |
+| `limits.total-root-excluded` | корень 6000 байт и три include по 2000 байт | эталон снят (GitLab 18.11.9); принят в simulated; static не видит включаемые файлы |
+| `limits.total-dupe` | один файл в 2000 байт, записанный четыре раза | эталон снят (GitLab 18.11.9); отвергнут в simulated (`Total size of combined CI/CD configuration is too big`); static не видит включаемые файлы |
+| `limits.total-glob` | `local` с glob на четыре файла по 2000 байт | эталон снят (GitLab 18.11.9); отвергнут в simulated (`Total size of combined CI/CD configuration is too big`); static принял |
 | `bridge.parallel-number` | бридж с `parallel: 2` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах; simulated теряет `<number>` в тексте |
 | `bridge.parallel-matrix` | бридж с `parallel:matrix`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
 | `bridge.key-image` | бридж с `image` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах; static добавляет вторую ошибку про `trigger` |

@@ -28,6 +28,8 @@ func TestValidateReportsEveryBadValueAtOnce(t *testing.T) {
 		{substr: "dotenv_variables must not be negative", key: "dotenv_variables:"},
 		{substr: "dotenv_size must not be negative", key: "dotenv_size:"},
 		{substr: "max_artifacts_size must not be negative", key: "max_artifacts_size:"},
+		{substr: "max_yaml_size_bytes must not be negative", key: "max_yaml_size_bytes:"},
+		{substr: "max_yaml_depth must not be negative", key: "max_yaml_depth:"},
 		{substr: "an include rule needs a match", key: "strategy: local_file", lineOnly: true},
 		{substr: `unknown include strategy "teleport"`, key: "strategy:"},
 		{substr: `unknown value "rkt" for runtime.prefer`, key: "prefer:"},

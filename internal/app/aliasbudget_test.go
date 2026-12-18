@@ -16,6 +16,8 @@ func bombAnchor() string {
 	return "&a [" + strings.TrimSuffix(strings.Repeat("[], ", 999), ", ") + "]"
 }
 
+const roomyConfig = "version: 1\ngitlab:\n  limits:\n    max_yaml_size_bytes: 1099511627776\n"
+
 func hiddenBomb(copies int) string {
 	var b strings.Builder
 	b.WriteString(".bomb:\n  src: " + bombAnchor() + "\n")
@@ -58,8 +60,9 @@ func TestATriggerIncludeChildHasItsOwnAliasBudget(t *testing.T) {
 			t.Parallel()
 
 			root := writeRepo(t, map[string]string{
-				".gitlab-ci.yml": tt.root,
-				"child.yml":      hiddenBomb(tt.childCopy) + "inner:\n  script: [make]\n",
+				".gitlab-ci.yml":   tt.root,
+				"child.yml":        hiddenBomb(tt.childCopy) + "inner:\n  script: [make]\n",
+				".glci/config.yml": roomyConfig,
 			})
 			res, err := app.Lint(context.Background(), app.LintOptions{File: ".gitlab-ci.yml", Root: root, NoGit: true, GitLabVersion: pinnedVersion}, emitter(&recorder{}))
 			if err != nil {
@@ -104,8 +107,9 @@ func TestAVarFileHasItsOwnAliasBudget(t *testing.T) {
 
 			src := varFile(tt.copies)
 			root := writeRepo(t, map[string]string{
-				".gitlab-ci.yml": hiddenBomb(300) + "job:\n  script: [make]\n",
-				"vars.yml":       src,
+				".gitlab-ci.yml":   hiddenBomb(300) + "job:\n  script: [make]\n",
+				"vars.yml":         src,
+				".glci/config.yml": roomyConfig,
 			})
 			res, err := app.Lint(context.Background(), app.LintOptions{File: ".gitlab-ci.yml", Root: root, NoGit: true, GitLabVersion: pinnedVersion, VarFiles: []string{"vars.yml"}}, emitter(&recorder{}))
 			if err != nil {

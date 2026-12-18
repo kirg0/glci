@@ -4,7 +4,7 @@
       "version": "18.11.9",
       "revision": "7d3d034bc81"
     },
-    "taken_at": "2026-11-16T14:08:22Z"
+    "taken_at": "2026-12-17T20:08:44Z"
   },
   "limits": [
     {
@@ -39,6 +39,18 @@
     },
     {
       "key": "max_artifacts_size",
+      "class": "instance_setting",
+      "endpoint": "/api/v4/application/settings",
+      "value": 100
+    },
+    {
+      "key": "max_yaml_size_bytes",
+      "class": "instance_setting",
+      "endpoint": "/api/v4/application/settings",
+      "value": 2097152
+    },
+    {
+      "key": "max_yaml_depth",
       "class": "instance_setting",
       "endpoint": "/api/v4/application/settings",
       "value": 100

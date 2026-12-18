@@ -36,13 +36,13 @@ type limitSource struct {
 
 func limitSources() []limitSource {
 	return []limitSource{
-		{class: "instance settings", path: settingsPath, keys: []string{"ci_max_includes", "ci_max_total_yaml_size_bytes"}},
+		{class: "instance settings", path: settingsPath, keys: []string{"ci_max_includes", "ci_max_total_yaml_size_bytes", "max_yaml_size_bytes", "max_yaml_depth"}},
 		{class: "plan limit", path: planLimitsPath, keys: []string{"ci_needs_size_limit"}},
 	}
 }
 
 func limitOrder() []string {
-	return []string{"ci_max_includes", "ci_needs_size_limit", "ci_max_total_yaml_size_bytes"}
+	return []string{"ci_max_includes", "ci_needs_size_limit", "ci_max_total_yaml_size_bytes", "max_yaml_size_bytes", "max_yaml_depth"}
 }
 
 type Init struct {

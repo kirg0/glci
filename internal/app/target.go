@@ -33,6 +33,8 @@ func limitsOf(l config.Limits) gitlabver.Limits {
 		DotenvVariables:         l.DotenvVariables,
 		DotenvSize:              l.DotenvSize,
 		MaxArtifactsSize:        l.MaxArtifactsSize,
+		MaxYAMLSizeBytes:        l.MaxYAMLSizeBytes,
+		MaxYAMLDepth:            l.MaxYAMLDepth,
 	}
 }
 

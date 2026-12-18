@@ -27,6 +27,13 @@ func TestWideMappingStaysWithinTheBudget(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "big.yml"), []byte(src.String()), 0o600); err != nil {
 		t.Fatalf("writing the wide mapping: %v", err)
 	}
+	config := "version: 1\ngitlab:\n  limits:\n    max_yaml_size_bytes: " + strconv.Itoa(wideKeys*80*4) + "\n"
+	if err := os.MkdirAll(filepath.Join(dir, ".glci"), 0o777); err != nil {
+		t.Fatalf("creating .glci: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".glci", "config.yml"), []byte(config), 0o600); err != nil {
+		t.Fatalf("writing the config: %v", err)
+	}
 
 	args := lintArgs(dir)
 	var best time.Duration

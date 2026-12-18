@@ -1,0 +1,4 @@
+include:
+  - local: cases/limits.yaml-size-include/big.yml
+job:
+  script: [echo]

@@ -16,6 +16,7 @@ func (anchorsPhase) ID() PhaseID { return PhaseAnchors }
 func (anchorsPhase) Run(_ context.Context, st *State) errs.List {
 	body, diags := ExpandAnchors(st.File, st.Body(), st.aliasBudget())
 	st.SetBody(body)
+	diags = expandedRefusal(st.File, st.Specs, body, diags, st.aliasBudget().Exhausted(), st.Target.Limits.WithDefaults())
 	if !diags.IsEmpty() {
 		st.Halt()
 	}

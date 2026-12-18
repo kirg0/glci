@@ -1,0 +1,7 @@
+include:
+  - local: cases/limits.total-dupe/a.yml
+  - local: cases/limits.total-dupe/a.yml
+  - local: cases/limits.total-dupe/a.yml
+  - local: cases/limits.total-dupe/a.yml
+job:
+  script: [echo]

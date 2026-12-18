@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "limits.yaml-size-spec",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-17T19:17:22Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/limits.yaml-size-spec/s.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ninc_job:\n  script:\n  - echo\njob:\n  script:\n  - echo\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/limits.yaml-size-spec/s.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/6940e0ad7f6a9e2039bbf847deddd3a74d0d7c41/cases/limits.yaml-size-spec/s.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/6940e0ad7f6a9e2039bbf847deddd3a74d0d7c41/cases/limits.yaml-size-spec/s.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "6940e0ad7f6a9e2039bbf847deddd3a74d0d7c41"
+      }
+    ]
+  }
+}

@@ -1,9 +1,9 @@
-# Instance limits: the six defaults of SPEC §9.9, read off the pinned instance
+# Instance limits: the eight defaults of SPEC §9.9, read off the pinned instance
 
-Recorded here is what a **stock instance of the pinned version** answers for the six keys of the
+Recorded here is what a **stock instance of the pinned version** answers for the eight keys of the
 `gitlab.limits` section: `ci_max_includes`, `ci_needs_size_limit`, `ci_max_total_yaml_size_bytes`,
 `dotenv_variables`, `dotenv_size` and `max_artifacts_size`
-(SPEC §9.9, §9.3.1, the open question of SPEC §23 item 4). One file, no cases: the six numbers come
+(SPEC §9.9, §9.3.1, the open question of SPEC §23 item 4). One file, no cases: the eight numbers come
 from one run of two requests.
 
 It is **not** the parity point. The P5/P6 snapshot lives in `testdata/resolve/`, is compared with
@@ -39,8 +39,8 @@ What lives in the code is therefore a **default** - what glci falls back to when
 nothing - and the effective values come from `gitlab.limits` of `config.yml` (SPEC §6.1).
 
 So this reading does not decide what glci enforces. It decides what a number in
-`gitlabver.LimitDefaults()` is worth: before it, six numbers copied from the documentation; after
-it, six numbers a live instance of a known version answered, each carrying the file and the
+`gitlabver.LimitDefaults()` is worth: before it, eight numbers copied from the documentation; after
+it, eight numbers a live instance of a known version answered, each carrying the file and the
 version in its provenance line (ARCHITECTURE §2). When the two disagree, the instance is the
 authority (SPEC §18.1, [ADR-0046](../../docs/adr/0046-orakul-do-pervoy-fazy.md)) and **the
 documented default is what gets fixed** - not this golden, not the test.
@@ -49,7 +49,7 @@ documented default is what gets fixed** - not this golden, not the test.
 
 | Class | What is in it | Where it comes from |
 |---|---|---|
-| `instance_setting` | `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `max_artifacts_size` | `GET /api/v4/application/settings`, one response for all of them |
+| `instance_setting` | `ci_max_includes`, `ci_max_total_yaml_size_bytes`, `max_artifacts_size`, `max_yaml_size_bytes`, `max_yaml_depth` | `GET /api/v4/application/settings`, one response for all of them |
 | `plan_limit` | `ci_needs_size_limit`, `dotenv_variables`, `dotenv_size` | **a second request**, `GET /api/v4/application/plan_limits`; the field is absent from `application/settings` entirely |
 | `code_constant` | the combination limit of `parallel:matrix`, 200 | no endpoint at all: the same on every instance of one version, so it is not a key of `gitlab.limits` and is **not a row of this golden** ([ADR-0021](../../docs/adr/0021-tselevaya-versiya-gitlab.md)) |
 
@@ -64,11 +64,11 @@ class/endpoint pair that cannot have happened.
 
 ```
 testdata/limits/README.md      this file: the corpus and its Limits table
-testdata/limits/instance.json  the reading: six keys, signed with the version of the instance
+testdata/limits/instance.json  the reading: eight keys, signed with the version of the instance
 ```
 
 No `input/` directory and no per-key files: nothing is sent to the instance, and splitting the
-six keys across files would let two of them be read at different times on different instances.
+eight keys across files would let two of them be read at different times on different instances.
 
 ```jsonc
 {
@@ -133,7 +133,7 @@ instance version means reading them again.
   rows are in the order of the code table, and no value is zero or negative;
 - **the numbers agree with `gitlabver.LimitDefaults()`**: key, class and number, one row at a time.
   A key with no row is counted as unread rather than as agreement;
-- **every default names its reading**: after the take, the `Source` line of each of the six has to
+- **every default names its reading**: after the take, the `Source` line of each of the eight has to
   name `testdata/limits/instance.json` and the instance version, or "the default was taken from the
   oracle" is a claim with no trace (ARCHITECTURE §2).
 
@@ -164,6 +164,8 @@ the record of the reading - the number that is compared is the one in `instance.
 | `dotenv_variables` | `plan_limit` | `/api/v4/application/plan_limits` | 20 variables per `artifacts:reports:dotenv` | taken, 18.11.9 |
 | `dotenv_size` | `plan_limit` | `/api/v4/application/plan_limits` | 5120 bytes of the stored dotenv archive | taken, 18.11.9 |
 | `max_artifacts_size` | `instance_setting` | `/api/v4/application/settings` | 100 megabytes of one job's artifacts | taken, 18.11.9 |
+| `max_yaml_size_bytes` | `instance_setting` | `/api/v4/application/settings` | 2097152 = 2 MiB per YAML document, 1 MiB before 17.3 | taken, 18.11.9 |
+| `max_yaml_depth` | `instance_setting` | `/api/v4/application/settings` | 100 levels of nesting per YAML document | taken, 18.11.9 |
 
 ## Adding a key
 

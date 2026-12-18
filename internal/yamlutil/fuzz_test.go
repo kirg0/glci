@@ -205,6 +205,14 @@ func FuzzParseDocument(f *testing.F) {
 			t.Fatalf("ExpandAnchors(%q) has %d nodes, want at most %d + %d", src, counted.all, inputNodes, anchorNodeBudget)
 		}
 
+		size := MeasureDocument("f.yml", out, 100)
+		if size != MeasureDocument("f.yml", again, 100) {
+			t.Fatalf("MeasureDocument(%q) differs between runs", src)
+		}
+		if size.Depth > fuzzDepth(out) || size.Bytes < 0 {
+			t.Fatalf("MeasureDocument(%q) = %+v, want a depth of at most %d and no negative size", src, size, fuzzDepth(out))
+		}
+
 		if !bytes.ContainsAny(src, "&*") && !bytes.Contains(src, []byte("<<")) {
 			if !diags.IsEmpty() {
 				t.Errorf("ExpandAnchors(%q) without & and * reported %v", src, fuzzDiags(diags))

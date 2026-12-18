@@ -297,6 +297,8 @@ checks:
 | `gitlab.limits.ci_max_includes` | integer | maximum number of includes, default 150 |
 | `gitlab.limits.ci_needs_size_limit` | integer | maximum number of `needs` of a job, default 50 |
 | `gitlab.limits.ci_max_total_yaml_size_bytes` | integer | maximum total size of all included files |
+| `gitlab.limits.max_yaml_size_bytes` | integer | maximum size of one YAML document in bytes, default 2097152 |
+| `gitlab.limits.max_yaml_depth` | integer | maximum nesting depth of one YAML document, default 100 |
 | `gitlab.limits.dotenv_variables` | integer | maximum number of variables in `reports:dotenv`, default 20 |
 | `gitlab.limits.dotenv_size` | integer | maximum size of `reports:dotenv` in bytes, default 5120 |
 | `gitlab.limits.max_artifacts_size` | integer | maximum artifact archive of a job in MB, default 100 |

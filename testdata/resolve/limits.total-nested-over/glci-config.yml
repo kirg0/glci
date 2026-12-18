@@ -1,0 +1,3 @@
+gitlab:
+  limits:
+    ci_max_total_yaml_size_bytes: 120

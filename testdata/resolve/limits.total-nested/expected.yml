@@ -1,0 +1,19 @@
+---
+".c":
+  script:
+  - echo
+".d":
+  script:
+  - echo
+".e":
+  script:
+  - echo
+".a":
+  script:
+  - echo
+".b":
+  script:
+  - echo
+job:
+  script:
+  - echo

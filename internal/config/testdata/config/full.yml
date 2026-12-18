@@ -19,6 +19,8 @@ gitlab:
     dotenv_variables: 20
     dotenv_size: 5120
     max_artifacts_size: 100
+    max_yaml_size_bytes: 2097152
+    max_yaml_depth: 100
 
 includes:
   - match: "https://raw.corp.local/shared/ci.yml"

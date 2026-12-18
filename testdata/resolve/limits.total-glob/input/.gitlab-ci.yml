@@ -1,0 +1,4 @@
+include:
+  - local: cases/limits.total-glob/parts/*.yml
+job:
+  script: [echo]

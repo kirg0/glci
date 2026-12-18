@@ -1,0 +1,7 @@
+---
+inc_job:
+  script:
+  - echo
+job:
+  script:
+  - echo

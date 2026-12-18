@@ -1,0 +1,4 @@
+include:
+  - local: cases/limits.total-nested-over/a.yml
+job:
+  script: [echo]

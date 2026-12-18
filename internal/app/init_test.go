@@ -99,7 +99,7 @@ func initRoutes(settings, plan string) map[string]initRoute {
 	}
 }
 
-var initAllLimits = initRoutes(`{"ci_max_includes":150,"ci_max_total_yaml_size_bytes":314572800,"zzz_other":1}`, `{"ci_needs_size_limit":50}`)
+var initAllLimits = initRoutes(`{"ci_max_includes":150,"ci_max_total_yaml_size_bytes":314572800,"max_yaml_size_bytes":2097152,"max_yaml_depth":100,"zzz_other":1}`, `{"ci_needs_size_limit":50}`)
 
 type initGit struct {
 	t     *testing.T
@@ -336,7 +336,7 @@ func TestInitNewProjectInteractive(t *testing.T) {
 	if doc.Version != 1 || doc.url() != api.URL || doc.tokenSecret() != "GITLAB_TOKEN" {
 		t.Errorf("version %d, url %q, token_secret %q; want 1, %q, GITLAB_TOKEN", doc.Version, doc.url(), doc.tokenSecret(), api.URL)
 	}
-	wantLimits := map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800}
+	wantLimits := map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100}
 	if diff := cmp.Diff(wantLimits, doc.limits()); diff != "" {
 		t.Errorf("gitlab.limits (-want +got):\n%s", diff)
 	}
@@ -430,9 +430,9 @@ func TestInitLimits(t *testing.T) {
 	}{
 		{
 			name:   "every key arrives",
-			why:    "control for the rows below: the same fixture with answers that give all three limits",
+			why:    "control for the rows below: the same fixture with answers that give all five limits",
 			routes: initAllLimits,
-			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800},
+			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100},
 		},
 		{
 			name: "settings forbidden",
@@ -443,7 +443,7 @@ func TestInitLimits(t *testing.T) {
 			},
 			want: map[string]int64{"ci_needs_size_limit": 50},
 			stderrIn: []string{
-				"glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes not received, the defaults stay: GET /api/v4/application/settings: answered 403 Forbidden\n",
+				"glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: answered 403 Forbidden\n",
 			},
 		},
 		{
@@ -588,7 +588,7 @@ func TestInitUnreachableServerIsNotAnError(t *testing.T) {
 	if doc.url() != addr || doc.tokenSecret() != "GITLAB_TOKEN" || doc.limits() != nil {
 		t.Errorf("url %q, token_secret %q, limits %v; want the address, GITLAB_TOKEN and no limits", doc.url(), doc.tokenSecret(), doc.limits())
 	}
-	if !strings.Contains(r.prompt.String(), "glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes not received, the defaults stay: GET /api/v4/application/settings: ") {
+	if !strings.Contains(r.prompt.String(), "glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: ") {
 		t.Errorf("stderr lacks the note on the settings:\n%s", r.prompt.String())
 	}
 	if diff := cmp.Diff(map[string]string{"GITLAB_TOKEN": initToken}, ssValues(t, r.root, initMaster)); diff != "" {
@@ -1087,14 +1087,16 @@ func TestInitExistingProject(t *testing.T) {
 				t.Errorf("why: %s\nstderr lacks %q:\n%s", tc.why, tc.wantNote, r.prompt.String())
 			}
 			byHand := strings.Count(r.out.String(), byHandNote)
-			if wantByHand := 3 * (tc.wantHits / 2); byHand != wantByHand {
+			if wantByHand := 5 * (tc.wantHits / 2); byHand != wantByHand {
 				t.Errorf("why: %s\n%d lines %q on stdout, want %d:\n%s", tc.why, byHand, byHandNote, wantByHand, r.out.String())
 			}
 			if tc.wantHits == 2 {
 				for _, want := range []string{
 					"limits: gitlab.limits.ci_max_includes: 150 " + byHandNote + "\n" +
 						"limits: gitlab.limits.ci_needs_size_limit: 50 " + byHandNote + "\n" +
-						"limits: gitlab.limits.ci_max_total_yaml_size_bytes: 314572800 " + byHandNote + "\n",
+						"limits: gitlab.limits.ci_max_total_yaml_size_bytes: 314572800 " + byHandNote + "\n" +
+						"limits: gitlab.limits.max_yaml_size_bytes: 2097152 " + byHandNote + "\n" +
+						"limits: gitlab.limits.max_yaml_depth: 100 " + byHandNote + "\n",
 				} {
 					if !strings.Contains(r.out.String(), want) {
 						t.Errorf("why: %s\nstdout lacks %q:\n%s", tc.why, want, r.out.String())

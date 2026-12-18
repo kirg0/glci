@@ -7,6 +7,8 @@ const (
 	defaultDotenvVariables         = 20
 	defaultDotenvSize              = 5120
 	defaultMaxArtifactsSize        = 100
+	defaultMaxYAMLSizeBytes        = 2_097_152
+	defaultMaxYAMLDepth            = 100
 )
 
 const matrixCombinationLimit = 200
@@ -20,6 +22,8 @@ type Limits struct {
 	DotenvVariables         int
 	DotenvSize              int64
 	MaxArtifactsSize        int
+	MaxYAMLSizeBytes        int64
+	MaxYAMLDepth            int
 }
 
 func DefaultLimits() Limits {
@@ -30,6 +34,8 @@ func DefaultLimits() Limits {
 		DotenvVariables:         defaultDotenvVariables,
 		DotenvSize:              defaultDotenvSize,
 		MaxArtifactsSize:        defaultMaxArtifactsSize,
+		MaxYAMLSizeBytes:        defaultMaxYAMLSizeBytes,
+		MaxYAMLDepth:            defaultMaxYAMLDepth,
 	}
 }
 
@@ -52,6 +58,12 @@ func (l Limits) WithDefaults() Limits {
 	}
 	if l.MaxArtifactsSize > 0 {
 		out.MaxArtifactsSize = l.MaxArtifactsSize
+	}
+	if l.MaxYAMLSizeBytes > 0 {
+		out.MaxYAMLSizeBytes = l.MaxYAMLSizeBytes
+	}
+	if l.MaxYAMLDepth > 0 {
+		out.MaxYAMLDepth = l.MaxYAMLDepth
 	}
 	return out
 }
@@ -109,6 +121,18 @@ func LimitDefaults() []LimitDefault {
 			Value:  defaultMaxArtifactsSize,
 			Source: "megabytes, Settings.artifacts['max_size'] ||= 100 of the GitLab source, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
 		},
+		{
+			Key:    "max_yaml_size_bytes",
+			Class:  ClassInstanceSetting,
+			Value:  defaultMaxYAMLSizeBytes,
+			Source: "default of the application setting, 2 MiB since GitLab 17.3 and 1 MiB before, here 2 MiB on every target version, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
+		},
+		{
+			Key:    "max_yaml_depth",
+			Class:  ClassInstanceSetting,
+			Value:  defaultMaxYAMLDepth,
+			Source: "default of the application setting, confirmed on the oracle instance GitLab 18.11.9 by GET /api/v4/application/settings: testdata/limits/instance.json",
+		},
 	}
 }
 
@@ -146,4 +170,15 @@ func rulePathsLimits() []limitRow {
 
 func (t Target) RulePathsLimit() int {
 	return t.atVersion(rulePathsLimits(), rulePathsLimit)
+}
+
+const componentsLimit = 100
+
+// COMPONENTS_LIMIT of components_project.rb: 10, 30 at v16.9.0, 100 at v18.5.0
+func componentsLimits() []limitRow {
+	return []limitRow{{limit: 10}, {since: New(16, 9, 0), limit: 30}, {since: New(18, 5, 0), limit: componentsLimit}}
+}
+
+func (t Target) ComponentsLimit() int {
+	return t.atVersion(componentsLimits(), componentsLimit)
 }

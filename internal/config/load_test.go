@@ -31,6 +31,8 @@ func TestParseFullConfig(t *testing.T) {
 				DotenvVariables:         20,
 				DotenvSize:              5120,
 				MaxArtifactsSize:        100,
+				MaxYAMLSizeBytes:        2097152,
+				MaxYAMLDepth:            100,
 			},
 		},
 		Includes: []config.Include{

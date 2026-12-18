@@ -1,0 +1,4 @@
+include:
+  - local: cases/limits.yaml-depth-include/x.yml
+job:
+  script: [echo]
