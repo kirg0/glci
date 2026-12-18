@@ -1,0 +1,9 @@
+variables:
+  A: "xab"
+  B: "junk\n/ab/"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A =~ $B"

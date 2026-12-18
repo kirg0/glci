@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "val_spec_input_rules_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    x:\n      rules:\n        - if: \"\\\"x\\\" =~ true\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

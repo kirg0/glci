@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "inspect_null_is_nil",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      type: array\n      default: [null]\n    out:\n      rules:\n        - if: \"$[[ inputs.a ]] =~ /^\\\\[nil\\\\]$/\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe-T:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

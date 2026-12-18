@@ -1,0 +1,8 @@
+anchor:
+  script: [x]
+j:
+  script: [x]
+  except:
+    variables:
+      - '"1" == "1"'
+      - '"x" =~ true'

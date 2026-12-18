@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "match_var_text_right_in_left_is_false",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  B: \"23\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"\\\"1234\\\" =~ $B\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  B: '23'\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: '\"1234\" =~ $B'\n",
+    "includes": []
+  }
+}

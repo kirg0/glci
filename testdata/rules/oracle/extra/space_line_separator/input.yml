@@ -1,0 +1,8 @@
+variables:
+  A: "\u2028"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A"

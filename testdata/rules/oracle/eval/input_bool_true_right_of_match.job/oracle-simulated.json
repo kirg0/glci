@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "input_bool_true_right_of_match.job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"\\\"x\\\" =~ $[[ inputs.b ]]\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA50473PHQ4M2W5EFYZXRCP1)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

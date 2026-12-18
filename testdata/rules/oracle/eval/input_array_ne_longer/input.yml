@@ -1,0 +1,18 @@
+spec:
+  inputs:
+    a:
+      type: array
+      default: ["x"]
+    b:
+      type: array
+      default: ["x", "y"]
+    out:
+      rules:
+        - if: "$[[ inputs.a ]] == $[[ inputs.b ]]"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]

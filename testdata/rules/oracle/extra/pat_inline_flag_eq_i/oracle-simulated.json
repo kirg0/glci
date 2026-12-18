@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "pat_inline_flag_eq_i",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"/(?i)ab/ == /ab/i\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"/(?i)ab/ == /ab/i\"\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "probe",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

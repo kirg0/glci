@@ -1,0 +1,6 @@
+include:
+  - local: inc.yml
+    rules:
+      - if: "$U && \"x\" =~ true"
+anchor:
+  script: [x]

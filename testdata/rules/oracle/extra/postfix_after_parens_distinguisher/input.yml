@@ -1,0 +1,8 @@
+variables:
+  A: "y"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "($A == \"x\") !"

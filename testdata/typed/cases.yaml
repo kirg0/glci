@@ -1284,16 +1284,27 @@
   errors:
     - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "rules:if takes a string"}
 
-# An evaluation that raises something other than an ExpressionError - a
-# pattern matched against a boolean, a NoMethodError on the server - is not
-# what ExpressionValidator rescues: it is no cfg.rules. Phase 11 reports it as
-# the job's error (testdata/jobrules/cases.yaml, F6).
-- name: an if whose evaluation raises is not cfg.rules
+# An evaluation that raises with no variables set - a pattern matched
+# against a boolean, a NoMethodError on the server - is what the server's
+# validator meets too: it does not rescue it, and the configuration is
+# refused with "Undefined error" (testdata/rules/oracle/eval/
+# or_unset_left_reaches_the_error, 18.11.9). glci reports it as cfg.rules with
+# its own text; the hint carries the evaluator's message.
+- name: an if whose evaluation raises with no variables is cfg.rules
   src: |
     build:
       script: [make]
       rules:
         - if: '"x" =~ ($B == null)'
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if cannot be evaluated", hint_has: "GitLab evaluates the expression with no variables set"}
+
+- name: an if that short-circuits before the failure with no variables is accepted
+  src: |
+    build:
+      script: [make]
+      rules:
+        - if: '$U && "x" =~ true'
   jobs: [build]
 
 - name: a null rules if is no condition and no error

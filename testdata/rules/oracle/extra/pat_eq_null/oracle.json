@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "pat_eq_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"/ab/ == null\"\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

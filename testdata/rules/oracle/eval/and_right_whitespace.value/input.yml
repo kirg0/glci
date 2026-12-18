@@ -1,0 +1,9 @@
+variables:
+  A: "a"
+  B: "\t"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "($A && $B) == \"\t\""

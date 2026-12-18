@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "pat_eq_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"/ab/ == null\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA514WP0GR34CYW0MPYX5BDK)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

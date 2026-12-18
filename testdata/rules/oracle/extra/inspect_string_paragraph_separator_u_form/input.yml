@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    a:
+      type: array
+      default: ["\u2029"]
+    out:
+      rules:
+        - if: "$[[ inputs.a ]] =~ /^\\[\"\\\\u2029\"\\]$/"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]

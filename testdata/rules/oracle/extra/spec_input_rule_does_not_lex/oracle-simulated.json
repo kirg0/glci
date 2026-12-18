@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "spec_input_rule_does_not_lex",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      type: array\n      default: [1]\n    out:\n      rules:\n        - if: \"$[[ inputs.a ]] == 5\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`out` input: if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

@@ -260,8 +260,3 @@ func ValidRefPattern(s string) bool {
 	_, ok := fabricate(s)
 	return ok
 }
-
-func ValidExpression(expr string, t gitlabver.Target) bool {
-	_, err := ParseExpr(expr, t)
-	return err == nil
-}

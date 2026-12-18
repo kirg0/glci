@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "val_only_variables_control",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    variables:\n      - \"$U && \\\"x\\\" =~ true\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  only:\n    variables:\n    - $U \u0026\u0026 \"x\" =~ true\n",
+    "includes": []
+  }
+}

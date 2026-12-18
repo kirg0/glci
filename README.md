@@ -311,8 +311,8 @@ Where glci knowingly behaves differently from GitLab:
   `variables` expression raises an error.
 - glci accepts any scalar as the `description` of an input; GitLab rejects `1.5` and `true`.
 - When `$[[ inputs.X ]]` or the `regex` of a string input turns an array or a mapping into
-  text, glci sorts the keys, prints non-string keys as strings and escapes strings its own
-  way, where GitLab uses Ruby's `inspect`.
+  text, glci sorts the keys and prints non-string keys as strings, where GitLab uses Ruby's
+  `inspect`.
 - GitLab's static CI Lint adds `config should contain either a trigger or a needs:pipeline` to a
   trigger job that also has an error of its own; glci reports only that error.
 - The limit on `parallel` and `parallel:matrix` depends on the profile, so `glci lint` does not

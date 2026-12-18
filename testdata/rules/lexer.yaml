@@ -19,9 +19,10 @@
 #     before one is number (SPEC §12.1), "${" or "%" right before [A-Za-z0-9_]
 #     is reference (ADR-0092), anything else is none.
 #
-# These are unit expectations derived from the source, not oracle answers: the
-# instance exposes no token list. Rows whose behaviour follows the source
-# literally but was never observed on the instance carry `oracle_open`.
+# The instance exposes no token list, only valid or invalid: a row that has a
+# probe directory under testdata/rules/oracle (lexer/<name>, or `probe`) was
+# taken on the pinned instance (18.11.9) and is held to its refusal by
+# TestRulesTablesAgreeWithTheInstance; the other rows are read from the source.
 #
 # Fields:
 #   name        subtest name, unique
@@ -34,7 +35,10 @@
 #               hint is SyntaxError.Hint.String() - relational, number or
 #               reference - and empty means none. The hint is compared on every
 #               error row, none included, and a gated row never has one
-#   oracle_open why the row is not measured, when it is not
+#   server      the instance's answer when it refuses the expression:
+#               jobs:probe:rules:rule if invalid expression syntax
+#   probe       the probe directory under testdata/rules/oracle, when it is
+#               not lexer/<name>
 
 cases:
   # --- each of the fifteen lexemes on its own --------------------------------
@@ -371,12 +375,12 @@ cases:
   - name: pattern_one_byte_body_is_not_a_lexeme
     expr: '/a/'
     error: {offset: 0, msg: 'Unknown lexeme found!'}
-    oracle_open: follows Pattern::PATTERN literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   - name: pattern_one_byte_body_on_the_right
     expr: '$A =~ /a/'
     error: {offset: 6, msg: 'Unknown lexeme found!'}
-    oracle_open: follows Pattern::PATTERN literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # --- boolean has a word boundary, null has none ------------------------------
 

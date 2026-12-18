@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "or_empty_left_wins",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  E: \"\"\n  X: \"x\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$E || $X\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  E: ''\n  X: x\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$E || $X\"\n",
+    "includes": []
+  }
+}

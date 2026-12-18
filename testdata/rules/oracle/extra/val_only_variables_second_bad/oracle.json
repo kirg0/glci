@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "val_only_variables_second_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj:\n  script: [x]\n  only:\n    variables:\n      - '\"1\" == \"1\"'\n      - '\"x\" =~ true'\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

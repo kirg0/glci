@@ -562,6 +562,11 @@ func TestReferenceReportsAnArgumentItCannotRead(t *testing.T) {
 			src:     "job:\n  script: !reference {b: c}\n",
 			wantMsg: `!reference {"b"=>"c"} is not valid`,
 		},
+		{
+			name:    "a string that Ruby inspects with an escaped hash and raw format and space characters",
+			src:     "job:\n  script: !reference \"a#{b}\\u200B\\u00A0\"\n",
+			wantMsg: "!reference \"a\\#{b}\u200b\u00a0\" is not valid",
+		},
 	}
 
 	for _, tt := range cases {

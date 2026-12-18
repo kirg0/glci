@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "bare_vt_ff_cr",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: \"\\u000b\\f\\r\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: \"\\v\\f\\r\"\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$A\"\n",
+    "includes": []
+  }
+}

@@ -30,15 +30,16 @@ type evalTable struct {
 }
 
 type evalRow struct {
-	Name       string            `yaml:"name"`
-	Expr       string            `yaml:"expr"`
-	Vars       map[string]string `yaml:"vars"`
-	Inputs     map[string]string `yaml:"inputs"`
-	Truthful   *bool             `yaml:"truthful"`
-	Value      string            `yaml:"value"`
-	Error      *evalErrorRow     `yaml:"error"`
-	Source     string            `yaml:"source"`
-	OracleOpen string            `yaml:"oracle_open"`
+	Name     string            `yaml:"name"`
+	Expr     string            `yaml:"expr"`
+	Vars     map[string]string `yaml:"vars"`
+	Inputs   map[string]string `yaml:"inputs"`
+	Truthful *bool             `yaml:"truthful"`
+	Value    string            `yaml:"value"`
+	Error    *evalErrorRow     `yaml:"error"`
+	Source   string            `yaml:"source"`
+	Server   string            `yaml:"server"`
+	Probe    string            `yaml:"probe"`
 }
 
 type evalErrorRow struct {
@@ -305,6 +306,9 @@ func checkEvalError(t *testing.T, row evalRow, fn string, err error) {
 	if ee.Msg == "" || ee.Error() == "" {
 		t.Errorf("%s(%q) EvalError has no text: %#v", fn, row.Expr, ee)
 	}
+	if row.Error.Msg != "" && ee.Msg != row.Error.Msg {
+		t.Errorf("%s(%q) EvalError.Msg = %q, want %q", fn, row.Expr, ee.Msg, row.Error.Msg)
+	}
 	if ee.Offset < 0 || ee.Offset > len(row.Expr) {
 		t.Errorf("%s(%q) EvalError.Offset = %d, outside the expression", fn, row.Expr, ee.Offset)
 	}
@@ -398,7 +402,10 @@ func TestPresent(t *testing.T) {
 		{name: "empty string", v: "", want: false},
 		{name: "space", v: " ", want: false},
 		{name: "ascii spaces", v: " \t\n\v\f\r", want: false},
-		{name: "ideographic space", v: "　", want: false},
+		{name: "nul", v: "\x00", want: false},
+		{name: "ideographic space", v: "　", want: true},
+		{name: "no-break space", v: "\u00a0", want: true},
+		{name: "information separator", v: "\x1c", want: true},
 		{name: "text", v: "x", want: true},
 		{name: "text in spaces", v: " x ", want: true},
 		{name: "empty array", v: []any{}, want: false},
@@ -448,15 +455,18 @@ func TestEvalTableCoverage(t *testing.T) {
 
 	kinds := make(map[rules.Kind]int)
 	classes := make(map[string]int)
-	open := 0
+	probed := 0
 	for _, row := range table.Cases {
-		if row.OracleOpen != "" {
-			open++
+		if row.Server != "" || row.Probe != "" {
+			probed++
 		}
 		if row.Error != nil {
 			classes[row.Error.Class]++
 		}
 		tokens, err := rules.Lex(row.Expr, target)
+		if err != nil && row.Error != nil && row.Error.Class == evalClassSyntax {
+			continue
+		}
 		if err != nil {
 			t.Errorf("row %q does not lex: %v", row.Name, err)
 
@@ -483,6 +493,6 @@ func TestEvalTableCoverage(t *testing.T) {
 		}
 	}
 
-	t.Logf("eval table: %d rows, %d oracle_open, %d measured or documented; %d eval errors, %d syntax errors",
-		len(table.Cases), open, len(table.Cases)-open, classes[evalClassEval], classes[evalClassSyntax])
+	t.Logf("eval table: %d rows, %d with a server answer or an explicit probe; %d eval errors, %d syntax errors",
+		len(table.Cases), probed, classes[evalClassEval], classes[evalClassSyntax])
 }

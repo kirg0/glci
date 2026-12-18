@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "input_array_right_of_match",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      type: array\n      default: [\"a\"]\n    out:\n      rules:\n        - if: \"\\\"a\\\" =~ $[[ inputs.a ]]\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

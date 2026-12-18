@@ -17,11 +17,12 @@
 #     the shunting-yard pass produces, then the stack walk of #tree. Where
 #     the trace is not obvious it is written out next to the row.
 #
-# These are unit expectations derived from the source, not oracle answers:
-# the instance exposes no parse tree, only valid/invalid. Rows whose
-# acceptance is a quirk of the literal code (postfix and mid "!", comparison
-# chains, "!" stealing a left operand) carry `oracle_open`: the instance
-# should confirm them by a rules:if that is valid or invalid, not by a tree.
+# Every row that has a probe directory under testdata/rules/oracle - parser/
+# <name>, or `probe` - was taken on the pinned instance (18.11.9). The instance
+# exposes no parse tree, only valid or invalid, so a tree is held to the answer
+# by validity, and where two trees would answer differently a row with `vars`
+# and `truthful` fixes the tree: the instance answers for the evaluated
+# statement. TestRulesTablesAgreeWithTheInstance does the comparison.
 #
 # Offsets are glci's, not GitLab's: GitLab's ParseError and OperatorError
 # carry no position. The rule (ADR-0166): Unmatched parenthesis - the ")";
@@ -46,7 +47,14 @@
 #               is SyntaxError.Hint.String() of a lexer row, empty is none,
 #               and a row of any other class has none
 #   gate        true: the error is Target.Require(FeatUnaryNot) itself
-#   oracle_open why the row is not measured, when it is not
+#   source      where the expectation was measured, for a row with a probe
+#   vars        CI variables, all strings; with truthful, the tree is
+#               evaluated and the result is compared
+#   truthful    what Truthful returns for the tree under vars
+#   server      the instance's answer when it refuses the expression:
+#               jobs:probe:rules:rule if invalid expression syntax
+#   probe       the probe directory under testdata/rules/oracle, when it is
+#               not parser/<name>
 
 cases:
   # --- every value type alone: a :value is pushed and is the tree ------------
@@ -229,22 +237,18 @@ cases:
   - name: left_assoc_equals_chain
     expr: '$A == "x" == "y"'
     tree: '(== (== $A "x") "y")'
-    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
 
   - name: left_assoc_mixed_comparison_chain
     expr: '$A == $B != $C'
     tree: '(!= (== $A $B) $C)'
-    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
 
   - name: left_assoc_match_chain
     expr: '$A =~ /ab/ !~ /cd/'
     tree: '(!~ (=~ $A /ab/) /cd/)'
-    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
 
   - name: comparison_chain_inside_and
     expr: '$A == $B == $C && $D'
     tree: '(&& (== (== $A $B) $C) $D)'
-    oracle_open: a comparison chain is accepted by the literal code, not measured on the instance
 
   # --- unary "!" in front -----------------------------------------------------
 
@@ -291,45 +295,37 @@ cases:
   - name: postfix_not
     expr: '$A !'
     tree: '(! $A)'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   # RPN $A "x" ! == - the "!" takes "x", not the comparison.
   - name: postfix_not_after_comparison
     expr: '$A == "x" !'
     tree: '(== $A (! "x"))'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   # ")" discards "(" first; "!" is pushed afterwards and takes the group.
   - name: postfix_not_after_parens
     expr: '($A == "x") !'
     tree: '(! (== $A "x"))'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   - name: postfix_not_after_and
     expr: '$A && $B !'
     tree: '(&& $A (! $B))'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   - name: postfix_not_inside_parens
     expr: '($A !)'
     tree: '(! $A)'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   - name: prefix_and_postfix_not
     expr: '!$A !'
     tree: '(! (! $A))'
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
 
   # "==" (10) pops "!" (1), which takes the $A already output.
   - name: mid_not_before_comparison
     expr: '$A ! == "x"'
     tree: '(== (! $A) "x")'
-    oracle_open: a "!" between an operand and an operator follows the shunting-yard literally, not measured on the instance
 
   - name: mid_not_before_and
     expr: '$A ! && $B'
     tree: '(&& (! $A) $B)'
-    oracle_open: a "!" between an operand and an operator follows the shunting-yard literally, not measured on the instance
 
   # --- no type checks on operands ---------------------------------------------
 
@@ -506,13 +502,13 @@ cases:
   - name: unreachable_not_between_values
     expr: '$A ! $B'
     error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
-    oracle_open: a "!" between two operands follows the shunting-yard literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # RPN $A $B ! - results[1] is (! $B), leftmost token $B (3), not the "!" (6).
   - name: unreachable_postfix_not_offset_is_the_leftmost_token
     expr: '$A $B !'
     error: {class: parse, msg: 'Unreachable nodes in parse tree', offset: 3}
-    oracle_open: postfix "!" follows the shunting-yard literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # --- Empty parse tree: parens with nothing inside ----------------------------
 
@@ -601,21 +597,21 @@ cases:
   - name: invalid_left_not_steals_the_operand
     expr: '$A == !'
     error: {class: operator, msg: 'Invalid left operand', offset: 3}
-    oracle_open: '"!" taking the left operand of "==" follows the shunting-yard literally, not measured on the instance'
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # "==" (10) does not pop "||" (12): RPN $A $B == ||. "==" builds (== $A $B)
   # and the "||" (3) is the operator left without a left operand.
   - name: invalid_left_blamed_on_the_lower_operator
     expr: '$A || == $B'
     error: {class: operator, msg: 'Invalid left operand', offset: 3}
-    oracle_open: which operator reports the missing operand follows the shunting-yard literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # RPN $A $B ==(8) ==(3): the inner "==" takes $A across the "(", the outer
   # one is left with a single result.
   - name: invalid_left_operand_taken_across_parens
     expr: '$A == ( == $B )'
     error: {class: operator, msg: 'Invalid left operand', offset: 3}
-    oracle_open: an operand taken across "(" follows the shunting-yard literally, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   # --- Statement: no lexemes at all - raised before a Parser is built ----------
 
@@ -688,3 +684,127 @@ cases:
     target: '19.0.0'
     expr: '!$A'
     tree: '(! $A)'
+
+  # --- the same trees through the evaluator: the instance answers for the evaluated statement ---
+
+  - name: cmp_chain_and_left_assoc
+    expr: '$A == $B == $C && $D'
+    tree: '(&& (== (== $A $B) $C) $D)'
+    vars: {A: x, B: x, C: 'true', D: d}
+    truthful: true
+    source: oracle extra/cmp_chain_and_left_assoc - a comparison chain folds to the left before &&
+    probe: extra/cmp_chain_and_left_assoc
+
+  - name: cmp_chain_and_right_assoc_would_differ
+    expr: '$A == ($B == $C) && $D'
+    tree: '(&& (== $A (== $B $C)) $D)'
+    vars: {A: x, B: x, C: 'true', D: d}
+    truthful: false
+    source: oracle extra/cmp_chain_and_right_assoc_would_differ - the grouped form answers differently from the chain
+    probe: extra/cmp_chain_and_right_assoc_would_differ
+
+  - name: cmp_mixed_chain_left_assoc
+    expr: '$A == $B != $C'
+    tree: '(!= (== $A $B) $C)'
+    vars: {A: x, B: x, C: 'false'}
+    truthful: true
+    source: oracle extra/cmp_mixed_chain_left_assoc - == and != fold to the left
+    probe: extra/cmp_mixed_chain_left_assoc
+
+  - name: cmp_mixed_chain_right_grouping
+    expr: '$A == ($B != $C)'
+    tree: '(== $A (!= $B $C))'
+    vars: {A: x, B: x, C: 'false'}
+    truthful: false
+    source: oracle extra/cmp_mixed_chain_right_grouping - the grouped form answers differently from the chain
+    probe: extra/cmp_mixed_chain_right_grouping
+
+  - name: chain_left_assoc_distinguisher
+    expr: '$A == "x" == false'
+    tree: '(== (== $A "x") false)'
+    truthful: true
+    source: oracle extra/chain_left_assoc_distinguisher - a chain of == folds to the left
+    probe: extra/chain_left_assoc_distinguisher
+
+  - name: match_chain_distinguisher
+    expr: '$A =~ /ab/ !~ /cd/'
+    tree: '(!~ (=~ $A /ab/) /cd/)'
+    vars: {A: ab}
+    truthful: true
+    source: oracle extra/match_chain_distinguisher - =~ and !~ fold to the left
+    probe: extra/match_chain_distinguisher
+
+  - name: postfix_not_unset
+    expr: '$A !'
+    tree: '(! $A)'
+    truthful: true
+    source: oracle extra/postfix_not_unset - postfix ! takes the operand before it
+    probe: extra/postfix_not_unset
+
+  - name: postfix_after_comparison_distinguisher
+    expr: '$A == "x" !'
+    tree: '(== $A (! "x"))'
+    vars: {A: y}
+    truthful: false
+    source: oracle extra/postfix_after_comparison_distinguisher - postfix ! after a comparison takes the right operand, not the comparison
+    probe: extra/postfix_after_comparison_distinguisher
+
+  - name: postfix_after_parens_distinguisher
+    expr: '($A == "x") !'
+    tree: '(! (== $A "x"))'
+    vars: {A: y}
+    truthful: true
+    source: oracle extra/postfix_after_parens_distinguisher - postfix ! after ) takes the group
+    probe: extra/postfix_after_parens_distinguisher
+
+  - name: postfix_after_and_distinguisher
+    expr: '$A && $B !'
+    tree: '(&& $A (! $B))'
+    truthful: false
+    source: oracle extra/postfix_after_and_distinguisher - postfix ! after && takes the right operand
+    probe: extra/postfix_after_and_distinguisher
+
+  - name: postfix_not_inside_parens_set
+    expr: '($A !)'
+    tree: '(! $A)'
+    vars: {A: x}
+    truthful: false
+    source: oracle extra/postfix_not_inside_parens_set - postfix ! inside parentheses
+    probe: extra/postfix_not_inside_parens_set
+
+  - name: postfix_not_inside_parens_unset
+    expr: '($A !)'
+    tree: '(! $A)'
+    truthful: true
+    source: oracle extra/postfix_not_inside_parens_unset - postfix ! inside parentheses
+    probe: extra/postfix_not_inside_parens_unset
+
+  - name: prefix_and_postfix_not_set
+    expr: '!$A !'
+    tree: '(! (! $A))'
+    vars: {A: x}
+    truthful: true
+    source: oracle extra/prefix_and_postfix_not_set - prefix and postfix ! together
+    probe: extra/prefix_and_postfix_not_set
+
+  - name: prefix_and_postfix_not_unset
+    expr: '!$A !'
+    tree: '(! (! $A))'
+    truthful: false
+    source: oracle extra/prefix_and_postfix_not_unset - prefix and postfix ! together
+    probe: extra/prefix_and_postfix_not_unset
+
+  - name: mid_not_before_comparison_distinguisher
+    expr: '$A ! == "x"'
+    tree: '(== (! $A) "x")'
+    truthful: false
+    source: oracle extra/mid_not_before_comparison_distinguisher - ! between an operand and == takes the operand on its left
+    probe: extra/mid_not_before_comparison_distinguisher
+
+  - name: mid_not_before_and_distinguisher
+    expr: '$A ! && $B'
+    tree: '(&& (! $A) $B)'
+    vars: {B: b}
+    truthful: true
+    source: oracle extra/mid_not_before_and_distinguisher - ! between an operand and && takes the operand on its left
+    probe: extra/mid_not_before_and_distinguisher

@@ -215,3 +215,217 @@ func TestATooLongRuleIfIsAWarningAndAFalseClause(t *testing.T) {
 		t.Errorf("show job stdout = %q, want the reason of the clause, %q", shown.stdout, "Too many tokens!")
 	}
 }
+
+type ruleEvalDiag struct {
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	Severity string `json:"severity"`
+	Hint     string `json:"hint"`
+	Pos      struct {
+		File string `json:"file"`
+		Line int    `json:"line"`
+		Col  int    `json:"col"`
+	} `json:"pos"`
+}
+
+func blockingRuleDiags(t *testing.T, stdout string) []ruleEvalDiag {
+	t.Helper()
+
+	var out []ruleEvalDiag
+	for i, line := range strings.Split(strings.TrimSuffix(stdout, "\n"), "\n") {
+		var ev struct {
+			Event string       `json:"event"`
+			Data  ruleEvalDiag `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatalf("line %d does not parse as JSON: %v\n%s", i+1, err, line)
+		}
+		if ev.Event == "error" && ev.Data.Severity == "block" {
+			out = append(out, ev.Data)
+		}
+	}
+
+	return out
+}
+
+func TestAFailingRuleIfEvaluationIsRefusedWhereGitLabValidatesIt(t *testing.T) {
+	t.Parallel()
+
+	const (
+		bad     = `'"x" =~ true'`
+		control = `'$U && "x" =~ true'`
+		orBad   = `'$E || "x" =~ true'`
+		first   = `'"1" == "1"'`
+		cannot  = " cannot be evaluated"
+		hint    = "GitLab evaluates the expression with no variables set when it loads the configuration"
+	)
+	const stub = "anchor:\n  script: [x]\n"
+
+	jobRules := func(name, cond string) string {
+		return stub + name + ":\n  script: [x]\n  rules:\n    - if: " + cond + "\n"
+	}
+	workflow := func(cond string) string { return "workflow:\n  rules:\n    - if: " + cond + "\n" + stub }
+	trigger := func(cond string) string {
+		return stub + "b:\n  trigger:\n    include:\n      - local: child.yml\n        rules:\n          - if: " + cond + "\n      - local: other.yml\n"
+	}
+	includeRule := func(cond string) string {
+		return "include:\n  - local: inc.yml\n    rules:\n      - if: " + cond + "\n" + stub
+	}
+	component := func(rules string) string {
+		return "spec:\n  inputs:\n    mode:\n      rules:\n" + rules + "---\nbuilt:\n  script: [make]\n"
+	}
+	specRoot := "include:\n  - local: comp.yml\n" + stub
+	policy := func(key string, conds ...string) string {
+		out := stub + "j:\n  script: [x]\n  " + key + ":\n    variables:\n"
+		for _, c := range conds {
+			out += "      - " + c + "\n"
+		}
+
+		return out
+	}
+
+	tests := []struct {
+		name    string
+		files   map[string]string
+		refused bool
+		file    string
+		at      string
+		msg     string
+	}{
+		{
+			name: "rules of a visible job", files: map[string]string{".gitlab-ci.yml": jobRules("j", bad)},
+			refused: true, file: ".gitlab-ci.yml", at: bad, msg: "jobs:j:rules:rule if" + cannot,
+		},
+		{
+			name: "rules of a visible job, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": jobRules("j", control)},
+		},
+		{
+			name: "rules of a visible job, the other side of an or is reached", files: map[string]string{".gitlab-ci.yml": "variables:\n  E: y\n" + jobRules("j", orBad)},
+			refused: true, file: ".gitlab-ci.yml", at: orBad, msg: "jobs:j:rules:rule if" + cannot,
+		},
+		{
+			name: "rules of a hidden job", files: map[string]string{".gitlab-ci.yml": jobRules(".x", bad)},
+		},
+		{
+			name: "rules of a job in an included file", files: map[string]string{
+				".gitlab-ci.yml": "include:\n  - local: inc.yml\n" + stub,
+				"inc.yml":        jobRules("incjob", bad),
+			},
+			refused: true, file: "inc.yml", at: bad, msg: "jobs:incjob:rules:rule if" + cannot,
+		},
+		{
+			name: "workflow rules", files: map[string]string{".gitlab-ci.yml": workflow(bad)},
+			refused: true, file: ".gitlab-ci.yml", at: bad, msg: "workflow:rules:rule if" + cannot,
+		},
+		{
+			name: "workflow rules, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": workflow(control)},
+		},
+		{
+			name: "rules of trigger include", files: map[string]string{".gitlab-ci.yml": trigger(bad), "child.yml": "c:\n  script: [x]\n", "other.yml": "d:\n  script: [x]\n"},
+			refused: true, file: ".gitlab-ci.yml", at: bad, msg: "jobs:b:trigger:include:include:rules:rule if" + cannot,
+		},
+		{
+			name: "rules of trigger include, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": trigger(control), "child.yml": "c:\n  script: [x]\n", "other.yml": "d:\n  script: [x]\n"},
+		},
+		{
+			name: "rules of include, the file is not fetched", files: map[string]string{".gitlab-ci.yml": includeRule(bad)},
+			refused: true, file: ".gitlab-ci.yml", at: bad, msg: "include:rule if" + cannot,
+		},
+		{
+			name: "rules of include, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": includeRule(control), "inc.yml": "other:\n  script: [x]\n"},
+		},
+		{
+			name: "rules of a spec input", files: map[string]string{
+				".gitlab-ci.yml": specRoot,
+				"comp.yml":       component("        - if: " + bad + "\n          default: b\n"),
+			},
+			refused: true, file: "comp.yml", at: bad, msg: "`mode` input: if" + cannot,
+		},
+		{
+			name: "rules of a spec input, the second rule fails after a true first one", files: map[string]string{
+				".gitlab-ci.yml": specRoot,
+				"comp.yml":       component("        - if: " + first + "\n          default: a\n        - if: " + bad + "\n          default: b\n"),
+			},
+			refused: true, file: "comp.yml", at: bad, msg: "`mode` input: if" + cannot,
+		},
+		{
+			name: "rules of a spec input, short circuit before the failure", files: map[string]string{
+				".gitlab-ci.yml": specRoot,
+				"comp.yml":       component("        - if: " + control + "\n          default: b\n"),
+			},
+		},
+		{
+			name: "only variables", files: map[string]string{".gitlab-ci.yml": policy("only", bad)},
+			refused: true, file: ".gitlab-ci.yml", at: "variables:", msg: "jobs:j:only variables" + cannot,
+		},
+		{
+			name: "only variables, the second entry fails after a true first one", files: map[string]string{".gitlab-ci.yml": policy("only", first, bad)},
+			refused: true, file: ".gitlab-ci.yml", at: "variables:", msg: "jobs:j:only variables" + cannot,
+		},
+		{
+			name: "only variables, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": policy("only", control)},
+		},
+		{
+			name: "except variables", files: map[string]string{".gitlab-ci.yml": policy("except", bad)},
+			refused: true, file: ".gitlab-ci.yml", at: "variables:", msg: "jobs:j:except variables" + cannot,
+		},
+		{
+			name: "except variables, the second entry fails after a true first one", files: map[string]string{".gitlab-ci.yml": policy("except", first, bad)},
+			refused: true, file: ".gitlab-ci.yml", at: "variables:", msg: "jobs:j:except variables" + cannot,
+		},
+		{
+			name: "except variables, short circuit before the failure", files: map[string]string{".gitlab-ci.yml": policy("except", control)},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := testfs.TempDir(t)
+			for rel, src := range tc.files {
+				writeFile(t, filepath.Join(root, rel), src)
+			}
+			if tc.refused && !strings.Contains(tc.files[tc.file], tc.at) {
+				t.Fatalf("the fixture %s holds no %q:\n%s", tc.file, tc.at, tc.files[tc.file])
+			}
+
+			got := runCLI(t, []string{"lint", "-C", root, "--no-git", "--output", "json"})
+			blocking := blockingRuleDiags(t, got.stdout)
+
+			if !tc.refused {
+				if got.code != 0 || len(blocking) != 0 {
+					t.Errorf("exit code = %d, blocking diagnostics = %+v, want 0 and none (stderr: %q)", got.code, blocking, got.stderr)
+				}
+
+				return
+			}
+
+			if got.code != 2 {
+				t.Errorf("exit code = %d, want 2 (stdout: %q, stderr: %q)", got.code, got.stdout, got.stderr)
+			}
+			if len(blocking) != 1 {
+				t.Fatalf("blocking diagnostics = %+v, want exactly one", blocking)
+			}
+			d := blocking[0]
+			wantCode := "cfg.rules"
+			if strings.HasSuffix(tc.msg, "variables"+cannot) {
+				wantCode = "cfg.schema"
+			}
+			if d.Code != wantCode {
+				t.Errorf("code = %q, want %q", d.Code, wantCode)
+			}
+			if d.Message != tc.msg {
+				t.Errorf("message = %q, want %q", d.Message, tc.msg)
+			}
+			at := lineAtMarker(t, tc.files[tc.file], tc.at)
+			if d.Pos.File != tc.file || d.Pos.Line != at.line || d.Pos.Col != at.col {
+				t.Errorf("position = %s:%d:%d, want %s:%d:%d (the fixture there starts with %s)",
+					d.Pos.File, d.Pos.Line, d.Pos.Col, tc.file, at.line, at.col, tc.at)
+			}
+			if !strings.Contains(d.Hint, hint) || !strings.Contains(d.Hint, "creates no pipeline") {
+				t.Errorf("hint = %q, want the server's behaviour named: %q", d.Hint, hint)
+			}
+		})
+	}
+}

@@ -1,0 +1,14 @@
+spec:
+  inputs:
+    b:
+      type: boolean
+      default: true
+---
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A"
+    - if: "\"x\" =~ $[[ inputs.b ]]"
+    - when: on_success

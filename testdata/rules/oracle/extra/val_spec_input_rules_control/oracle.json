@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "val_spec_input_rules_control",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    x:\n      rules:\n        - if: \"$U && \\\"x\\\" =~ true\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

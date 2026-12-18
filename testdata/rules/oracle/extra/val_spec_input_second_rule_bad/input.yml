@@ -1,0 +1,13 @@
+spec:
+  inputs:
+    x:
+      rules:
+        - if: '"1" == "1"'
+          default: "T"
+        - if: '"x" =~ true'
+          default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.x ]]":
+  script: [x]

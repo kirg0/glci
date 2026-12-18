@@ -1,0 +1,18 @@
+spec:
+  inputs:
+    n:
+      type: number
+      default: 0
+    f:
+      type: number
+      default: 1.5
+    b:
+      type: boolean
+      default: true
+---
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$[[ inputs.n ]] && $[[ inputs.f ]] && $[[ inputs.b ]]"

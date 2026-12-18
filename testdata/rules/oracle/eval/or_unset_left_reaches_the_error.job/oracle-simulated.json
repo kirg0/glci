@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "or_unset_left_reaches_the_error.job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$E || \\\"x\\\" =~ $[[ inputs.t ]]\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA504A8J5X3NFM8EDBG405GY)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

@@ -396,10 +396,12 @@
 
 - name: an if whose evaluation raises is the job's error and the run goes on
   src: |
+    variables:
+      B: "1"
     broken:
       script: [make]
       rules:
-        - if: '"x" =~ ($B == null)'
+        - if: '$B && "x" =~ true'
         - when: always
     fine:
       script: [make]
@@ -412,11 +414,13 @@
 
 - name: a variables policy whose evaluation raises is the job's error
   src: |
+    variables:
+      B: "1"
     broken:
       script: [make]
       only:
         variables:
-          - '"x" =~ ($B == null)'
+          - '$B && "x" =~ true'
   want:
     jobs:
       - {name: broken, path: policy, included: false, when: never, policy: {default_only: false, included: false}, err: policy}

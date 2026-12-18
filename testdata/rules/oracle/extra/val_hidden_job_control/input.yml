@@ -1,0 +1,6 @@
+anchor:
+  script: [x]
+.x:
+  script: [x]
+  rules:
+    - if: "$U && \"x\" =~ true"

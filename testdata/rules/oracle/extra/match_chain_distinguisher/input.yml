@@ -1,0 +1,8 @@
+variables:
+  A: "ab"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A =~ /ab/ !~ /cd/"

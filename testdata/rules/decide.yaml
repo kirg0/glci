@@ -21,10 +21,12 @@
 #       it; a rule with no clauses always matches
 #   F4  a Clause::ParseError of any clause ends the rules with an error; the
 #       seed reports "Failed to parse rule for <job>: <msg>"
-#   F5  an if: that fails to lex or parse is false - truthful? rescues
-#       ExpressionError - and the next rule runs; one whose evaluation raises
-#       what truthful? does not rescue (the NoMethodError of a typed input
-#       right of =~) ends the rules with a *rules.ConditionError
+#   F5  glci's run-time decision for an if: the server refuses before any
+#       rule is decided: one that fails to lex or parse is false and the next
+#       rule runs; one whose evaluation raises (the NoMethodError of a typed
+#       input right of =~) ends the rules with a *rules.ConditionError.
+#       The instance answers the wrapper's phrase, Undefined error or HTTP 500
+#       for these, and a configuration check refuses them first
 #   F6  if: reads the raw variables; changes/exists read the expanded ones
 #   F7  Decide does not look at when:; a matched when: never is Matched
 #
@@ -72,7 +74,12 @@
 #     asked         the exact git questions, in order ([] = none)
 #     tree_asked    the exact lists asked of the tree, in order ([] = none)
 #   source      where the expectation comes from
-#   oracle_open why the row is not measured on the instance, when it is not
+#   server      what the instance answers when it refuses the configuration
+#               before any rule is decided: Undefined error, HTTP 500, or the
+#               wrapper's phrase; the row is then the decision glci takes at
+#               run time, which a static check does not reach
+#   probe       the probe directory under testdata/rules/oracle, when it is
+#               not decide/<name>; one directory, not the row's whole set
 
 cases:
   # --- F1: the first rule that matches wins -----------------------------------
@@ -375,8 +382,8 @@ cases:
           variables_open: the API does not say what a condition that stops lexing names
           clauses: [{kind: if, satisfied: false, reason_has: ['Unknown lexeme found!']}]
         - {index: 1, satisfied: true, variables: [], clauses: []}
-    source: F5 (truthful? rescues Lexer::SyntaxError); lexer.rb
-    oracle_open: that Lexer::SyntaxError is an ExpressionError is read from the source
+    source: F5; lexer.rb (glci's run-time reading; the instance refuses the expression)
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   - name: if_that_does_not_parse_is_false
     rules:
@@ -391,7 +398,7 @@ cases:
           variables: [{name: A, defined: true, value: x}]
           clauses: [{kind: if, satisfied: false, reason_has: ['Invalid left operand']}]
     source: F5; parser.yaml (the text of '$A ==')
-    oracle_open: that OperatorError is an ExpressionError is read from the source
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   - name: if_that_fails_to_evaluate_ends_the_rules
     rules:
@@ -408,8 +415,8 @@ cases:
           satisfied: false
           variables: [{name: b, input: true, defined: true, value: 'true'}]
           clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
-    source: F5 (truthful? rescues ExpressionError only; the NoMethodError of build_and_evaluate is not one); eval.go (glci's text)
-    oracle_open: how the unrescued exception looks on the server is read from the source, not measured on the instance
+    source: F5 (the NoMethodError of build_and_evaluate); eval.go (glci's text); the instance answers Undefined error
+    server: Undefined error
 
   - name: if_that_fails_to_evaluate_in_a_later_rule_keeps_the_earlier_record
     rules:
@@ -433,7 +440,7 @@ cases:
           variables: [{name: b, input: true, defined: true, value: 'true'}]
           clauses: [{kind: if, satisfied: false, reason_has: ['neither a string nor a regular expression']}]
     source: F1, F5 (the rule without clauses after it is never reached)
-    oracle_open: how the unrescued exception looks on the server is read from the source, not measured on the instance
+    server: Undefined error
 
   # --- Variables: what the condition names --------------------------------------
 
@@ -470,7 +477,6 @@ cases:
             - {name: C, defined: true, value: c}
           clauses: [{kind: if, satisfied: false}]
     source: eval.yaml or_empty_left_short_circuits_an_error ("" is truthy, blank); ADR-0172
-    oracle_open: '|| handing back its operand is read from or.rb, not measured on the instance'
 
   - name: and_with_an_unset_left_lists_the_right_it_skipped
     rules:
@@ -503,7 +509,6 @@ cases:
             - {name: t, input: true, defined: true, value: 'true'}
           clauses: [{kind: if, satisfied: false}]
     source: 'eval.yaml and_unset_left_short_circuits_an_error (no error: the right side is never evaluated)'
-    oracle_open: the NoMethodError the right side would raise is read from the source
 
   - name: masked_value_is_not_recorded_but_still_compared
     rules:
@@ -574,7 +579,7 @@ cases:
             - {name: b, input: true, defined: true, value: 'true'}
           clauses: [{kind: if, satisfied: true}]
     source: ADR-0172 (Value is to_s); eval.yaml input_bare_zero, input_bare_float
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
+    probe: decide/typed_inputs_render_the_ruby_way.spec
 
   - name: unset_input_is_undefined
     rules:

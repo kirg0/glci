@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "input_bool_true_right_of_not_match.job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"\\\"x\\\" !~ $[[ inputs.b ]]\"\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

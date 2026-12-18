@@ -351,7 +351,7 @@ func inspectHash(pairs map[string]any) string {
 		if at > 0 {
 			out.WriteString(", ")
 		}
-		out.WriteString(strconv.Quote(key))
+		out.WriteString(yamlutil.RubyInspect(key))
 		out.WriteString("=>")
 		out.WriteString(inspectValue(pairs[key]))
 	}
@@ -365,7 +365,7 @@ func inspectValue(value any) string {
 	case nil:
 		return "nil"
 	case string:
-		return strconv.Quote(v)
+		return yamlutil.RubyInspect(v)
 	default:
 		return toS(v)
 	}

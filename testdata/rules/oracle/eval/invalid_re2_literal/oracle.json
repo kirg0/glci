@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "invalid_re2_literal",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: \"a\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A =~ /[ab/\"\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: a\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$A =~ /[ab/\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "if_that_fails_to_evaluate_in_a_later_rule_keeps_the_earlier_record",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A\"\n    - if: \"\\\"x\\\" =~ $[[ inputs.b ]]\"\n    - when: on_success\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

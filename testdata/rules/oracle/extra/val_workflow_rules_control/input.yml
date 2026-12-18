@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - if: "$U && \"x\" =~ true"
+anchor:
+  script: [x]

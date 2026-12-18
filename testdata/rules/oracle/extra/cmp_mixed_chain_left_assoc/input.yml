@@ -1,0 +1,10 @@
+variables:
+  A: "x"
+  B: "x"
+  C: "false"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A == $B != $C"

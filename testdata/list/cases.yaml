@@ -200,10 +200,12 @@
 
 - name: an if that fails to evaluate excludes the job and is not a diagnostic
   src: |
+    variables:
+      B: "1"
     broken:
       script: [make]
       rules:
-        - if: '"x" =~ ($B == null)'
+        - if: '$B && "x" =~ true'
         - when: always
     fine:
       script: [make]

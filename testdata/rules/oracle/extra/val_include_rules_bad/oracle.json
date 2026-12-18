@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "val_include_rules_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: inc.yml\n    rules:\n      - if: \"\\\"x\\\" =~ true\"\nanchor:\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

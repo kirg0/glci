@@ -17,6 +17,7 @@ which change needs a major, minor or patch release, is described in
 
 ### Changed
 
+- glci evaluates every `rules:if`, and every `only: variables` and `except: variables` expression, with no variables set when it loads the configuration, the way GitLab does, and refuses one that fails: exit code 2, `cfg.rules` (`cfg.schema` for `only`/`except`). For example `$E || "x" =~ true` is refused even when `E` is set in `variables:`, and a regular expression on the left of `==` or `!=` with anything but a regular expression on the right is refused. Hidden jobs are not checked.
 - A mapping with many keys is parsed in linear time: 200 000 keys take a fraction of a second
   instead of about 20 seconds.
 - The budget of nodes copied by YAML aliases (500 000) now covers the whole configuration, the
@@ -63,6 +64,10 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- A string made only of ASCII whitespace and NUL is blank in a `rules:if` condition; glci used to count other Unicode spaces such as U+00A0 and U+3000 as blank too.
+- Two regular expressions in `rules:if` are equal when their sources and flags are, so `/ab/i == /(?i)ab/` is true.
+- Arrays and mappings turned into text by `$[[ inputs.X ]]` or `=~` print their strings the way Ruby's `String#inspect` does.
+- An error in the `if` of a spec input rule now starts with `` `name` input: ``, the input name as written, the way GitLab reports it.
 - `rules:exists` given as a single string is read as one path; glci used to reject it.
 - `artifacts:reports:codequality` accepts a mapping, as GitLab does; glci used to reject it.
 

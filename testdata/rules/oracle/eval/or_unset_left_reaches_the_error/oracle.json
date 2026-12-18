@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "or_unset_left_reaches_the_error",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: boolean\n      default: true\n    out:\n      rules:\n        - if: \"$E || \\\"x\\\" =~ $[[ inputs.t ]]\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

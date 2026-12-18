@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "val_include_rules_control",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: inc.yml\n    rules:\n      - if: \"$U && \\\"x\\\" =~ true\"\nanchor:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- local: inc.yml\n  rules:\n  - if: $U \u0026\u0026 \"x\" =~ true\nanchor:\n  script:\n  - x\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

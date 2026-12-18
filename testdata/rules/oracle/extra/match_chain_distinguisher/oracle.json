@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "match_chain_distinguisher",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: \"ab\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A =~ /ab/ !~ /cd/\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: ab\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$A =~ /ab/ !~ /cd/\"\n",
+    "includes": []
+  }
+}

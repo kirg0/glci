@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    b:
+      type: boolean
+      default: true
+---
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "\"x\" !~ $[[ inputs.b ]]"

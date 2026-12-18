@@ -1,0 +1,48 @@
+{
+  "signature": {
+    "case": "val_bridge_trigger_include_control",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nb:\n  trigger:\n    include:\n      - local: child.yml\n        rules:\n          - if: \"$U && \\\"x\\\" =~ true\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nb:\n  trigger:\n    include:\n    - local: child.yml\n      rules:\n      - if: $U \u0026\u0026 \"x\" =~ true\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "b",
+        "stage": "test",
+        "before_script": [],
+        "script": [],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

@@ -641,27 +641,6 @@ func TestValidRefPattern(t *testing.T) {
 	}
 }
 
-func TestValidExpression(t *testing.T) {
-	t.Parallel()
-
-	target := lexTarget(t, "")
-	for _, tc := range []struct {
-		expr string
-		want bool
-	}{
-		{`$A`, true},
-		{`$A == "x"`, true},
-		{`$A =~ /^x/ && $B`, true},
-		{`$A ==`, false},
-		{`"unterminated`, false},
-		{`$A = "x"`, false},
-	} {
-		if got := rules.ValidExpression(tc.expr, target); got != tc.want {
-			t.Errorf("ValidExpression(%q) = %v, want %v", tc.expr, got, tc.want)
-		}
-	}
-}
-
 func TestPolicyTableCoverage(t *testing.T) {
 	t.Parallel()
 

@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "if_that_fails_to_evaluate_in_a_later_rule_keeps_the_earlier_record.spec",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n    out:\n      rules:\n        - if: \"\\\"x\\\" =~ $[[ inputs.b ]]\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA50442BNWDYA14H7N35757H)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

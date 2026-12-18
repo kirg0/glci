@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "pattern_one_byte_body_on_the_right",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A =~ /a/\"\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: \"$A =~ /a/\"\n",
+    "includes": []
+  }
+}

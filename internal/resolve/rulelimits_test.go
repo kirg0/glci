@@ -101,7 +101,7 @@ func ruleTokensSites() []ruleTokensSite {
 			},
 		},
 		{
-			name: "a rule of spec inputs (phase 3b)", loc: "spec:inputs:x:rules", line: 7,
+			name: "a rule of spec inputs (phase 3b)", loc: "`x` input:", line: 7,
 			run: func(t *testing.T, cond string) (errs.List, errs.List) {
 				t.Helper()
 

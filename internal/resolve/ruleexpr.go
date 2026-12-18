@@ -17,7 +17,6 @@ import (
 
 const checkRules = "cfg.rules"
 
-// The joined text is derived, not measured (oracle-open)
 const textInvalidExpression = "invalid expression syntax"
 
 func ruleParents() []string {
@@ -46,7 +45,8 @@ func valuesCheck(k *schema.Key) string {
 	return checkSchema
 }
 
-// An EvalError is not refused: on the server it is a NoMethodError Statement#valid? does not rescue
+const textCannotEvaluate = "cannot be evaluated"
+
 func expressionDefect(n yamlutil.Node, target gitlabver.Target) (string, exprVerdict) {
 	v, ok := yamlutil.Value(n)
 	if !ok || v == nil {
@@ -58,6 +58,10 @@ func expressionDefect(n yamlutil.Node, target gitlabver.Target) (string, exprVer
 		return "rules:if takes a string and this value is " + kindOfValue(v) + "; quote it", exprInvalid
 	}
 
+	return statementDefect(expr, target)
+}
+
+func statementDefect(expr string, target gitlabver.Target) (string, exprVerdict) {
 	if target.Version.IsZero() {
 		target, _ = gitlabver.Resolve(gitlabver.Sources{})
 	}
@@ -72,11 +76,16 @@ func expressionDefect(n yamlutil.Node, target gitlabver.Target) (string, exprVer
 	if rules.IsTooManyTokens(err) {
 		return err.Error(), exprTooManyTokens
 	}
-	if _, isEval := errors.AsType[*rules.EvalError](err); isEval {
-		return "", exprValid
+	if evalErr, isEval := errors.AsType[*rules.EvalError](err); isEval {
+		return evalFailureHint(evalErr), exprEvalFails
 	}
 
 	return err.Error(), exprInvalid
+}
+
+func evalFailureHint(err *rules.EvalError) string {
+	return err.Error() + "; GitLab evaluates the expression with no variables set when it loads the configuration, " +
+		`fails with an internal error ("Undefined error") and creates no pipeline`
 }
 
 type exprVerdict int
@@ -85,11 +94,12 @@ const (
 	exprValid exprVerdict = iota
 	exprInvalid
 	exprTooManyTokens
+	exprEvalFails
 )
 
-func tokensDiag(loc string, at errs.Position, hint string) errs.Error {
+func tokensDiag(addr string, at errs.Position, hint string) errs.Error {
 	text := fmt.Sprintf("%s %s has more than %d tokens; GitLab refuses an expression of %d tokens or more with %s",
-		strings.ToLower(loc), ifKey, rules.MaxTokens-1, rules.MaxTokens, textInvalidExpression)
+		addr, ifKey, rules.MaxTokens-1, rules.MaxTokens, textInvalidExpression)
 
 	return errs.New(checkLimits, at, text).WithHint(hint)
 }
@@ -152,8 +162,12 @@ func kindOfValue(v any) string {
 	}
 }
 
-func expressionDiag(loc string, at errs.Position, hint string) errs.Error {
-	d := errs.New(checkRules, at, entryText(loc, ifKey, textInvalidExpression))
+func expressionDiag(addr string, at errs.Position, verdict exprVerdict, hint string) errs.Error {
+	text := textInvalidExpression
+	if verdict == exprEvalFails {
+		text = textCannotEvaluate
+	}
+	d := errs.New(checkRules, at, addr+" "+ifKey+" "+text)
 	if hint != "" {
 		d = d.WithHint(hint)
 	}
@@ -242,8 +256,8 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 	if field, written := writes(fields, ifKey); written {
 		at := position(yamlutil.NodePos(file, field.Value))
 		switch hint, verdict := expressionDefect(field.Value, f.target); verdict {
-		case exprInvalid:
-			return ruleDefect(expressionDiag(includeRuleLoc, at, hint))
+		case exprInvalid, exprEvalFails:
+			return ruleDefect(expressionDiag(includeRuleLoc, at, verdict, hint))
 		case exprTooManyTokens:
 			notes.Add(tokensDiag(includeRuleLoc, at, hint))
 		case exprValid:
@@ -412,11 +426,12 @@ func (f *fetcher) noteDecision(file string, list []includeRule, d model.RuleDeci
 
 func (t *typer) expression(entry yamlutil.Entry, loc string) {
 	at := position(t.files.NodePos(t.file, entry.Value))
+	addr := strings.ToLower(loc)
 	switch hint, verdict := expressionDefect(entry.Value, t.target); verdict {
-	case exprInvalid:
-		t.diags.Add(expressionDiag(loc, at, hint))
+	case exprInvalid, exprEvalFails:
+		t.diags.Add(expressionDiag(addr, at, verdict, hint))
 	case exprTooManyTokens:
-		t.warns.Add(tokensDiag(loc, at, hint))
+		t.warns.Add(tokensDiag(addr, at, hint))
 	case exprValid:
 	}
 }

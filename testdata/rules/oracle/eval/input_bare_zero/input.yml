@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    n:
+      type: number
+      default: 0
+    out:
+      rules:
+        - if: "$[[ inputs.n ]]"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]

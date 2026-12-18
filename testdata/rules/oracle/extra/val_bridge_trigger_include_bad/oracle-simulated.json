@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "val_bridge_trigger_include_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nb:\n  trigger:\n    include:\n      - local: child.yml\n        rules:\n          - if: \"\\\"x\\\" =~ true\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Undefined error (01MA514ZT2NJ3C44ZMV5JHE8W7)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null,
+    "jobs": []
+  }
+}

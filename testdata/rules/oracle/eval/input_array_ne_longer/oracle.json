@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "input_array_ne_longer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      type: array\n      default: [\"x\"]\n    b:\n      type: array\n      default: [\"x\", \"y\"]\n    out:\n      rules:\n        - if: \"$[[ inputs.a ]] == $[[ inputs.b ]]\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe-F:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

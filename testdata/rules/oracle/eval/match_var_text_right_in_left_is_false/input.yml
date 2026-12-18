@@ -1,0 +1,8 @@
+variables:
+  B: "23"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "\"1234\" =~ $B"

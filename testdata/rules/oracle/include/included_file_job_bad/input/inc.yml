@@ -1,0 +1,4 @@
+incjob:
+  script: [x]
+  rules:
+    - if: "\"x\" =~ true"

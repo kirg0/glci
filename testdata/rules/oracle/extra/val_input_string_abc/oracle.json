@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "val_input_string_abc",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: string\n      default: \"abc\"\n---\nanchor:\n  script: [x]\nj:\n  script: [x]\n  rules:\n    - if: '\"x\" =~ $[[ inputs.t ]]'\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj:\n  script:\n  - x\n  rules:\n  - if: '\"x\" =~ abc'\n",
+    "includes": []
+  }
+}

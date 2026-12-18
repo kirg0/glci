@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "included_file_job_control",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-18T16:42:57Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/included_file_job_control/inc.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nincjob:\n  script:\n  - x\n  rules:\n  - if: $U \u0026\u0026 \"x\" =~ true\nanchor:\n  script:\n  - x\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/included_file_job_control/inc.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/91cdadef34c43372e7f10624c68b64c3f682cc9f/cases/included_file_job_control/inc.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/91cdadef34c43372e7f10624c68b64c3f682cc9f/cases/included_file_job_control/inc.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "91cdadef34c43372e7f10624c68b64c3f682cc9f"
+      }
+    ]
+  }
+}

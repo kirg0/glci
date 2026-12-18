@@ -1,0 +1,8 @@
+variables:
+  A: "\u2003"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A"

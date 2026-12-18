@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -51,4 +53,67 @@ func RubyFloat(f float64) string {
 	}
 
 	return sign + digits[:1] + "." + fraction + "e" + fmt.Sprintf("%+03d", decpt-1)
+}
+
+func RubyInspect(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch short, hasShort := rubyShortEscape(r); {
+		case r == utf8.RuneError && size == 1:
+			fmt.Fprintf(&b, `\x%02X`, s[i])
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case r == '#' && i+size < len(s) && strings.IndexByte("{$@", s[i+size]) >= 0:
+			b.WriteString(`\#`)
+		case hasShort:
+			b.WriteString(short)
+		case !rubyPrintable(r):
+			if r > 0xFFFF {
+				fmt.Fprintf(&b, `\u{%X}`, r)
+			} else {
+				fmt.Fprintf(&b, `\u%04X`, r)
+			}
+		default:
+			b.WriteRune(r)
+		}
+		i += size
+	}
+	b.WriteByte('"')
+
+	return b.String()
+}
+
+func rubyShortEscape(r rune) (string, bool) {
+	switch r {
+	case '\n':
+		return `\n`, true
+	case '\r':
+		return `\r`, true
+	case '\t':
+		return `\t`, true
+	case '\f':
+		return `\f`, true
+	case '\v':
+		return `\v`, true
+	case '\b':
+		return `\b`, true
+	case '\a':
+		return `\a`, true
+	case 0x1b:
+		return `\e`, true
+	}
+
+	return "", false
+}
+
+func rubyPrintable(r rune) bool {
+	switch {
+	case unicode.Is(unicode.Cc, r), r == '\u2028', r == '\u2029':
+		return false
+	}
+
+	return unicode.In(r, unicode.L, unicode.M, unicode.N, unicode.P, unicode.S, unicode.Z, unicode.Cf, unicode.Co, unicode.Cs)
 }

@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    t:
+      type: boolean
+      default: true
+---
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$E || $[[ inputs.t ]] =~ /xy/"

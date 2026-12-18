@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "and_returns_right_operand.value",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: \"a\"\n  B: \"b\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"($A && $B) == \\\"b\\\"\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: a\n  B: b\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: ($A \u0026\u0026 $B) == \"b\"\n",
+    "includes": []
+  }
+}

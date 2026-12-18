@@ -1,0 +1,9 @@
+variables:
+  E: ""
+  C: "c"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$E || $C"

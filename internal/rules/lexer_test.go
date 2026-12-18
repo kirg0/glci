@@ -24,12 +24,13 @@ type lexerTable struct {
 }
 
 type lexerRow struct {
-	Name       string     `yaml:"name"`
-	Expr       string     `yaml:"expr"`
-	Target     string     `yaml:"target"`
-	Tokens     []tokenRow `yaml:"tokens"`
-	Error      *errorRow  `yaml:"error"`
-	OracleOpen string     `yaml:"oracle_open"`
+	Name   string     `yaml:"name"`
+	Expr   string     `yaml:"expr"`
+	Target string     `yaml:"target"`
+	Tokens []tokenRow `yaml:"tokens"`
+	Error  *errorRow  `yaml:"error"`
+	Server string     `yaml:"server"`
+	Probe  string     `yaml:"probe"`
 }
 
 type tokenRow struct {

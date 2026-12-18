@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "typed_inputs_render_the_ruby_way",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    n:\n      type: number\n      default: 0\n    f:\n      type: number\n      default: 1.5\n    b:\n      type: boolean\n      default: true\n---\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$[[ inputs.n ]] && $[[ inputs.f ]] && $[[ inputs.b ]]\"\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: 0 \u0026\u0026 1.5 \u0026\u0026 true\n",
+    "includes": [],
+    "jobs": []
+  }
+}

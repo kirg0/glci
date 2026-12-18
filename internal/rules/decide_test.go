@@ -39,17 +39,18 @@ type decideTable struct {
 }
 
 type decideRow struct {
-	Name       string            `yaml:"name"`
-	Rules      []decideRuleRow   `yaml:"rules"`
-	Vars       map[string]string `yaml:"vars"`
-	Inputs     map[string]string `yaml:"inputs"`
-	Masked     []string          `yaml:"masked"`
-	Base       changesBaseRow    `yaml:"base"`
-	Repo       changesRepoRow    `yaml:"repo"`
-	Tree       decideTreeRow     `yaml:"tree"`
-	Want       decideWantRow     `yaml:"want"`
-	Source     string            `yaml:"source"`
-	OracleOpen string            `yaml:"oracle_open"`
+	Name   string            `yaml:"name"`
+	Rules  []decideRuleRow   `yaml:"rules"`
+	Vars   map[string]string `yaml:"vars"`
+	Inputs map[string]string `yaml:"inputs"`
+	Masked []string          `yaml:"masked"`
+	Base   changesBaseRow    `yaml:"base"`
+	Repo   changesRepoRow    `yaml:"repo"`
+	Tree   decideTreeRow     `yaml:"tree"`
+	Want   decideWantRow     `yaml:"want"`
+	Source string            `yaml:"source"`
+	Server string            `yaml:"server"`
+	Probe  string            `yaml:"probe"`
 }
 
 type decideRuleRow struct {
@@ -604,7 +605,7 @@ func TestDecideTableCoverage(t *testing.T) {
 
 	table := loadDecideTable(t)
 	cited := make(map[string]int, len(decideFacts))
-	matched, unmatched, errs, condErrs, open := 0, 0, 0, 0, 0
+	matched, unmatched, errs, condErrs, probed := 0, 0, 0, 0, 0
 	for _, row := range table.Cases {
 		for _, f := range decideFacts {
 			if strings.Contains(row.Source, f) {
@@ -621,8 +622,8 @@ func TestDecideTableCoverage(t *testing.T) {
 		default:
 			unmatched++
 		}
-		if row.OracleOpen != "" {
-			open++
+		if row.Server != "" || row.Probe != "" {
+			probed++
 		}
 	}
 	parts := make([]string, 0, len(decideFacts))
@@ -635,8 +636,8 @@ func TestDecideTableCoverage(t *testing.T) {
 	if errs == 0 || condErrs == 0 {
 		t.Errorf("%s: %d rule errors, %d condition errors; each kind needs a row", decideCasesFile, errs, condErrs)
 	}
-	t.Logf("decide table: %d rows - %d matched, %d unmatched, %d rule errors, %d condition errors, %d oracle-open; by fact: %s",
-		len(table.Cases), matched, unmatched, errs, condErrs, open, strings.Join(parts, ", "))
+	t.Logf("decide table: %d rows - %d matched, %d unmatched, %d rule errors, %d condition errors, %d with a server answer or an explicit probe; by fact: %s",
+		len(table.Cases), matched, unmatched, errs, condErrs, probed, strings.Join(parts, ", "))
 }
 
 func TestDecideMasksClauseTexts(t *testing.T) {

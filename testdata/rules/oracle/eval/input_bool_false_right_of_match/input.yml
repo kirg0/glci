@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    b:
+      type: boolean
+      default: false
+    out:
+      rules:
+        - if: "\"x\" =~ $[[ inputs.b ]]"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]

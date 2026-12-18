@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    a:
+      type: array
+      default: [1.0e+20]
+    out:
+      rules:
+        - if: "$[[ inputs.a ]] =~ /^\\[1\\.0e\\+20\\]$/"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]

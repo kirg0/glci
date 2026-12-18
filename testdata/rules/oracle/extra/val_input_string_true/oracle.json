@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "val_input_string_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: string\n      default: \"true\"\n---\nanchor:\n  script: [x]\nj:\n  script: [x]\n  rules:\n    - if: '\"x\" =~ $[[ inputs.t ]]'\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

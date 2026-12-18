@@ -1,0 +1,8 @@
+variables:
+  A: "\u001d"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A"

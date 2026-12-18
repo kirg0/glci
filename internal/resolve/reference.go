@@ -387,7 +387,7 @@ func inspect(file string, arg yamlutil.Node) string {
 	}
 
 	if text, isScalar := yamlutil.Scalar(arg); isScalar && text != "" {
-		return inspectString(text)
+		return yamlutil.RubyInspect(text)
 	}
 
 	return "nil"
@@ -411,7 +411,7 @@ func inspectNode(file string, n yamlutil.Node) string {
 	case nil:
 		return "nil"
 	case string:
-		return inspectString(v)
+		return yamlutil.RubyInspect(v)
 	case bool:
 		return strconv.FormatBool(v)
 	case int64:
@@ -438,7 +438,7 @@ func inspectSequence(file string, items []yamlutil.Node) string {
 func inspectMapping(file string, entries []yamlutil.Entry) string {
 	parts := make([]string, 0, len(entries))
 	for _, e := range entries {
-		parts = append(parts, inspectString(e.Key)+"=>"+inspectNode(file, e.Value))
+		parts = append(parts, yamlutil.RubyInspect(e.Key)+"=>"+inspectNode(file, e.Value))
 	}
 
 	return "{" + strings.Join(parts, ", ") + "}"
@@ -447,12 +447,8 @@ func inspectMapping(file string, entries []yamlutil.Entry) string {
 func inspectStrings(location []string) string {
 	parts := make([]string, 0, len(location))
 	for _, key := range location {
-		parts = append(parts, inspectString(key))
+		parts = append(parts, yamlutil.RubyInspect(key))
 	}
 
 	return "[" + strings.Join(parts, ", ") + "]"
-}
-
-func inspectString(s string) string {
-	return strconv.Quote(s)
 }

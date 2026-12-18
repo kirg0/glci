@@ -114,6 +114,12 @@ func TestInterpolateStringifiesInsideALongerString(t *testing.T) {
 			want:   `x-{"k"=>"v"}`,
 		},
 		{
+			name:   "a string inside an array is inspected the way Ruby does: # before a brace escaped, format and space characters raw",
+			src:    "job:\n  script: \"run $[[ inputs.steps ]] now\"\n",
+			values: map[string]any{"steps": []any{"a#{b}\u200B\u00A0"}},
+			want:   "run [\"a\\#{b}\u200b\u00a0\"] now",
+		},
+		{
 			name:   "a boolean is rendered bare",
 			src:    "job:\n  script: \"flag is $[[ inputs.flag ]]\"\n",
 			values: map[string]any{"flag": true},

@@ -6,22 +6,23 @@
 # operand && and || hand back, the nil of an unset name - the value Eval
 # returns as well. Or it states the error.
 #
-# Where the expectations come from, and nothing here is a guess:
+# Where the expectations come from:
 #
 #   - Statement#truthful?, the #evaluate of every lexeme, Pattern.build_and_
 #     evaluate, UntrustedRegexp::RubySyntax and UntrustedRegexp#scan of
 #     lib/gitlab/ci/pipeline/expression/ and lib/gitlab/untrusted_regexp* at
-#     v18.11.0-ee, and ActiveSupport 7.2.3 present?, as quoted by the
-#     fact-checker for this checkbox;
-#   - two answers of the pinned instance (18.11.9): the raw value a rules:if
-#     reads (testdata/chain/forward.json, reverse.json) and the string literal
-#     that is not interpolated (probe:quoted, ADR-0092), plus the conditional
-#     default of testdata/resolve/spec.rules_conditional_default.
+#     v18.11.0-ee, and ActiveSupport 7.2.3 present?;
+#   - the answers of the pinned instance (18.11.9) in testdata/rules/oracle:
+#     a row that has a probe directory - eval/<name>, or `probe` - was taken
+#     there, and TestRulesTablesAgreeWithTheInstance holds the row to the
+#     answer. Its `.job`, `.spec` and `.value` siblings are the same
+#     expression through a text-substituted rules:if, a spec:inputs rule and
+#     a comparison with `value`;
+#   - the raw value a rules:if reads (testdata/chain/forward.json,
+#     reverse.json), the string literal that is not interpolated (probe:quoted)
+#     and testdata/resolve/spec.rules_conditional_default.
 #
-# Rows that follow the source literally but were never observed on the
-# instance - the typed-input quirks, present? on whitespace, the operand
-# returned by && and ||, the uncaught NoMethodError, the line anchors of
-# RubySyntax, the substring fallback of =~ - carry `oracle_open`.
+# A row without a probe directory is read from the source only.
 #
 # Fields:
 #   name        subtest name, unique
@@ -37,7 +38,12 @@
 #               Truthful; class syntax is a *rules.SyntaxError out of
 #               ParseExpr with msg
 #   source      where the expectation was read or measured
-#   oracle_open why the row is not measured, when it is not
+#   server      what the instance answers when it refuses the configuration
+#               before the evaluator runs: Undefined error, HTTP 500, or the
+#               wrapper's phrase; the row's truthful/value is then what the
+#               evaluator returns with the variables set
+#   probe       the probe directory under testdata/rules/oracle, when it is
+#               not eval/<name>
 
 cases:
   # --- a bare variable: present? of the raw string ---------------------------
@@ -66,29 +72,25 @@ cases:
     expr: '$A'
     vars: {A: ' '}
     truthful: false
-    source: blank.rb String#blank? (/\A[[:space:]]*\z/)
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    source: oracle (String#blank? is fast_blank - tab, LF, VT, FF, CR and space are blank)
 
   - name: bare_tab_newline
     expr: '$A'
     vars: {A: "\t\n"}
     truthful: false
-    source: blank.rb String#blank?
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    source: oracle (String#blank? is fast_blank - tab, LF, VT, FF, CR and space are blank)
 
   - name: bare_vt_ff_cr
     expr: '$A'
     vars: {A: "\v\f\r"}
     truthful: false
-    source: blank.rb String#blank? ([[:space:]] holds all six ASCII spaces)
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    source: oracle (String#blank? is fast_blank - tab, LF, VT, FF, CR and space are blank)
 
   - name: bare_ideographic_space
     expr: '$A'
     vars: {A: "　"}
-    truthful: false
-    source: blank.rb String#blank? ([[:space:]] is Unicode-aware)
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    truthful: true
+    source: oracle (fast_blank leaves U+3000 present)
 
   - name: bare_space_around_text
     expr: '$A'
@@ -134,15 +136,13 @@ cases:
     expr: '!$A'
     vars: {A: ' '}
     truthful: true
-    source: not.rb, blank.rb String#blank?
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    source: oracle (not.rb over fast_blank)
 
   - name: not_ideographic_space
     expr: '!$A'
     vars: {A: "　"}
-    truthful: true
-    source: not.rb, blank.rb String#blank?
-    oracle_open: present? on a whitespace-only value is read from ActiveSupport, not measured on the instance
+    truthful: false
+    source: oracle (not.rb over fast_blank, U+3000 is present)
 
   - name: not_zero
     expr: '!$A'
@@ -157,7 +157,6 @@ cases:
     truthful: true
     value: 'true'
     source: not.rb, or.rb
-    oracle_open: '|| handing back its Ruby-truthy left operand "" is read from or.rb, not measured on the instance'
 
   # --- null and "" are two values ---------------------------------------------
 
@@ -418,20 +417,18 @@ cases:
     vars: {A: a}
     error: {class: syntax, msg: 'Invalid regular expression!'}
     source: pattern.rb#initialize (raise Lexer::SyntaxError unless valid)
-    oracle_open: the refusal of a literal RE2 cannot compile is read from pattern.rb, not measured on the instance
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
 
   - name: bare_pattern
     expr: '/ab/'
     truthful: true
     value: regexp
     source: pattern.rb#evaluate, blank.rb Object#present?
-    oracle_open: present? of a bare regexp is read from ActiveSupport, not measured on the instance
 
   - name: two_patterns_are_not_equal
     expr: '/ab/ == /ab/'
-    truthful: false
-    source: equals.rb (UntrustedRegexp has no ==, two objects differ)
-    oracle_open: identity comparison of two Pattern values is read from the source, not measured on the instance
+    truthful: true
+    source: oracle (UntrustedRegexp#== compares source - two equal Patterns are equal, whatever the name says)
 
   - name: variable_vs_pattern_is_not_equal
     expr: '$A == /ab/'
@@ -476,77 +473,66 @@ cases:
     vars: {A: b, B: abc}
     truthful: true
     source: pattern.rb build_and_evaluate (not /.../, stays a String; "abc".scan("b"))
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_text_left_in_right
     expr: '"23" =~ $B'
     vars: {B: '1234'}
     truthful: true
     source: pattern.rb build_and_evaluate ("1234".scan("23"))
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_text_right_in_left_is_false
     expr: '"1234" =~ $B'
     vars: {B: '23'}
     truthful: false
     source: pattern.rb build_and_evaluate ("23".scan("1234") is empty)
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: not_match_var_text
     expr: '$A !~ $B'
     vars: {A: x, B: abc}
     truthful: true
     source: not_matches.rb, pattern.rb build_and_evaluate
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_text_is_not_a_regexp
     expr: '$A =~ $B'
     vars: {A: abbbc, B: ab+c}
     truthful: false
     source: pattern.rb build_and_evaluate ("ab+c" has no slashes, a plain substring)
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_invalid_re2_is_substring
     expr: '$A =~ $B'
     vars: {A: '[', B: '/[/'}
     truthful: true
     source: pattern.rb build_and_evaluate (rescue Lexer::SyntaxError, return data; "/[/".scan("["))
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_invalid_re2_no_error
     expr: '$A =~ $B'
     vars: {A: x, B: '/[/'}
     truthful: false
     source: pattern.rb build_and_evaluate (silent, no error)
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_unknown_flag_is_substring
     expr: '$A =~ $B'
     vars: {A: x, B: /x/q}
     truthful: true
     source: ruby_syntax.rb PATTERN (flags [ismU]* only), build_and_evaluate ("/x/q".scan("x"))
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_unknown_flag_not_a_regexp
     expr: '$A =~ $B'
     vars: {A: xx, B: /x/q}
     truthful: false
     source: ruby_syntax.rb PATTERN (q is no flag; a regexp x would match, "/x/q".scan("xx") does not)
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_second_line_is_a_regexp
     expr: '$A =~ $B'
     vars: {A: xab, B: "junk\n/ab/"}
     truthful: true
     source: ruby_syntax.rb PATTERN (Ruby ^ and $ anchor a line)
-    oracle_open: the line anchors of RubySyntax::PATTERN are read from the source, not measured on the instance
 
   - name: match_var_first_line_wins
     expr: '$A =~ $B'
     vars: {A: xab, B: "/ab/\njunk"}
     truthful: true
     source: ruby_syntax.rb PATTERN (the first line that matches; substring would be false)
-    oracle_open: the line anchors of RubySyntax::PATTERN are read from the source, not measured on the instance
 
   - name: match_var_right_unset
     expr: '$A =~ $B'
@@ -567,14 +553,12 @@ cases:
     vars: {A: '', B: ''}
     truthful: true
     source: matches.rb ("" is Ruby-truthy, so no early return), build_and_evaluate ("".scan("") is [""], a non-empty array)
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_right_empty_holds_nothing
     expr: '$A =~ $B'
     vars: {A: x, B: ''}
     truthful: false
     source: build_and_evaluate ("".scan("x") is [])
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: match_var_left_unset
     expr: '$A =~ $B'
@@ -590,7 +574,6 @@ cases:
     truthful: false
     value: '""'
     source: or.rb (only nil and false are falsy in Ruby)
-    oracle_open: '|| handing back its operand is read from or.rb, not measured on the instance'
 
   - name: or_space_left_wins
     expr: '$E || $X'
@@ -598,7 +581,6 @@ cases:
     truthful: false
     value: '" "'
     source: or.rb, blank.rb
-    oracle_open: '|| handing back its operand is read from or.rb, not measured on the instance'
 
   - name: or_unset_left_falls_through
     expr: '$U || $X'
@@ -626,7 +608,6 @@ cases:
     truthful: true
     value: '"x"'
     source: and.rb ("" is truthy in Ruby)
-    oracle_open: '&& going on past a Ruby-truthy "" is read from and.rb, not measured on the instance'
 
   - name: and_unset_left_stops
     expr: '$U && $X'
@@ -641,7 +622,6 @@ cases:
     truthful: true
     value: '"b"'
     source: and.rb
-    oracle_open: '&& handing back its operand is read from and.rb, not measured on the instance'
 
   - name: and_right_whitespace
     expr: '$A && $B'
@@ -649,7 +629,6 @@ cases:
     truthful: false
     value: '"\t"'
     source: and.rb, blank.rb
-    oracle_open: '&& handing back its operand is read from and.rb, not measured on the instance'
 
   - name: and_of_comparisons
     expr: '$A == "a" && $B =~ /xb/'
@@ -665,7 +644,7 @@ cases:
     truthful: true
     value: '"y"'
     source: or.rb (the right side is never evaluated)
-    oracle_open: the NoMethodError the right side would raise is read from the source, not measured on the instance
+    server: Undefined error
 
   - name: or_empty_left_short_circuits_an_error
     expr: '$E || "x" =~ $[[ inputs.t ]]'
@@ -674,14 +653,14 @@ cases:
     truthful: false
     value: '""'
     source: or.rb ("" is truthy in Ruby, the right side is never evaluated)
-    oracle_open: the NoMethodError the right side would raise is read from the source, not measured on the instance
+    server: Undefined error
 
   - name: or_unset_left_reaches_the_error
     expr: '$E || "x" =~ $[[ inputs.t ]]'
     inputs: {t: 'true'}
     error: {class: eval}
     source: or.rb, pattern.rb build_and_evaluate (true.gsub raises NoMethodError)
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: Undefined error
 
   - name: and_unset_left_short_circuits_an_error
     expr: '$E && "x" =~ $[[ inputs.t ]]'
@@ -689,7 +668,6 @@ cases:
     truthful: false
     value: nil
     source: and.rb
-    oracle_open: the NoMethodError the right side would raise is read from the source, not measured on the instance
 
   - name: and_empty_left_reaches_the_error
     expr: '$E && "x" =~ $[[ inputs.t ]]'
@@ -697,7 +675,7 @@ cases:
     inputs: {t: 'true'}
     error: {class: eval}
     source: and.rb ("" is truthy in Ruby), pattern.rb build_and_evaluate
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: HTTP 500
 
   - name: typed_bool_left_of_match
     expr: '$E || $[[ inputs.t ]] =~ /xy/'
@@ -705,7 +683,6 @@ cases:
     truthful: false
     value: 'false'
     source: matches.rb (text.to_s on the left never raises)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   # --- typed inputs: no coercion but boolean vs string ------------------------
 
@@ -726,56 +703,48 @@ cases:
     inputs: {n: '5'}
     truthful: false
     source: equals.rb (Integer == String, no coercion for a number)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_int_eq_float
     expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
     inputs: {a: '1', b: '1.0'}
     truthful: true
     source: equals.rb (Ruby 1 == 1.0)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_int_ne_text
     expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
     inputs: {a: '1', b: '"1"'}
     truthful: false
     source: equals.rb
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bool_eq_literal
     expr: '$[[ inputs.b ]] == true'
     inputs: {b: 'true'}
     truthful: true
     source: equals.rb (true == true)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bool_eq_text
     expr: '$[[ inputs.b ]] == "true"'
     inputs: {b: 'true'}
     truthful: true
     source: equals.rb compare_with_coercion
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_text_true_eq_literal
     expr: '$[[ inputs.b ]] == true'
     inputs: {b: '"true"'}
     truthful: true
     source: equals.rb compare_with_coercion
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_array_eq_array
     expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
     inputs: {a: '["x", 1]', b: '["x", 1]'}
     truthful: true
     source: equals.rb (Array#== is element-wise)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_array_ne_longer
     expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
     inputs: {a: '["x"]', b: '["x", "y"]'}
     truthful: false
     source: equals.rb
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bare_empty_array
     expr: '$[[ inputs.a ]]'
@@ -783,7 +752,6 @@ cases:
     truthful: false
     value: '[]'
     source: blank.rb Array#blank?
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bare_array
     expr: '$[[ inputs.a ]]'
@@ -791,7 +759,6 @@ cases:
     truthful: true
     value: '["a", 1, true]'
     source: blank.rb Array#blank?
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bare_zero
     expr: '$[[ inputs.n ]]'
@@ -799,7 +766,6 @@ cases:
     truthful: true
     value: '0'
     source: blank.rb Numeric#blank? (always false)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bare_float
     expr: '$[[ inputs.n ]]'
@@ -807,7 +773,6 @@ cases:
     truthful: true
     value: '1.5'
     source: blank.rb Numeric#blank?
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bare_false
     expr: '$[[ inputs.b ]]'
@@ -815,14 +780,12 @@ cases:
     truthful: false
     value: 'false'
     source: blank.rb FalseClass#blank?
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_not_zero
     expr: '!$[[ inputs.n ]]'
     inputs: {n: '0'}
     truthful: false
     source: not.rb, blank.rb Numeric#blank?
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_missing
     expr: '$[[ inputs.missing ]]'
@@ -847,70 +810,62 @@ cases:
     inputs: {n: '5'}
     truthful: true
     source: matches.rb (text.to_s)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_float_left_of_match_ruby_form
     expr: '$[[ inputs.n ]] =~ /^1\.0$/'
     inputs: {n: '1.0'}
     truthful: true
     source: matches.rb (Float#to_s keeps .0)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_float_1e14_left_of_match_fixed
     expr: '$[[ inputs.n ]] =~ /^100000000000000\.0$/'
     inputs: {n: '1.0e+14'}
     truthful: true
     source: matches.rb (text.to_s); Float#to_s is fixed up to a decimal exponent of 14 (yamlutil.RubyFloat)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_float_1e15_left_of_match_exponent
     expr: '$[[ inputs.n ]] =~ /^1\.0e\+15$/'
     inputs: {n: '1.0e+15'}
     truthful: true
     source: matches.rb (text.to_s); Float#to_s turns to the exponent at 1e15, measured through a variable key (testdata/typed/varname/34)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_array_left_of_match_inspect
     expr: '$[[ inputs.a ]] =~ /^\["a", 1, true\]$/'
     inputs: {a: '["a", 1, true]'}
     truthful: true
     source: matches.rb (Array#to_s is inspect)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bool_left_of_match
     expr: '$[[ inputs.b ]] =~ /^false$/'
     inputs: {b: 'false'}
     truthful: true
     source: matches.rb (false.to_s)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_text_regexp_right_of_match
     expr: '"abbbc" =~ $[[ inputs.re ]]'
     inputs: {re: '"/ab+c/"'}
     truthful: true
     source: pattern.rb build_and_evaluate
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_text_right_of_match_is_substring
     expr: '"b" =~ $[[ inputs.s ]]'
     inputs: {s: '"abc"'}
     truthful: true
     source: pattern.rb build_and_evaluate
-    oracle_open: the substring fallback of =~ is read from build_and_evaluate, not measured on the instance
 
   - name: input_bool_true_right_of_match
     expr: '"x" =~ $[[ inputs.b ]]'
     inputs: {b: 'true'}
     error: {class: eval}
     source: pattern.rb build_and_evaluate (true.gsub, NoMethodError, not an ExpressionError)
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: Undefined error
 
   - name: input_bool_true_right_of_not_match
     expr: '"x" !~ $[[ inputs.b ]]'
     inputs: {b: 'true'}
     error: {class: eval}
     source: pattern.rb build_and_evaluate
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: Undefined error
 
   - name: input_bool_false_right_of_match
     expr: '"x" =~ $[[ inputs.b ]]'
@@ -918,7 +873,6 @@ cases:
     truthful: false
     value: 'false'
     source: matches.rb (return false unless regexp - false stops before build)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_bool_false_right_of_not_match
     expr: '"x" !~ $[[ inputs.b ]]'
@@ -926,21 +880,20 @@ cases:
     truthful: true
     value: 'true'
     source: not_matches.rb (return true unless regexp)
-    oracle_open: typed-input evaluation is read from the source, not measured on the instance
 
   - name: input_number_right_of_match
     expr: '"5" =~ $[[ inputs.n ]]'
     inputs: {n: '5'}
     error: {class: eval}
     source: pattern.rb build_and_evaluate (5.gsub, NoMethodError)
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: Undefined error
 
   - name: input_array_right_of_match
     expr: '"a" =~ $[[ inputs.a ]]'
     inputs: {a: '["a"]'}
     error: {class: eval}
     source: pattern.rb build_and_evaluate (Array#gsub, NoMethodError)
-    oracle_open: the uncaught NoMethodError is read from statement.rb, not measured on the instance
+    server: Undefined error
 
   - name: input_missing_right_of_match
     expr: '"x" =~ $[[ inputs.missing ]]'
@@ -952,3 +905,634 @@ cases:
     inputs: {mode: '"prod"'}
     truthful: false
     source: variable.rb (a $name reads variables, never inputs)
+
+  # --- present? is fast_blank: only \t \n \v \f \r, space and NUL are blank ------
+
+  - name: blank_nul
+    expr: '$A'
+    vars: {A: "\0"}
+    truthful: false
+    source: oracle extra/blank_nul (String#blank? is fast_blank 1.0.1 on 18.11.9)
+    probe: extra/blank_nul
+
+  - name: blank_x1c
+    expr: '$A'
+    vars: {A: "\x1C"}
+    truthful: true
+    source: oracle extra (fast_blank does not count the information separators as space)
+    probe: extra/blank_x1c
+
+  - name: blank_x1d
+    expr: '$A'
+    vars: {A: "\x1D"}
+    truthful: true
+    source: oracle extra (fast_blank does not count the information separators as space)
+    probe: extra/blank_x1d
+
+  - name: blank_x1e
+    expr: '$A'
+    vars: {A: "\x1E"}
+    truthful: true
+    source: oracle extra (fast_blank does not count the information separators as space)
+    probe: extra/blank_x1e
+
+  - name: blank_x1f
+    expr: '$A'
+    vars: {A: "\x1F"}
+    truthful: true
+    source: oracle extra (fast_blank does not count the information separators as space)
+    probe: extra/blank_x1f
+
+  - name: blank_space_ideographic
+    expr: '$A'
+    vars: {A: " \u3000"}
+    truthful: true
+    source: oracle extra (one non-space code point makes the string present)
+    probe: extra/blank_space_ideographic
+
+  - name: blank_nbsp_space
+    expr: '$A'
+    vars: {A: "\u00A0 "}
+    truthful: true
+    source: oracle extra (one non-space code point makes the string present)
+    probe: extra/blank_nbsp_space
+
+  - name: space_nbsp
+    expr: '$A'
+    vars: {A: "\u00A0"}
+    truthful: true
+    source: oracle extra (Unicode spaces are not blank to fast_blank)
+    probe: extra/space_nbsp
+
+  - name: space_em
+    expr: '$A'
+    vars: {A: "\u2003"}
+    truthful: true
+    source: oracle extra (Unicode spaces are not blank to fast_blank)
+    probe: extra/space_em
+
+  - name: space_nel
+    expr: '$A'
+    vars: {A: "\u0085"}
+    truthful: true
+    source: oracle extra (Unicode spaces are not blank to fast_blank)
+    probe: extra/space_nel
+
+  - name: space_line_separator
+    expr: '$A'
+    vars: {A: "\u2028"}
+    truthful: true
+    source: oracle extra (Unicode spaces are not blank to fast_blank)
+    probe: extra/space_line_separator
+
+  # --- Pattern as a value: equality compares sources, to_s is the default Object#to_s ---
+
+  - name: pattern_two_bytes_valid
+    expr: '/aa/'
+    truthful: true
+    source: oracle extra/pattern_two_bytes_valid
+    probe: extra/pattern_two_bytes_valid
+
+  - name: pattern_equals_other_pattern
+    expr: '/ab/ == /cd/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#== compares source)
+    probe: extra/pattern_equals_other_pattern
+
+  - name: pattern_not_equals_same_pattern
+    expr: '/ab/ != /ab/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#== compares source)
+    probe: extra/pattern_not_equals_same_pattern
+
+  - name: pat_i_eq_plain
+    expr: '/ab/i == /ab/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_i_eq_plain
+
+  - name: pat_i_eq_i
+    expr: '/ab/i == /ab/i'
+    truthful: true
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_i_eq_i
+
+  - name: pat_i_ne_plain
+    expr: '/ab/i != /ab/'
+    truthful: true
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_i_ne_plain
+
+  - name: pat_i_eq_upper_i
+    expr: '/ab/i == /AB/i'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_i_eq_upper_i
+
+  - name: pat_inline_flag_eq_i
+    expr: '/(?i)ab/ == /ab/i'
+    truthful: true
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_inline_flag_eq_i
+
+  - name: pat_m_eq_s
+    expr: '/ab/m == /ab/s'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_m_eq_s
+
+  - name: pat_escaped_slash_eq
+    expr: '/a\/b/ == /a\/b/'
+    truthful: true
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_escaped_slash_eq
+
+  - name: pat_var_text_eq_pattern
+    expr: '$P == /ab/'
+    vars: {P: /ab/}
+    truthful: false
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_var_text_eq_pattern
+
+  - name: pat_string_slashes_eq_pattern
+    expr: '"/ab/" == /ab/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp#source is (?flags) plus the body)
+    probe: extra/pat_string_slashes_eq_pattern
+
+  - name: pat_eq_string
+    expr: '/ab/ == "ab"'
+    error:
+      class: eval
+      msg: 'the left operand of == is a regular expression and the right one is a string; GitLab compares a regular expression only with another regular expression'
+    source: oracle extra/pat_eq_string (a regexp on the left of == meets a String - NoMethodError)
+    server: Undefined error
+    probe: extra/pat_eq_string
+
+  - name: pat_eq_null
+    expr: '/ab/ == null'
+    error:
+      class: eval
+      msg: 'the left operand of == is a regular expression and the right one is null; GitLab compares a regular expression only with another regular expression'
+    source: oracle extra/pat_eq_null (a regexp on the left of == meets nil)
+    server: Undefined error
+    probe: extra/pat_eq_null
+
+  - name: pattern_one_byte_with_flag
+    expr: '/a/i'
+    error: {class: syntax, msg: 'Unknown lexeme found!'}
+    source: oracle extra/pattern_one_byte_with_flag (a one-byte body is not a Pattern lexeme)
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
+    probe: extra/pattern_one_byte_with_flag
+
+  # --- to_s of a Pattern on the left of =~ is Object#to_s with an address --------
+
+  - name: to_s_regexp_left_default_object_to_s
+    expr: '/ab/ =~ /^#<Gitlab::UntrustedRegexp:0x[0-9a-f]+>$/'
+    truthful: true
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_default_object_to_s
+
+  - name: to_s_regexp_left_inspect_ivars
+    expr: '/ab/ =~ /^#<Gitlab::UntrustedRegexp:0x[0-9a-f]+ @/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_inspect_ivars
+
+  - name: to_s_regexp_left_exact
+    expr: '/ab/ =~ /^ab$/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_exact
+
+  - name: to_s_regexp_left_object
+    expr: '/ab/ =~ /^#<Gitlab/'
+    truthful: true
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_object
+
+  - name: to_s_regexp_left_source_in_paren
+    expr: '/ab/ =~ /^\(/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_source_in_paren
+
+  - name: to_s_regexp_left_inspect_slashes
+    expr: '/ab/ =~ /^\/ab\/$/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_inspect_slashes
+
+  - name: to_s_regexp_left_flags_i
+    expr: '/ab/i =~ /^\(\?i\)ab$/'
+    truthful: false
+    source: oracle extra (UntrustedRegexp has no to_s - #<Gitlab::UntrustedRegexp:0x...>)
+    probe: extra/to_s_regexp_left_flags_i
+
+  - name: to_s_regexp_left_any_text
+    expr: '/ab/ =~ /./'
+    error: {class: syntax, msg: 'Unknown lexeme found!'}
+    source: oracle extra/to_s_regexp_left_any_text (a one-byte body is not a Pattern lexeme)
+    server: 'jobs:probe:rules:rule if invalid expression syntax'
+    probe: extra/to_s_regexp_left_any_text
+
+  # --- a variable that holds true is the text "true", not a boolean --------------
+
+  - name: runtime_match_var_true
+    expr: '"x" =~ $E'
+    vars: {E: 'true'}
+    truthful: false
+    source: oracle extra/runtime_match_var_true
+    probe: extra/runtime_match_var_true
+
+  # --- String#inspect and Array/Hash#inspect of a typed input left of =~ ---------
+
+  - name: inspect_float_in_array_1e14_fixed
+    expr: '$[[ inputs.a ]] =~ /^\[100000000000000\.0\]$/'
+    inputs: {a: '[100000000000000.0]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_1e14_fixed (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_1e14_fixed
+
+  - name: inspect_float_in_array_e15
+    expr: '$[[ inputs.a ]] =~ /^\[1\.0e\+15\]$/'
+    inputs: {a: '[1000000000000000.0]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_e15 (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_e15
+
+  - name: inspect_float_in_array_e20
+    expr: '$[[ inputs.a ]] =~ /^\[1\.0e\+20\]$/'
+    inputs: {a: '[1e+20]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_e20 (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_e20
+
+  - name: inspect_float_in_array_plain
+    expr: '$[[ inputs.a ]] =~ /^\[1\.5\]$/'
+    inputs: {a: '[1.5]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_plain (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_plain
+
+  - name: inspect_float_in_array_small
+    expr: '$[[ inputs.a ]] =~ /^\[1\.0e-05\]$/'
+    inputs: {a: '[1e-05]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_small (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_small
+
+  - name: inspect_float_in_array_small_fixed
+    expr: '$[[ inputs.a ]] =~ /^\[0\.0001\]$/'
+    inputs: {a: '[0.0001]'}
+    truthful: true
+    source: oracle extra/inspect_float_in_array_small_fixed (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_in_array_small_fixed
+
+  - name: inspect_float_one
+    expr: '$[[ inputs.a ]] =~ /^1\.0$/'
+    inputs: {a: '1.0'}
+    truthful: true
+    source: oracle extra/inspect_float_one (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_float_one
+
+  - name: inspect_hash_empty
+    expr: '$[[ inputs.a ]] =~ /^\[\{\}\]$/'
+    inputs: {a: '[{}]'}
+    truthful: true
+    source: oracle extra/inspect_hash_empty (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_hash_empty
+
+  - name: inspect_hash_nested_array
+    expr: '$[[ inputs.a ]] =~ /^\[\{"a"=>\[1, nil\]\}\]$/'
+    inputs: {a: '[{"a": [1, null]}]'}
+    truthful: true
+    source: oracle extra/inspect_hash_nested_array (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_hash_nested_array
+
+  - name: inspect_hash_rocket_ruby33
+    expr: '$[[ inputs.a ]] =~ /^\[\{"a"=>1\}\]$/'
+    inputs: {a: '[{"a": 1}]'}
+    truthful: true
+    source: oracle extra/inspect_hash_rocket_ruby33 (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_hash_rocket_ruby33
+
+  - name: inspect_hash_spaced_ruby34
+    expr: '$[[ inputs.a ]] =~ /^\[\{"a" => 1\}\]$/'
+    inputs: {a: '[{"a": 1}]'}
+    truthful: false
+    source: oracle extra/inspect_hash_spaced_ruby34 (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_hash_spaced_ruby34
+
+  - name: inspect_hash_two_keys
+    expr: '$[[ inputs.a ]] =~ /^\[\{"a"=>1, "b"=>"x"\}\]$/'
+    inputs: {a: '[{"a": 1, "b": "x"}]'}
+    truthful: true
+    source: oracle extra/inspect_hash_two_keys (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_hash_two_keys
+
+  - name: inspect_nested_array
+    expr: '$[[ inputs.a ]] =~ /^\[\[1, \[2\]\], \[\]\]$/'
+    inputs: {a: '[[1, [2]], []]'}
+    truthful: true
+    source: oracle extra/inspect_nested_array (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_nested_array
+
+  - name: inspect_null_is_nil
+    expr: '$[[ inputs.a ]] =~ /^\[nil\]$/'
+    inputs: {a: '[null]'}
+    truthful: true
+    source: oracle extra/inspect_null_is_nil (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_null_is_nil
+
+  - name: inspect_string_astral_unassigned_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u\{10FFFF\}"\]$/'
+    inputs: {a: '["\udbff\udfff"]'}
+    truthful: true
+    source: oracle extra/inspect_string_astral_unassigned_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_astral_unassigned_u_form
+
+  - name: inspect_string_backslash_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["a\\\\b"\]$/'
+    inputs: {a: '["a\\b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_backslash_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_backslash_escaped
+
+  - name: inspect_string_bom_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\uFEFF\"\\]$/"
+    inputs: {a: '["\ufeff"]'}
+    truthful: true
+    source: oracle extra/inspect_string_bom_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_bom_raw
+
+  - name: inspect_string_bom_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\uFEFF"\]$/'
+    inputs: {a: '["\ufeff"]'}
+    truthful: false
+    source: oracle extra/inspect_string_bom_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_bom_u_form
+
+  - name: inspect_string_combining_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"e\u0301\"\\]$/"
+    inputs: {a: '["e\u0301"]'}
+    truthful: true
+    source: oracle extra/inspect_string_combining_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_combining_raw
+
+  - name: inspect_string_control_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["a\\u0001b"\]$/'
+    inputs: {a: '["a\u0001b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_control_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_control_u_form
+
+  - name: inspect_string_control_x_form
+    expr: '$[[ inputs.a ]] =~ /^\["a\\x01b"\]$/'
+    inputs: {a: '["a\u0001b"]'}
+    truthful: false
+    source: oracle extra/inspect_string_control_x_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_control_x_form
+
+  - name: inspect_string_cyrillic_printable
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u0436\"\\]$/"
+    inputs: {a: '["\u0436"]'}
+    truthful: true
+    source: oracle extra/inspect_string_cyrillic_printable (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_cyrillic_printable
+
+  - name: inspect_string_del_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["a\\u007Fb"\]$/'
+    inputs: {a: '["a\u007fb"]'}
+    truthful: true
+    source: oracle extra/inspect_string_del_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_del_u_form
+
+  - name: inspect_string_del_x_form
+    expr: '$[[ inputs.a ]] =~ /^\["a\\x7Fb"\]$/'
+    inputs: {a: '["a\u007fb"]'}
+    truthful: false
+    source: oracle extra/inspect_string_del_x_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_del_x_form
+
+  - name: inspect_string_emoji_printable
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\U0001F600\"\\]$/"
+    inputs: {a: '["\ud83d\ude00"]'}
+    truthful: true
+    source: oracle extra/inspect_string_emoji_printable (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_emoji_printable
+
+  - name: inspect_string_escape_char
+    expr: '$[[ inputs.a ]] =~ /^\["a\\eb"\]$/'
+    inputs: {a: '["a\u001bb"]'}
+    truthful: true
+    source: oracle extra/inspect_string_escape_char (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_escape_char
+
+  - name: inspect_string_hair_space_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u200A\"\\]$/"
+    inputs: {a: '["\u200a"]'}
+    truthful: true
+    source: oracle extra/inspect_string_hair_space_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_hair_space_raw
+
+  - name: inspect_string_hash_at_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["\\#@x"\]$/'
+    inputs: {a: '["#@x"]'}
+    truthful: true
+    source: oracle extra/inspect_string_hash_at_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_hash_at_escaped
+
+  - name: inspect_string_hash_brace_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["\\#\{x\}"\]$/'
+    inputs: {a: '["#{x}"]'}
+    truthful: true
+    source: oracle extra/inspect_string_hash_brace_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_hash_brace_escaped
+
+  - name: inspect_string_hash_dollar_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["\\#\$x"\]$/'
+    inputs: {a: '["#$x"]'}
+    truthful: true
+    source: oracle extra/inspect_string_hash_dollar_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_hash_dollar_escaped
+
+  - name: inspect_string_hash_plain
+    expr: '$[[ inputs.a ]] =~ /^\["a#b"\]$/'
+    inputs: {a: '["a#b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_hash_plain (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_hash_plain
+
+  - name: inspect_string_ideographic_space_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u3000\"\\]$/"
+    inputs: {a: '["\u3000"]'}
+    truthful: true
+    source: oracle extra/inspect_string_ideographic_space_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_ideographic_space_raw
+
+  - name: inspect_string_ideographic_space_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u3000"\]$/'
+    inputs: {a: '["\u3000"]'}
+    truthful: false
+    source: oracle extra/inspect_string_ideographic_space_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_ideographic_space_u_form
+
+  - name: inspect_string_latin_printable
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u00E9\"\\]$/"
+    inputs: {a: '["\u00e9"]'}
+    truthful: true
+    source: oracle extra/inspect_string_latin_printable (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_latin_printable
+
+  - name: inspect_string_line_separator_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u2028\"\\]$/"
+    inputs: {a: '["\u2028"]'}
+    truthful: false
+    source: oracle extra/inspect_string_line_separator_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_line_separator_raw
+
+  - name: inspect_string_line_separator_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u2028"\]$/'
+    inputs: {a: '["\u2028"]'}
+    truthful: true
+    source: oracle extra/inspect_string_line_separator_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_line_separator_u_form
+
+  - name: inspect_string_nbsp_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u00A0\"\\]$/"
+    inputs: {a: '["\u00a0"]'}
+    truthful: true
+    source: oracle extra/inspect_string_nbsp_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_nbsp_raw
+
+  - name: inspect_string_nbsp_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u00A0"\]$/'
+    inputs: {a: '["\u00a0"]'}
+    truthful: false
+    source: oracle extra/inspect_string_nbsp_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_nbsp_u_form
+
+  - name: inspect_string_nel_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u0085"\]$/'
+    inputs: {a: '["\u0085"]'}
+    truthful: true
+    source: oracle extra/inspect_string_nel_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_nel_u_form
+
+  - name: inspect_string_nel_x_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\x85"\]$/'
+    inputs: {a: '["\u0085"]'}
+    truthful: false
+    source: oracle extra/inspect_string_nel_x_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_nel_x_form
+
+  - name: inspect_string_newline_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["a\\nb"\]$/'
+    inputs: {a: '["a\nb"]'}
+    truthful: true
+    source: oracle extra/inspect_string_newline_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_newline_escaped
+
+  - name: inspect_string_paragraph_separator_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u2029"\]$/'
+    inputs: {a: '["\u2029"]'}
+    truthful: true
+    source: oracle extra/inspect_string_paragraph_separator_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_paragraph_separator_u_form
+
+  - name: inspect_string_plain_double_quoted
+    expr: '$[[ inputs.a ]] =~ /^\["a b"\]$/'
+    inputs: {a: '["a b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_plain_double_quoted (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_plain_double_quoted
+
+  - name: inspect_string_private_use_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\uE000\"\\]$/"
+    inputs: {a: '["\ue000"]'}
+    truthful: true
+    source: oracle extra/inspect_string_private_use_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_private_use_raw
+
+  - name: inspect_string_quote_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["a\\"b"\]$/'
+    inputs: {a: '["a\"b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_quote_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_quote_escaped
+
+  - name: inspect_string_soft_hyphen_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u00AD\"\\]$/"
+    inputs: {a: '["\u00ad"]'}
+    truthful: true
+    source: oracle extra/inspect_string_soft_hyphen_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_soft_hyphen_raw
+
+  - name: inspect_string_tab_escaped
+    expr: '$[[ inputs.a ]] =~ /^\["a\\tb"\]$/'
+    inputs: {a: '["a\tb"]'}
+    truthful: true
+    source: oracle extra/inspect_string_tab_escaped (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_tab_escaped
+
+  - name: inspect_string_unassigned_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u0378\"\\]$/"
+    inputs: {a: '["\u0378"]'}
+    truthful: false
+    source: oracle extra/inspect_string_unassigned_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_unassigned_raw
+
+  - name: inspect_string_unassigned_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u0378"\]$/'
+    inputs: {a: '["\u0378"]'}
+    truthful: true
+    source: oracle extra/inspect_string_unassigned_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_unassigned_u_form
+
+  - name: inspect_string_zero_width_raw
+    expr: "$[[ inputs.a ]] =~ /^\\[\"\u200B\"\\]$/"
+    inputs: {a: '["\u200b"]'}
+    truthful: true
+    source: oracle extra/inspect_string_zero_width_raw (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_zero_width_raw
+
+  - name: inspect_string_zero_width_u_form
+    expr: '$[[ inputs.a ]] =~ /^\["\\u200B"\]$/'
+    inputs: {a: '["\u200b"]'}
+    truthful: false
+    source: oracle extra/inspect_string_zero_width_u_form (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_string_zero_width_u_form
+
+  - name: inspect_true_false
+    expr: '$[[ inputs.a ]] =~ /^\[true, false\]$/'
+    inputs: {a: '[true, false]'}
+    truthful: true
+    source: oracle extra/inspect_true_false (Ruby 3.3.10 inspect, Unicode 15.0.0)
+    probe: extra/inspect_true_false
+
+  # --- a regexp on the left of ==/!= meets only a regexp; on the right it is just a value ---
+
+  - name: pat_ne_string
+    expr: '/ab/ != "ab"'
+    error:
+      class: eval
+      msg: 'the left operand of != is a regular expression and the right one is a string; GitLab compares a regular expression only with another regular expression'
+    source: equals.rb and not_equals.rb (the same receiver as pat_eq_string); no probe of its own
+
+  - name: pat_eq_true
+    expr: '/ab/ == true'
+    error:
+      class: eval
+      msg: 'the left operand of == is a regular expression and the right one is a boolean; GitLab compares a regular expression only with another regular expression'
+    source: equals.rb (the same receiver as pat_eq_string); no probe of its own
+
+  - name: null_eq_pattern
+    expr: 'null == /ab/'
+    truthful: false
+    source: equals.rb (nil == anything is false); no probe of its own
+
+  - name: true_eq_pattern
+    expr: 'true == /ab/'
+    truthful: false
+    source: equals.rb (true == anything but true is false); no probe of its own

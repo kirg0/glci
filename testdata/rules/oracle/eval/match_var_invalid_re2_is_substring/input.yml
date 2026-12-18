@@ -1,0 +1,9 @@
+variables:
+  A: "["
+  B: "/[/"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A =~ $B"

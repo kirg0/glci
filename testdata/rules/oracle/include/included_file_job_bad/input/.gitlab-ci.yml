@@ -1,0 +1,4 @@
+include:
+  - local: cases/included_file_job_bad/inc.yml
+anchor:
+  script: [x]

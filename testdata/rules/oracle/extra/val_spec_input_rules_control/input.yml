@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    x:
+      rules:
+        - if: "$U && \"x\" =~ true"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]

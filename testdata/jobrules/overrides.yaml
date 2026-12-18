@@ -481,6 +481,8 @@
 
 - name: an evaluation that fails overrides nothing
   src: |
+    variables:
+      B: "1"
     prep:
       stage: build
       script: [make]
@@ -490,7 +492,7 @@
       interruptible: true
       needs: [prep]
       rules:
-        - if: '"x" =~ ($B == null)'
+        - if: '$B && "x" =~ true'
           when: delayed
           start_in: 2 minutes
           interruptible: false

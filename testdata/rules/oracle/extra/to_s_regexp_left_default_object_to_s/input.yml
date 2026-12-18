@@ -1,0 +1,6 @@
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "/ab/ =~ /^#<Gitlab::UntrustedRegexp:0x[0-9a-f]+>$/"

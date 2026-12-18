@@ -378,14 +378,14 @@ func (d *decls) rule(name string, n int, node yamlutil.Node, in *model.Input) mo
 		if isScalar {
 			rule.If = text
 		}
-		loc := "spec:inputs:" + name + ":rules"
+		addr := "`" + name + "` input:"
 		at := position(yamlutil.NodePos(d.file, condition.Value))
 		switch hint, verdict := expressionDefect(condition.Value, d.target); verdict {
-		case exprInvalid:
-			d.diags.Add(expressionDiag(loc, at, hint))
+		case exprInvalid, exprEvalFails:
+			d.diags.Add(expressionDiag(addr, at, verdict, hint))
 			faulty = true
 		case exprTooManyTokens:
-			d.warns.Add(tokensDiag(loc, at, hint))
+			d.warns.Add(tokensDiag(addr, at, hint))
 			faulty = true
 		case exprValid:
 		}

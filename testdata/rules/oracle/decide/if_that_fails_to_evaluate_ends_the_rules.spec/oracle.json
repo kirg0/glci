@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "if_that_fails_to_evaluate_ends_the_rules.spec",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    b:\n      type: boolean\n      default: true\n    out:\n      rules:\n        - if: \"\\\"x\\\" =~ $[[ inputs.b ]]\"\n          default: \"T\"\n        - default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.out ]]\":\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

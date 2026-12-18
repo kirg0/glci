@@ -1,0 +1,8 @@
+variables:
+  P: "/ab/"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$P == /ab/"

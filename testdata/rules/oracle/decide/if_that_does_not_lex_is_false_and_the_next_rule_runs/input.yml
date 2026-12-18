@@ -1,0 +1,9 @@
+variables:
+  A: "0"
+anchor:
+  script: [x]
+probe:
+  script: [x]
+  rules:
+    - if: "$A < \"1\""
+    - when: on_success

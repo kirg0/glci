@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "val_workflow_rules_control",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: \"$U && \\\"x\\\" =~ true\"\nanchor:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: $U \u0026\u0026 \"x\" =~ true\nanchor:\n  script:\n  - x\n",
+    "includes": [],
+    "jobs": []
+  }
+}

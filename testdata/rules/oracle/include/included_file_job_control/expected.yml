@@ -1,0 +1,9 @@
+---
+incjob:
+  script:
+  - x
+  rules:
+  - if: $U && "x" =~ true
+anchor:
+  script:
+  - x

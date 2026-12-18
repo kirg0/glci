@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/yamlutil"
 )
@@ -136,6 +134,18 @@ func evalEquals(n *Node, env Env) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	_, leftRegexp := left.(*Regexp)
+	if _, rightRegexp := right.(*Regexp); leftRegexp && !rightRegexp {
+		op := "=="
+		if n.Token.Kind == KindNotEquals {
+			op = "!="
+		}
+		return nil, &EvalError{
+			Offset: minOffset(n.Right),
+			Msg: "the left operand of " + op + " is a regular expression and the right one is " + rubyKind(right) +
+				"; GitLab compares a regular expression only with another regular expression",
+		}
+	}
 	eq := compareWithCoercion(left, right)
 	if n.Token.Kind == KindNotEquals {
 		return !eq, nil
@@ -240,12 +250,7 @@ func Present(v any) bool {
 }
 
 func blankString(s string) bool {
-	for _, r := range s {
-		if r == utf8.RuneError || !unicode.Is(unicode.White_Space, r) {
-			return false
-		}
-	}
-	return true
+	return strings.TrimLeft(s, "\x00\t\n\v\f\r ") == ""
 }
 
 func truthy(v any) bool {
@@ -289,7 +294,7 @@ func rubyEqual(left, right any) bool {
 		return true
 	case *Regexp:
 		r, ok := right.(*Regexp)
-		return ok && l == r
+		return ok && l.re.String() == r.re.String()
 	}
 	return false
 }
@@ -348,6 +353,10 @@ func (a number) equalFloat(f float64) bool {
 
 func rubyKind(v any) string {
 	switch v.(type) {
+	case nil:
+		return "null"
+	case string:
+		return "a string"
 	case bool:
 		return "a boolean"
 	case []any:
@@ -371,7 +380,7 @@ func rubyToS(v any) string {
 	case string:
 		return x
 	case *Regexp:
-		return x.re.String()
+		return "#<Gitlab::UntrustedRegexp:0x0000000000000000>"
 	}
 	return rubyInspect(v)
 }
@@ -381,7 +390,7 @@ func rubyInspect(v any) string {
 	case nil:
 		return "nil"
 	case string:
-		return inspectString(x)
+		return yamlutil.RubyInspect(x)
 	case bool:
 		return strconv.FormatBool(x)
 	case []any:
@@ -393,11 +402,9 @@ func rubyInspect(v any) string {
 	case map[string]any:
 		parts := make([]string, 0, len(x))
 		for _, k := range slices.Sorted(maps.Keys(x)) {
-			parts = append(parts, inspectString(k)+"=>"+rubyInspect(x[k]))
+			parts = append(parts, yamlutil.RubyInspect(k)+"=>"+rubyInspect(x[k]))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
-	case *Regexp:
-		return rubyToS(x)
 	}
 	if n, ok := toNumber(v); ok {
 		return n.rubyString()
@@ -413,58 +420,4 @@ func (a number) rubyString() string {
 		return strconv.FormatInt(a.i, 10)
 	}
 	return yamlutil.RubyFloat(a.f)
-}
-
-func inspectString(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for i := 0; i < len(s); {
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == utf8.RuneError && size == 1 {
-			b.WriteString(`\x` + strings.ToUpper(strconv.FormatUint(uint64(s[i]), 16)))
-			i++
-			continue
-		}
-		switch r {
-		case '"':
-			b.WriteString(`\"`)
-		case '\\':
-			b.WriteString(`\\`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\t':
-			b.WriteString(`\t`)
-		case '\f':
-			b.WriteString(`\f`)
-		case '\v':
-			b.WriteString(`\v`)
-		case '\b':
-			b.WriteString(`\b`)
-		case '\a':
-			b.WriteString(`\a`)
-		case 0x1b:
-			b.WriteString(`\e`)
-		case '#':
-			if next := s[i+size:]; next != "" && strings.ContainsRune("{$@", rune(next[0])) {
-				b.WriteString(`\#`)
-			} else {
-				b.WriteByte('#')
-			}
-		default:
-			switch {
-			case unicode.IsPrint(r) || unicode.Is(unicode.Zs, r):
-				b.WriteRune(r)
-			case r > 0xFFFF:
-				b.WriteString(`\u{` + strings.ToUpper(strconv.FormatInt(int64(r), 16)) + `}`)
-			default:
-				h := strings.ToUpper(strconv.FormatInt(int64(r), 16))
-				b.WriteString(`\u` + strings.Repeat("0", 4-len(h)) + h)
-			}
-		}
-		i += size
-	}
-	b.WriteByte('"')
-	return b.String()
 }

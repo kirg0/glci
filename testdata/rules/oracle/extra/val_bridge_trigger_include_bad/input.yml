@@ -1,0 +1,8 @@
+anchor:
+  script: [x]
+b:
+  trigger:
+    include:
+      - local: child.yml
+        rules:
+          - if: "\"x\" =~ true"

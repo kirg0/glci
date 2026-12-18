@@ -50,13 +50,17 @@ type parserTable struct {
 }
 
 type parserRow struct {
-	Name       string         `yaml:"name"`
-	Expr       string         `yaml:"expr"`
-	Target     string         `yaml:"target"`
-	Tree       string         `yaml:"tree"`
-	Error      *parseErrorRow `yaml:"error"`
-	Gate       bool           `yaml:"gate"`
-	OracleOpen string         `yaml:"oracle_open"`
+	Name     string            `yaml:"name"`
+	Expr     string            `yaml:"expr"`
+	Target   string            `yaml:"target"`
+	Tree     string            `yaml:"tree"`
+	Error    *parseErrorRow    `yaml:"error"`
+	Gate     bool              `yaml:"gate"`
+	Source   string            `yaml:"source"`
+	Vars     map[string]string `yaml:"vars"`
+	Truthful *bool             `yaml:"truthful"`
+	Server   string            `yaml:"server"`
+	Probe    string            `yaml:"probe"`
 }
 
 type parseErrorRow struct {
@@ -108,6 +112,9 @@ func loadParserTable(tb testing.TB) parserTable {
 		if outcomes != 1 {
 			tb.Fatalf("%s: row %q states %d of tree/error/gate, want exactly one", parserCasesFile, row.Name, outcomes)
 		}
+		if row.Truthful != nil && row.Tree == "" {
+			tb.Fatalf("%s: row %q states truthful without a tree", parserCasesFile, row.Name)
+		}
 		if row.Error != nil {
 			switch row.Error.Class {
 			case "parse", "operator", "statement", errorClassLexer:
@@ -143,6 +150,16 @@ func TestParseExpr(t *testing.T) {
 					t.Errorf("ParseExpr(%q) under %s tree (-want +got):\n%s", row.Expr, target.Version, diff)
 				}
 				checkShape(t, row.Expr, got)
+				if row.Truthful != nil {
+					truthful, err := rules.Truthful(got, rules.MapEnv{Variables: row.Vars})
+					if err != nil {
+						t.Fatalf("Truthful(%q) under vars %v: unexpected error %v", row.Expr, row.Vars, err)
+					}
+					if truthful != *row.Truthful {
+						t.Errorf("Truthful(%q) under vars %v = %v, want %v; the tree %s is not the one the instance evaluates",
+							row.Expr, row.Vars, truthful, *row.Truthful, row.Tree)
+					}
+				}
 
 			case row.Gate:
 				checkGate(t, row, target, got, err)

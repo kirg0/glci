@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "or_short_circuits_an_error",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: boolean\n      default: true\n---\nvariables:\n  E: \"y\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$E || \\\"x\\\" =~ $[[ inputs.t ]]\"\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

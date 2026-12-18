@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "val_spec_input_second_rule_bad",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    x:\n      rules:\n        - if: '\"1\" == \"1\"'\n          default: \"T\"\n        - if: '\"x\" =~ true'\n          default: \"F\"\n---\nanchor:\n  script: [x]\n\"probe-$[[ inputs.x ]]\":\n  script: [x]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

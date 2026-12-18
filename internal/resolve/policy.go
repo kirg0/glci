@@ -100,10 +100,17 @@ func (t *typer) policyVariables(entry yamlutil.Entry, loc string) bool {
 	items, _ := v.([]any)
 	for _, item := range items {
 		expr, isString := item.(string)
-		if !isString || rules.ValidExpression(expr, t.target) {
+		if !isString {
 			continue
 		}
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, variablesKey, textExpression)))
+		switch hint, verdict := statementDefect(expr, t.target); verdict {
+		case exprValid:
+			continue
+		case exprEvalFails:
+			t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, variablesKey, textCannotEvaluate)).WithHint(hint))
+		case exprInvalid, exprTooManyTokens:
+			t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, variablesKey, textExpression)))
+		}
 		sound = false
 	}
 

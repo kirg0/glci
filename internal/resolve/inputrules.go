@@ -54,6 +54,9 @@ func (v *values) matchedRule(name string, in *model.Input, env rules.Env) (*mode
 		if rule.If == "" {
 			return rule, i + 1
 		}
+		if _, verdict := statementDefect(rule.If, v.target); verdict != exprValid {
+			continue
+		}
 		node, err := rules.ParseExpr(rule.If, v.target)
 		if err != nil {
 			continue
@@ -61,8 +64,8 @@ func (v *values) matchedRule(name string, in *model.Input, env rules.Env) (*mode
 		holds, err := rules.Truthful(node, env)
 		var evalErr *rules.EvalError
 		if errors.As(err, &evalErr) {
-			v.report(rulePos(rule), "rule %d of input %s cannot be evaluated: %s",
-				i+1, strconv.Quote(name), evalErr.Error())
+			v.diags.Add(errs.Newf("inc.inputs", rulePos(rule), "rule %d of input %s cannot be evaluated: %s",
+				i+1, strconv.Quote(name), evalErr.Error()).WithHint(evalFailureHint(evalErr)))
 
 			return nil, 0
 		}

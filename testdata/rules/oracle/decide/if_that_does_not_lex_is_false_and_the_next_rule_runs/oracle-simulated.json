@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "if_that_does_not_lex_is_false_and_the_next_rule_runs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: \"0\"\nanchor:\n  script: [x]\nprobe:\n  script: [x]\n  rules:\n    - if: \"$A < \\\"1\\\"\"\n    - when: on_success\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:probe:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: '0'\nanchor:\n  script:\n  - x\nprobe:\n  script:\n  - x\n  rules:\n  - if: $A \u003c \"1\"\n  - when: on_success\n",
+    "includes": [],
+    "jobs": []
+  }
+}

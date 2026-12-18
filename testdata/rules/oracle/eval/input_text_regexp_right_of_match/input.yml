@@ -1,0 +1,15 @@
+spec:
+  inputs:
+    re:
+      type: string
+      default: "/ab+c/"
+    out:
+      rules:
+        - if: "\"abbbc\" =~ $[[ inputs.re ]]"
+          default: "T"
+        - default: "F"
+---
+anchor:
+  script: [x]
+"probe-$[[ inputs.out ]]":
+  script: [x]
