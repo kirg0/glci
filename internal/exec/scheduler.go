@@ -35,6 +35,7 @@ type JobPolicy struct {
 	Retry                 model.Retry
 	ResourceGroup         string
 	Bridge                bool
+	Blocked               bool
 }
 
 type Plan struct {
@@ -65,7 +66,7 @@ func JobPolicies(g *graph.Graph, jobs []model.ResolvedJob) []JobPolicy {
 			StartIn:               j.EffectiveStartIn,
 		}
 		if j.Job != nil {
-			out[i].Bridge = j.Trigger != nil
+			out[i].Bridge = j.Bridge()
 			out[i].ResourceGroup = j.ResourceGroup
 			if j.Retry != nil {
 				out[i].Retry = *j.Retry
@@ -82,9 +83,6 @@ func Schedule(ctx context.Context, g *graph.Graph, plan Plan, run RunJob) ([]Job
 	if len(plan.Jobs) != len(g.Nodes) {
 		return nil, fmt.Errorf("plan has %d job policies for %d graph nodes", len(plan.Jobs), len(g.Nodes))
 	}
-	if len(g.Cycle) > 0 {
-		return nil, errors.New("job graph has a needs cycle")
-	}
 	after := plan.After
 	if after == nil {
 		after = time.After
@@ -97,6 +95,13 @@ func Schedule(ctx context.Context, g *graph.Graph, plan Plan, run RunJob) ([]Job
 		pending[i] = len(n.Needs)
 		for _, p := range n.Needs {
 			succ[p] = append(succ[p], i)
+		}
+	}
+	blocked := make([]bool, len(g.Nodes))
+	for i := range blocked {
+		blocked[i] = plan.Jobs[i].Blocked
+		if blocked[i] {
+			statuses[i] = JobBlocked
 		}
 	}
 
@@ -163,7 +168,7 @@ func Schedule(ctx context.Context, g *graph.Graph, plan Plan, run RunJob) ([]Job
 			stack = stack[:len(stack)-1]
 			for _, s := range succ[top] {
 				pending[s]--
-				if pending[s] == 0 && place(s) {
+				if pending[s] == 0 && !blocked[s] && place(s) {
 					stack = append(stack, s)
 				}
 			}
@@ -171,7 +176,7 @@ func Schedule(ctx context.Context, g *graph.Graph, plan Plan, run RunJob) ([]Job
 	}
 	var roots []int
 	for i := range g.Nodes {
-		if pending[i] == 0 {
+		if pending[i] == 0 && !blocked[i] {
 			roots = append(roots, i)
 		}
 	}
@@ -229,4 +234,46 @@ func Schedule(ctx context.Context, g *graph.Graph, plan Plan, run RunJob) ([]Job
 	}
 
 	return statuses, nil
+}
+
+// GitLab stops processing at the stage of a cycle: that stage and every later one stay created
+func CycleBlocked(g *graph.Graph) []bool {
+	pending := make([]int, len(g.Nodes))
+	succ := make([][]int, len(g.Nodes))
+	var ready []int
+	for i, n := range g.Nodes {
+		pending[i] = len(n.Needs)
+		for _, p := range n.Needs {
+			succ[p] = append(succ[p], i)
+		}
+		if pending[i] == 0 {
+			ready = append(ready, i)
+		}
+	}
+	for len(ready) > 0 {
+		i := ready[len(ready)-1]
+		ready = ready[:len(ready)-1]
+		for _, s := range succ[i] {
+			pending[s]--
+			if pending[s] == 0 {
+				ready = append(ready, s)
+			}
+		}
+	}
+
+	boundary, cyclic := 0, false
+	for i, p := range pending {
+		if p > 0 && (!cyclic || g.Nodes[i].Stage < boundary) {
+			boundary, cyclic = g.Nodes[i].Stage, true
+		}
+	}
+	if !cyclic {
+		return nil
+	}
+	out := make([]bool, len(g.Nodes))
+	for i, n := range g.Nodes {
+		out[i] = n.Stage >= boundary
+	}
+
+	return out
 }

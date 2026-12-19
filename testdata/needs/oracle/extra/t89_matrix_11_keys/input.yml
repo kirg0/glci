@@ -1,0 +1,17 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  parallel:
+    matrix:
+      - K0: [v]
+        K1: [v]
+        K2: [v]
+        K3: [v]
+        K4: [v]
+        K5: [v]
+        K6: [v]
+        K7: [v]
+        K8: [v]
+        K9: [v]
+        K10: [v]

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_need_matrix_in_another_order_of_names_names_no_instance",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  stage: build\n  script: [make]\n  parallel:\n    matrix:\n      - OS: [linux]\n        ARCH: [amd64]\ntest:\n  stage: test\n  script: [make]\n  needs:\n    - job: build\n      parallel:\n        matrix:\n          - ARCH: amd64\n            OS: linux\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: build: [amd64, linux]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - make\n  parallel:\n    matrix:\n    - OS:\n      - linux\n      ARCH:\n      - amd64\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - job: build\n    parallel:\n      matrix:\n      - ARCH: amd64\n        OS: linux\n",
+    "includes": []
+  }
+}

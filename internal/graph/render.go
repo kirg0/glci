@@ -83,6 +83,15 @@ func unstaged(g *Graph) []int {
 }
 
 func forEachEdge(g *Graph, visit func(from, to int)) {
+	if g != nil && len(g.Cycle) > 0 {
+		for to, n := range g.Nodes {
+			for _, from := range n.Needs {
+				visit(from, to)
+			}
+		}
+
+		return
+	}
 	for to, preds := range Reduce(g) {
 		for _, from := range preds {
 			visit(from, to)

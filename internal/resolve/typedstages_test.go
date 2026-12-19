@@ -18,15 +18,18 @@ const typedStagesCasesFile = "../../testdata/typedstages/cases.yaml"
 const checkStagesCode = "cfg.stages"
 
 type typedStagesCase struct {
-	Name       string            `yaml:"name"`
-	Src        string            `yaml:"src"`
-	AsTemplate bool              `yaml:"as_template"`
-	Errors     []typedStagesDiag `yaml:"errors"`
-	Warnings   []typedStagesDiag `yaml:"warnings"`
-	Source     string            `yaml:"source"`
-	OracleOpen string            `yaml:"oracle_open"`
-	Measured   string            `yaml:"measured"`
-	Pending    string            `yaml:"pending"`
+	Name        string            `yaml:"name"`
+	Src         string            `yaml:"src"`
+	AsTemplate  bool              `yaml:"as_template"`
+	Errors      []typedStagesDiag `yaml:"errors"`
+	Warnings    []typedStagesDiag `yaml:"warnings"`
+	Source      string            `yaml:"source"`
+	OracleOpen  string            `yaml:"oracle_open"`
+	Probe       string            `yaml:"probe"`
+	Server      any               `yaml:"server"`
+	ServerCount int               `yaml:"server_count"`
+	Measured    string            `yaml:"measured"`
+	Pending     string            `yaml:"pending"`
 }
 
 type typedStagesDiag struct {
@@ -76,8 +79,8 @@ func loadTypedStagesCases(t *testing.T) []typedStagesCase {
 				if d.Msg != "" && d.MsgHas != "" {
 					t.Fatalf("row %q: a diagnostic states msg or msg_has, not both", row.Name)
 				}
-				if d.Msg != "" && row.OracleOpen == "" && row.Measured == "" {
-					t.Fatalf("row %q: an exact msg without oracle_open or measured; no text of this table is measured", row.Name)
+				if d.Msg != "" && row.OracleOpen == "" && row.Measured == "" && row.Server == nil {
+					t.Fatalf("row %q: an exact msg without oracle_open, measured or probe; the text is held by nothing", row.Name)
 				}
 			}
 		}

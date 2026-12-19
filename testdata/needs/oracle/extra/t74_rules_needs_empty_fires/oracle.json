@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t74_rules_needs_empty_fires",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  needs: [a]\n  rules:\n    - needs: []\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  needs:\n  - a\n  rules:\n  - needs: []\n",
+    "includes": []
+  }
+}

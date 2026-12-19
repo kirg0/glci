@@ -28,7 +28,7 @@
 #       on every instance phase 10 made, included or not; and for every job
 #       need of any rule of the job, matched or not. rules:needs is not
 #       expanded onto the instances of a parallel job, so a rule's need on
-#       the base name of one is undefined (read from the code, oracle-open)
+#       the base name of one is undefined
 #   F   "<instance> job: need <name> is not defined in current or prior
 #       stages" (cfg.needs) for every job need, and every need of any rule,
 #       whose target exists and stands in a later stage of the composed list
@@ -40,9 +40,9 @@
 #       neg.needs-forward-optional, needs.same-stage (TestNeedsForwardAgainstTheOracle);
 #       the other rows rest on the one-off measurement of ADR-0043 and say so
 #   C   a cycle of the jobs' own needs, on the whole configuration: "The
-#       pipeline has circular dependencies: a -> b -> a" (the tail is glci's
-#       form, oracle-open), a self need "... self-dependency: a"; a cycle
-#       through rules:needs alone gives the same text (oracle-open)
+#       pipeline has circular dependencies: topological sort failed: ["a",
+#       "b"]", a self need "... self-dependency: a"; a cycle through
+#       rules:needs alone is no diagnostic: the server creates the pipeline
 #   L   "<name>: one job can only need <N> others, but you have listed <M>.
 #       See needs keyword documentation for more details" (cfg.needs) for an
 #       included job whose own job needs - not a rule's (ADR-0178 F4) - are
@@ -76,7 +76,14 @@
 #     diags      every diagnostic phase 12 returns, {code, msg}, in any
 #                order; required ([] for none).
 #   source       the facts the row holds.
-#   oracle_open  what in the row GitLab has not been asked about yet.
+#   probe        the answer of the instance the row is held against, when it
+#                is not testdata/needs/oracle/graph/<name as a directory>.
+#   server       the static errors of that answer: a string, or a list of
+#                strings; the simulated answer says the first.
+#   server_jobs  the jobs the simulated answer lists, of a row the instance
+#                accepts.
+#   oracle_open  "unmeasurable: <why>" or "not measured: <why>"; a row with
+#                a probe may say only the first.
 
 # --- G1: rules:needs rewrites the graph ------------------------------------
 
@@ -296,7 +303,7 @@
     preds: {test: []}
     diags: []
   source: U, P (P5 of testdata/matrix/cases.yaml - "such a need names no instance and is the graph's to reject")
-  oracle_open: the need is named by the same naming function over the need's own order of names, read from Normalizer and not measured
+  server: "test job: undefined need: build: [amd64, linux]"
 
 - name: a rule's need on the base name of a parallel job is undefined
   src: |
@@ -315,7 +322,7 @@
     preds: {test: []}
     diags: []
   source: U (rules:needs is not expanded onto instances - testdata/jobrules/matrix.yaml)
-  oracle_open: rules:needs on a parallel job is read from the code (Normalizer leaves rules alone), not measured on the instance
+  server: "test job: undefined need: build"
 
 # --- F: needs forward across stages -------------------------------------------------
 
@@ -391,7 +398,7 @@
     preds: {build: [], test: [build]}
     diags: []
   source: "F (measured once, ADR-0043 - the long form {job: test, artifacts: false}, the same error)"
-  oracle_open: measured once on 18.11.9, no golden holds it; an instance upgrade would move it silently
+  server: "build job: need test is not defined in current or prior stages"
 
 - name: a rule's need on a job of a later stage is refused
   src: |
@@ -410,7 +417,7 @@
     preds: {build: [], test: [build]}
     diags: []
   source: F (measured once, ADR-0043 - validate_job_needs! walks job[:rules] with the same validate_job_dependency!)
-  oracle_open: measured once on 18.11.9 with an if:-rule, no golden holds it; the text is "the same error" of the measurement
+  server: "build job: need test is not defined in current or prior stages"
 
 - name: a forward need on a parallel job is refused for the first instance alone
   src: |
@@ -430,7 +437,7 @@
     preds: {build: []}
     diags: []
   source: F, P (the need is expanded onto the instances before validate_job_dependency! sees it, as U reports it on them)
-  oracle_open: not measured; the instance name in the text is glci's reading, as in neg.needs-parallel
+  server: "build job: need test 1/2 is not defined in current or prior stages"
 
 - name: a missing target is reported and an existing later one is not - the first error alone
   src: |
@@ -469,7 +476,7 @@
     preds: {build: []}
     diags: []
   source: U, F (validate_job_dependency! - return if optional stands in the missing-target branch alone; neg.needs-forward-optional)
-  oracle_open: the pair in one job is not measured; each half is (the U row above and neg.needs-forward-optional)
+  server: "build job: need test is not defined in current or prior stages"
 
 - name: a .pre job needing a job of a later stage is refused
   src: |
@@ -488,7 +495,7 @@
     preds: {setup: [], build: [setup]}
     diags: []
   source: F (measured once, ADR-0043 - stage .pre with needs on a job of build)
-  oracle_open: measured once on 18.11.9, no golden holds it; the job name in the text follows the golden's form
+  server: "setup job: need build is not defined in current or prior stages"
 
 - name: a job needing a .pre job is no forward need
   src: |
@@ -505,7 +512,7 @@
     order: [setup, build]
     diags: []
   source: F (measured once, ADR-0043 - valid=true)
-  oracle_open: measured once on 18.11.9, no golden holds it
+  server_jobs: [setup, build]
 
 - name: a .post job needing a job of an earlier stage is no forward need
   src: |
@@ -522,7 +529,7 @@
     order: [build, report]
     diags: []
   source: F (measured once, ADR-0043 - valid=true)
-  oracle_open: measured once on 18.11.9, no golden holds it
+  server_jobs: [build, report]
 
 - name: a job needing a .post job is refused
   src: |
@@ -540,7 +547,7 @@
     preds: {build: [], report: [build]}
     diags: []
   source: F (validate_job_dependency! - .post is the last index of the composed list; ADR-0043 "not strict, .pre/.post by their own indices")
-  oracle_open: not measured - the measurement took .pre -> build and .post -> build, not build -> .post; read from the comparison of indices
+  server: "build job: need report is not defined in current or prior stages"
 
 # --- C: cycles -----------------------------------------------------------------
 
@@ -555,12 +562,12 @@
       script: [make]
       needs: [a]
   upstream:
-    - {code: cfg.needs, msg: "The pipeline has circular dependencies: a -> b -> a"}
+    - {code: cfg.needs, msg: 'The pipeline has circular dependencies: topological sort failed: ["a", "b"]'}
   want:
     cycle: true
     diags: []
   source: C
-  oracle_open: the tail "a -> b -> a" is glci's form; GitLab's listing of the cycle is not measured
+  server: 'The pipeline has circular dependencies: topological sort failed: ["a", "b"]'
 
 - name: a job needing itself is a self dependency
   src: |
@@ -574,8 +581,10 @@
     cycle: true
     diags: []
   source: C
+  probe: extra/t94_cycle_self
+  server: "The pipeline has circular dependencies: self-dependency: a"
 
-- name: a cycle through rules needs alone is reported the same way
+- name: a cycle through rules needs alone is not reported
   src: |
     a:
       stage: build
@@ -589,10 +598,10 @@
         - needs: [a]
   want:
     cycle: true
-    diags:
-      - {code: cfg.needs, msg: "The pipeline has circular dependencies: a -> b -> a"}
+    diags: []
   source: C
-  oracle_open: whether GitLab sees a cycle made by rules:needs at all, and in which words, is not measured
+  probe: graph/a_cycle_through_rules_needs_alone_is_reported_the_same_way
+  server_jobs: [a, b]
 
 # --- L: the needs limit ----------------------------------------------------------
 

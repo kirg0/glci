@@ -2,9 +2,9 @@ package resolve
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/schema"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
@@ -81,39 +81,151 @@ func ruleNeedsEntry(k *schema.Key) bool {
 	return k.Path == schema.SectionJob+"."+rulesKey+"."+needsKey
 }
 
+func jobNeedsEntry(k *schema.Key) bool {
+	return k.Path == schema.SectionJob+"."+needsKey
+}
+
+type needKeys struct {
+	job, project, ref, pipeline bool
+}
+
+func needKeysOf(fields []yamlutil.Entry) needKeys {
+	_, job := writes(fields, jobNeedKey)
+	_, project := writes(fields, projectKey)
+	_, ref := writes(fields, refKey)
+	_, pipeline := writes(fields, pipelineKey)
+
+	return needKeys{job: job, project: project, ref: ref, pipeline: pipeline}
+}
+
+func modelNeedKeys(n model.Need) needKeys {
+	return needKeys{job: n.Job != "", project: n.Project != "", ref: n.Ref != "", pipeline: n.Pipeline != ""}
+}
+
+type needStrategy uint8
+
+const (
+	needSamePipeline needStrategy = iota
+	needCrossPipeline
+	needUpstream
+	needCrossProject
+)
+
+// The first matching strategy of the EE Need entry: CE's JobHash and CrossPipelineDependency, then BridgeHash and CrossProjectDependency
+func (k needKeys) strategy() needStrategy {
+	switch {
+	case k.job && !k.project && !k.ref && !k.pipeline:
+		return needSamePipeline
+	case k.job && k.pipeline && !k.project:
+		return needCrossPipeline
+	case !k.job && !k.project:
+		return needUpstream
+	}
+
+	return needCrossProject
+}
+
+type needVerdict uint8
+
+const (
+	needAccepted needVerdict = iota
+	needUnsupported
+	needCrossDependency
+)
+
+// A form both editions refuse is refused; a form only EE accepts passes, the CE instance's refusal of it is a known difference
+func (k needKeys) jobVerdict(bridge bool) needVerdict {
+	switch k.strategy() {
+	case needUpstream:
+		if !bridge || !k.pipeline {
+			return needUnsupported
+		}
+	case needCrossProject:
+		if bridge || !k.project || !k.job || !k.ref {
+			return needUnsupported
+		}
+	case needCrossPipeline:
+		if bridge {
+			return needCrossDependency
+		}
+	case needSamePipeline:
+	}
+
+	return needAccepted
+}
+
+func (k needKeys) ruleVerdict() needVerdict {
+	switch k.strategy() {
+	case needUpstream, needCrossProject:
+		return needUnsupported
+	case needCrossPipeline:
+		return needCrossDependency
+	case needSamePipeline:
+	}
+
+	return needAccepted
+}
+
 func (t *typer) ruleNeeds(entry yamlutil.Entry, here string) bool {
+	return t.needForms(entry, here, needKeys.ruleVerdict)
+}
+
+func (t *typer) jobNeeds(entry yamlutil.Entry, here string) bool {
+	bridge := t.bridge
+
+	return t.needForms(entry, here, func(k needKeys) needVerdict { return k.jobVerdict(bridge) })
+}
+
+func (t *typer) needForms(entry yamlutil.Entry, here string, verdict func(needKeys) needVerdict) bool {
 	items, isSeq := yamlutil.Sequence(entry.Value)
 	if !isSeq {
 		return true
 	}
 
-	var invalid []string
+	cross := false
 	var unsupported []yamlutil.Node
 	for _, item := range items {
 		fields, isMapping := t.files.Mapping(t.file, item)
 		if !isMapping {
 			continue
 		}
-		_, hasJob := writes(fields, jobNeedKey)
-		_, hasProject := writes(fields, projectKey)
-		_, hasPipeline := writes(fields, pipelineKey)
-		switch {
-		case hasProject || !hasJob:
+		switch verdict(needKeysOf(fields)) {
+		case needUnsupported:
 			unsupported = append(unsupported, item)
-		case hasPipeline && !slices.Contains(invalid, crossDependency):
-			invalid = append(invalid, crossDependency)
+		case needCrossDependency:
+			cross = true
+		case needAccepted:
 		}
 	}
 
-	if len(invalid) > 0 {
-		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textInvalidTypes+strings.Join(invalid, ", "))))
+	if cross {
+		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textInvalidTypes+crossDependency)))
 	}
 	for _, item := range unsupported {
 		t.diags.Add(errs.New(checkSchema, position(t.files.NodePos(t.file, item)),
 			serverText(locate(here, needElement), textUnsupportedType)))
 	}
 
-	return len(invalid) == 0 && len(unsupported) == 0
+	return !cross && len(unsupported) == 0
+}
+
+func (t *typer) upstreamNeed(fields []yamlutil.Entry) bool {
+	needs, written := writes(fields, needsKey)
+	if !written {
+		return false
+	}
+	items, _ := yamlutil.Sequence(needs.Value)
+	for _, item := range items {
+		entries, isMapping := t.files.Mapping(t.file, item)
+		if !isMapping {
+			continue
+		}
+		if keys := needKeysOf(entries); keys.strategy() == needUpstream && keys.jobVerdict(true) == needAccepted {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (t *typer) variableValue(name yamlutil.Entry, k *schema.Key) {

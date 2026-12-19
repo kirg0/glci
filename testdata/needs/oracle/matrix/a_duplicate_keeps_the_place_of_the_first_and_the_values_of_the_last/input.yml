@@ -1,0 +1,11 @@
+build:
+  stage: build
+  script: [make]
+  parallel:
+    matrix:
+      - A: [x, y]
+      - B: x
+test:
+  stage: test
+  script: [make]
+  needs: [build]

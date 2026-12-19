@@ -254,7 +254,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	if isMapping && typedVisible(fields) {
 		t.visible = true
 	}
-	bridge := isMapping && bridgeOf(t.file, fields)
+	bridge := isMapping && bridgeOf(fields)
 	if !bridge && (!isMapping || !runnable(fields)) {
 		d := errs.New(checkScript, position(entry.Pos), serverText("jobs "+name, textNotAJob))
 		switch hint := t.suggest(schema.SectionTop, name); {
@@ -292,7 +292,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	t.typeJob(job, owned)
 	leave := t.within(t.entries.child(node, parallelKey))
 	at := keyPos(fields, parallelKey, entry.Pos)
-	t.parallelBelowOne(fields, loc, at)
+	t.parallelBounds(fields, loc, at)
 	t.parallelMatrix(fields, loc, at)
 	if bridge {
 		t.bridgeParallel(fields, loc, at)
@@ -300,7 +300,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	leave()
 	t.recordStage(name, fields)
 	t.recordLoneWhen(name, node, fields)
-	if _, trigger := writes(fields, triggerKey); bridge && !trigger {
+	if _, trigger := writes(fields, triggerKey); bridge && !trigger && !t.upstreamNeed(fields) {
 		t.diags.addTo(t.entries.add(node, entryBeside),
 			errs.New(checkScript, position(entry.Pos), serverText(loc, textBridgeNeeds)))
 
@@ -433,6 +433,9 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 		return false
 	}
 	if ruleNeedsEntry(k) && !t.ruleNeeds(entry, here) {
+		return false
+	}
+	if jobNeedsEntry(k) && !t.jobNeeds(entry, here) {
 		return false
 	}
 	if environmentEntry(k) && !t.environment(entry, here) {

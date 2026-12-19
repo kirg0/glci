@@ -1,0 +1,11 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+b:
+  stage: test
+  trigger:
+    project: root/glci-oracle
+  needs:
+    - pipeline: $PARENT_PIPELINE_ID
+    - job: a

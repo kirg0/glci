@@ -1,0 +1,12 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  parallel:
+    matrix:
+      - OS: [linux, mac]
+test:
+  script: [x]
+  stage: test
+  rules:
+    - needs: ["build: [linux]"]

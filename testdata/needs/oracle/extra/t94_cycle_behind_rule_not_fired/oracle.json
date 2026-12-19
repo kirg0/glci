@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t94_cycle_behind_rule_not_fired",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  rules:\n    - if: $NOPE\n      needs: [b]\n    - when: on_success\nb:\n  script: [x]\n  stage: build\n  needs: [a]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [
+      "jobs:a may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  rules:\n  - if: \"$NOPE\"\n    needs:\n    - b\n  - when: on_success\nb:\n  script:\n  - x\n  stage: build\n  needs:\n  - a\n",
+    "includes": []
+  }
+}

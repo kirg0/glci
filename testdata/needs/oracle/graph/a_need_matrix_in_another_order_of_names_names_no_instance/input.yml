@@ -1,0 +1,16 @@
+build:
+  stage: build
+  script: [make]
+  parallel:
+    matrix:
+      - OS: [linux]
+        ARCH: [amd64]
+test:
+  stage: test
+  script: [make]
+  needs:
+    - job: build
+      parallel:
+        matrix:
+          - ARCH: amd64
+            OS: linux

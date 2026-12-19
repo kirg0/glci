@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t86_only_need_vanished_rules_excluded",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  rules:\n    - if: $NOPE\nc:\n  script: [x]\n  stage: build\ntest:\n  script: [x]\n  stage: test\n  needs:\n    - job: build\n      optional: true\nlast:\n  script: [x]\n  stage: test\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  rules:\n  - if: \"$NOPE\"\nc:\n  script:\n  - x\n  stage: build\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - job: build\n    optional: true\nlast:\n  script:\n  - x\n  stage: test\n",
+    "includes": []
+  }
+}

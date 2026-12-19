@@ -30,6 +30,11 @@ type matrixCase struct {
 	Want        matrixWant       `yaml:"want"`
 	Source      string           `yaml:"source"`
 	OracleOpen  string           `yaml:"oracle_open"`
+	Probe       string           `yaml:"probe"`
+	Server      any              `yaml:"server"`
+	ServerJobs  []string         `yaml:"server_jobs"`
+	ServerCount int              `yaml:"server_count"`
+	Simulated   string           `yaml:"simulated"`
 	Pending     string           `yaml:"pending"`
 }
 
@@ -158,6 +163,7 @@ func TestMatrixPhase(t *testing.T) {
 			st := matrixTypedState(t, row)
 			reference := matrixTypedState(t, row)
 			before := st.Diag.Len()
+			warnedBefore := st.Warnings.Len()
 
 			diags := runPhase(t, resolve.NewMatrixPhase(), st)
 			warnings := st.Warnings
@@ -181,7 +187,7 @@ func TestMatrixPhase(t *testing.T) {
 			if diff := cmp.Diff(diagMessages(diags), diagMessages(again)); diff != "" {
 				t.Errorf("a second run returned other diagnostics (-first +second):\n%s", diff)
 			}
-			if got, want := st.Warnings.Len(), 2*warnings.Len(); got != want {
+			if got, want := st.Warnings.Len(), warnedBefore+2*(warnings.Len()-warnedBefore); got != want {
 				t.Errorf("State.Warnings holds %d after a second run, want %d: the run reports again", got, want)
 			}
 			if diff := cmp.Diff(first, summarizeInstances(st.Jobs)); diff != "" {
@@ -260,6 +266,26 @@ func checkMatrixDiags(t *testing.T, where string, want []matrixDiagWant, got err
 	}
 }
 
+func combinationsOf(matrix []model.MatrixEntry) int {
+	total, keyed := 0, 0
+	for _, entry := range matrix {
+		if len(entry.Values) == 0 {
+			continue
+		}
+		keyed++
+		product := 1
+		for _, values := range entry.Values {
+			product *= len(values)
+		}
+		total += product
+	}
+	if keyed < len(matrix) {
+		return 1
+	}
+
+	return total
+}
+
 func checkInstances(t *testing.T, st *resolve.State) {
 	t.Helper()
 
@@ -268,7 +294,7 @@ func checkInstances(t *testing.T, st *resolve.State) {
 	}
 	expected := []string{}
 	for _, name := range visibleOrder(st.Typed) {
-		if par := st.Typed.Jobs[name].Parallel; par != nil && par.Matrix != nil && len(par.Matrix) == 0 {
+		if par := st.Typed.Jobs[name].Parallel; par != nil && par.Matrix != nil && combinationsOf(par.Matrix) == 0 {
 			continue
 		}
 		expected = append(expected, name)
@@ -687,7 +713,7 @@ func TestMatrixPhaseRunsBeforeTheRules(t *testing.T) {
 	const src = "" +
 		"build:\n" +
 		"  script: [make]\n" +
-		"  parallel: 201\n" +
+		"  parallel: 200\n" +
 		"  rules:\n" +
 		"    - when: never\n"
 
@@ -699,15 +725,15 @@ func TestMatrixPhaseRunsBeforeTheRules(t *testing.T) {
 	if !st.Diag.IsEmpty() {
 		t.Fatalf("the run reported:\n%s", renderTypedDiags(st.Diag))
 	}
-	if diff := cmp.Diff([]string{checkLimitsID}, codesOfDiags(st.Warnings)); diff != "" {
-		t.Errorf("State.Warnings (-want +got):\n%s", diff)
+	if !st.Warnings.IsEmpty() {
+		t.Errorf("State.Warnings = %v, want none", diagMessages(st.Warnings))
 	}
-	if len(st.Jobs) != 201 {
-		t.Fatalf("State.Jobs holds %d entries, want the 201 instances of an excluded job", len(st.Jobs))
+	if len(st.Jobs) != 200 {
+		t.Fatalf("State.Jobs holds %d entries, want the 200 instances of an excluded job", len(st.Jobs))
 	}
 	for _, rj := range st.Jobs {
-		if rj.Included || rj.EffectiveWhen != model.WhenNever || rj.Total != 201 {
-			t.Errorf("%s: Included %v, EffectiveWhen %q, Total %d; want false, never, 201", rj.Name, rj.Included, rj.EffectiveWhen, rj.Total)
+		if rj.Included || rj.EffectiveWhen != model.WhenNever || rj.Total != 200 {
+			t.Errorf("%s: Included %v, EffectiveWhen %q, Total %d; want false, never, 200", rj.Name, rj.Included, rj.EffectiveWhen, rj.Total)
 		}
 	}
 }
@@ -723,7 +749,7 @@ func TestMatrixPhaseExpandsAnUncreatedPipeline(t *testing.T) {
 		"  script: [make]\n" +
 		"  parallel:\n" +
 		"    matrix:\n" +
-		"      - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]\n" +
+		"      - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]\n" +
 		"        B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n"
 
 	st := typedState(t, src)
@@ -737,11 +763,11 @@ func TestMatrixPhaseExpandsAnUncreatedPipeline(t *testing.T) {
 	if diags := runPhase(t, resolve.NewMatrixPhase(), st); !diags.IsEmpty() {
 		t.Errorf("phase 10 returned: %v", diagMessages(diags))
 	}
-	if diff := cmp.Diff([]string{checkLimitsID}, codesOfDiags(st.Warnings)); diff != "" {
-		t.Errorf("State.Warnings after phase 10 (-want +got):\n%s", diff)
+	if !st.Warnings.IsEmpty() {
+		t.Errorf("State.Warnings after phase 10 = %v, want none", diagMessages(st.Warnings))
 	}
-	if len(st.Jobs) != 210 {
-		t.Errorf("State.Jobs holds %d entries after phase 10, want the 210 instances", len(st.Jobs))
+	if len(st.Jobs) != 200 {
+		t.Errorf("State.Jobs holds %d entries after phase 10, want the 200 instances", len(st.Jobs))
 	}
 
 	if diags := runPhase(t, resolve.NewJobRulesPhase(resolve.JobRulesOptions{}), st); !diags.IsEmpty() {
@@ -750,9 +776,7 @@ func TestMatrixPhaseExpandsAnUncreatedPipeline(t *testing.T) {
 	if st.Jobs == nil || len(st.Jobs) != 0 {
 		t.Errorf("State.Jobs = %d entries (nil %v) after phase 11, want empty and not nil", len(st.Jobs), st.Jobs == nil)
 	}
-	if got := st.Warnings.Len(); got != 1 {
-		t.Errorf("State.Warnings holds %d after phase 11, want the one of phase 10", got)
+	if got := st.Warnings.Len(); got != 0 {
+		t.Errorf("State.Warnings holds %d after phase 11, want none", got)
 	}
 }
-
-var checkLimitsID = string(check.CfgLimits)

@@ -1,0 +1,5 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  parallel: 200

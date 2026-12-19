@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t89_matrix_duplicate_entries",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - A: [x]\n      - A: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - A:\n      - x\n    - A:\n      - x\n",
+    "includes": []
+  }
+}

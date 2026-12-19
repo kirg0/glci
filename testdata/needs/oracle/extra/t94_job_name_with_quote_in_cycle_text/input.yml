@@ -1,0 +1,6 @@
+'a"b':
+  script: [x]
+  needs: [c]
+c:
+  script: [x]
+  needs: ['a"b']

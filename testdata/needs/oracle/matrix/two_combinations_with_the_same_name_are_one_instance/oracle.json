@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "two_combinations_with_the_same_name_are_one_instance",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel:\n    matrix:\n      - A: [x, x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel:\n    matrix:\n    - A:\n      - x\n      - x\n",
+    "includes": []
+  }
+}

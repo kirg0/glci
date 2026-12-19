@@ -517,6 +517,17 @@ type Job struct {
 	Pos Position
 }
 
+// Besides trigger:, the resolver keeps a job without script: or run: only for a need on an upstream pipeline
+func (j *Job) Bridge() bool {
+	if j.Trigger != nil {
+		return true
+	}
+
+	return len(j.Script) == 0 && j.Run == nil && slices.ContainsFunc(j.Needs, func(n Need) bool {
+		return n.Pipeline != "" && n.Job == "" && n.Project == ""
+	})
+}
+
 // Nil is an unwritten sub-key and no condition; a written empty refs: never holds
 type Filter struct {
 	Refs       []string

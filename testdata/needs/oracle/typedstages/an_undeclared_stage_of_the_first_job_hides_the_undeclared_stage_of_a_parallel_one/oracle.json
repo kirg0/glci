@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "an_undeclared_stage_of_the_first_job_hides_the_undeclared_stage_of_a_parallel_one",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build]\na:\n  stage: one\n  script: [make]\ntest:\n  stage: two\n  script: [make]\n  parallel: 2\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "a job: chosen stage one does not exist; available stages are .pre, build, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\na:\n  stage: one\n  script:\n  - make\ntest:\n  stage: two\n  script:\n  - make\n  parallel: 2\n",
+    "includes": []
+  }
+}

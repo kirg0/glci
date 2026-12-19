@@ -1,0 +1,12 @@
+stages: [build, test]
+build:
+  stage: build
+  script: [make]
+  needs:
+    - job: ghost
+      optional: true
+    - job: test
+      optional: true
+test:
+  stage: test
+  script: [make]

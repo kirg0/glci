@@ -25,13 +25,13 @@
 #       any stage, optional: true does not lift it (ADR-0181 D1); a target in
 #       a stage outside the list is this refusal as well, and the target's own
 #       cfg.stages stands behind it (neg.needs-target-undeclared-stage)
-#   D   "<instance> has the following needs duplicated: a, b" - the server's
-#       sentence without its full stop (ADR-0007) - once for the job's needs,
+#   D   "<instance> has the following needs duplicated: a, b." - the server's
+#       sentence with its full stop - once for the job's needs,
 #       expanded onto parallel targets, and once for the needs of each rule,
 #       as written; the names in the order of their first appearance
-#   C   "The pipeline has circular dependencies: a -> b -> a", a self need
-#       "... self-dependency: a" (ADR-0180 D6) over the job's own needs, not
-#       a rule's; said after every per-job diagnostic
+#   C   "The pipeline has circular dependencies: topological sort failed:
+#       ["a", "b"]", a self need "... self-dependency: a", over the job's own
+#       needs, not a rule's; said after every per-job diagnostic
 #   P   needs: [x] on a parallel x is a need on every instance of x; a need
 #       with parallel:matrix names the instance its matrix spells, in the
 #       need's own order of names; rules:needs is not expanded
@@ -58,7 +58,14 @@
 #   others       the codes of the other errors of the lint run, in order;
 #                absent: none.
 #   source       the facts the row holds.
-#   oracle_open  what in the row GitLab has not been asked about yet.
+#   probe        the answer of the instance the row is held against, when it
+#                is not testdata/needs/oracle/needs/<name as a directory>.
+#   server       the static errors of that answer: a string, or a list of
+#                strings; the simulated answer says the first.
+#   server_jobs  the jobs the simulated answer lists, of a row the instance
+#                accepts.
+#   oracle_open  "unmeasurable: <why>" or "not measured: <why>"; a row with
+#                a probe may say only the first.
 
 # --- U: undefined needs ---------------------------------------------------------
 
@@ -70,7 +77,7 @@
   lint:
     - {line: 1, msg: "test job: undefined need: ghost"}
   source: U
-  oracle_open: the text is read from validate_job_dependency!, not taken from the oracle
+  server: "test job: undefined need: ghost"
 
 - name: an optional need on a missing job is silent
   src: |
@@ -191,7 +198,7 @@
   lint:
     - {line: 9, msg: "test job: undefined need: build: [mac, amd64]"}
   source: U, P
-  oracle_open: the instance name in the text is read from Normalizer, not measured
+  server: "test job: undefined need: build: [mac, amd64]"
 
 - name: a rule's need on the base name of a parallel job is undefined
   src: |
@@ -208,7 +215,7 @@
   lint:
     - {line: 6, msg: "test job: undefined need: build"}
   source: U, P (rules:needs is not expanded - testdata/jobrules/matrix.yaml P5)
-  oracle_open: read from the code (Normalizer leaves rules alone), not measured on the instance
+  server: "test job: undefined need: build"
 
 # --- X: needs that name no job of this pipeline --------------------------------
 
@@ -322,7 +329,7 @@
   lint:
     - {line: 2, msg: "build job: need report is not defined in current or prior stages"}
   source: F (.post is the last index of the composed list)
-  oracle_open: not measured - read from the comparison of indices
+  server: "build job: need report is not defined in current or prior stages"
 
 - name: a need on a target in an undeclared stage is a forward need and the target's own cfg.stages is hidden
   src: |
@@ -369,9 +376,9 @@
       script: [make]
       needs: [a, b, b, a]
   lint:
-    - {line: 8, msg: "test has the following needs duplicated: a, b"}
+    - {line: 8, msg: "test has the following needs duplicated: a, b."}
   source: D (the names in the order of their first appearance)
-  oracle_open: the text is read from validate_duplicate_needs!, not taken from the oracle
+  server: "test has the following needs duplicated: a, b."
 
 - name: needs repeated through a parallel target are duplicated instances
   src: |
@@ -385,9 +392,9 @@
       script: [make]
       needs: [build, build]
   lint:
-    - {line: 6, msg: "test has the following needs duplicated: build 1/2, build 2/2"}
+    - {line: 6, msg: "test has the following needs duplicated: build 1/2, build 2/2."}
   source: D, P (the job's needs are compared after the expansion)
-  oracle_open: not measured
+  server: "test has the following needs duplicated: build 1/2, build 2/2."
 
 - name: the job's needs and each rule's are checked for repeats apart, the first repeat is said
   src: |
@@ -407,9 +414,9 @@
           needs: [a, a]
         - needs: [b, a, b]
   lint:
-    - {line: 8, msg: "test has the following needs duplicated: a"}
+    - {line: 8, msg: "test has the following needs duplicated: a."}
   source: D, O (the job's list has no repeat; each rule's is its own list, the first rule's repeat is said alone)
-  oracle_open: not measured
+  server: "test has the following needs duplicated: a."
 
 # --- C: cycles -------------------------------------------------------------------
 
@@ -422,9 +429,23 @@
       script: [make]
       needs: [a]
   lint:
-    - {line: 1, msg: "The pipeline has circular dependencies: a -> b -> a"}
+    - {line: 1, msg: 'The pipeline has circular dependencies: topological sort failed: ["a", "b"]'}
   source: C
-  oracle_open: the tail "a -> b -> a" is glci's form; GitLab's listing of the cycle is not measured
+  server: 'The pipeline has circular dependencies: topological sort failed: ["a", "b"]'
+
+- name: a job name with a quote is escaped in the cycle text
+  src: |
+    'a"b':
+      script: [make]
+      needs: [c]
+    c:
+      script: [make]
+      needs: ['a"b']
+  lint:
+    - {line: 1, msg: 'The pipeline has circular dependencies: topological sort failed: ["a\"b", "c"]'}
+  source: C (the names are printed as Ruby String#inspect prints them)
+  probe: extra/t94_job_name_with_quote_in_cycle_text
+  server: 'The pipeline has circular dependencies: topological sort failed: ["a\"b", "c"]'
 
 - name: a job needing itself is a self dependency
   src: |
@@ -434,6 +455,8 @@
   lint:
     - {line: 1, msg: "The pipeline has circular dependencies: self-dependency: a"}
   source: C
+  probe: extra/t94_cycle_self
+  server: "The pipeline has circular dependencies: self-dependency: a"
 
 - name: a cycle through rules needs alone is not a cycle of the configuration
   src: |
@@ -445,10 +468,8 @@
       script: [make]
       needs: [a]
   lint: []
-  list:
-    - {line: 1, msg: "The pipeline has circular dependencies: a -> b -> a"}
-  source: C (the static graph is the job's own needs; the graph of a profile, phase 12, is over the effective ones and finds the cycle the matched rule makes)
-  oracle_open: whether GitLab sees a cycle made by rules:needs at all, and in which words, is not measured
+  source: C (the cycle search runs over the job's own needs; the server creates a pipeline whose cycle only rules:needs closes)
+  server_jobs: [a, b]
 
 # --- O: several findings ---------------------------------------------------------
 
@@ -465,7 +486,7 @@
   lint:
     - {line: 2, msg: "build job: need test is not defined in current or prior stages"}
   source: U, F, O (GitLab stops at the first; neg.needs-forward-and-cycle for a forward need before a cycle)
-  oracle_open: the order of a forward and an undefined need in one list is not measured; neg.needs-two-in-one measures the undefined one written first
+  server: "build job: need test is not defined in current or prior stages"
 
 - name: of two jobs with findings the first in the order of the configuration is said alone
   src: |
@@ -497,7 +518,7 @@
   lint:
     - {line: 5, msg: "test job: undefined need: ghost"}
   source: U, D, O (validate_needs_specification! - each need, then the repeats - over the job's list, then each rule's; neg.needs-dup-and-undefined, neg.needs-rules-after-job)
-  oracle_open: the repeat before a rule's need is not measured; each half is
+  server: "test job: undefined need: ghost"
 
 - name: a finding of a job hides the cycle
   src: |
@@ -513,4 +534,4 @@
   lint:
     - {line: 7, msg: "c job: undefined need: ghost"}
   source: C, O (check_circular_dependencies runs after validate_job! over every job; neg.needs-forward-and-cycle)
-  oracle_open: the cycle behind an undefined need is not measured; the cycle behind a forward need is
+  server: "c job: undefined need: ghost"

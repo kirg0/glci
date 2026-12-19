@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "a_job_naming_two_needs_twice_is_one_diagnostic_naming_both",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  stage: build\n  script: [make]\nb:\n  stage: build\n  script: [make]\ntest:\n  stage: test\n  script: [make]\n  needs: [a, b, b, a]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: a, b."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script:\n  - make\nb:\n  stage: build\n  script:\n  - make\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - a\n  - b\n  - b\n  - a\n",
+    "includes": [],
+    "jobs": []
+  }
+}

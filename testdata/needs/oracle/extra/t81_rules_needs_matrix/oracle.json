@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t81_rules_needs_matrix",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - OS: [linux, mac]\ntest:\n  script: [x]\n  stage: test\n  rules:\n    - needs: [build]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: build"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - OS:\n      - linux\n      - mac\ntest:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - build\n",
+    "includes": []
+  }
+}

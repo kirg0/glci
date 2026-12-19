@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "a_duplicate_keeps_the_place_of_the_first_and_the_values_of_the_last",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  stage: build\n  script: [make]\n  parallel:\n    matrix:\n      - A: [x, y]\n      - B: x\ntest:\n  stage: test\n  script: [make]\n  needs: [build]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: build: [x]."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script:\n  - make\n  parallel:\n    matrix:\n    - A:\n      - x\n      - \"y\"\n    - B: x\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - build\n",
+    "includes": [],
+    "jobs": []
+  }
+}

@@ -65,6 +65,23 @@ which change needs a major, minor or patch release, is described in
     release accepts: 10, 30 from GitLab 16.9, 100 from 18.5.
 - `gitlab.limits` accepts two new keys, `max_yaml_size_bytes` (default 2 097 152) and
   `max_yaml_depth` (default 100). `glci init` reads them from `application/settings`.
+- `parallel` and `parallel:matrix` over the limit are now refused when the configuration loads, with GitLab's
+  text, and `glci lint` reports them. The limit is 200, and 50 before GitLab 15.8. Such a job stays one instance
+  without `parallel`.
+- A need on a parallel job expands to every combination of its matrix, so a combination written twice is a
+  duplicated need. A matrix entry with an empty list, such as `A: []`, produces no combination, and a matrix of
+  such entries produces no job.
+- Forms of `needs` that no GitLab edition accepts are refused with `needs:need has an unsupported type`: a
+  `pipeline` need in a job that is not a trigger job, a `project` need in a trigger job, `{project, job}` without
+  `ref`, `{project, ref}` without `job`, `{job, ref}` without `project` and `{optional: true}` without `job`.
+  The same forms in `rules:needs` are refused too.
+- The text of a dependency cycle follows GitLab: `The pipeline has circular dependencies: topological sort failed:
+  ["a", "c", "b"]`, or `self-dependency: a` for a job that needs itself.
+- A cycle closed only by `rules:needs` is no longer refused, because GitLab creates the pipeline. `glci run`
+  runs the stages before the cycle and does not start the stage of the cycle or any later stage; their jobs
+  are shown as blocked.
+- A trigger job whose only `needs` are `{pipeline: …}` is run as a trigger job.
+- A list of duplicated needs ends with a full stop, as in GitLab.
 
 ### Fixed
 

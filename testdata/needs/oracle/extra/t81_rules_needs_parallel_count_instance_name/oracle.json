@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t81_rules_needs_parallel_count_instance_name",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel: 2\ntest:\n  script: [x]\n  stage: test\n  rules:\n    - needs: [\"build 1/2\"]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel: 2\ntest:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - build 1/2\n",
+    "includes": []
+  }
+}

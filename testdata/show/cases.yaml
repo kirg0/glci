@@ -326,5 +326,5 @@
   errors:
     - {code: cfg.needs, at: "a:"}
   why: >
-    a blocking diagnostic of phase 12: no pipeline_resolved and no job_shown,
+    a blocking diagnostic of the needs check: no pipeline_resolved and no job_shown,
     though the job asked for is there; the contrast is the run that resolves

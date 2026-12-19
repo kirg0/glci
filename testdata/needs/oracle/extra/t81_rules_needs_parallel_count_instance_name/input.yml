@@ -1,0 +1,10 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  parallel: 2
+test:
+  script: [x]
+  stage: test
+  rules:
+    - needs: ["build 1/2"]

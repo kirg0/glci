@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t89_matrix_empty_value_list_with_need",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - A: []\ntest:\n  script: [x]\n  stage: test\n  needs: [build]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - A: []\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - build\n",
+    "includes": []
+  }
+}

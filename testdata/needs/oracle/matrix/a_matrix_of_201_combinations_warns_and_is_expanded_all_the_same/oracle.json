@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_matrix_of_201_combinations_warns_and_is_expanded_all_the_same",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel:\n    matrix:\n      - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n        B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]\n      - C: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel:\n    matrix:\n    - A:\n      - 0\n      - 1\n      - 2\n      - 3\n      - 4\n      - 5\n      - 6\n      - 7\n      - 8\n      - 9\n      B:\n      - 0\n      - 1\n      - 2\n      - 3\n      - 4\n      - 5\n      - 6\n      - 7\n      - 8\n      - 9\n      - 10\n      - 11\n      - 12\n      - 13\n      - 14\n      - 15\n      - 16\n      - 17\n      - 18\n      - 19\n    - C: x\n",
+    "includes": []
+  }
+}

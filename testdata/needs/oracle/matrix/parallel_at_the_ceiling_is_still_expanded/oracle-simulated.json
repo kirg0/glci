@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "parallel_at_the_ceiling_is_still_expanded",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel: 16384\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:parallel config must be less than or equal to 200"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel: 16384\n",
+    "includes": [],
+    "jobs": []
+  }
+}

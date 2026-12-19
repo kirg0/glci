@@ -1,0 +1,63 @@
+{
+  "signature": {
+    "case": "t86_only_need_vanished_optional",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix: []\nc:\n  script: [x]\n  stage: build\ntest:\n  script: [x]\n  stage: test\n  needs:\n    - job: build\n      optional: true\nlast:\n  script: [x]\n  stage: test\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix: []\nc:\n  script:\n  - x\n  stage: build\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - job: build\n    optional: true\nlast:\n  script:\n  - x\n  stage: test\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "c",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "test",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "last",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

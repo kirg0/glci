@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "t81_rules_needs_job_ref",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - needs:\n        - job: a\n          ref: main\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b:rules:rule:needs:need has an unsupported type"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - job: a\n      ref: main\n",
+    "includes": [],
+    "jobs": []
+  }
+}

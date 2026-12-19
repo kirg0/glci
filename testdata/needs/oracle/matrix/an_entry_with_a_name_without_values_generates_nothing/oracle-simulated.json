@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "an_entry_with_a_name_without_values_generates_nothing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel:\n    matrix:\n      - A: []\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel:\n    matrix:\n    - A: []\n",
+    "includes": [],
+    "jobs": []
+  }
+}

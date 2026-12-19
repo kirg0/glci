@@ -86,7 +86,7 @@ func resolvedJob(rj *model.ResolvedJob) events.ResolvedJob {
 		Stage:        rj.Stage,
 		When:         string(rj.EffectiveWhen),
 		Included:     rj.Included,
-		Bridge:       rj.Trigger != nil,
+		Bridge:       rj.Bridge(),
 		Needs:        needNames(rj.EffectiveNeeds),
 		AllowFailure: rj.EffectiveAllowFailure.Allowed,
 		RuleDecision: ruleDecision(rj),

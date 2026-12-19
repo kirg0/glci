@@ -49,7 +49,7 @@ func featureTable() []FeatureInfo {
 		FeatRulesNeeds: {
 			Syntax: "rules:needs",
 			Since:  New(16, 2, 0),
-			Note:   "gitlab-org/gitlab!112725 adds it in 16.0 behind ci_rules_with_needs, off by default; !125223 enables it in 16.2, which is the first release a default instance accepts the key",
+			Note:   "gitlab-org/gitlab!112725 adds it in 16.0 behind introduce_rules_with_needs, off by default; !125223 enables it in 16.2, which is the first release a default instance accepts the key",
 		},
 		FeatIncludeComponent: {
 			Syntax: "include:component",

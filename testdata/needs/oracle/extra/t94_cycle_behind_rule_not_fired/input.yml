@@ -1,0 +1,12 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+  rules:
+    - if: $NOPE
+      needs: [b]
+    - when: on_success
+b:
+  script: [x]
+  stage: build
+  needs: [a]

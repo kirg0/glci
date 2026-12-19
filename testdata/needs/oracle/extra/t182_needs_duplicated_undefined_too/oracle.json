@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t182_needs_duplicated_undefined_too",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\ntest:\n  script: [x]\n  stage: test\n  needs: [ghost, a, a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - ghost\n  - a\n  - a\n",
+    "includes": []
+  }
+}

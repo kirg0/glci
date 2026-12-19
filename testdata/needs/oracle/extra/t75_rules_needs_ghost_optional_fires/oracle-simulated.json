@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "t75_rules_needs_ghost_optional_fires",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - needs:\n        - job: ghost\n          optional: true\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - job: ghost\n      optional: true\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "b",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

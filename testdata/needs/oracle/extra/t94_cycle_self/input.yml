@@ -1,0 +1,5 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+  needs: [a]

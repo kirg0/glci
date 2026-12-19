@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t182_needs_duplicated_in_rules_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: build\ntest:\n  script: [x]\n  stage: test\n  rules:\n    - needs: [a, b, a, b]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: a, b."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: build\ntest:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - a\n    - b\n    - a\n    - b\n",
+    "includes": []
+  }
+}

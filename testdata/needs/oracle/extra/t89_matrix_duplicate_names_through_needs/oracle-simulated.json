@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "t89_matrix_duplicate_names_through_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - A: [x, x]\ntest:\n  script: [x]\n  stage: test\n  needs: [build]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: build: [x]."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - A:\n      - x\n      - x\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - build\n",
+    "includes": [],
+    "jobs": []
+  }
+}

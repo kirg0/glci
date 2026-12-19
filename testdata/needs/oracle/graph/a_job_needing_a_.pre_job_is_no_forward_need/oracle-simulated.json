@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "a_job_needing_a_.pre_job_is_no_forward_need",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build]\nsetup:\n  stage: .pre\n  script: [make]\nbuild:\n  stage: build\n  script: [make]\n  needs: [setup]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\nsetup:\n  stage: \".pre\"\n  script:\n  - make\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - setup\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "setup",
+        "stage": ".pre",
+        "before_script": [],
+        "script": [
+          "make"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "build",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "make"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+stages: [build, test]
+a:
+  stage: build
+  script: [make]
+b:
+  stage: build
+  script: [make]
+test:
+  stage: test
+  script: [make]
+  needs: [a, b]
+  rules:
+    - if: $X == "1"
+      needs: [a, a]
+    - needs: [b, a, b]

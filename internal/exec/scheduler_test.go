@@ -2,8 +2,10 @@ package exec
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"slices"
 	"sync"
@@ -86,13 +88,19 @@ func schedWait(t *testing.T, ch <-chan struct{}, what string) {
 func schedRun(t *testing.T, g *graph.Graph, concurrency int, run RunJob) ([]JobStatus, error) {
 	t.Helper()
 
+	return schedRunPlan(t, g, schedPlan(g, concurrency), run)
+}
+
+func schedRunPlan(t *testing.T, g *graph.Graph, plan Plan, run RunJob) ([]JobStatus, error) {
+	t.Helper()
+
 	type result struct {
 		st  []JobStatus
 		err error
 	}
 	done := make(chan result, 1)
 	go func() {
-		st, err := Schedule(context.Background(), g, schedPlan(g, concurrency), run)
+		st, err := Schedule(context.Background(), g, plan, run)
 		done <- result{st, err}
 	}()
 
@@ -433,17 +441,130 @@ func TestScheduleSingleWorkerFollowsGraphOrder(t *testing.T) {
 	}
 }
 
-func TestScheduleRejectsBadInput(t *testing.T) {
+func TestScheduleBlocksTheStageOfACycleRulesNeedsClose(t *testing.T) {
 	t.Parallel()
 
-	cyclic := schedGraph(t, []string{"test"}, []schedSpec{
-		{name: "a", stage: "test", needs: []string{"b"}},
-		{name: "b", stage: "test", needs: []string{"a"}},
-		{name: "c", stage: "test"},
-	})
-	if len(cyclic.Cycle) == 0 {
-		t.Fatal("fixture graph has no cycle")
+	tests := []struct {
+		dir         string
+		stages      []string
+		specs       []schedSpec
+		wantBlocked []string
+	}{
+		{
+			dir:    "push.rules-needs-cycle",
+			stages: []string{"build", "test"},
+			specs: []schedSpec{
+				{name: "p", stage: ".pre"},
+				{name: "a", stage: "build", needs: []string{"b"}},
+				{name: "b", stage: "build", needs: []string{"a"}},
+				{name: "c", stage: "build"},
+				{name: "d", stage: "test"},
+			},
+			wantBlocked: []string{"a", "b", "c", "d"},
+		},
+		{
+			dir:    "push.rules-needs-cycle-no-pre",
+			stages: []string{"build", "test"},
+			specs: []schedSpec{
+				{name: "a", stage: "build", needs: []string{"b"}},
+				{name: "b", stage: "build", needs: []string{"a"}},
+				{name: "c", stage: "build"},
+				{name: "d", stage: "test"},
+			},
+			wantBlocked: []string{"a", "b", "c", "d"},
+		},
+		{
+			dir:    "push.rules-needs-nocycle-no-pre",
+			stages: []string{"build", "test"},
+			specs: []schedSpec{
+				{name: "a", stage: "build", needs: []string{"c"}},
+				{name: "b", stage: "build", needs: []string{"c"}},
+				{name: "c", stage: "build"},
+				{name: "d", stage: "test"},
+			},
+		},
 	}
+	for _, tc := range tests {
+		t.Run(tc.dir, func(t *testing.T) {
+			t.Parallel()
+
+			var answer []struct {
+				Name   string `json:"name"`
+				Status string `json:"status"`
+			}
+			path := "../../testdata/needs/oracle/level2/" + tc.dir + "/jobs.json"
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read %s: %v", path, err)
+			}
+			if err := json.Unmarshal(data, &answer); err != nil {
+				t.Fatalf("decode %s: %v", path, err)
+			}
+			var pending []string
+			for _, j := range answer {
+				if j.Status == "pending" {
+					pending = append(pending, j.Name)
+				} else if j.Status != "created" {
+					t.Fatalf("%s: job %s is %q, the table knows pending and created", path, j.Name, j.Status)
+				}
+			}
+			slices.Sort(pending)
+
+			g := schedGraph(t, tc.stages, tc.specs)
+			var mu sync.Mutex
+			var ran []string
+			run := func(_ context.Context, node int) error {
+				mu.Lock()
+				ran = append(ran, g.Nodes[node].Name)
+				mu.Unlock()
+
+				return nil
+			}
+			plan := schedPlan(g, 1)
+			for i, blocked := range CycleBlocked(g) {
+				plan.Jobs[i].Blocked = blocked
+			}
+			got, err := schedRunPlan(t, g, plan, run)
+			if err != nil {
+				t.Fatalf("Schedule error: %v; a cycle that rules:needs closes is no error of the run", err)
+			}
+
+			gotBlocked := []string{}
+			for i, n := range g.Nodes {
+				switch got[i] {
+				case JobBlocked:
+					gotBlocked = append(gotBlocked, n.Name)
+				case JobSucceeded:
+				default:
+					t.Errorf("job %s ends %v, want succeeded or blocked", n.Name, got[i])
+				}
+			}
+			slices.Sort(gotBlocked)
+			want := tc.wantBlocked
+			if want == nil {
+				want = []string{}
+			}
+			if diff := cmp.Diff(want, gotBlocked); diff != "" {
+				t.Errorf("blocked jobs (-want +got):\n%s", diff)
+			}
+
+			if len(ran) < len(pending) {
+				t.Fatalf("the run started %q, the instance started %q at once", ran, pending)
+			}
+			first := slices.Clone(ran[:len(pending)])
+			slices.Sort(first)
+			if diff := cmp.Diff(pending, first); diff != "" {
+				t.Errorf("the jobs the run starts first against the jobs the instance made pending (-instance +glci):\n%s", diff)
+			}
+			if len(tc.wantBlocked) > 0 && len(ran) != len(pending) {
+				t.Errorf("the run started %q, want only %q: the rest of a cycle's stage and the later ones stay created on the instance", ran, pending)
+			}
+		})
+	}
+}
+
+func TestScheduleRejectsBadInput(t *testing.T) {
+	t.Parallel()
 
 	tests := []struct {
 		name        string
@@ -452,8 +573,6 @@ func TestScheduleRejectsBadInput(t *testing.T) {
 	}{
 		{name: "zero concurrency", g: schedIndependent(t, 2), concurrency: 0},
 		{name: "negative concurrency", g: schedIndependent(t, 2), concurrency: -3},
-		{name: "cycle", g: cyclic, concurrency: 2},
-		{name: "cycle and zero concurrency", g: cyclic, concurrency: 0},
 	}
 
 	for _, tt := range tests {

@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "optional_lifts_a_missing_target_but_not_a_forward_one",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\n  needs:\n    - job: ghost\n      optional: true\n    - job: test\n      optional: true\ntest:\n  stage: test\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "build job: need test is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - job: ghost\n    optional: true\n  - job: test\n    optional: true\ntest:\n  stage: test\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

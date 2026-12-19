@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t81_rules_needs_job_pipeline",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - needs:\n        - job: a\n          pipeline: $X\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b:rules:rule:needs config uses invalid types: cross_dependency"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - job: a\n      pipeline: \"$X\"\n",
+    "includes": []
+  }
+}

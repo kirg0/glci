@@ -1,0 +1,8 @@
+stages: [build]
+build:
+  stage: build
+  script: [make]
+  needs: [report]
+report:
+  stage: .post
+  script: [make]

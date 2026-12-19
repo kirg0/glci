@@ -1,0 +1,14 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+test:
+  script: [x]
+  stage: test
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      needs:
+        - build

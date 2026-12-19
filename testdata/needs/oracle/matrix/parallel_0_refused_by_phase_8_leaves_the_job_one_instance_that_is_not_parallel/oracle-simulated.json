@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "parallel_0_refused_by_phase_8_leaves_the_job_one_instance_that_is_not_parallel",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel: 0\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build:parallel config must be greater than or equal to 1"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel: 0\n",
+    "includes": [],
+    "jobs": []
+  }
+}

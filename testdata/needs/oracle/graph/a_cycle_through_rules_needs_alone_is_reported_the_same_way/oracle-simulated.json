@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "a_cycle_through_rules_needs_alone_is_reported_the_same_way",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  stage: build\n  script: [make]\n  rules:\n    - needs: [b]\nb:\n  stage: build\n  script: [make]\n  rules:\n    - needs: [a]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  stage: build\n  script:\n  - make\n  rules:\n  - needs:\n    - b\nb:\n  stage: build\n  script:\n  - make\n  rules:\n  - needs:\n    - a\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "make"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "b",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "make"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

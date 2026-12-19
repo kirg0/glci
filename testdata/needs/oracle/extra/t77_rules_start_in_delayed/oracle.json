@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t77_rules_start_in_delayed",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  rules:\n    - when: delayed\n      start_in: 5 minutes\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  rules:\n  - when: delayed\n    start_in: 5 minutes\n",
+    "includes": []
+  }
+}

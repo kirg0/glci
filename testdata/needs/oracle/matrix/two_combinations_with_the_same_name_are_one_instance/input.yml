@@ -1,0 +1,5 @@
+build:
+  script: [make]
+  parallel:
+    matrix:
+      - A: [x, x]

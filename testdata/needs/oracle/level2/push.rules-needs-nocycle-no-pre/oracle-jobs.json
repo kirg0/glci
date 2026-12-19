@@ -1,0 +1,30 @@
+{
+  "signature": {
+    "case": "push.rules-needs-nocycle-no-pre",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "jobs": [
+    {
+      "name": "a",
+      "stage": "build"
+    },
+    {
+      "name": "b",
+      "stage": "build"
+    },
+    {
+      "name": "c",
+      "stage": "build"
+    },
+    {
+      "name": "d",
+      "stage": "test"
+    }
+  ]
+}

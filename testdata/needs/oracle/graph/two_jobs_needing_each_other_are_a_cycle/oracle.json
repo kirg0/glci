@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "two_jobs_needing_each_other_are_a_cycle",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  stage: build\n  script: [make]\n  needs: [b]\nb:\n  stage: build\n  script: [make]\n  needs: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline has circular dependencies: topological sort failed: [\"a\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  stage: build\n  script:\n  - make\n  needs:\n  - b\nb:\n  stage: build\n  script:\n  - make\n  needs:\n  - a\n",
+    "includes": []
+  }
+}

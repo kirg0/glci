@@ -1,0 +1,10 @@
+stages: [build, test]
+build:
+  stage: build
+  script: [make]
+  needs:
+    - job: test
+      artifacts: false
+test:
+  stage: test
+  script: [make]

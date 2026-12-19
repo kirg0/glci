@@ -154,9 +154,9 @@ func (t Target) atVersion(rows []limitRow, fallback int) int {
 	return limit
 }
 
-// One row: PARALLEL_LIMIT of parallel.rb; the release that raised it from 50 is not established, SPEC §9.9
+// PARALLEL_LIMIT of parallel.rb, bounding parallel: and parallel:matrix alike: 50 at v15.7.0-ee, 200 at v15.8.0-ee
 func matrixLimits() []limitRow {
-	return []limitRow{{limit: matrixCombinationLimit}}
+	return []limitRow{{limit: 50}, {since: New(15, 8, 0), limit: matrixCombinationLimit}}
 }
 
 func (t Target) MatrixLimit() int {

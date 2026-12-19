@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "the_job_s_needs_and_each_rule_s_are_checked_for_repeats_apart_the_first_repeat_is_said",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  stage: build\n  script: [make]\nb:\n  stage: build\n  script: [make]\ntest:\n  stage: test\n  script: [make]\n  needs: [a, b]\n  rules:\n    - if: $X == \"1\"\n      needs: [a, a]\n    - needs: [b, a, b]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: a."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script:\n  - make\nb:\n  stage: build\n  script:\n  - make\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - a\n  - b\n  rules:\n  - if: $X == \"1\"\n    needs:\n    - a\n    - a\n  - needs:\n    - b\n    - a\n    - b\n",
+    "includes": [],
+    "jobs": []
+  }
+}

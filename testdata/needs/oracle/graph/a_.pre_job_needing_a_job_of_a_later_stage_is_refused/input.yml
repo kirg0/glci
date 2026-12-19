@@ -1,0 +1,8 @@
+stages: [build]
+setup:
+  stage: .pre
+  script: [make]
+  needs: [build]
+build:
+  stage: build
+  script: [make]

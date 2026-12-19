@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "a_.post_job_needing_a_job_of_an_earlier_stage_is_no_forward_need",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build]\nbuild:\n  stage: build\n  script: [make]\nreport:\n  stage: .post\n  script: [make]\n  needs: [build]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\nreport:\n  stage: \".post\"\n  script:\n  - make\n  needs:\n  - build\n",
+    "includes": []
+  }
+}

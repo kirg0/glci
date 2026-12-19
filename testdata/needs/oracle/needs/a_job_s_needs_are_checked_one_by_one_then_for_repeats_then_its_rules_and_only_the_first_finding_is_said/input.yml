@@ -1,0 +1,10 @@
+stages: [build, test]
+a:
+  stage: build
+  script: [make]
+test:
+  stage: test
+  script: [make]
+  needs: [a, ghost, a]
+  rules:
+    - needs: [nope]

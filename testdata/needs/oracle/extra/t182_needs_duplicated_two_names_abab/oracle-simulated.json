@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "t182_needs_duplicated_two_names_abab",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: build\ntest:\n  script: [x]\n  stage: test\n  needs: [a, b, a, b]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test has the following needs duplicated: a, b."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: build\ntest:\n  script:\n  - x\n  stage: test\n  needs:\n  - a\n  - b\n  - a\n  - b\n",
+    "includes": [],
+    "jobs": []
+  }
+}

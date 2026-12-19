@@ -186,10 +186,10 @@ func loadListCases(t *testing.T) []listCase {
 func TestListLeavesLintAlone(t *testing.T) {
 	t.Parallel()
 
-	const cycle = "a:\n  script: [make]\n  rules:\n    - needs: [b]\nb:\n  script: [make]\n  needs: [a]\n"
+	const excluded = "a:\n  script: [make]\n  rules:\n    - when: never\nb:\n  script: [make]\n  needs: [a]\n"
 	opts := app.LintOptions{
 		File:         ".gitlab-ci.yml",
-		Root:         writeRepo(t, map[string]string{".gitlab-ci.yml": cycle}),
+		Root:         writeRepo(t, map[string]string{".gitlab-ci.yml": excluded}),
 		ProfileInput: app.ProfileInput{Profile: "default", Source: "push", Ref: "main"},
 		NoGit:        true,
 	}
@@ -212,7 +212,7 @@ func TestListLeavesLintAlone(t *testing.T) {
 		t.Fatalf("List: %v", err)
 	}
 	if !list.Failed() {
-		t.Error("list did not fail on a cycle of needs; it resolves through phase 12")
+		t.Error("list did not fail on a need of a job the rules exclude; it resolves through phase 12")
 	}
 }
 

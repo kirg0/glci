@@ -1,0 +1,11 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+b:
+  script: [x]
+  stage: test
+  rules:
+    - needs:
+        - job: a
+          pipeline: $X

@@ -1,0 +1,10 @@
+a:
+  stage: build
+  script: [make]
+  rules:
+    - needs: [b]
+b:
+  stage: build
+  script: [make]
+  rules:
+    - needs: [a]

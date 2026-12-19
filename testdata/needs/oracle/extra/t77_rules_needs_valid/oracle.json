@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t77_rules_needs_valid",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - needs: [a]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - a\n",
+    "includes": []
+  }
+}

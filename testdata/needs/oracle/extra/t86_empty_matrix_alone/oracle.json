@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t86_empty_matrix_alone",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix: []\ntest:\n  script: [x]\n  stage: test\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix: []\ntest:\n  script:\n  - x\n  stage: test\n",
+    "includes": []
+  }
+}

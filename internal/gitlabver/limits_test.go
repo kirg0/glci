@@ -108,12 +108,26 @@ func TestLimitDefaultsCarryTheirClassAndTheirProvenance(t *testing.T) {
 func TestMatrixLimitIsAConstantOfGitLabAndNotAKeyOfGitlabLimits(t *testing.T) {
 	t.Parallel()
 
-	t.Run("the_number_is_the_same_on_every_target_version", func(t *testing.T) {
+	t.Run("the_number_follows_the_release_that_raised_it", func(t *testing.T) {
 		t.Parallel()
 
-		for _, version := range []string{"14.0", "16.11", "17.5", "19.2", "25.0"} {
-			if got := targetAt(t, version).MatrixLimit(); got != 200 {
-				t.Errorf("target %s allows %d matrix combinations, want 200 (SPEC §9.9, SPEC §23 item 4 for the release that raised it)", version, got)
+		t.Log("the tags of gitlab-org/gitlab: PARALLEL_LIMIT is 50 at v15.7.0-ee and 200 at v15.8.0-ee")
+		for _, tc := range []struct {
+			version string
+			want    int
+		}{
+			{"12.0", 50},
+			{"14.0", 50},
+			{"15.7", 50},
+			{"15.8", 200},
+			{"15.9", 200},
+			{"16.11", 200},
+			{"17.5", 200},
+			{"19.2", 200},
+			{"25.0", 200},
+		} {
+			if got := targetAt(t, tc.version).MatrixLimit(); got != tc.want {
+				t.Errorf("target %s allows %d combinations of parallel:matrix and as many in parallel:, want %d", tc.version, got, tc.want)
 			}
 		}
 

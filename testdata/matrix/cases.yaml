@@ -30,19 +30,16 @@
 #   P6  expansion and its limit come before the rules
 #   P7  two combinations with the same name are one instance, at the
 #       position of the first with the attributes of the last, and Total
-#       counts both - read from the code only, hence oracle-open
+#       counts both
 #   L   the limits: more than 200 combinations is "jobs:<job>:parallel:matrix
 #       config generates too many jobs (maximum is 200)"; parallel: N above
 #       200 is "jobs:<job>:parallel config must be less than or equal to
-#       200"; below 1 "... must be greater than or equal to 1". The first two
-#       are cfg.limits (Warn, State.Warnings) and the job is expanded all the
-#       same; the third is cfg.schema (Block) reported by phase 8 once per
-#       job (typed_diags), and phase 10 only keeps the job one instance that
-#       is not parallel. The texts are not measured
-#       on the instance (oracle-open), so every row that states one says so.
-#   C   glci's own ceiling (matrix.go expansionCeiling, 1<<14 = 16384): past
-#       it a job is not expanded at all and stays one instance that is not
-#       parallel, next to the cfg.limits warning. Not a fact of GitLab.
+#       200"; below 1 "... must be greater than or equal to 1". All three are
+#       cfg.schema (Block) reported by phase 8 once per job (typed_diags), and
+#       phase 10 only keeps the job one instance that is not parallel.
+#   C   glci's own ceiling (matrix.go expansionCeiling, 1<<14 = 16384) on
+#       the needs and dependencies of a job: past it they are kept as
+#       written, next to a cfg.limits warning. Not a fact of GitLab.
 #
 # Fields of a row:
 #   name         subtest name, English, unique.
@@ -74,7 +71,18 @@
 #     warnings   what Run added to State.Warnings, each {code, line, msg};
 #                absent: none.
 #   source       where the expectation comes from; required.
-#   oracle_open  why the row is not measured on the instance, when it is not.
+#   probe        the answer of the instance the row is held against, when it
+#                is not testdata/needs/oracle/matrix/<name as a directory>.
+#   server       the static errors of that answer: a string, or a list of
+#                strings; the simulated answer says the first.
+#   server_jobs  the jobs the simulated answer lists, of a row the instance
+#                accepts.
+#   server_count the number of jobs the simulated answer lists, of a row the
+#                instance accepts, when the names are too many to state.
+#   simulated    the one error of the simulated answer of a row whose static
+#                answer is valid.
+#   oracle_open  "unmeasurable: <why>" or "not measured: <why>"; a row with
+#                a probe may say only the first.
 #   pending      reason to skip the row.
 #
 # Every row also holds, without saying so: State.Jobs follows Typed.Order
@@ -496,7 +504,7 @@
       - {at: 199, name: "build: [9, 19]", job: build, instance: 200, total: 200, matrix: [A=9, B=19]}
   source: L, P2
 
-- name: a matrix of 201 combinations warns and is expanded all the same
+- name: a matrix of 201 combinations is refused and the job stays one instance
   src: |
     build:
       script: [make]
@@ -505,29 +513,30 @@
           - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
             B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
           - C: x
+  typed_diags:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
   want:
-    count: 201
-    sample:
-      - {at: 0, name: "build: [0, 0]", job: build, instance: 1, total: 201, matrix: [A=0, B=0]}
-      - {at: 200, name: "build: [x]", job: build, instance: 201, total: 201, matrix: [C=x]}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
   source: L (the limit counts the sum over the entries), P2, P6
-  oracle_open: "the text of the matrix limit is read from entry/product/matrix.rb, not measured on ci/lint"
+  probe: matrix/a_matrix_of_201_combinations_warns_and_is_expanded_all_the_same
+  server: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
 
-- name: parallel 201 warns and is expanded all the same
+- name: parallel 201 is refused and the job stays one instance
   src: |
     build:
       script: [make]
       parallel: 201
+  typed_diags:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:parallel config must be less than or equal to 200"}
   want:
-    count: 201
-    sample:
-      - {at: 200, name: build 201/201, job: build, instance: 201, total: 201}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
   source: L, P1
-  oracle_open: "the text of the parallel limit is read from entry/product/parallel.rb, not measured on ci/lint"
+  probe: matrix/parallel_201_warns_and_is_expanded_all_the_same
+  server: "jobs:build:parallel config must be less than or equal to 200"
 
 - name: parallel 0 refused by phase 8 leaves the job one instance that is not parallel
   src: |
@@ -541,9 +550,9 @@
     jobs:
       - {name: build, job: build, instance: 0, total: 0}
   source: L
-  oracle_open: "the text and the single instance are read from the code, not measured on ci/lint"
+  server: "jobs:build:parallel config must be greater than or equal to 1"
 
-- name: the warnings name each job at its own line in job order
+- name: the refusals name each job at its own key in job order
   src: |
     small:
       script: [make]
@@ -557,49 +566,55 @@
         matrix:
           - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
             B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  typed_diags:
+    - {code: cfg.schema, line: 6, msg: "jobs:wide:parallel config must be less than or equal to 200"}
+    - {code: cfg.schema, line: 10, msg: "jobs:tall:parallel:matrix config generates too many jobs (maximum is 200)"}
   want:
-    count: 512
-    sample:
-      - {at: 1, name: small 2/2, job: small, instance: 2, total: 2}
-      - {at: 2, name: wide 1/300, job: wide, instance: 1, total: 300}
-      - {at: 302, name: "tall: [0, 0]", job: tall, instance: 1, total: 210, matrix: [A=0, B=0]}
-    warnings:
-      - {code: cfg.limits, line: 4, msg: "jobs:wide:parallel config must be less than or equal to 200"}
-      - {code: cfg.limits, line: 7, msg: "jobs:tall:parallel:matrix config generates too many jobs (maximum is 200)"}
-  source: L (the position is the job's), P6
-  oracle_open: "the texts of both limits are read from the code, not measured on ci/lint"
+    count: 4
+    jobs:
+      - {name: small 1/2, job: small, instance: 1, total: 2}
+      - {name: small 2/2, job: small, instance: 2, total: 2}
+      - {name: wide, job: wide, instance: 0, total: 0}
+      - {name: tall, job: tall, instance: 0, total: 0}
+  source: L (the position is the key's), P6
+  probe: matrix/the_warnings_name_each_job_at_its_own_line_in_job_order
+  server:
+    - "jobs:wide:parallel config must be less than or equal to 200"
+    - "jobs:tall:parallel:matrix config generates too many jobs (maximum is 200)"
 
 # --- C: glci's ceiling ---------------------------------------------------------------
 
-- name: parallel at the ceiling is still expanded
+- name: parallel 16384 is refused like any count above the limit
   src: |
     build:
       script: [make]
       parallel: 16384
-  want:
-    count: 16384
-    sample:
-      - {at: 16383, name: build 16384/16384, job: build, instance: 16384, total: 16384}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
-  source: C, L
-  oracle_open: "the text of the parallel limit is read from the code, not measured on ci/lint"
-
-- name: parallel past the ceiling is one instance next to the warning
-  src: |
-    build:
-      script: [make]
-      parallel: 16385
+  typed_diags:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:parallel config must be less than or equal to 200"}
   want:
     count: 1
     jobs:
       - {name: build, job: build, instance: 0, total: 0}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel config must be less than or equal to 200"}
-  source: C, L
-  oracle_open: "the text of the parallel limit is read from the code, not measured on ci/lint"
+  source: L
+  probe: matrix/parallel_at_the_ceiling_is_still_expanded
+  server: "jobs:build:parallel config must be less than or equal to 200"
 
-- name: a matrix at the ceiling is still expanded
+- name: parallel 16385 is refused like any count above the limit
+  src: |
+    build:
+      script: [make]
+      parallel: 16385
+  typed_diags:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  want:
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: L
+  probe: matrix/parallel_past_the_ceiling_is_one_instance_next_to_the_warning
+  server: "jobs:build:parallel config must be less than or equal to 200"
+
+- name: a matrix of 16384 combinations is refused like any matrix above the limit
   src: |
     build:
       script: [make]
@@ -608,16 +623,17 @@
           - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
             B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
             C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  typed_diags:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
   want:
-    count: 16384
-    sample:
-      - {at: 16383, name: "build: [15, 31, 31]", job: build, instance: 16384, total: 16384, matrix: [A=15, B=31, C=31]}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
-  source: C, L, P2
-  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+    count: 1
+    jobs:
+      - {name: build, job: build, instance: 0, total: 0}
+  source: L, P2
+  probe: matrix/a_matrix_at_the_ceiling_is_still_expanded
+  server: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
 
-- name: a matrix past the ceiling is one instance next to the warning
+- name: a matrix of 16385 combinations is refused like any matrix above the limit
   src: |
     build:
       script: [make]
@@ -627,16 +643,17 @@
             B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
             C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
           - D: x
+  typed_diags:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
   want:
     count: 1
     jobs:
       - {name: build, job: build, instance: 0, total: 0}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
-  source: C, L
-  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+  source: L
+  probe: matrix/a_matrix_past_the_ceiling_is_one_instance_next_to_the_warning
+  server: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
 
-- name: a matrix whose product overflows the ceiling in one entry is not expanded
+- name: a matrix whose product is counted without being made is refused
   src: |
     build:
       script: [make]
@@ -647,14 +664,15 @@
             C: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
             D: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
             E: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  typed_diags:
+    - {code: cfg.schema, line: 4, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
   want:
     count: 1
     jobs:
       - {name: build, job: build, instance: 0, total: 0}
-    warnings:
-      - {code: cfg.limits, line: 1, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
-  source: C (33554432 combinations are counted without being made)
-  oracle_open: "the text of the matrix limit is read from the code, not measured on ci/lint"
+  source: L (33554432 combinations are counted without being made)
+  probe: matrix/a_matrix_whose_product_overflows_the_ceiling_in_one_entry_is_not_expanded
+  server: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
 
 # --- C: glci's ceiling on needs and dependencies ------------------------------------
 #
@@ -716,7 +734,7 @@
                 C: [a, b, c, d, e, f, g, h, i, j, k, l, m]
         - build
   typed_diags:
-    - {code: cfg.needs, line: 5, msg: "test 1/2 has the following needs duplicated: build"}
+    - {code: cfg.needs, line: 5, msg: "test 1/2 has the following needs duplicated: build."}
   want:
     count: 4
     needs:
@@ -812,7 +830,23 @@
     jobs:
       - {name: "build: [x]", job: build, instance: 2, total: 2, matrix: [A=x]}
   source: P7
-  oracle_open: "deduplication of matrix names is read from Normalizer::MatrixStrategy, not measured on the instance"
+  server_jobs: ["build: [x]"]
+
+- name: two entries of 100 combinations each are valid and give 150 jobs
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+          - A: [0, 1, 2, 3, 4]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  want:
+    count: 150
+  source: L, P7 (200 combinations are within the limit; the 50 that repeat a name are not jobs)
+  probe: extra/t89_matrix_two_entries_200
+  server_count: 150
 
 - name: a duplicate keeps the place of the first and the values of the last
   src: |
@@ -827,6 +861,8 @@
       stage: test
       script: [make]
       needs: [build]
+  typed_diags:
+    - {code: cfg.needs, line: 8, msg: "test has the following needs duplicated: build: [x]."}
   want:
     count: 3
     jobs:
@@ -837,8 +873,9 @@
       test:
         - {job: "build: [x]"}
         - {job: "build: [y]"}
-  source: P7, P5
-  oracle_open: "deduplication of matrix names is read from Normalizer::MatrixStrategy, not measured on the instance"
+        - {job: "build: [x]"}
+  source: P7, P5 (the need is expanded over the combinations before the names collapse)
+  server: "test has the following needs duplicated: build: [x]."
 
 - name: an entry with a name without values generates nothing
   src: |
@@ -848,11 +885,9 @@
         matrix:
           - A: []
   want:
-    count: 1
-    jobs:
-      - {name: build, job: build, instance: 0, total: 0}
-  source: matrix.go expandJob ("No combination at all ... the job stays one instance here")
-  oracle_open: "GitLab rejects or drops such a job; which, and with which text, is not measured"
+    count: 0
+  source: P7 (the entry gives no combination; the matrix of such entries alone gives no instance, as matrix [] does)
+  simulated: "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
 
 # --- an empty matrix list: zero instances (ADR-0427) ---
 
@@ -868,34 +903,44 @@
 
 - name: an empty matrix list takes only its own job out
   src: |
-    a:
-      script: [make]
+    stages: [build, test]
+    build:
+      script: [x]
+      stage: build
       parallel:
         matrix: []
-    b:
-      script: [make]
+    test:
+      script: [x]
+      stage: test
   want:
     count: 1
     jobs:
-      - {name: b, job: b, instance: 0, total: 0}
+      - {name: test, job: test, instance: 0, total: 0}
   source: empty.parallel-matrix-plain
+  probe: extra/t86_empty_matrix_alone
+  server_jobs: [test]
 
 - name: a need on a job without instances disappears and leaves an empty list
   src: |
-    a:
-      script: [make]
+    stages: [build, test]
+    build:
+      script: [x]
+      stage: build
       parallel:
         matrix: []
-    b:
-      script: [make]
-      needs: [a]
+    test:
+      script: [x]
+      stage: test
+      needs: [build]
   want:
     count: 1
     jobs:
-      - {name: b, job: b, instance: 0, total: 0}
+      - {name: test, job: test, instance: 0, total: 0}
     needs:
-      b: []
-  source: empty.parallel-matrix-needs
+      test: []
+  source: empty.parallel-matrix-needs (the needs of the job are not shown by dry_run or the REST jobs list, ADR-0081; scheduling_type is :dag before Normalizer, entry/job.rb:207-208, so the job is a DAG root)
+  probe: extra/t86_need_on_empty_matrix
+  server_jobs: [test]
 
 - name: a need that names a matrix on a job without instances disappears too
   src: |
@@ -940,19 +985,24 @@
 
 - name: a dependency on a job without instances disappears
   src: |
-    a:
-      script: [make]
+    stages: [build, test]
+    build:
+      script: [x]
+      stage: build
       parallel:
         matrix: []
-    b:
-      script: [make]
-      dependencies: [a]
+    test:
+      script: [x]
+      stage: test
+      dependencies: [build]
   want:
     count: 1
     jobs:
-      - {name: b, job: b, instance: 0, total: 0}
+      - {name: test, job: test, instance: 0, total: 0}
     dependencies:
-      b: []
+      test: []
+  probe: extra/t86_dependencies_on_empty_matrix
+  server_jobs: [test]
   source: ADR-0427 (staticNeeds, Normalizer and baseNeeds treat dependencies like needs)
 
 - name: a matrix that is a bare scalar list is one instance

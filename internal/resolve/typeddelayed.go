@@ -23,7 +23,7 @@ func (t *typer) delayed(fields []yamlutil.Entry, loc string) {
 		return
 	}
 
-	if !bridgeOf(t.file, fields) {
+	if !bridgeOf(fields) {
 		t.jobDelayed(fields, loc)
 	}
 }

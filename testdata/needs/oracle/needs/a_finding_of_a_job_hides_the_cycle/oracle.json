@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_finding_of_a_job_hides_the_cycle",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [make]\n  needs: [b]\nb:\n  script: [make]\n  needs: [a]\nc:\n  script: [make]\n  needs: [ghost]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "c job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - make\n  needs:\n  - b\nb:\n  script:\n  - make\n  needs:\n  - a\nc:\n  script:\n  - make\n  needs:\n  - ghost\n",
+    "includes": []
+  }
+}

@@ -30,6 +30,9 @@ type needsCase struct {
 	Others     []string     `yaml:"others"`
 	Source     string       `yaml:"source"`
 	OracleOpen string       `yaml:"oracle_open"`
+	Probe      string       `yaml:"probe"`
+	Server     any          `yaml:"server"`
+	ServerJobs []string     `yaml:"server_jobs"`
 }
 
 type needsDiag struct {
@@ -46,9 +49,22 @@ func TestStaticNeedsUnderLintAndList(t *testing.T) {
 	}
 	plan := reg.Plan(check.Selection{Groups: []check.Group{check.GroupConfiguration}})
 
-	for _, tc := range loadNeedsCases(t) {
+	rows := loadNeedsCases(t)
+	open := 0
+	for _, row := range rows {
+		if row.OracleOpen != "" {
+			open++
+		}
+	}
+	t.Logf("needs table: %d rows, %d oracle open", len(rows), open)
+
+	for _, tc := range rows {
 		t.Run(tc.Name, func(t *testing.T) {
 			t.Parallel()
+
+			if tc.OracleOpen != "" {
+				t.Logf("oracle open: %s", tc.OracleOpen)
+			}
 
 			root := writeRepo(t, map[string]string{needsFile: tc.Src})
 

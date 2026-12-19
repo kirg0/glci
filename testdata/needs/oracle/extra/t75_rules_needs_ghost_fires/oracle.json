@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t75_rules_needs_ghost_fires",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - needs: [ghost]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "b job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - needs:\n    - ghost\n",
+    "includes": []
+  }
+}

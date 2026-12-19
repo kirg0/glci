@@ -8,6 +8,7 @@ import (
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/graph"
 	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/yamlutil"
 )
 
 const (
@@ -25,7 +26,6 @@ func NewGraphPhase() Phase {
 
 func (graphPhase) ID() PhaseID { return PhaseGraph }
 
-// A cycle only rule needs close is reported here; whether GitLab finds it is oracle-open
 func (graphPhase) Run(_ context.Context, st *State) errs.List {
 	st.Graph = nil
 	if st.Jobs == nil {
@@ -41,9 +41,6 @@ func (graphPhase) Run(_ context.Context, st *State) errs.List {
 	base := baseNeeds(jobs, instanceGroups(st.Typed, jobs))
 	stages := graph.ComposeStages(stagesOf(st.Typed))
 
-	// Phase 8 reports this cycle; it is found again only so the graph's is not said twice
-	configCycle := needsCycle(jobs, base, byName)
-
 	limit := st.Target.Limits.WithDefaults().CINeedsSizeLimit
 	for i := range jobs {
 		rj := &jobs[i]
@@ -53,15 +50,7 @@ func (graphPhase) Run(_ context.Context, st *State) errs.List {
 		profileNeeds(rj, base[i], jobs, byName, limit, &diags)
 	}
 
-	g := graph.Build(stages, jobs)
-	if g.Cycle != nil && configCycle == nil {
-		cycle := make([]int, 0, len(g.Cycle))
-		for _, n := range g.Cycle {
-			cycle = append(cycle, g.Nodes[n].Job)
-		}
-		diags.Add(errs.New(checkNeeds, jobPos(jobs[cycle[0]].Job), needsCycleText(jobs, cycle)))
-	}
-	st.Graph = g
+	st.Graph = graph.Build(stages, jobs)
 
 	return diags
 }
@@ -134,19 +123,20 @@ func needsCycle(jobs []model.ResolvedJob, base [][]model.Need, byName map[string
 			}
 		}
 	}
-	return graph.FindCycle(preds)
+
+	return graph.FirstCycle(preds)
 }
 
 func needsCycleText(jobs []model.ResolvedJob, cycle []int) string {
+	if len(cycle) == 1 {
+		return cyclePrefix + "self-dependency: " + jobs[cycle[0]].Name
+	}
 	names := make([]string, 0, len(cycle))
 	for _, i := range cycle {
-		names = append(names, jobs[i].Name)
-	}
-	if len(names) == 1 {
-		return cyclePrefix + "self-dependency: " + names[0]
+		names = append(names, yamlutil.RubyInspect(jobs[i].Name))
 	}
 
-	return cyclePrefix + strings.Join(names, " -> ") + " -> " + names[0]
+	return cyclePrefix + "topological sort failed: [" + strings.Join(names, ", ") + "]"
 }
 
 func profileNeeds(rj *model.ResolvedJob, base []model.Need, jobs []model.ResolvedJob, byName map[string]int,

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "t204_bridge_needs_pipeline_only_with_dependencies",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  stage: test\n  trigger:\n    project: root/glci-oracle\n  needs:\n    - pipeline: $PARENT_PIPELINE_ID\n  dependencies: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b config contains unknown keys: dependencies",
+      "jobs:b config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  stage: test\n  trigger:\n    project: root/glci-oracle\n  needs:\n  - pipeline: \"$PARENT_PIPELINE_ID\"\n  dependencies:\n  - a\n",
+    "includes": []
+  }
+}

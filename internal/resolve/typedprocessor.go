@@ -13,13 +13,13 @@ func (t *typer) processor(pipe *model.Pipeline) {
 		t.diags.addTo(t.entries.add(t.jobEntries[jd.job], entryComposed), jd.diag)
 	}
 
-	var dropped, diags errs.List
-	jobs, groups := expandInstances(pipe, t.target.MatrixLimit(), &dropped)
+	var diags errs.List
+	jobs, groups := expandInstances(pipe, t.target.MatrixLimit())
 	stages := graph.ComposeStages(pipe.Stages)
-	available := uniqueStages(stages)
+	available := uniqueNames(stages)
 	stageAt := stageIndices(stages)
 	byName := instanceNames(jobs)
-	base := baseNeeds(jobs, groups)
+	base := make([][]model.Need, len(jobs))
 
 	var deps []string
 	for i := range jobs {
@@ -27,16 +27,18 @@ func (t *typer) processor(pipe *model.Pipeline) {
 		if rj.Job == nil {
 			continue
 		}
+		if i > 0 && jobs[i-1].Job == rj.Job {
+			base[i] = base[i-1]
+		} else {
+			base[i] = expandNeeds(rj.Job, groups, &t.warns)
+			deps = expandDependencies(rj.Job, groups, &t.warns)
+		}
 		t.undeclaredStage(rj, available, &diags)
 		if rj.Dependencies != nil && !skipped[rj.Job] {
-			if i == 0 || jobs[i-1].Job != rj.Job {
-				deps = expandDependencies(rj.Job, groups, &dropped)
-			}
 			processorDependencies(rj, deps, jobs, groups, byName, stageAt, &diags)
 		}
 		configNeeds(rj, base[i], jobs, groups, byName, stageAt, &diags)
 	}
-	// A longer cycle is glci's "a -> b -> a": the server's TSort text is not taken (oracle-open)
 	if cycle := needsCycle(jobs, base, byName); cycle != nil {
 		diags.Add(errs.New(checkNeeds, jobPos(jobs[cycle[0]].Job), needsCycleText(jobs, cycle)))
 	}

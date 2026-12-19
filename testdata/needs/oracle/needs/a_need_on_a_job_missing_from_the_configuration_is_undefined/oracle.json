@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_need_on_a_job_missing_from_the_configuration_is_undefined",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [make]\n  needs: [ghost]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - make\n  needs:\n  - ghost\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t191_need_optional_only_bridge",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  stage: test\n  trigger:\n    project: root/glci-oracle\n  needs:\n    - optional: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b:needs:need has an unsupported type"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  stage: test\n  trigger:\n    project: root/glci-oracle\n  needs:\n  - optional: true\n",
+    "includes": []
+  }
+}

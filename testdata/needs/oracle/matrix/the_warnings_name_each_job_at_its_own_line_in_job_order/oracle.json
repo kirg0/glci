@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "the_warnings_name_each_job_at_its_own_line_in_job_order",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "small:\n  script: [make]\n  parallel: 2\nwide:\n  script: [make]\n  parallel: 300\ntall:\n  script: [make]\n  parallel:\n    matrix:\n      - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]\n        B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:wide:parallel config must be less than or equal to 200",
+      "jobs:tall:parallel:matrix config generates too many jobs (maximum is 200)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nsmall:\n  script:\n  - make\n  parallel: 2\nwide:\n  script:\n  - make\n  parallel: 300\ntall:\n  script:\n  - make\n  parallel:\n    matrix:\n    - A:\n      - 0\n      - 1\n      - 2\n      - 3\n      - 4\n      - 5\n      - 6\n      - 7\n      - 8\n      - 9\n      - 10\n      - 11\n      - 12\n      - 13\n      - 14\n      - 15\n      - 16\n      - 17\n      - 18\n      - 19\n      - 20\n      B:\n      - 0\n      - 1\n      - 2\n      - 3\n      - 4\n      - 5\n      - 6\n      - 7\n      - 8\n      - 9\n",
+    "includes": []
+  }
+}

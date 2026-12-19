@@ -1,0 +1,9 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+b:
+  script: [x]
+  stage: test
+  needs:
+    - pipeline: $PARENT_PIPELINE_ID

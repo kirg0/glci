@@ -1,0 +1,27 @@
+stages: [.pre, build, test]
+
+p:
+  stage: .pre
+  script: [echo p]
+
+a:
+  stage: build
+  script: [echo a]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      needs: [b]
+
+b:
+  stage: build
+  script: [echo b]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      needs: [a]
+
+c:
+  stage: build
+  script: [echo c]
+
+d:
+  stage: test
+  script: [echo d]

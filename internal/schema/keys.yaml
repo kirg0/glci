@@ -1916,7 +1916,7 @@ keys:
         element: need
         since: "16.2"
         doc: "needs replaced by the matching rule"
-        note: "fact-checked for ROADMAP M0.3: 16.0 behind ci_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it"
+        note: "fact-checked for ROADMAP M0.3: 16.0 behind introduce_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it"
         children:
           - path: job.rules.needs.job
             state: supported

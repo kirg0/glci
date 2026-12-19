@@ -63,12 +63,14 @@ func TestTheTwoVersionTablesKeepTheirNumbers(t *testing.T) {
 		rows []limitRow
 		want int
 	}{
-		"matrixLimits":    {rows: matrixLimits(), want: matrixCombinationLimit},
 		"rulePathsLimits": {rows: rulePathsLimits(), want: rulePathsLimit},
 	} {
 		if len(tc.rows) != 1 || !tc.rows[0].since.IsZero() || tc.rows[0].limit != tc.want {
 			t.Errorf("%s = %+v, want one row of %d from the zero release: no boundary is established (SPEC §9.9)", name, tc.rows, tc.want)
 		}
+	}
+	if rows := matrixLimits(); len(rows) != 2 || !rows[0].since.IsZero() || rows[0].limit != 50 || rows[1].since.IsZero() || rows[1].limit != 200 {
+		t.Errorf("matrixLimits = %+v, want 50 from the zero release and 200 from one boundary (v15.7.0-ee, v15.8.0-ee)", rows)
 	}
 	if matrixCombinationLimit != 200 || rulePathsLimit != 50 {
 		t.Errorf("matrixCombinationLimit = %d, rulePathsLimit = %d; want 200 and 50 (GitLab v18.11.0-ee)", matrixCombinationLimit, rulePathsLimit)

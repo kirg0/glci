@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "a_job_s_needs_are_checked_one_by_one_then_for_repeats_then_its_rules_and_only_the_first_finding_is_said",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  stage: build\n  script: [make]\ntest:\n  stage: test\n  script: [make]\n  needs: [a, ghost, a]\n  rules:\n    - needs: [nope]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script:\n  - make\ntest:\n  stage: test\n  script:\n  - make\n  needs:\n  - a\n  - ghost\n  - a\n  rules:\n  - needs:\n    - nope\n",
+    "includes": [],
+    "jobs": []
+  }
+}

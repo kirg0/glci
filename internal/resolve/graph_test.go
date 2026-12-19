@@ -33,6 +33,9 @@ type graphCase struct {
 	Want       graphWant        `yaml:"want"`
 	Source     string           `yaml:"source"`
 	OracleOpen string           `yaml:"oracle_open"`
+	Probe      string           `yaml:"probe"`
+	Server     any              `yaml:"server"`
+	ServerJobs []string         `yaml:"server_jobs"`
 	Pending    string           `yaml:"pending"`
 }
 

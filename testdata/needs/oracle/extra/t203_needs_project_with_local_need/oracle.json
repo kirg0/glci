@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t203_needs_project_with_local_need",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  needs:\n    - a\n    - project: root/other\n      job: j\n      ref: main\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:b:needs:need has an unsupported type"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  needs:\n  - a\n  - project: root/other\n    job: j\n    ref: main\n",
+    "includes": []
+  }
+}

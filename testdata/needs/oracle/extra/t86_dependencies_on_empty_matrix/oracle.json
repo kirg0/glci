@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t86_dependencies_on_empty_matrix",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix: []\ntest:\n  script: [x]\n  stage: test\n  dependencies: [build]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix: []\ntest:\n  script:\n  - x\n  stage: test\n  dependencies:\n  - build\n",
+    "includes": []
+  }
+}

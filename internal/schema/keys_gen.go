@@ -2297,7 +2297,7 @@ func keyData() data {
 			Since:   gitlabver.New(16, 2, 0),
 			Element: "need",
 			Doc:     "needs replaced by the matching rule",
-			Note:    "fact-checked for ROADMAP M0.3: 16.0 behind ci_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it",
+			Note:    "fact-checked for ROADMAP M0.3: 16.0 behind introduce_rules_with_needs, off by default; 16.2 is the first release a default instance accepts it",
 		},
 		{
 			Path:  "job.rules.needs.job",

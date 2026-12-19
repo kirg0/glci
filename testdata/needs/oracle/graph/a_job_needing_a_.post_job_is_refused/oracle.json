@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_job_needing_a_.post_job_is_refused",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build]\nbuild:\n  stage: build\n  script: [make]\n  needs: [report]\nreport:\n  stage: .post\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "build job: need report is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - report\nreport:\n  stage: \".post\"\n  script:\n  - make\n",
+    "includes": []
+  }
+}

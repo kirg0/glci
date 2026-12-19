@@ -1,0 +1,7 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+  rules:
+    - when: delayed
+      start_in: 5 minutes

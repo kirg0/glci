@@ -1,0 +1,17 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+  needs: [d]
+b:
+  script: [x]
+  stage: build
+  needs: [a]
+c:
+  script: [x]
+  stage: build
+  needs: [b]
+d:
+  script: [x]
+  stage: build
+  needs: [c]

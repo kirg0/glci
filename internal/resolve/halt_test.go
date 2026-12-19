@@ -64,27 +64,22 @@ func TestAReferenceFailureHaltsTheResolverBeforeLaterPhases(t *testing.T) {
 	}
 }
 
-func TestNeedsOfAJobPastTheMatrixCeilingAreFoundByName(t *testing.T) {
+func TestAJobPastTheParallelLimitIsRefusedBeforeTheProcessorChecksItsNeeds(t *testing.T) {
 	t.Parallel()
 
 	const parallel = "{stage: build, parallel: 9000, script: [x]}"
 	tests := []struct {
 		name string
 		src  string
-		want []string
 	}{
 		{
-			name: "a job of a later stage names them",
+			name: "needs from a later stage",
 			src:  "a: " + parallel + "\nb: " + parallel + "\nc: {stage: test, needs: [a, b], script: [x]}\n",
-			want: nil,
 		},
 		{
-			name: "a job of an earlier stage names the first",
+			name: "needs from an earlier stage",
 			src: "a: {stage: test, parallel: 9000, script: [x]}\nb: {stage: test, parallel: 9000, script: [x]}\n" +
 				"c: {stage: build, needs: [a, b], script: [x]}\n",
-			want: []string{
-				"c job: need a is not defined in current or prior stages",
-			},
 		},
 	}
 	for _, tt := range tests {
@@ -95,14 +90,17 @@ func TestNeedsOfAJobPastTheMatrixCeilingAreFoundByName(t *testing.T) {
 			st := &resolve.State{File: rootFile, Source: []byte(tt.src), Prov: provenance.NewBuilder(), Target: target}
 			mustPipeline(t, resolve.PipelineOptions{Phases: realPhases()}).Run(context.Background(), st)
 
-			var got []string
-			for _, e := range st.Diag.Errs {
-				if e.Code == "cfg.needs" {
-					got = append(got, e.Msg)
-				}
+			want := []string{
+				"jobs:a:parallel config must be less than or equal to 200",
+				"jobs:b:parallel config must be less than or equal to 200",
 			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("cfg.needs (-want +got):\n%s\nall diagnostics: %v", diff, diagMessages(st.Diag))
+			if diff := cmp.Diff(want, diagMessages(st.Diag)); diff != "" {
+				t.Errorf("diagnostics (-want +got): the entry check of the server stops before its processor looks at the needs:\n%s", diff)
+			}
+			for _, e := range st.Diag.Errs {
+				if e.Code != "cfg.schema" {
+					t.Errorf("diagnostic %q carries %q, want only cfg.schema", e.Msg, e.Code)
+				}
 			}
 		})
 	}

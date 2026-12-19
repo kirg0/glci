@@ -41,12 +41,11 @@ func dependenciesCodeOf(text string) (code, job string) {
 
 var dependenciesDivergences = map[string]jobnameDivergence{
 	"11_cross_project": {
-		tail:       203,
+		tail:       618,
 		serverOnly: []string{"jobs:c:needs:need has an unsupported type"},
-		why: "a cross-project need (project:, job:, ref:) is refused by the CE instance as a need of no type it supports; " +
-			"glci's needs entry takes project: as a need it knows and says nothing - a gap of the needs: schema " +
-			"(cfg.schema or cfg.needs, not decided), not of cfg.dependencies; the server's entry error also keeps " +
-			"the dependencies: check of the job from running, so glci saying nothing about dependencies: here agrees",
+		why: "GitLab EE accepts the full cross-project need {project, job, ref} and CE refuses it; glci follows EE " +
+			"and stays silent (tail 618); the CE entry error also keeps the dependencies: check of the job from " +
+			"running, so glci saying nothing about dependencies: here agrees",
 	},
 }
 

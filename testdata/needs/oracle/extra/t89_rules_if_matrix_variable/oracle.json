@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t89_rules_if_matrix_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - OS: [linux, mac]\n  rules:\n    - if: '$OS == \"linux\"'\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - OS:\n      - linux\n      - mac\n  rules:\n  - if: $OS == \"linux\"\n",
+    "includes": []
+  }
+}

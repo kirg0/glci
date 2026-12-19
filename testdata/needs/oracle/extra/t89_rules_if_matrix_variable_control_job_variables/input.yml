@@ -1,0 +1,8 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  variables:
+    OS: linux
+  rules:
+    - if: '$OS == "linux"'

@@ -1,0 +1,6 @@
+a:
+  script: [make]
+  needs: [b]
+b:
+  script: [make]
+  needs: [a]

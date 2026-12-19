@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "a_.pre_job_needing_a_job_of_a_later_stage_is_refused",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build]\nsetup:\n  stage: .pre\n  script: [make]\n  needs: [build]\nbuild:\n  stage: build\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "setup job: need build is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- \".post\"\nsetup:\n  stage: \".pre\"\n  script:\n  - make\n  needs:\n  - build\nbuild:\n  stage: build\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

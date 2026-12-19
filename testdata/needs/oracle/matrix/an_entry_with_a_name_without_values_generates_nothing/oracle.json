@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "an_entry_with_a_name_without_values_generates_nothing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  script: [make]\n  parallel:\n    matrix:\n      - A: []\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  script:\n  - make\n  parallel:\n    matrix:\n    - A: []\n",
+    "includes": []
+  }
+}

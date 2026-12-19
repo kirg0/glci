@@ -1,0 +1,11 @@
+stages: [build, test]
+a:
+  stage: build
+  script: [make]
+b:
+  stage: build
+  script: [make]
+test:
+  stage: test
+  script: [make]
+  needs: [a, b, b, a]

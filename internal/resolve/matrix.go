@@ -12,7 +12,7 @@ import (
 
 const checkLimits = "cfg.limits"
 
-// glci's guard against untrusted input (SPEC §24), not a GitLab limit: past it a job stays one instance
+// glci's guard against untrusted input (SPEC §24), not a GitLab limit: past it needs and dependencies stay as written
 const expansionCeiling = 1 << 14
 
 type matrixPhase struct{}
@@ -30,8 +30,9 @@ func (matrixPhase) Run(_ context.Context, st *State) errs.List {
 		return errs.List{}
 	}
 
-	jobs, groups := expandInstances(pipe, st.Target.MatrixLimit(), &st.Warnings)
+	jobs, groups := expandInstances(pipe, st.Target.MatrixLimit())
 
+	var dropped errs.List
 	// A job's instances share these slices read-only, capped so an append copies: ADR-0178
 	for i := range jobs {
 		if i > 0 && jobs[i].Job == jobs[i-1].Job {
@@ -40,27 +41,28 @@ func (matrixPhase) Run(_ context.Context, st *State) errs.List {
 
 			continue
 		}
-		jobs[i].EffectiveNeeds = expandNeeds(jobs[i].Job, groups, &st.Warnings)
-		jobs[i].EffectiveDependencies = expandDependencies(jobs[i].Job, groups, &st.Warnings)
+		jobs[i].EffectiveNeeds = expandNeeds(jobs[i].Job, groups, &dropped)
+		jobs[i].EffectiveDependencies = expandDependencies(jobs[i].Job, groups, &dropped)
 	}
 	st.Jobs = jobs
 
 	return errs.List{}
 }
 
-func expandInstances(pipe *model.Pipeline, limit int, warns *errs.List) ([]model.ResolvedJob, map[string][]string) {
+func expandInstances(pipe *model.Pipeline, limit int) ([]model.ResolvedJob, map[string][]string) {
 	jobs := []model.ResolvedJob{}
 	for _, name := range pipe.Order {
 		job := pipe.Jobs[name]
 		if job == nil || strings.HasPrefix(name, ".") {
 			continue
 		}
-		jobs = append(jobs, expandJob(job, limit, warns)...)
+		jobs = append(jobs, expandJob(job, limit)...)
 	}
 
 	return jobs, instanceGroups(pipe, jobs)
 }
 
+// One name per combination, repeats included: needs expand over all of them, dependencies over the distinct ones
 func instanceGroups(pipe *model.Pipeline, jobs []model.ResolvedJob) map[string][]string {
 	groups := make(map[string][]string)
 	if pipe != nil {
@@ -71,21 +73,39 @@ func instanceGroups(pipe *model.Pipeline, jobs []model.ResolvedJob) map[string][
 		}
 	}
 	for i := range jobs {
-		if rj := &jobs[i]; rj.Job != nil && rj.Instance > 0 {
-			groups[rj.Job.Name] = append(groups[rj.Job.Name], rj.Name)
+		rj := &jobs[i]
+		if rj.Job == nil || rj.Instance == 0 {
+			continue
+		}
+		if _, listed := groups[rj.Job.Name]; !listed {
+			groups[rj.Job.Name] = combinationNames(rj.Job)
 		}
 	}
 
 	return groups
 }
 
+func combinationNames(job *model.Job) []string {
+	if p := job.Parallel; len(p.Matrix) > 0 {
+		return needMatrixNames(job.Name, p.Matrix)
+	}
+
+	out := make([]string, 0, job.Parallel.Count)
+	total := strconv.Itoa(job.Parallel.Count)
+	for i := 1; i <= job.Parallel.Count; i++ {
+		out = append(out, job.Name+" "+strconv.Itoa(i)+"/"+total)
+	}
+
+	return out
+}
+
 func noInstances(job *model.Job) bool {
 	p := job.Parallel
 
-	return p != nil && p.Matrix != nil && len(p.Matrix) == 0
+	return p != nil && p.Matrix != nil && matrixSize(p.Matrix) == 0
 }
 
-func expandJob(job *model.Job, limit int, warns *errs.List) []model.ResolvedJob {
+func expandJob(job *model.Job, limit int) []model.ResolvedJob {
 	single := []model.ResolvedJob{{Job: job, Name: job.Name}}
 	p := job.Parallel
 	switch {
@@ -94,17 +114,9 @@ func expandJob(job *model.Job, limit int, warns *errs.List) []model.ResolvedJob 
 	case noInstances(job):
 		return nil
 	}
-	at := errs.At(job.Pos.File, job.Pos.Line, job.Pos.Col)
 
 	if len(p.Matrix) == 0 {
-		switch {
-		case p.Count < 1:
-			return single
-		case p.Count > limit:
-			warns.Add(errs.New(checkLimits, at,
-				serverText("jobs:"+job.Name+":parallel", "config must be less than or equal to "+strconv.Itoa(limit))))
-		}
-		if p.Count > expansionCeiling {
+		if p.Count < 1 || p.Count > limit {
 			return single
 		}
 
@@ -124,11 +136,6 @@ func expandJob(job *model.Job, limit int, warns *errs.List) []model.ResolvedJob 
 
 	total := matrixSize(p.Matrix)
 	if total > limit {
-		warns.Add(errs.New(checkLimits, at,
-			serverText("jobs:"+job.Name+":parallel:matrix", "config generates too many jobs (maximum is "+strconv.Itoa(limit)+")")))
-	}
-	if total == 0 || total > expansionCeiling {
-		// [{A: []}] combines nothing; what GitLab does then is oracle-open, the job stays one instance
 		return single
 	}
 
@@ -324,7 +331,7 @@ func expandDependencies(job *model.Job, groups map[string][]string, warns *errs.
 	out := make([]string, 0, total)
 	for _, name := range deps {
 		if names, parallel := groups[name]; parallel {
-			out = append(out, names...)
+			out = append(out, uniqueNames(names)...)
 
 			continue
 		}

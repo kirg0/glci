@@ -16,43 +16,13 @@ const (
 	afterScriptKey  = "after_script"
 )
 
-func bridgeOf(file string, fields []yamlutil.Entry) bool {
+func bridgeOf(fields []yamlutil.Entry) bool {
 	_, script := writes(fields, scriptKey)
 	_, run := writes(fields, runKey)
 	_, trigger := writes(fields, triggerKey)
+	_, needs := writes(fields, needsKey)
 
-	return !script && !run && (trigger || bridgeByNeeds(file, fields))
-}
-
-// A needs: naming a pipeline: is left out: what the server says of it is not taken
-func bridgeByNeeds(file string, fields []yamlutil.Entry) bool {
-	needs, written := writes(fields, needsKey)
-	if !written {
-		return false
-	}
-
-	return !needsPipeline(file, needs.Value)
-}
-
-func needsPipeline(file string, n yamlutil.Node) bool {
-	if entries, isMapping := yamlutil.Mapping(file, n); isMapping {
-		_, named := writes(entries, pipelineKey)
-
-		return named
-	}
-
-	items, _ := yamlutil.Sequence(n)
-	for _, item := range items {
-		entries, isMapping := yamlutil.Mapping(file, item)
-		if !isMapping {
-			continue
-		}
-		if _, named := writes(entries, pipelineKey); named {
-			return true
-		}
-	}
-
-	return false
+	return !script && !run && (trigger || needs)
 }
 
 func (t *typer) exclusive(fields []yamlutil.Entry, loc string, at yamlutil.Pos) []yamlutil.Entry {

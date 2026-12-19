@@ -3,6 +3,7 @@ package resolve
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -14,16 +15,23 @@ const textParallelNumber = `config cannot use "parallel: <number>".`
 
 const matrixKey = "matrix"
 
-func (t *typer) parallelBelowOne(fields []yamlutil.Entry, loc string, at errs.Position) {
+func (t *typer) parallelBounds(fields []yamlutil.Entry, loc string, at errs.Position) {
 	field, written := writes(fields, parallelKey)
 	if !written {
 		return
 	}
-	if count, numeric := intOf(field.Value); !numeric || count >= 1 {
+	count, numeric := intOf(field.Value)
+	if !numeric {
 		return
 	}
-	t.diags.Add(errs.New(checkSchema, at,
-		serverText(locate(loc, parallelKey), "config must be greater than or equal to 1")))
+	switch limit := t.target.MatrixLimit(); {
+	case count < 1:
+		t.diags.Add(errs.New(checkSchema, at,
+			serverText(locate(loc, parallelKey), "config must be greater than or equal to 1")))
+	case count > limit:
+		t.diags.Add(errs.New(checkSchema, at,
+			serverText(locate(loc, parallelKey), "config must be less than or equal to "+strconv.Itoa(limit))))
+	}
 }
 
 func (t *typer) parallelMatrix(fields []yamlutil.Entry, loc string, at errs.Position) {
@@ -35,10 +43,18 @@ func (t *typer) parallelMatrix(fields []yamlutil.Entry, loc string, at errs.Posi
 	if !isMapping {
 		return
 	}
-	if _, hasMatrix := writes(entries, matrixKey); hasMatrix {
+	matrix, hasMatrix := writes(entries, matrixKey)
+	if !hasMatrix {
+		t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), textMissingKeys+matrixKey)))
+
 		return
 	}
-	t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), textMissingKeys+matrixKey)))
+	limit := t.target.MatrixLimit()
+	if matrixSize(matrixOf(t.fileOf(matrix.Value), matrix.Value)) <= limit {
+		return
+	}
+	t.diags.Add(errs.New(checkSchema, position(matrix.Pos), serverText(locate(locate(loc, parallelKey), matrixKey),
+		"config generates too many jobs (maximum is "+strconv.Itoa(limit)+")")))
 }
 
 func (t *typer) bridgeParallel(fields []yamlutil.Entry, loc string, at errs.Position) {
@@ -137,7 +153,7 @@ func stageOfJob(job *model.Job) string {
 	return job.Stage
 }
 
-func uniqueStages(list []string) []string {
+func uniqueNames(list []string) []string {
 	seen := make(map[string]bool, len(list))
 	out := make([]string, 0, len(list))
 	for _, s := range list {

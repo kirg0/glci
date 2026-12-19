@@ -38,7 +38,7 @@ func TestAnExtendsFailureStopsTheResolverBeforeLaterPhases(t *testing.T) {
 	}
 }
 
-func TestNeedsOfAJobPastTheMatrixCeilingAreNotUndefined(t *testing.T) {
+func TestJobsPastTheParallelLimitAreRefusedAndTheirNeedsAreNotChecked(t *testing.T) {
 	t.Parallel()
 
 	const src = "" +
@@ -46,13 +46,11 @@ func TestNeedsOfAJobPastTheMatrixCeilingAreNotUndefined(t *testing.T) {
 		"b: {stage: build, parallel: 9000, script: [x]}\n" +
 		"c: {stage: test, needs: [a, b], script: [x]}\n"
 	tests := []struct {
-		name         string
-		args         []string
-		wantLimits   bool
-		wantExitCode int
+		name string
+		args []string
 	}{
-		{name: "lint", args: []string{"lint"}, wantLimits: false, wantExitCode: 0},
-		{name: "list", args: []string{"list"}, wantLimits: true, wantExitCode: 0},
+		{name: "lint", args: []string{"lint"}},
+		{name: "list", args: []string{"list"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,17 +60,22 @@ func TestNeedsOfAJobPastTheMatrixCeilingAreNotUndefined(t *testing.T) {
 			writeFile(t, path, src)
 
 			got := runCLI(t, append(append([]string{}, tt.args...), "-f", path))
-			if got.code != tt.wantExitCode {
-				t.Errorf("exit code = %d, want %d (stdout: %q, stderr: %q)", got.code, tt.wantExitCode, got.stdout, got.stderr)
+			if got.code != 2 {
+				t.Errorf("exit code = %d, want 2 (stdout: %q, stderr: %q)", got.code, got.stdout, got.stderr)
 			}
 			out := got.stdout + got.stderr
-			for _, banned := range []string{"cfg.needs", "undefined need"} {
+			for _, want := range []string{
+				"cfg.schema: jobs:a:parallel config must be less than or equal to 200",
+				"cfg.schema: jobs:b:parallel config must be less than or equal to 200",
+			} {
+				if !strings.Contains(out, want) {
+					t.Errorf("output = %q, want %q", out, want)
+				}
+			}
+			for _, banned := range []string{"cfg.needs", "undefined need", "cfg.limits"} {
 				if strings.Contains(out, banned) {
 					t.Errorf("output = %q, want no %q", out, banned)
 				}
-			}
-			if has := strings.Contains(out, "cfg.limits"); has != tt.wantLimits {
-				t.Errorf("output names cfg.limits = %t, want %t: %q", has, tt.wantLimits, out)
 			}
 		})
 	}

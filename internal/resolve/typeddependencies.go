@@ -30,7 +30,7 @@ func entryLayerDependencies(pipe *model.Pipeline) ([]jobDiag, map[*model.Job]boo
 		if job == nil || strings.HasPrefix(name, ".") || job.Dependencies == nil {
 			continue
 		}
-		if hasProjectNeed(job.Needs) {
+		if foreignNeed(job.Needs) {
 			skipped[job] = true
 
 			continue
@@ -96,9 +96,9 @@ func processorDependencies(rj *model.ResolvedJob, deps []string, jobs []model.Re
 	}
 }
 
-func hasProjectNeed(needs []model.Need) bool {
+func foreignNeed(needs []model.Need) bool {
 	for _, n := range needs {
-		if n.Project != "" && n.Pipeline == "" {
+		if keys := modelNeedKeys(n); keys.project || keys.jobVerdict(false) != needAccepted {
 			return true
 		}
 	}

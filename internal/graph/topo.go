@@ -1,6 +1,9 @@
 package graph
 
-import "container/heap"
+import (
+	"container/heap"
+	"slices"
+)
 
 func kahn(nodes []Node, preds [][]int) ([]int, bool) {
 	indegree := make([]int, len(nodes))
@@ -114,6 +117,79 @@ func FindCycle(preds [][]int) []int {
 			case unvisited:
 				colour[p] = onPath
 				stack = append(stack, frame{node: p})
+			}
+		}
+	}
+
+	return nil
+}
+
+// GitLab prints this cycle, so the order is Ruby TSort's: a node needing itself, else its first strongly connected component
+func FirstCycle(children [][]int) []int {
+	for v, cs := range children {
+		if slices.Contains(cs, v) {
+			return []int{v}
+		}
+	}
+
+	const (
+		unseen = -1
+		closed = -2
+	)
+	type frame struct {
+		node, next, low, base int
+	}
+
+	id := make([]int, len(children))
+	for i := range id {
+		id[i] = unseen
+	}
+	visited := 0
+	var stack []int
+	var calls []frame
+	enter := func(v int) {
+		id[v] = visited
+		visited++
+		stack = append(stack, v)
+		calls = append(calls, frame{node: v, low: id[v], base: len(stack) - 1})
+	}
+
+	for root := range children {
+		if id[root] != unseen {
+			continue
+		}
+		enter(root)
+		for len(calls) > 0 {
+			top := &calls[len(calls)-1]
+			if top.next < len(children[top.node]) {
+				c := children[top.node][top.next]
+				top.next++
+				switch {
+				case c < 0 || c >= len(children) || id[c] == closed:
+				case id[c] == unseen:
+					enter(c)
+				default:
+					top.low = min(top.low, id[c])
+				}
+
+				continue
+			}
+
+			done := *top
+			calls = calls[:len(calls)-1]
+			if done.low == id[done.node] {
+				component := stack[done.base:]
+				if len(component) > 1 {
+					return slices.Clone(component)
+				}
+				for _, v := range component {
+					id[v] = closed
+				}
+				stack = stack[:done.base]
+			}
+			if len(calls) > 0 {
+				parent := &calls[len(calls)-1]
+				parent.low = min(parent.low, done.low)
 			}
 		}
 	}

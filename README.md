@@ -315,8 +315,9 @@ Where glci knowingly behaves differently from GitLab:
   `inspect`.
 - GitLab's static CI Lint adds `config should contain either a trigger or a needs:pipeline` to a
   trigger job that also has an error of its own; glci reports only that error.
-- The limit on `parallel` and `parallel:matrix` depends on the profile, so `glci lint` does not
-  report it; `glci check` does.
+- GitLab Enterprise Edition accepts two forms of `needs` that GitLab Community Edition refuses:
+  `{pipeline: X}` in a trigger job and the full `{project, job, ref}` in an ordinary job. glci
+  accepts both without a message, whatever edition you run.
 - GitLab accepts a variable named `1A` in `variables:`, and the runner then fails to export
   it. glci reports such a name in `reports:dotenv` only.
 - glci estimates the compressed size of `reports:dotenv` with Go's gzip, so a file of random

@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "t94_job_name_with_quote_in_cycle_text",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "'a\"b':\n  script: [x]\n  needs: [c]\nc:\n  script: [x]\n  needs: ['a\"b']\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline has circular dependencies: topological sort failed: [\"a\\\"b\", \"c\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na\"b:\n  script:\n  - x\n  needs:\n  - c\nc:\n  script:\n  - x\n  needs:\n  - a\"b\n",
+    "includes": [],
+    "jobs": []
+  }
+}

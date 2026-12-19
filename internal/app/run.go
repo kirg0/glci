@@ -137,8 +137,10 @@ func Run(ctx context.Context, opts LintOptions, flags CheckFlags, rf RunFlags, n
 		Jobs:        exec.JobPolicies(sub, jobs.jobs),
 		NoDelay:     rf.NoDelay,
 	}
+	held := exec.CycleBlocked(g.graph)
 	for i, n := range sub.Nodes {
 		plan.Jobs[i].Played = played[n.Job]
+		plan.Jobs[i].Blocked = held != nil && held[selected[i]]
 	}
 	if res.variables != nil {
 		tables := newJobTables(res, opts, res.variables.facts())
@@ -367,7 +369,7 @@ func subgraph(g *graph.Graph, nodes []int) *graph.Graph {
 	for to, from := range nodes {
 		index[from] = to
 	}
-	sub := &graph.Graph{Stages: g.Stages, Cycle: g.Cycle, Nodes: make([]graph.Node, 0, len(nodes))}
+	sub := &graph.Graph{Stages: g.Stages, Nodes: make([]graph.Node, 0, len(nodes))}
 	for _, from := range nodes {
 		n := g.Nodes[from]
 		needs := make([]int, 0, len(n.Needs))

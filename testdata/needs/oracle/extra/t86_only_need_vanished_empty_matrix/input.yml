@@ -1,0 +1,16 @@
+stages: [build, test]
+build:
+  script: [x]
+  stage: build
+  parallel:
+    matrix: []
+c:
+  script: [x]
+  stage: build
+test:
+  script: [x]
+  stage: test
+  needs: [build]
+last:
+  script: [x]
+  stage: test

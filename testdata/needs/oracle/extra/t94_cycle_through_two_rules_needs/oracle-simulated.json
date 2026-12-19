@@ -1,0 +1,50 @@
+{
+  "signature": {
+    "case": "t94_cycle_through_two_rules_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  rules:\n    - needs: [b]\nb:\n  script: [x]\n  stage: build\n  rules:\n    - needs: [a]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  rules:\n  - needs:\n    - b\nb:\n  script:\n  - x\n  stage: build\n  rules:\n  - needs:\n    - a\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "a",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "b",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

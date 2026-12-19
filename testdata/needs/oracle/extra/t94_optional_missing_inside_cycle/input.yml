@@ -1,0 +1,12 @@
+stages: [build, test]
+a:
+  script: [x]
+  stage: build
+  needs:
+    - job: ghost
+      optional: true
+    - b
+b:
+  script: [x]
+  stage: build
+  needs: [a]

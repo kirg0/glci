@@ -1,0 +1,8 @@
+stages: [build]
+a:
+  stage: one
+  script: [make]
+test:
+  stage: two
+  script: [make]
+  parallel: 2

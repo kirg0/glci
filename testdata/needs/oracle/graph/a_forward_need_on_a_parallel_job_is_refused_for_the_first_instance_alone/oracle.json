@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_forward_need_on_a_parallel_job_is_refused_for_the_first_instance_alone",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\n  needs: [test]\ntest:\n  stage: test\n  script: [make]\n  parallel: 2\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "build job: need test 1/2 is not defined in current or prior stages"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - make\n  needs:\n  - test\ntest:\n  stage: test\n  script:\n  - make\n  parallel: 2\n",
+    "includes": []
+  }
+}

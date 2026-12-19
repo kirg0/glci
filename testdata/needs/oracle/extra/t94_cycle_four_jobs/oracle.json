@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t94_cycle_four_jobs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  needs: [d]\nb:\n  script: [x]\n  stage: build\n  needs: [a]\nc:\n  script: [x]\n  stage: build\n  needs: [b]\nd:\n  script: [x]\n  stage: build\n  needs: [c]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline has circular dependencies: topological sort failed: [\"a\", \"d\", \"c\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  needs:\n  - d\nb:\n  script:\n  - x\n  stage: build\n  needs:\n  - a\nc:\n  script:\n  - x\n  stage: build\n  needs:\n  - b\nd:\n  script:\n  - x\n  stage: build\n  needs:\n  - c\n",
+    "includes": []
+  }
+}

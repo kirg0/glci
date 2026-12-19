@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t94_optional_missing_inside_cycle",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  needs:\n    - job: ghost\n      optional: true\n    - b\nb:\n  script: [x]\n  stage: build\n  needs: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline has circular dependencies: topological sort failed: [\"a\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  needs:\n  - job: ghost\n    optional: true\n  - b\nb:\n  script:\n  - x\n  stage: build\n  needs:\n  - a\n",
+    "includes": []
+  }
+}

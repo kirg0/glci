@@ -65,7 +65,7 @@ func configNeeds(rj *model.ResolvedJob, base []model.Need, jobs []model.Resolved
 			}
 		}
 		if dups := duplicatedNeeds(needs); len(dups) > 0 {
-			diags.Add(errs.New(checkNeeds, at, rj.Name+needDuplicated+strings.Join(dups, ", ")))
+			diags.Add(errs.New(checkNeeds, at, rj.Name+needDuplicated+strings.Join(dups, ", ")+"."))
 		}
 	}
 
@@ -76,7 +76,6 @@ func configNeeds(rj *model.ResolvedJob, base []model.Need, jobs []model.Resolved
 	}
 }
 
-// Read off needs.select { count > 1 }.uniq, not measured (oracle-open)
 func duplicatedNeeds(needs []model.Need) []string {
 	count := make(map[string]int, len(needs))
 	for _, n := range needs {

@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "t94_optional_missing_before_cycle",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nx:\n  script: [x]\n  stage: build\n  needs:\n    - job: ghost\n      optional: true\na:\n  script: [x]\n  stage: build\n  needs: [b]\nb:\n  script: [x]\n  stage: build\n  needs: [a]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline has circular dependencies: topological sort failed: [\"a\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nx:\n  script:\n  - x\n  stage: build\n  needs:\n  - job: ghost\n    optional: true\na:\n  script:\n  - x\n  stage: build\n  needs:\n  - b\nb:\n  script:\n  - x\n  stage: build\n  needs:\n  - a\n",
+    "includes": [],
+    "jobs": []
+  }
+}

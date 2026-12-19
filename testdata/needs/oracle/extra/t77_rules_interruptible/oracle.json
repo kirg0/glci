@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t77_rules_interruptible",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\n  rules:\n    - when: on_success\n      interruptible: true\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\n  rules:\n  - when: on_success\n    interruptible: true\n",
+    "includes": []
+  }
+}

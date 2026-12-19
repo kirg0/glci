@@ -7,8 +7,8 @@
 # reads it). Every diagnostic of the run is listed, errors and warnings
 # apart, in order: a row that lists nothing asserts silence.
 #
-# The facts, read from GitLab v18.11 by the builder of the checkbox and not
-# measured on the oracle instance:
+# The facts, read from GitLab v18.11 by the builder of the checkbox; the rows
+# with a probe are held by the answers of the oracle instance:
 #
 #   S1  Gitlab::Ci::YamlProcessor#validate_job_stage!: a job whose stage is
 #       not in the list is refused with "<job> job: chosen stage <stage> does
@@ -22,6 +22,11 @@
 #   P0  Entry::Product::Parallel: parallel: below 1 is "jobs:<job>:parallel
 #       config must be greater than or equal to 1". glci reports it at the
 #       parallel: key, wherever it was written (extends included).
+#   P1  parallel: above 200 is "jobs:<job>:parallel config must be less than
+#       or equal to 200", a matrix of more than 200 combinations, counted as
+#       the sum of the products over the entries, is "jobs:<job>:parallel:
+#       matrix config generates too many jobs (maximum is 200)"; cfg.schema
+#       at the parallel: and the matrix: key.
 #
 # glci's own observations - a stage declared twice, a stage no visible job
 # uses - are glci's wording: rows state them by msg_has (the stage name and
@@ -36,8 +41,16 @@
 #                stated; msg is exact, msg_has a substring.
 #   warnings     State.Warnings after phase 8, as errors.
 #   source       the facts above the row rests on; required.
-#   oracle_open  why the row is not measured; required on a row that states
-#                an exact msg unless measured names the oracle case.
+#   probe        the answer of the instance the row is held against, when it
+#                is not testdata/needs/oracle/typedstages/<name as a
+#                directory>.
+#   server       the static errors of that answer: a string, or a list of
+#                strings; the simulated answer says the first.
+#   server_count the number of jobs the simulated answer lists, of a row the
+#                instance accepts.
+#   oracle_open  "not measured: <why>" or "unmeasurable: <why>"; required on
+#                a row that states an exact msg unless measured names the
+#                oracle case or probe names an answer of the instance.
 #   measured     the resolver golden whose server text the row repeats.
 #   pending      reason to skip the row.
 
@@ -59,7 +72,7 @@
   errors:
     - {code: cfg.stages, line: 9, col: 3, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"}
   source: S1, S2
-  oracle_open: "the text of validate_job_stage! is read from the code, not measured on ci/lint"
+  oracle_open: "not measured: the text of validate_job_stage! is read from the code, not measured on ci/lint"
 
 - name: a job without stage is in test, which a list without test refuses at the job
   src: |
@@ -75,7 +88,7 @@
   errors:
     - {code: cfg.stages, line: 8, col: 1, msg: "unit job: chosen stage test does not exist; available stages are .pre, build, deploy, .post"}
   source: S1, S2
-  oracle_open: "the text of validate_job_stage! is read from the code, not measured on ci/lint"
+  oracle_open: "not measured: the text of validate_job_stage! is read from the code, not measured on ci/lint"
 
 - name: the available list is without repeats and edges written anywhere are moved to the ends
   src: |
@@ -91,7 +104,7 @@
   warnings:
     - {code: cfg.stages, line: 1, msg_has: "stage build is declared more than once"}
   source: S1, S2, S4
-  oracle_open: "the text and the uniq of the list are read from the code, not measured on ci/lint"
+  oracle_open: "not measured: the text and the uniq of the list are read from the code, not measured on ci/lint"
 
 - name: of two undeclared stages the first in the order of the document is refused alone
   src: |
@@ -178,7 +191,7 @@
   errors:
     - {code: cfg.stages, line: 10, msg: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"}
   source: S1, S2
-  oracle_open: "the default list and the text are read from the code, not measured on ci/lint"
+  oracle_open: "not measured: the default list and the text are read from the code, not measured on ci/lint"
 
 - name: an empty stages list leaves the first job without a stage to choose
   src: |
@@ -325,11 +338,11 @@
       script: [make]
       parallel: 2
   errors:
-    - {code: cfg.stages, line: 3, msg_has: "a job: chosen stage one does not exist"}
+    - {code: cfg.stages, line: 3, msg: "a job: chosen stage one does not exist; available stages are .pre, build, .post"}
   warnings:
     - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
   source: S1
-  oracle_open: "the pair is not measured; the first job in the order of the document is the processor's reading (neg.needs-two-jobs for needs)"
+  server: "a job: chosen stage one does not exist; available stages are .pre, build, .post"
 
 # --- parallel: below 1 (cfg.schema, phase 8, once per job) ---
 
@@ -341,7 +354,7 @@
   errors:
     - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be greater than or equal to 1"}
   source: P0
-  oracle_open: "the text is read from entry/product/parallel.rb, not measured on ci/lint"
+  server: "jobs:build:parallel config must be greater than or equal to 1"
 
 - name: parallel -1 is refused with the same text
   src: |
@@ -351,7 +364,86 @@
   errors:
     - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be greater than or equal to 1"}
   source: P0
-  oracle_open: "the text is read from entry/product/parallel.rb, not measured on ci/lint"
+  server: "jobs:build:parallel config must be greater than or equal to 1"
+
+- name: parallel 201 is refused once at the parallel key
+  src: |
+    build:
+      script: [make]
+      parallel: 201
+  errors:
+    - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  source: P1
+  probe: extra/t89_parallel_201
+  server: "jobs:build:parallel config must be less than or equal to 200"
+
+- name: parallel 1001 is refused with the same text
+  src: |
+    build:
+      script: [make]
+      parallel: 1001
+  errors:
+    - {code: cfg.schema, line: 3, col: 3, msg: "jobs:build:parallel config must be less than or equal to 200"}
+  source: P1
+  probe: extra/t89_parallel_1001
+  server: "jobs:build:parallel config must be less than or equal to 200"
+
+- name: parallel 200 is clean
+  src: |
+    build:
+      script: [make]
+      parallel: 200
+  source: P1
+  probe: extra/t89_parallel_200
+  server_count: 200
+
+- name: a matrix of 201 combinations is refused once at the matrix key
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+          - C: x
+  errors:
+    - {code: cfg.schema, line: 4, col: 5, msg: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"}
+  source: P1 (the sum of the products over the entries)
+  probe: extra/t89_matrix_201
+  server: "jobs:build:parallel:matrix config generates too many jobs (maximum is 200)"
+
+- name: a matrix of 200 combinations is clean
+  src: |
+    build:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  source: P1
+  probe: extra/t89_matrix_200
+  server_count: 200
+
+- name: a matrix refused and a parallel count refused are two refusals in the order of the jobs
+  src: |
+    big:
+      script: [make]
+      parallel:
+        matrix:
+          - A: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            B: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+          - C: x
+    wide:
+      script: [make]
+      parallel: 300
+  errors:
+    - {code: cfg.schema, line: 4, col: 5, msg: "jobs:big:parallel:matrix config generates too many jobs (maximum is 200)"}
+    - {code: cfg.schema, line: 10, col: 3, msg: "jobs:wide:parallel config must be less than or equal to 200"}
+  source: P1
+  probe: extra/t89_matrix_over_and_parallel_over
+  server:
+    - "jobs:big:parallel:matrix config generates too many jobs (maximum is 200)"
+    - "jobs:wide:parallel config must be less than or equal to 200"
 
 - name: each job below 1 is refused once in the order of the document
   src: |

@@ -1,0 +1,27 @@
+{
+  "signature": {
+    "case": "t75_rules_needs_ghost_not_fires",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  script: [x]\n  stage: build\nb:\n  script: [x]\n  stage: test\n  rules:\n    - if: $NOPE\n      needs: [ghost]\n    - when: on_success\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "b job: undefined need: ghost"
+    ],
+    "warnings": [
+      "jobs:b may allow multiple pipelines to run for a single action due to `rules:when` clause with no `workflow:rules` - read more: https://docs.gitlab.com/ee/ci/jobs/job_troubleshooting.html#job-may-allow-multiple-pipelines-to-run-for-a-single-action-warning"
+    ],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  script:\n  - x\n  stage: build\nb:\n  script:\n  - x\n  stage: test\n  rules:\n  - if: \"$NOPE\"\n    needs:\n    - ghost\n  - when: on_success\n",
+    "includes": [],
+    "jobs": []
+  }
+}

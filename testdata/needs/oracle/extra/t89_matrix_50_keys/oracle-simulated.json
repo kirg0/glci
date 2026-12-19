@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "t89_matrix_50_keys",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  script: [x]\n  stage: build\n  parallel:\n    matrix:\n      - K0: [v]\n        K1: [v]\n        K2: [v]\n        K3: [v]\n        K4: [v]\n        K5: [v]\n        K6: [v]\n        K7: [v]\n        K8: [v]\n        K9: [v]\n        K10: [v]\n        K11: [v]\n        K12: [v]\n        K13: [v]\n        K14: [v]\n        K15: [v]\n        K16: [v]\n        K17: [v]\n        K18: [v]\n        K19: [v]\n        K20: [v]\n        K21: [v]\n        K22: [v]\n        K23: [v]\n        K24: [v]\n        K25: [v]\n        K26: [v]\n        K27: [v]\n        K28: [v]\n        K29: [v]\n        K30: [v]\n        K31: [v]\n        K32: [v]\n        K33: [v]\n        K34: [v]\n        K35: [v]\n        K36: [v]\n        K37: [v]\n        K38: [v]\n        K39: [v]\n        K40: [v]\n        K41: [v]\n        K42: [v]\n        K43: [v]\n        K44: [v]\n        K45: [v]\n        K46: [v]\n        K47: [v]\n        K48: [v]\n        K49: [v]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  script:\n  - x\n  stage: build\n  parallel:\n    matrix:\n    - K0:\n      - v\n      K1:\n      - v\n      K2:\n      - v\n      K3:\n      - v\n      K4:\n      - v\n      K5:\n      - v\n      K6:\n      - v\n      K7:\n      - v\n      K8:\n      - v\n      K9:\n      - v\n      K10:\n      - v\n      K11:\n      - v\n      K12:\n      - v\n      K13:\n      - v\n      K14:\n      - v\n      K15:\n      - v\n      K16:\n      - v\n      K17:\n      - v\n      K18:\n      - v\n      K19:\n      - v\n      K20:\n      - v\n      K21:\n      - v\n      K22:\n      - v\n      K23:\n      - v\n      K24:\n      - v\n      K25:\n      - v\n      K26:\n      - v\n      K27:\n      - v\n      K28:\n      - v\n      K29:\n      - v\n      K30:\n      - v\n      K31:\n      - v\n      K32:\n      - v\n      K33:\n      - v\n      K34:\n      - v\n      K35:\n      - v\n      K36:\n      - v\n      K37:\n      - v\n      K38:\n      - v\n      K39:\n      - v\n      K40:\n      - v\n      K41:\n      - v\n      K42:\n      - v\n      K43:\n      - v\n      K44:\n      - v\n      K45:\n      - v\n      K46:\n      - v\n      K47:\n      - v\n      K48:\n      - v\n      K49:\n      - v\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "build: [v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v]",
+        "stage": "build",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}
