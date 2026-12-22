@@ -1,16 +1,16 @@
 {
-    "version": "1.1.1",
+    "version": "1.2.0",
     "description": "Validate and run GitLab CI/CD pipelines locally",
     "homepage": "https://github.com/kirg0/glci",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kirg0/glci/releases/download/v1.1.1/glci_1.1.1_windows_amd64.zip",
-            "hash": "ddc3b6f3ffc96c50e0e1b3967f38b1bc180886e165bbfa36f1aee2559f7ecb05"
+            "url": "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_windows_amd64.zip",
+            "hash": "dc8bac72e9eec3f07f0bec7e3b5977c20101154b19e22fb48af8dd2fd93bf9ce"
         },
         "arm64": {
-            "url": "https://github.com/kirg0/glci/releases/download/v1.1.1/glci_1.1.1_windows_arm64.zip",
-            "hash": "e25e0fbc449d71908de35184a0562753fbab20132b4a20fb41637e8f5aaf4e3c"
+            "url": "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_windows_arm64.zip",
+            "hash": "a3f90fda8f52bade20cc2242af9758cef5cbc7ddf6fbacdc88c0cc1731ce6fe7"
         }
     },
     "bin": "glci.exe"
