@@ -298,7 +298,7 @@ tasks:
         ruby -c dist/pkgmeta/Formula/glci.rb
 
   metrics:
-    desc: Print and gate the pipeline metrics - binary size without and with the docker tag and for linux/arm64, startup, resolve, check hot and cold, matrix ratio, peak memory
+    desc: Print and gate the pipeline metrics - binary size without and with the docker tag and for linux/arm64, startup, resolve, check hot and cold, matrix ratio, wide mapping ratio, peak memory
     # The "> 10 % growth" gate applies only when a baseline is supplied through
     # GLCI_SIZE_BASELINE_BYTES and GLCI_SIZE_DOCKER_BASELINE_BYTES (CI sets
     # them from the previous commit).

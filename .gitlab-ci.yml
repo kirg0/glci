@@ -8,6 +8,7 @@ variables:
 
 stages:
   - check
+  - metrics
 
 build:
   stage: check
@@ -36,7 +37,7 @@ test:
     - go test -race -count=1 -tags docker ./internal/app ./internal/bench ./internal/check ./internal/cli ./internal/exec/docker ./internal/resolve ./internal/tui
 
 metrics:
-  stage: check
+  stage: metrics
   script:
     - go install github.com/go-task/task/v3/cmd/task@${TASK_VERSION}
     - task metrics

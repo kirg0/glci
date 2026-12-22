@@ -28,7 +28,7 @@ const (
 	peakMemBudget   = 268435456
 )
 
-var budgets = flag.Bool("budgets", false, "enforce the absolute time and memory budgets")
+var budgets = flag.Bool("budgets", false, "enforce the time and memory budgets")
 
 func TestMain(m *testing.M) {
 	if os.Getenv(childEnv) == "1" {
@@ -59,7 +59,7 @@ func requireBudgets(t *testing.T) {
 	t.Helper()
 
 	if !*budgets {
-		t.Skip("absolute budgets are enforced with -args -budgets")
+		t.Skip("the budgets are enforced with -args -budgets")
 	}
 	if raceDetector {
 		t.Skip("the budget is of the build without the race detector")
