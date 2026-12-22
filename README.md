@@ -24,7 +24,7 @@ Without `-tags docker` the binary has no container runtime: everything but `glci
 For CI, each release publishes an image for `linux/amd64` and `linux/arm64`:
 
 ```sh
-docker pull ghcr.io/kirg0/glci:1.1
+docker pull ghcr.io/kirg0/glci:1.2
 ```
 
 It is alpine with `git` and a static binary at `/usr/local/bin/glci`. There is no
@@ -59,8 +59,8 @@ The checksums file also lists the SBOMs and has its own bundle. To verify an arc
 cosign 3 or later:
 
 ```sh
-cosign verify-blob glci_1.1.1_linux_amd64.tar.gz \
-  --bundle glci_1.1.1_linux_amd64.tar.gz.sigstore.json \
+cosign verify-blob glci_1.2.0_linux_amd64.tar.gz \
+  --bundle glci_1.2.0_linux_amd64.tar.gz.sigstore.json \
   --certificate-identity-regexp '^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -69,10 +69,10 @@ The image is signed by its digest, so the floating tags verify the same way. It 
 for each platform, which the signature covers:
 
 ```sh
-cosign verify ghcr.io/kirg0/glci:1.1 \
+cosign verify ghcr.io/kirg0/glci:1.2 \
   --certificate-identity-regexp '^https://github\.com/kirg0/glci/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-docker buildx imagetools inspect ghcr.io/kirg0/glci:1.1 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/kirg0/glci:1.2 --format '{{ json .SBOM }}'
 ```
 
 ## Usage
@@ -206,7 +206,7 @@ appended to `report.json`.
 
 ```yaml
 validate-template:
-  image: ghcr.io/kirg0/glci:1.1
+  image: ghcr.io/kirg0/glci:1.2
   variables:
     GLCI_CACHE_DIR: "$CI_PROJECT_DIR/.cache/glci"
     GIT_DEPTH: 0                      # depth > 0: runner fetches only the pipeline's branch, no default branch to merge-base
@@ -284,7 +284,7 @@ Other clients load a copy of `skills/glci` from their skills directory. Take it 
 release you installed, so the text matches your binary:
 
 ```sh
-git clone --depth 1 --branch v1.1.1 https://github.com/kirg0/glci glci-src
+git clone --depth 1 --branch v1.2.0 https://github.com/kirg0/glci glci-src
 mkdir -p ~/.agents/skills
 cp -r glci-src/skills/glci ~/.agents/skills/
 ```
