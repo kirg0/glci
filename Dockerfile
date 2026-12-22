@@ -5,6 +5,7 @@ ARG TARGETOS TARGETARCH
 ENV CGO_ENABLED=0 GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 WORKDIR /src
 COPY go.mod go.sum ./
+COPY third_party/go-yaml/go.mod third_party/go-yaml/
 RUN go mod download
 ARG GLCI_VERSION
 COPY . .
