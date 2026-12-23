@@ -66,6 +66,7 @@ func parseChronicDuration(s string) (time.Duration, bool) {
 	}
 
 	var seconds float64
+	leading := true
 	for i, word := range words {
 		if number.MatchString(word) {
 			n, err := strconv.ParseFloat(word, 64)
@@ -79,10 +80,19 @@ func parseChronicDuration(s string) (time.Duration, bool) {
 				}
 			}
 			seconds += n * unit
+			leading = false
 
 			continue
 		}
-		if _, isUnit := chronicUnit(word); isUnit || chronicFiller(word) || word == "" {
+		if u, isUnit := chronicUnit(word); isUnit {
+			if leading {
+				seconds += u
+			}
+			leading = false
+
+			continue
+		}
+		if chronicFiller(word) || word == "" {
 			continue
 		}
 

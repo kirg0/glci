@@ -98,23 +98,13 @@ var (
 			tail:       618,
 			why:        "dast_configuration is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
 		},
-		"20_job_tags_50": {
-			serverOnly: []string{"jobs:j:tags config must be less than the limit of 50 tags"},
-			tail:       277,
-			why:        "glci does not count the tags of a job",
-		},
-		"21_default_tags_50": {
-			serverOnly: []string{"default:tags config must be less than the limit of 50 tags"},
-			tail:       277,
-			why:        "glci does not count the tags of default",
-		},
 	}
 )
 
 // Ratchets: each changes with its divergence map in one diff; growth moves the border
 const (
 	knownVisibleDivergences = 0
-	knownEntriesDivergences = 5
+	knownEntriesDivergences = 3
 )
 
 func TestVisibleAgainstTheOracle(t *testing.T) {

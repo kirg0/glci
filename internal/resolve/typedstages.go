@@ -103,14 +103,14 @@ func (t *typer) stages(pipe *model.Pipeline) {
 		if job == nil || strings.HasPrefix(name, ".") {
 			continue
 		}
-		used[stageOfJob(job)] = true
+		used[job.Stage] = true
 	}
 
 	t.stageNotes(items, used)
 }
 
 func (t *typer) undeclaredStage(rj *model.ResolvedJob, available []string, diags *errs.List) {
-	stage := stageOfJob(rj.Job)
+	stage := rj.Stage
 	if slices.Contains(available, stage) {
 		return
 	}
@@ -121,6 +121,31 @@ func (t *typer) undeclaredStage(rj *model.ResolvedJob, available []string, diags
 	diags.Add(errs.New(checkStages, at, fmt.Sprintf(
 		"%s job: chosen stage %s does not exist; available stages are %s",
 		rj.Name, stage, strings.Join(available, ", "))))
+}
+
+// Only edges written at the top level move to the ends: the server takes them off before it flattens nested lists
+func (t *typer) availableStages(composed []string) []string {
+	if t.stagesList == nil || len(composed) == 0 {
+		return composed
+	}
+	items, isSequence := yamlutil.Sequence(t.stagesList.Value)
+	if !isSequence {
+		return composed
+	}
+
+	out := []string{edgePre}
+	for _, item := range items {
+		name, isScalar := yamlutil.Scalar(item)
+		switch {
+		case isScalar && (name == edgePre || name == edgePost):
+		case isScalar:
+			out = append(out, name)
+		default:
+			out = append(out, stageNames(item)...)
+		}
+	}
+
+	return append(out, edgePost)
 }
 
 func (t *typer) stageNotes(items []yamlutil.Node, used map[string]bool) {
@@ -143,14 +168,6 @@ func (t *typer) stageNotes(items []yamlutil.Node, used map[string]bool) {
 			t.warns.Add(errs.Newf(checkStages, at, "stages: stage %s is declared more than once; GitLab keeps the first", name))
 		}
 	}
-}
-
-func stageOfJob(job *model.Job) string {
-	if job.Stage == "" {
-		return defaultStage
-	}
-
-	return job.Stage
 }
 
 func uniqueNames(list []string) []string {

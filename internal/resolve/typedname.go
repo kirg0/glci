@@ -16,10 +16,15 @@ const (
 
 const jobNameMax = 255
 
-const blankJobName = "job"
+const (
+	blankJobName    = "job"
+	blankBridgeName = "bridge"
+)
 
 // Presence, Symbol type and length only: no reserved words, and a hidden job is not asked: ADR-0197
-func (t *typer) jobName(entry yamlutil.Entry) {
+func (t *typer) jobName(entry yamlutil.Entry, bridge bool) string {
+	defer t.labelled(ownName)()
+
 	at := position(entry.Pos)
 	name := entry.Key
 
@@ -27,7 +32,10 @@ func (t *typer) jobName(entry yamlutil.Entry) {
 	blank := entry.Kind == yamlutil.KeyNull ||
 		entry.Kind == yamlutil.KeyBool && name == "false" ||
 		symbol && name == ""
-	if blank {
+	switch {
+	case blank && bridge:
+		name = blankBridgeName
+	case blank:
 		name = blankJobName
 	}
 	loc := locate("jobs", name)
@@ -38,10 +46,12 @@ func (t *typer) jobName(entry yamlutil.Entry) {
 	if !symbol {
 		t.diags.Add(errs.New(checkJobname, at, entryText(loc, nameAttr, textNameSymbol)))
 
-		return
+		return loc
 	}
 	if utf8.RuneCountInString(name) > jobNameMax {
 		t.diags.Add(errs.New(checkJobname, at,
 			entryText(loc, nameAttr, textNameTooLong+strconv.Itoa(jobNameMax)+" characters)")))
 	}
+
+	return loc
 }

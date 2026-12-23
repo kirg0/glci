@@ -237,7 +237,6 @@
   input: hour
   seconds: 3600
   source: "measured on 18.11.9: testdata/typed/duration/87 (start_in: hour is valid); gitlab_chronic_duration 0.12.0, filter_through_white_list puts a 1 before a first token that is a unit"
-  pending: "tail 60: glci refuses a bare unit, the instance reads it as one of that unit"
 - name: bare unit after compound parts
   input: 6 days 23 hours hour
   seconds: 601200

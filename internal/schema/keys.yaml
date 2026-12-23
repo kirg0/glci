@@ -1772,8 +1772,11 @@ keys:
   - path: job.resource_group
     state: supported
     forms: [scalar]
+    value_type: string
+    attribute: true
     bridge: true
     doc: "group the instance serialises concurrent jobs by"
+    note: "type: String, allow_nil, in lib/gitlab/ci/config/entry/processable.rb:41 at v18.11.9-ee; measured on 18.11.9: testdata/typed/script/46 (jobs:j resource group should be a string)"
 
   - path: job.retry
     state: supported

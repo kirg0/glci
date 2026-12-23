@@ -59,48 +59,10 @@ type jobnameDivergence struct {
 	why        string
 }
 
-var jobnameDivergences = map[string]jobnameDivergence{
-	"23_null_bridge_needs": {
-		serverOnly: []string{
-			"jobs:bridge name can't be blank",
-			"jobs:bridge name should be a symbol",
-			"jobs:bridge config should contain either a trigger or a needs:pipeline",
-		},
-		glciOnly: []string{
-			"jobs:job name can't be blank",
-			"jobs:job name should be a symbol",
-			"jobs: config should contain either a trigger or a needs:pipeline",
-		},
-		tail: 202,
-		why:  "a null job name on a job with only needs: the server calls the entry a bridge and names it so; glci names it job, and the third sentence is left without a name",
-	},
-	"26_include_no_location_and_bad_job": {
-		tail: 198,
-		serverOnly: []string{"`{\"script\":[\"echo\"]}` does not have a valid subkey for include. " +
-			"Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"},
-		glciOnly: []string{
-			"include: entry names none of local, project, remote, template, component",
-			"include config contains unknown keys: script",
-			"jobs:bad config contains unknown keys: foo",
-		},
-		why: "an include: entry with no location key beside a broken job: the server stops at the include with its own wording; " +
-			"glci says its own wording, an unknown-key sentence for the entry and the sentence for the job the server never reaches",
-	},
-	"15g_include_job": {
-		tail: 198,
-		serverOnly: []string{"`{\"script\":[\"echo\"]}` does not have a valid subkey for include. " +
-			"Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"},
-		glciOnly: []string{
-			"include: entry names none of local, project, remote, template, component",
-			"include config contains unknown keys: script",
-		},
-		why: "an include: entry with no location key: the server's sentence names the entry as JSON and lists artifact; " +
-			"glci's own wording omits both, and glci adds an unknown-key sentence the server, stopping at include, never reaches",
-	},
-}
+var jobnameDivergences = map[string]jobnameDivergence{}
 
 // Ratchet: changes with jobnameDivergences in one diff; growth moves the border
-const knownJobnameDivergences = 3
+const knownJobnameDivergences = 0
 
 func TestJobnameAgainstTheOracle(t *testing.T) {
 	t.Parallel()

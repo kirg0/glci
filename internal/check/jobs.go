@@ -34,6 +34,7 @@ type Downstream struct {
 const (
 	fsWritablePrefix = "fs:writable:"
 	environmentKey   = "job.environment"
+	pagesKey         = "job.pages"
 	stagePre         = ".pre"
 	stagePost        = ".post"
 	pipeNoJobs       = "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs"
@@ -458,7 +459,7 @@ func acceptedKeys(roots []*schema.Key, j *model.Job) []string {
 				continue
 			}
 			if k.State == schema.StateAccepted {
-				if k.Path != environmentKey || deploys(j.Environment) {
+				if takesEffect(k.Path, j) {
 					found[k.Path] = true
 				}
 
@@ -484,6 +485,22 @@ func acceptedKeys(roots []*schema.Key, j *model.Job) []string {
 	order(roots)
 
 	return out
+}
+
+func takesEffect(path string, j *model.Job) bool {
+	switch path {
+	case environmentKey:
+		return deploys(j.Environment)
+	case pagesKey:
+		return pagesGenerator(j.Pages)
+	default:
+		return true
+	}
+}
+
+// Ci::Build#pages_generator?: a mapping or true; false makes no pages job
+func pagesGenerator(p *model.Pages) bool {
+	return p != nil && (p.Enabled == nil || *p.Enabled)
 }
 
 func deploys(env *model.Environment) bool {

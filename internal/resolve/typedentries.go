@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 
@@ -33,6 +34,7 @@ type entryShape struct {
 	afterEntries bool
 	first        bool
 	beside       bool
+	ordered      bool
 }
 
 const (
@@ -46,6 +48,31 @@ const (
 	artifactsKey          = "artifacts"
 )
 
+const (
+	ownName        = "name"
+	ownRulesMixed  = "rules mixed"
+	ownUnknownKeys = "unknown keys"
+)
+
+// Entry::Processable validates before Entry::Job, each in the order its validators are declared
+func jobOwnOrder() []string {
+	return []string{
+		ownName,
+		scriptKey + ", " + triggerKey,
+		runKey + ", " + triggerKey,
+		ownRulesMixed,
+		extendsKey, rulesKey, resourceGroupKey,
+		ownUnknownKeys,
+		scriptKey + ", " + runKey,
+		beforeScriptKey + ", " + runKey,
+		afterScriptKey + ", " + runKey,
+		scriptKey,
+		whenKey, dependenciesKey, allowFailureKey, manualConfirmationKey, runKey,
+		startInKey,
+		publishKey,
+	}
+}
+
 // An entry refused by its own validation composes no children; only refusals taken from the server have a row: ADR-0204
 func entryShapes() map[entryKind]entryShape {
 	return map[entryKind]entryShape{
@@ -55,8 +82,9 @@ func entryShapes() map[entryKind]entryShape {
 		},
 		entryJobs: {gates: true},
 		entryJob: {
-			gates:  true,
-			splits: true,
+			gates:   true,
+			splits:  true,
+			ordered: true,
 			attributes: []string{
 				whenKey, dependenciesKey, allowFailureKey, manualConfirmationKey, runKey,
 				startInKey, publishKey, extendsKey, resourceGroupKey,
@@ -160,8 +188,10 @@ func (e *entryTree) parentOf(n int) int {
 type ledger struct {
 	list    errs.List
 	owners  []int
+	labels  []string
 	lowered []int
 	at      int
+	label   string
 }
 
 func (l *ledger) Add(e errs.Error) {
@@ -177,6 +207,7 @@ func (l *ledger) Append(other errs.List) {
 func (l *ledger) addTo(node int, e errs.Error) {
 	l.list.Add(e)
 	l.owners = append(l.owners, node)
+	l.labels = append(l.labels, l.label)
 }
 
 func (l *ledger) lower() {
@@ -245,6 +276,7 @@ func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
 			kept = l.placeBeside(tree, slices.DeleteFunc(kept, func(k int) bool { return k == i }), i)
 		}
 	}
+	l.orderOwn(tree, kept)
 
 	var out errs.List
 	for _, i := range kept {
@@ -252,6 +284,40 @@ func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
 	}
 
 	return out, held
+}
+
+func (l *ledger) orderOwn(tree *entryTree, kept []int) {
+	order := jobOwnOrder()
+	rank := func(i int) int {
+		if r := slices.Index(order, l.labels[i]); r >= 0 {
+			return r
+		}
+
+		return len(order)
+	}
+
+	var nodes []int
+	slots := make(map[int][]int)
+	for at, i := range kept {
+		n := l.owners[i]
+		if !tree.shapes[tree.nodes[n].kind].ordered {
+			continue
+		}
+		if _, seen := slots[n]; !seen {
+			nodes = append(nodes, n)
+		}
+		slots[n] = append(slots[n], at)
+	}
+	for _, n := range nodes {
+		own := make([]int, len(slots[n]))
+		for j, at := range slots[n] {
+			own[j] = kept[at]
+		}
+		slices.SortStableFunc(own, func(a, b int) int { return cmp.Compare(rank(a), rank(b)) })
+		for j, at := range slots[n] {
+			kept[at] = own[j]
+		}
+	}
 }
 
 func withCode(codes []string, code string) []string {
@@ -317,4 +383,11 @@ func (t *typer) within(node int) func() {
 	t.diags.at = node
 
 	return func() { t.diags.at = back }
+}
+
+func (t *typer) labelled(label string) func() {
+	back := t.diags.label
+	t.diags.label = label
+
+	return func() { t.diags.label = back }
 }

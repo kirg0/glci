@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -33,11 +34,13 @@ const (
 )
 
 func (t *typer) cacheKeys(fields []yamlutil.Entry, loc string) {
-	if t.asTemplate {
-		return
+	if cache, written := writes(fields, cacheKey); written {
+		t.cache(cache, loc)
 	}
-	cache, written := writes(fields, cacheKey)
-	if !written {
+}
+
+func (t *typer) cache(cache yamlutil.Entry, loc string) {
+	if t.asTemplate {
 		return
 	}
 
@@ -88,6 +91,13 @@ func (t *typer) complexCacheKey(n yamlutil.Node, loc string, at errs.Position) {
 	commits, hasCommits := writes(fields, filesCommitsKey)
 	if hasFiles == hasCommits {
 		t.diags.Add(errs.New(checkCachekey, at, serverText(loc, textCacheKeyOneOf)))
+
+		return
+	}
+	for _, field := range fields {
+		if !slices.Contains(complexKeyFields(), field.Key) {
+			return
+		}
 	}
 	if hasFiles {
 		t.cacheKeyFiles(files, loc)
@@ -114,6 +124,10 @@ func (t *typer) complexCacheKey(n yamlutil.Node, loc string, at errs.Position) {
 		}
 		t.cacheKeyName(name, here, prefixAt)
 	}
+}
+
+func complexKeyFields() []string {
+	return []string{filesKey, filesCommitsKey, prefixKey}
 }
 
 func (t *typer) cacheKeyFiles(field yamlutil.Entry, loc string) {

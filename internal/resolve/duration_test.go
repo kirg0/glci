@@ -66,7 +66,7 @@ func loadDurationCases(t *testing.T) []durationCase {
 
 const durationRowsUnmeasurable = 5
 
-const durationRowsPending = 1
+const durationRowsPending = 0
 
 func TestDurationRowsUnmeasurableStayAtTheRatchet(t *testing.T) {
 	t.Parallel()

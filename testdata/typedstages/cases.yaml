@@ -107,8 +107,6 @@
     - {code: cfg.stages, line: 1, msg_has: "stage build is declared more than once"}
   source: S1, S2, S4
   server: "ship job: chosen stage deploy does not exist; available stages are .pre, build, build, .post"
-  pending: "tail 165: glci drops the repeat of build from the available list, the instance keeps it"
-  glci_says: ["ship job: chosen stage deploy does not exist; available stages are .pre, build, .post"]
 
 - name: of two undeclared stages the first in the order of the document is refused alone
   src: |
@@ -269,10 +267,9 @@
     - {code: cfg.stages, line: 3, col: 3, msg: "a job: chosen stage  does not exist; available stages are .pre, build, test, .post"}
   warnings:
     - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+    - {code: cfg.stages, line: 1, msg_has: "stage test is declared but no job uses it"}
   source: S1
   server: "a job: chosen stage  does not exist; available stages are .pre, build, test, .post"
-  pending: "tail 161: glci takes the empty stage string for no stage and says nothing, the instance refuses it"
-  glci_says: []
 
 - name: an undeclared stage keeps the case of the job name
   src: |
@@ -301,8 +298,6 @@
     - {code: cfg.stages, line: 1, msg_has: "stage test is declared but no job uses it"}
   source: S1, S2
   server: "ship job: chosen stage deploy does not exist; available stages are .pre, build, .pre, test, .post"
-  pending: "tail 165: glci moves the edge of a nested list to the end of the list, the instance keeps it where it is written"
-  glci_says: ["ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"]
 
 # --- cfg.stages: glci's notes on the list ---
 

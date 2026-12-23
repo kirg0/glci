@@ -16,7 +16,7 @@ func (t *typer) processor(pipe *model.Pipeline) {
 	var diags errs.List
 	jobs, groups := expandInstances(pipe, t.target.MatrixLimit())
 	stages := graph.ComposeStages(pipe.Stages)
-	available := uniqueNames(stages)
+	available := t.availableStages(stages)
 	stageAt := stageIndices(stages)
 	byName := instanceNames(jobs)
 	base := make([][]model.Need, len(jobs))

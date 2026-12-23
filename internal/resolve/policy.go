@@ -145,6 +145,7 @@ func (t *typer) legacyPolicy(fields []yamlutil.Entry, loc string) {
 			names = append(names, f.Key)
 		}
 		if names != nil {
+			defer t.labelled(ownRulesMixed)()
 			t.diags.Add(errs.New(checkSchema, position(first.Pos),
 				serverText(loc, textRulesMixed+strings.Join(names, ", "))))
 		}

@@ -558,7 +558,7 @@ func codes(list errs.List) []string {
 	return out
 }
 
-func TestIncludeStillReportsAMalformedEntryPastTheLimit(t *testing.T) {
+func TestIncludeEntryWithoutALocationStopsBeforeTheCount(t *testing.T) {
 	t.Parallel()
 
 	root := repo(t, map[string]string{
@@ -576,16 +576,13 @@ func TestIncludeStillReportsAMalformedEntryPastTheLimit(t *testing.T) {
 
 	res, diags := runWith(t, root, rootFile, src, includeOptions{MaxIncludes: 2})
 
-	want := []string{"inc.form", "inc.limits"}
+	want := []string{"inc.form"}
 	if diff := cmp.Diff(want, codes(diags)); diff != "" {
-		t.Fatalf("phase 3 codes (-want +got):\n%s\nthe shape of an entry is known without fetching it, "+
-			"and the count runs over the read list: %v", diff, diags)
+		t.Fatalf("phase 3 codes (-want +got):\n%s\nan entry without a location key is a parse refusal: "+
+			"the run stops before the count and no inc.limits follows: %v", diff, diags)
 	}
 	if got, want := diags.Errs[0].Pos, siteOf(t, rootFile, src, ": x"); got != want {
 		t.Errorf("inc.form pos = %s, want %s, the colon of the entry mapping", got, want)
-	}
-	if got, want := diags.Errs[1].Pos, siteOf(t, rootFile, src, "local: /ci/f2.yml"); got != want {
-		t.Errorf("inc.limits pos = %s, want %s, the entry that crossed the line", got, want)
 	}
 	if res.Warnings.Len() != 0 {
 		t.Errorf("warnings = %v, want none", res.Warnings)

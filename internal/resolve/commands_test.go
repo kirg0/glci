@@ -199,6 +199,9 @@ func resolveThroughTyped(t *testing.T, src []byte, opts resolve.TypedPhaseOption
 	mustPipeline(t, resolve.PipelineOptions{Phases: phases, Hooks: []resolve.Hook{snap}}).
 		Run(context.Background(), st)
 
+	if st.Halted() && st.Typed == nil {
+		return st, nil
+	}
 	if snap.calls != 1 {
 		t.Fatalf("the hook was called %d times for %q, want exactly once", snap.calls, resolve.PhaseReference)
 	}

@@ -311,7 +311,7 @@ func TestResolveProfilesMasksEachFailingProfileWithItsOwnValues(t *testing.T) {
 	}
 
 	for i, p := range got.Profiles {
-		if diff := cmp.Diff([]string{"inc.form", "cfg.jobs"}, codesOf(p.Result.Diags)); diff != "" {
+		if diff := cmp.Diff([]string{"inc.form"}, codesOf(p.Result.Diags)); diff != "" {
 			t.Errorf("profile %d: blocking diagnostics (-want +got):\n%s\n%s", i+1, diff, p.Result.Diags.Error())
 		}
 	}

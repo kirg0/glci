@@ -93,7 +93,7 @@ func loadTypedStagesCases(t *testing.T) []typedStagesCase {
 	return rows
 }
 
-const typedStagesPending = 3
+const typedStagesPending = 0
 
 func TestTypedStagesAndParallel(t *testing.T) {
 	t.Parallel()

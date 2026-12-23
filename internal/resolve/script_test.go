@@ -79,76 +79,10 @@ var scriptDivergences = map[string]scriptDivergence{
 		tail:       601,
 		why:        "ADR-0426 D6: glci does not compose the trigger sentence for a bridge that has trigger",
 	},
-	"31_script_false": {
-		glciSays: []string{"jobs:j:script config should be a string or a nested array of strings up to 10 levels deep"},
-		tail:     246,
-		why:      "script: false: the server says the key is blank, glci refuses the form",
-	},
-	"32_script_empty_map": {
-		glciSays: []string{"jobs:j:script config should be a string or a nested array of strings up to 10 levels deep"},
-		tail:     246,
-		why:      "script: {}: the server says the key is blank, glci refuses the form",
-	},
-	"33_script_spaces": {
-		serverOnly: []string{"jobs:j script can't be blank"},
-		tail:       246,
-		why:        "script: \" \": the server strips the string and calls it blank, glci accepts it",
-	},
-	"39_order_unknown_when": {
-		glciSays: []string{
-			"jobs:j when should be one of: on_success, on_failure, always, manual, delayed",
-			"jobs:j config contains unknown keys: foo",
-		},
-		tail: 193,
-		why:  "the server says the unknown keys before the entry's own errors, glci after",
-	},
-	"40_order_rules_only_unknown": {
-		glciSays: []string{
-			"jobs:j config contains unknown keys: foo",
-			"jobs:j config key may not be used with `rules`: only",
-		},
-		tail: 193,
-		why:  "the server says the rules mix before the unknown keys, glci after",
-	},
-	"41_order_run_unknown_when": {
-		glciSays: []string{
-			"jobs:j when should be one of: on_success, on_failure, always, manual, delayed",
-			"jobs:j config contains unknown keys: foo",
-			"jobs:j config these keys cannot be used together: script, run",
-		},
-		tail: 193,
-		why:  "the server says the unknown keys, the exclusive keys, then the entry's own errors; glci the entry's own errors first",
-	},
-	"42_order_blank_when_allow_failure": {
-		glciSays: []string{
-			"jobs:j when should be one of: on_success, on_failure, always, manual, delayed",
-			"jobs:j script can't be blank",
-		},
-		tail: 193,
-		why:  "the server says the blank script first and refuses allow_failure: maybe; glci does not refuse it and says the blank script last",
-	},
-	"44_order_delayed_start_in_allow_failure": {
-		serverOnly: []string{"jobs:j allow failure should be a hash or a boolean value"},
-		tail:       193,
-		why:        "glci does not refuse allow_failure: maybe beside a delayed job",
-	},
-	"45_order_publish_when": {
-		serverOnly: []string{"jobs:j publish can only be used within a `pages` job"},
-		tail:       193,
-		why:        "glci accepts publish on a job that is not pages and says it only in a warning",
-	},
-	"46_order_resource_group_unknown": {
-		glciSays: []string{
-			"jobs:j:resource_group config should be a scalar",
-			"jobs:j config contains unknown keys: foo",
-		},
-		tail: 193,
-		why:  "a list for resource_group: glci says the form, the server says the key should be a string",
-	},
 }
 
 // Ratchet: changes with scriptDivergences in one diff; growth moves the border
-const knownScriptDivergences = 13
+const knownScriptDivergences = 3
 
 func TestScriptAgainstTheOracle(t *testing.T) {
 	t.Parallel()

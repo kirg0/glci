@@ -123,7 +123,7 @@ func TestIncludeLocalReportsWhatItCannotFetch(t *testing.T) {
 			name: "an entry that names no form",
 			src:  "include:\n  - ref: main\n",
 			code: "inc.form",
-			says: "names none of local",
+			says: "`{\"ref\":\"main\"}` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`",
 		},
 		{
 			name: "an entry that names two forms",

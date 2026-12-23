@@ -47,31 +47,10 @@ func cachekeyCodeOf(text string) (code, job string) {
 	return "", ""
 }
 
-var cachekeyDivergences = map[string]jobnameDivergence{
-	"30_key_files_empty_unknown": {
-		glciOnly: []string{"jobs:j:cache:key:files config requires at least 1 item"},
-		tail:     212,
-		why:      "a key of unknown keys beside an empty files list: the server stops at the unknown keys, glci also asks the child",
-	},
-	"32_key_both_bad_prefix": {
-		glciOnly: []string{"jobs:j:cache:key:prefix config cannot contain the \"/\" character"},
-		tail:     212,
-		why:      "both files and files_commits beside a bad prefix: the server stops at the exclusive keys, glci also asks the child",
-	},
-	"35_root_cache_key_slash": {
-		serverOnly: []string{"cache:key config cannot contain the \"/\" character"},
-		tail:       211,
-		why:        "glci does not ask the cache: of the document root",
-	},
-	"36_root_cache_list_key_dot": {
-		serverOnly: []string{"cache:key config cannot be \".\" or \"..\""},
-		tail:       211,
-		why:        "glci does not ask the cache: of the document root, written as a list",
-	},
-}
+var cachekeyDivergences = map[string]jobnameDivergence{}
 
 // Ratchet: changes with cachekeyDivergences in one diff; growth moves the border
-const knownCachekeyDivergences = 4
+const knownCachekeyDivergences = 0
 
 func TestCachekeyAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -168,6 +147,9 @@ func TestCachekeyAgainstTheOracle(t *testing.T) {
 				}
 				if spec, ok := check.Find(check.ID(e.Code)); !ok || spec.Severity != check.SeverityBlock || !spec.Implemented {
 					t.Errorf("errors[%d] %q: %s is not an implemented Block check of the catalog (SPEC §5.4)", i, e.Msg, e.Code)
+				}
+				if job == "" {
+					job = "cache"
 				}
 				if !positionedIn(tc.input, job, e.Pos.Line) || e.Pos.File != rootFile {
 					t.Errorf("errors[%d] %q is positioned at %q, want %s within the key %q",
@@ -266,4 +248,69 @@ func TestCachekeySimulatedIsASubsetOfStatic(t *testing.T) {
 		t.Errorf("cases where the simulated answer is shorter (-want +got):\n%s", diff)
 	}
 	t.Logf("%d/%d cases: simulated errors a subset of static, %d of them strictly fewer", subset, len(cases), len(fewer))
+}
+
+func TestCachekeyHashWithAnErrorOfItsOwnAsksNoChild(t *testing.T) {
+	t.Parallel()
+
+	const (
+		filesBlank  = "jobs:j:cache:key:files config requires at least 1 item"
+		prefixSlash = "jobs:j:cache:key:prefix config cannot contain the \"/\" character"
+		unknownKey  = "jobs:j:cache:key config contains unknown keys: foo"
+		oneOf       = "jobs:j:cache:key config must use exactly one of these keys: files, files_commits"
+	)
+	tests := []struct {
+		name       string
+		src        string
+		strict     []string
+		lax        []string
+		childAsked bool
+	}{
+		{
+			name:   "unknown key beside an empty files list and a bad prefix",
+			src:    "j:\n  script: [echo]\n  cache:\n    key:\n      files: []\n      prefix: a/b\n      foo: x\n",
+			strict: []string{unknownKey},
+			lax:    []string{},
+		},
+		{
+			name:   "both files and files_commits beside an empty list and a bad prefix",
+			src:    "j:\n  script: [echo]\n  cache:\n    key:\n      files: []\n      files_commits: [b]\n      prefix: a/b\n",
+			strict: []string{oneOf},
+			lax:    []string{oneOf},
+		},
+		{
+			name:       "control: a hash of known keys with the same children",
+			src:        "j:\n  script: [echo]\n  cache:\n    key:\n      files: []\n      prefix: a/b\n",
+			strict:     []string{filesBlank, prefixSlash},
+			lax:        []string{filesBlank, prefixSlash},
+			childAsked: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			for mode, opts := range map[string]resolve.TypedPhaseOptions{
+				"strict": {},
+				"lax":    {AllowUnknownKeys: true},
+			} {
+				st, _ := resolveThroughTyped(t, []byte(tt.src), opts)
+				got := diagMessages(st.Diag)
+				slices.Sort(got)
+				want := slices.Clone(tt.strict)
+				if mode == "lax" {
+					want = slices.Clone(tt.lax)
+				}
+				slices.Sort(want)
+				if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
+					t.Errorf("%s errors (-want +got):\n%s", mode, diff)
+				}
+				if !tt.childAsked && slices.ContainsFunc(got, func(s string) bool {
+					return slices.Contains([]string{filesBlank, prefixSlash}, s)
+				}) {
+					t.Errorf("%s: a hash with an error of its own asked a child (ADR-0204)", mode)
+				}
+			}
+		})
+	}
 }

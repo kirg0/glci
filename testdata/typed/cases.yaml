@@ -2429,3 +2429,158 @@
                   compare_to: 5
   errors:
     - {code: cfg.rules, line: 8}
+
+# --- allow_failure, resource_group and publish (oracle: testdata/typed/script/44-46) ---
+
+- name: allow_failure that is neither a hash nor a boolean is refused at its key
+  src: |
+    j:
+      script: [echo]
+      allow_failure: maybe
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:j allow failure should be a hash or a boolean value"}
+
+- name: allow_failure of null, true and a hash is accepted
+  src: |
+    a:
+      script: [echo]
+      allow_failure:
+    b:
+      script: [echo]
+      allow_failure: true
+    c:
+      script: [echo]
+      allow_failure:
+        exit_codes: 2
+
+- name: resource_group written as a list is refused at its key
+  src: |
+    j:
+      script: [echo]
+      resource_group: [a]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:j resource group should be a string"}
+
+- name: resource_group written as a string is accepted
+  src: |
+    j:
+      script: [echo]
+      resource_group: deploy
+
+- name: publish on a job that is not a pages job is refused at its key
+  src: |
+    j:
+      script: [echo]
+      publish: public
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:j publish can only be used within a `pages` job"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: publish on a pages job is accepted
+  src: |
+    j:
+      script: [echo]
+      pages: true
+      publish: public
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 4}
+
+- name: a bridge takes resource_group and refuses it as a list
+  src: |
+    b:
+      trigger: a/b
+      resource_group: [a]
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:b resource group should be a string"}
+
+- name: a bridge with resource_group of null is accepted
+  src: |
+    b:
+      trigger: a/b
+      resource_group:
+
+- name: a bridge has no publish key
+  src: |
+    b:
+      trigger: a/b
+      publish: x
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:b config contains unknown keys: publish"}
+
+- name: publish beside an empty pages mapping of a job not named pages is refused
+  src: |
+    j:
+      script: [echo]
+      pages: {}
+      publish: public
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:j publish can only be used within a `pages` job"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 4}
+
+- name: publish beside an empty pages string of a job not named pages is refused
+  src: |
+    j:
+      script: [echo]
+      pages: ""
+      publish: public
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:j publish can only be used within a `pages` job"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 4}
+
+- name: publish on a job named pages without a pages key is accepted
+  src: |
+    pages:
+      script: [echo]
+      publish: public
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: publish on a job named pages beside an empty pages mapping is accepted
+  src: |
+    pages:
+      script: [echo]
+      pages: {}
+      publish: public
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 4}
+
+- name: publish on a job named pages beside pages false is refused
+  src: |
+    pages:
+      script: [echo]
+      pages: false
+      publish: public
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:pages publish can only be used within a `pages` job"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 4}
+
+- name: publish on a job named Pages without a pages key is refused
+  src: |
+    Pages:
+      script: [echo]
+      publish: public
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:pages publish can only be used within a `pages` job"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
+
+- name: publish of an empty string or null on a job without pages is accepted
+  src: |
+    a:
+      script: [echo]
+      publish: ""
+    b:
+      script: [echo]
+      publish:
+  warnings:
+    - {code: cfg.accepted, line: 3}
+    - {code: cfg.accepted, line: 6}

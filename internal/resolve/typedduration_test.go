@@ -49,27 +49,10 @@ func durationCodeOf(text string) (code, job, key string) {
 	return "", "", ""
 }
 
-var durationDivergences = map[string]jobnameDivergence{
-	"75_start_in_null_delayed": {
-		moved: []string{
-			"jobs:j start in should be a duration",
-			"jobs:j start in should not exceed the limit",
-		},
-		tail: 565,
-		why:  "start_in: null on a delayed job: the texts are the server's, glci gives them cfg.delayed at the when key, the server asks start_in",
-	},
-	"87_start_in_bare_hour": {
-		glciOnly: []string{
-			"jobs:j start in should be a duration",
-			"jobs:j start in should not exceed the limit",
-		},
-		tail: 60,
-		why:  "a bare unit is a duration to the server and glci refuses it",
-	},
-}
+var durationDivergences = map[string]jobnameDivergence{}
 
 // Ratchet: changes with durationDivergences in one diff; growth moves the border
-const knownDurationDivergences = 2
+const knownDurationDivergences = 0
 
 func TestDurationAgainstTheOracle(t *testing.T) {
 	t.Parallel()

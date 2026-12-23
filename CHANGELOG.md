@@ -8,6 +8,18 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Changed
+
+- New refusals, with GitLab's text: `stage: ""` (a stage with an empty name), `tags` with 50 or more entries in a job or in `default:`, a bad `cache:key` in the deprecated root `cache:`, `allow_failure` that is neither a mapping nor a boolean, `publish` outside a pages job, and a `resource_group` that is not a string.
+- `start_in: null` under `when: delayed` is now a duration error on `start_in`, not an error on `when`.
+- An `include:` entry without a location key gives one error, in GitLab's text, and the resolve stops.
+- The errors of one job come in the order GitLab validates them.
+- An empty `script` (`""`, spaces, `null`, `false`, `{}`) gives one error, `script can't be blank`.
+- A `cache:key` mapping with an error of its own no longer checks its children.
+- The list of stages in the text of a refusal keeps repeats, as GitLab prints it.
+- A bare leading unit in a duration (`hour`) is accepted as 1.
+- `job.unsupported` no longer counts `pages: false`.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

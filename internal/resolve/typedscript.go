@@ -59,6 +59,8 @@ func (t *typer) exclusiveAfter(fields []yamlutil.Entry, job, loc string, at yaml
 }
 
 func (t *typer) together(fields []yamlutil.Entry, loc string, at yamlutil.Pos, one, other string) {
+	defer t.labelled(one + ", " + other)()
+
 	first, second := one, other
 	if slices.IndexFunc(fields, keyed(other)) < slices.IndexFunc(fields, keyed(one)) {
 		first, second = other, one

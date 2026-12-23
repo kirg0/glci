@@ -226,9 +226,11 @@ sweep:
       pages:
         publish: public
   - key: job.publish
-    label: publish
+    label: pages, publish
+    why: publish is accepted only on a pages job, which brings the pages key with it
     job: |
       script: make
+      pages: true
       publish: public
   - key: job.release
     label: release
@@ -405,3 +407,37 @@ rows:
     long: |-
       GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
       build: services:ports
+
+  - name: pages false does not make a pages job
+    why: tail 275, Ci::Build#pages_generator? is true for a hash value (empty included) or true; false makes no pages job, nothing is taken without effect
+    ci: |
+      deploy:
+        script: make
+        pages: false
+    status: pass
+    detail: no job uses a key glci accepts without effect
+    long: ""
+
+  - name: pages as an empty mapping makes a pages job
+    why: tail 275, Ci::Build#pages_generator? is true for a hash value, an empty one included
+    ci: |
+      deploy:
+        script: make
+        pages: {}
+    status: fail
+    detail: "1 job with keys taken without effect: deploy"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      deploy: pages
+
+  - name: pages true makes a pages job
+    why: tail 275, Ci::Build#pages_generator? is true for the value true
+    ci: |
+      deploy:
+        script: make
+        pages: true
+    status: fail
+    detail: "1 job with keys taken without effect: deploy"
+    long: |-
+      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      deploy: pages

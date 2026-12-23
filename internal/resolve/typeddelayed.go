@@ -41,15 +41,19 @@ func (t *typer) delayedRules(k *schema.Key) bool {
 }
 
 func (t *typer) jobDelayed(fields []yamlutil.Entry, loc string) {
+	defer t.labelled(startInKey)()
+
 	whenField, delayed := delayedWhen(fields)
 	startIn, hasStartIn := writes(fields, startInKey)
-	present := hasStartIn && !blankStartIn(startIn.Value)
+	present := hasStartIn && !railsBlank(startIn.Value)
 	_, hasRules := writes(fields, rulesKey)
 
-	if delayed && !present {
-		t.durationRefused(whenField, loc)
-	}
-	if delayed && present {
+	switch {
+	case delayed && hasStartIn && isNull(startIn.Value):
+		t.durationRefused(startIn, checkDuration, loc)
+	case delayed && !present:
+		t.durationRefused(whenField, checkDelayed, loc)
+	case delayed:
 		t.startIn(startIn, loc)
 	}
 	if present && (hasRules || !delayed) {
@@ -65,19 +69,19 @@ func (t *typer) ruleDelayed(fields []yamlutil.Entry, loc string) {
 	if !delayed && hasStartIn {
 		t.diags.Add(errs.New(checkDelayed, position(startIn.Pos), serverText(loc, textDelayedRuleKey)))
 	}
-	if delayed && (!hasStartIn || blankStartIn(startIn.Value)) {
+	if delayed && (!hasStartIn || railsBlank(startIn.Value)) {
 		t.diags.Add(errs.New(checkDelayed, position(whenField.Pos), entryText(loc, startInAttr, textDelayedPresence)))
-		t.durationRefused(whenField, loc)
+		t.durationRefused(whenField, checkDelayed, loc)
 	}
-	if delayed && hasStartIn && !blankStartIn(startIn.Value) {
+	if delayed && hasStartIn && !railsBlank(startIn.Value) {
 		t.startIn(startIn, loc)
 	}
 }
 
-func (t *typer) durationRefused(whenField yamlutil.Entry, loc string) {
-	at := position(whenField.Pos)
-	t.diags.Add(errs.New(checkDelayed, at, entryText(loc, startInAttr, textDuration)))
-	t.diags.Add(errs.New(checkDelayed, at, entryText(loc, startInAttr, textDurationLimit)))
+func (t *typer) durationRefused(field yamlutil.Entry, code, loc string) {
+	at := position(field.Pos)
+	t.diags.Add(errs.New(code, at, entryText(loc, startInAttr, textDuration)))
+	t.diags.Add(errs.New(code, at, entryText(loc, startInAttr, textDurationLimit)))
 }
 
 func delayedWhen(fields []yamlutil.Entry) (yamlutil.Entry, bool) {
@@ -90,8 +94,7 @@ func delayedWhen(fields []yamlutil.Entry) (yamlutil.Entry, bool) {
 	return field, model.When(text) == model.WhenDelayed
 }
 
-// Apart from blank: a whitespace-only text is unmeasured for a hidden job
-func blankStartIn(n yamlutil.Node) bool {
+func railsBlank(n yamlutil.Node) bool {
 	if blank(n) {
 		return true
 	}

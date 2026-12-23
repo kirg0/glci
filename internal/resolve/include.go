@@ -876,11 +876,7 @@ func (f *fetcher) directiveOf(file string, item yamlutil.Node, env ConfigVariabl
 	found, reported := f.formsOf(entries)
 	switch len(found) {
 	case 0:
-		if !reported {
-			f.diags.Add(errs.New("inc.form", pos, "include: entry names none of local, project, remote, template, component"))
-		}
-
-		return Directive{}, false
+		return Directive{Pos: pos, entries: entries}, !reported
 	case 1:
 		d := found[0]
 		d.Inputs, d.InputsPos = f.inputsOf(file, entries)
@@ -937,6 +933,11 @@ func (f *fetcher) formsOf(entries []yamlutil.Entry) (found []Directive, reported
 func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directive {
 	out := ds[:0]
 	for _, d := range ds {
+		if d.Form == "" {
+			f.noSubkey(d, env)
+
+			return nil
+		}
 		if d.short && validRemoteAddress(f.probe(d.Target, env)) {
 			d.Form = FormRemote
 		}
@@ -952,7 +953,7 @@ func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directi
 		if d.Target == "" && written != "" {
 			f.noSubkey(d, env)
 
-			continue
+			return nil
 		}
 		out = append(out, d)
 	}
@@ -971,6 +972,7 @@ func (f *fetcher) probe(text string, env ConfigVariables) string {
 }
 
 func (f *fetcher) noSubkey(d Directive, env ConfigVariables) {
+	f.halted, f.refused = true, true
 	f.diags.Addf("inc.form", d.Pos, "`%s` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`", f.locationJSON(d, env))
 }
 

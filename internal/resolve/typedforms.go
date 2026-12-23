@@ -22,6 +22,10 @@ const (
 	needElement         = "need"
 	jobNeedKey          = "job"
 	textEnvironmentForm = textImageForm
+	textHashOrBoolean   = "should be a hash or a boolean value"
+	allowFailureAttr    = "allow failure"
+	textOutsidePages    = "can only be used within a `pages` job"
+	pagesKey            = "pages"
 )
 
 func existsEntry(k *schema.Key) bool {
@@ -264,6 +268,50 @@ func (t *typer) environment(entry yamlutil.Entry, here string) bool {
 	}
 
 	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textEnvironmentForm)))
+
+	return false
+}
+
+func (t *typer) publishOutsidePages(name string, fields []yamlutil.Entry, loc string) {
+	publish, written := writes(fields, publishKey)
+	if !written || railsBlank(publish.Value) || pagesJob(name, fields) {
+		return
+	}
+
+	defer t.labelled(publishKey)()
+	t.diags.Add(errs.New(checkSchema, position(publish.Pos), entryText(loc, publishKey, textOutsidePages)))
+}
+
+// Entry::Job#pages_job?
+func pagesJob(name string, fields []yamlutil.Entry) bool {
+	pages, written := writes(fields, pagesKey)
+	if !written {
+		return name == pagesKey
+	}
+	if !railsBlank(pages.Value) {
+		return true
+	}
+	enabled, isBool := boolValue(pages.Value)
+
+	return name == pagesKey && (enabled || !isBool)
+}
+
+func jobAllowFailureEntry(k *schema.Key) bool {
+	return k.Path == schema.SectionJob+"."+allowFailureKey
+}
+
+func (t *typer) jobAllowFailure(entry yamlutil.Entry, loc string) bool {
+	v, ok := yamlutil.Value(entry.Value)
+	if t.bridge || !ok || v == nil {
+		return true
+	}
+
+	switch v.(type) {
+	case bool, map[string]any:
+		return true
+	}
+
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, allowFailureAttr, textHashOrBoolean)))
 
 	return false
 }
