@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "43_order_name_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "1:\n  script: [echo]\n  foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:1 name should be a symbol",
+      "jobs:1 config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n'1':\n  script:\n  - echo\n  foo: 1\n",
+    "includes": []
+  }
+}

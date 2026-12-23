@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "36_not_a_job_snake_digit",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "my_job_1: [a]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs my_job_1 config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nmy_job_1:\n- a\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

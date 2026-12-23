@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "22_numeric_bridge_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "1:\n  needs: [ok]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:1 name should be a symbol",
+      "jobs:1 config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'1':\n  needs:\n  - ok\n",
+    "includes": []
+  }
+}

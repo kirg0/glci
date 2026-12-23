@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "36_root_cache_list_key_dot",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "cache:\n  - key: .\nj:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "cache:key config cannot be \".\" or \"..\"",
+      "cache:key config cannot be \".\" or \"..\"",
+      "cache:key config cannot be \".\" or \"..\""
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ncache:\n- key: \".\"\nj:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

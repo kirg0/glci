@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "42_order_blank_when_allow_failure",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  allow_failure: maybe\n  when: bogus\n  script: []\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j script can't be blank",
+      "jobs:j when should be one of: on_success, on_failure, always, manual, delayed",
+      "jobs:j allow failure should be a hash or a boolean value"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  allow_failure: maybe\n  when: bogus\n  script: []\n",
+    "includes": []
+  }
+}

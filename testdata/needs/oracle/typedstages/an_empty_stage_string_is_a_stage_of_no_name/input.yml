@@ -1,0 +1,4 @@
+stages: [build, test]
+a:
+  stage: ""
+  script: [make]

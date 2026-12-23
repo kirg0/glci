@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "77_artifacts_expire_in_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  artifacts:\n    paths: [a]\n    expire_in: null\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - a\n    expire_in:\n",
+    "includes": []
+  }
+}

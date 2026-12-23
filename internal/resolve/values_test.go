@@ -86,7 +86,7 @@ func TestValuesAgainstTheOracle(t *testing.T) {
 					t.Errorf("errors[%d] %q is positioned at %q, want a line of %s", i, e.Msg, e.Pos.String(), rootFile)
 				}
 			}
-			if diff := cmp.Diff(distinctTexts(tc.oracle.Response.Warnings), diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(distinctTexts(tc.oracle.Response.Warnings), oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 

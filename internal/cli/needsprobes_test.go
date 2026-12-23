@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -45,6 +46,31 @@ func checkNeedsProbeStatic(t *testing.T, c ruleProbeCase, root string) []string 
 	return nil
 }
 
+func pipeEmptyStatus(t *testing.T, got cliRun) string {
+	t.Helper()
+
+	for _, line := range strings.Split(got.stdout, "\n") {
+		if line == "" {
+			continue
+		}
+		var ev struct {
+			Event string `json:"event"`
+			Data  struct {
+				ID     string `json:"id"`
+				Status string `json:"status"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatalf("a line of jobs does not parse as JSON: %v\n%s", err, line)
+		}
+		if ev.Event == "check_result" && ev.Data.ID == "pipe.empty" {
+			return ev.Data.Status
+		}
+	}
+
+	return "absent"
+}
+
 func checkNeedsProbeProfile(t *testing.T, c ruleProbeCase, root string) []string {
 	t.Helper()
 
@@ -69,7 +95,11 @@ func checkNeedsProbeProfile(t *testing.T, c ruleProbeCase, root string) []string
 	}
 	if strings.HasPrefix(errs[0], ruleProbeEmpty) {
 		if len(got.included) != 0 {
-			return []string{fmt.Sprintf("list: the instance says %q, glci lists the jobs %q", errs[0], got.included)}
+			jobsArgs := slices.Clone(args)
+			jobsArgs[0] = "jobs"
+			if status := pipeEmptyStatus(t, runCLI(t, jobsArgs)); status != "fail" {
+				return []string{fmt.Sprintf("list: the instance says %q, glci lists the jobs %q and jobs gives pipe.empty the status %q", errs[0], got.included, status)}
+			}
 		}
 
 		return nil

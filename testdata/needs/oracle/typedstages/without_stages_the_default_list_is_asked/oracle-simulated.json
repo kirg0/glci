@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "without_stages_the_default_list_is_asked",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "compile:\n  stage: build\n  script: [make]\nunit:\n  script: [make]\nship:\n  stage: deploy\n  script: [make]\nlint:\n  stage: lint\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ncompile:\n  stage: build\n  script:\n  - make\nunit:\n  script:\n  - make\nship:\n  stage: deploy\n  script:\n  - make\nlint:\n  stage: lint\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

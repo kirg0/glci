@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "19_hex_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "0x1F:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:31 name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'31':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

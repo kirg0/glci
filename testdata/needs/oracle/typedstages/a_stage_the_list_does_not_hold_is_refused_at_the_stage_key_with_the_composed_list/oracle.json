@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "a_stage_the_list_does_not_hold_is_refused_at_the_stage_key_with_the_composed_list",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages:\n  - build\n  - test\ncompile:\n  stage: build\n  script: [make]\nship:\n  script: [make]\n  stage: deploy\nunit:\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\ncompile:\n  stage: build\n  script:\n  - make\nship:\n  script:\n  - make\n  stage: deploy\nunit:\n  script:\n  - make\n",
+    "includes": []
+  }
+}

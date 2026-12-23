@@ -1,0 +1,4 @@
+1:
+  needs: [ok]
+ok:
+  script: [echo]

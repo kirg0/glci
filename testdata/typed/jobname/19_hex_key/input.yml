@@ -1,0 +1,4 @@
+0x1F:
+  script: [echo]
+ok:
+  script: [echo]

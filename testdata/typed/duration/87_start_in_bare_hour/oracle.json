@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "87_start_in_bare_hour",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  when: delayed\n  start_in: hour\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  when: delayed\n  start_in: hour\n",
+    "includes": []
+  }
+}

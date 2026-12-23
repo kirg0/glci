@@ -30,6 +30,8 @@ var jobnameCodes = []struct {
 	{regexp.MustCompile(`^jobs:.+ config can't be blank$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs .+ config should implement the script:, run:, or trigger: keyword$`), "cfg.script"},
 	{regexp.MustCompile(` config contains unknown keys: `), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:.+ when should be one of: `), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:.* config should contain either a trigger or a needs:pipeline$`), "cfg.script"},
 	{regexp.MustCompile(`^services config should be an array$`), "cfg.schema"},
 	{regexp.MustCompile(`^image name should be a string$`), "cfg.schema"},
 	{regexp.MustCompile(`^image name can't be blank$`), "cfg.schema"},
@@ -52,11 +54,38 @@ func jobnameCodeOf(text string) string {
 type jobnameDivergence struct {
 	serverOnly []string
 	glciOnly   []string
+	moved      []string
 	tail       int
 	why        string
 }
 
 var jobnameDivergences = map[string]jobnameDivergence{
+	"23_null_bridge_needs": {
+		serverOnly: []string{
+			"jobs:bridge name can't be blank",
+			"jobs:bridge name should be a symbol",
+			"jobs:bridge config should contain either a trigger or a needs:pipeline",
+		},
+		glciOnly: []string{
+			"jobs:job name can't be blank",
+			"jobs:job name should be a symbol",
+			"jobs: config should contain either a trigger or a needs:pipeline",
+		},
+		tail: 202,
+		why:  "a null job name on a job with only needs: the server calls the entry a bridge and names it so; glci names it job, and the third sentence is left without a name",
+	},
+	"26_include_no_location_and_bad_job": {
+		tail: 198,
+		serverOnly: []string{"`{\"script\":[\"echo\"]}` does not have a valid subkey for include. " +
+			"Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"},
+		glciOnly: []string{
+			"include: entry names none of local, project, remote, template, component",
+			"include config contains unknown keys: script",
+			"jobs:bad config contains unknown keys: foo",
+		},
+		why: "an include: entry with no location key beside a broken job: the server stops at the include with its own wording; " +
+			"glci says its own wording, an unknown-key sentence for the entry and the sentence for the job the server never reaches",
+	},
 	"15g_include_job": {
 		tail: 198,
 		serverOnly: []string{"`{\"script\":[\"echo\"]}` does not have a valid subkey for include. " +
@@ -71,7 +100,7 @@ var jobnameDivergences = map[string]jobnameDivergence{
 }
 
 // Ratchet: changes with jobnameDivergences in one diff; growth moves the border
-const knownJobnameDivergences = 1
+const knownJobnameDivergences = 3
 
 func TestJobnameAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -156,7 +185,7 @@ func TestJobnameAgainstTheOracle(t *testing.T) {
 					t.Errorf("errors[%d] %q is positioned at %q, want a line of %s", i, e.Msg, e.Pos.String(), rootFile)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 

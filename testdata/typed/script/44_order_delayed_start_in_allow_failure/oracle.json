@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "44_order_delayed_start_in_allow_failure",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  start_in: abc\n  when: delayed\n  allow_failure: maybe\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j allow failure should be a hash or a boolean value",
+      "jobs:j start in should be a duration",
+      "jobs:j start in should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  start_in: abc\n  when: delayed\n  allow_failure: maybe\n",
+    "includes": []
+  }
+}

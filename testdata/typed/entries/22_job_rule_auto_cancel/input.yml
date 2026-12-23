@@ -1,0 +1,6 @@
+j:
+  script: [echo]
+  rules:
+    - when: always
+      auto_cancel:
+        on_new_commit: none

@@ -1,0 +1,11 @@
+compile:
+  stage: build
+  script: [make]
+unit:
+  script: [make]
+ship:
+  stage: deploy
+  script: [make]
+lint:
+  stage: lint
+  script: [make]

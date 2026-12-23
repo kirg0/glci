@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "33_script_spaces",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: \" \"\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j script can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script: \" \"\n",
+    "includes": []
+  }
+}

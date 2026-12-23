@@ -1,0 +1,6 @@
+j:
+  script: [echo]
+  rules:
+    - when: always
+  when: delayed
+  start_in: abc

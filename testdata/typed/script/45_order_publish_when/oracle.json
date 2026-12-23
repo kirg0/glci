@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "45_order_publish_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  publish: public\n  when: bogus\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j when should be one of: on_success, on_failure, always, manual, delayed",
+      "jobs:j publish can only be used within a `pages` job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  publish: public\n  when: bogus\n",
+    "includes": []
+  }
+}

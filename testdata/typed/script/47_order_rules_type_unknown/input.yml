@@ -1,0 +1,4 @@
+j:
+  script: [echo]
+  foo: 1
+  rules: 1

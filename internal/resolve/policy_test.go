@@ -266,7 +266,7 @@ func TestRulesOnlyAgainstTheOracle(t *testing.T) {
 			t.Errorf("warning %q beside rules:; the job is refused, not told it is legacy", w.Msg)
 		}
 	}
-	if diff := cmp.Diff(o.ResponseStatic.Warnings, diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+	if diff := cmp.Diff(o.ResponseStatic.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("warnings (-oracle +glci):\n%s", diff)
 	}
 }

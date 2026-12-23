@@ -52,7 +52,9 @@
 #                a row that states an exact msg unless measured names the
 #                oracle case or probe names an answer of the instance.
 #   measured     the resolver golden whose server text the row repeats.
-#   pending      reason to skip the row.
+#   pending      the row states the instance's answer and glci differs: the row runs
+#                inverted and fails once glci agrees; names the tail.
+#   glci_says    the errors glci gives a pending row, pinned.
 
 # --- cfg.stages: the stage of a visible job is declared ---
 
@@ -72,7 +74,7 @@
   errors:
     - {code: cfg.stages, line: 9, col: 3, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"}
   source: S1, S2
-  oracle_open: "not measured: the text of validate_job_stage! is read from the code, not measured on ci/lint"
+  server: "ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"
 
 - name: a job without stage is in test, which a list without test refuses at the job
   src: |
@@ -88,9 +90,9 @@
   errors:
     - {code: cfg.stages, line: 8, col: 1, msg: "unit job: chosen stage test does not exist; available stages are .pre, build, deploy, .post"}
   source: S1, S2
-  oracle_open: "not measured: the text of validate_job_stage! is read from the code, not measured on ci/lint"
+  server: "unit job: chosen stage test does not exist; available stages are .pre, build, deploy, .post"
 
-- name: the available list is without repeats and edges written anywhere are moved to the ends
+- name: the available list keeps repeats and edges written at the top level are moved to the ends
   src: |
     stages: [.post, build, .pre, build]
     compile:
@@ -100,11 +102,13 @@
       stage: deploy
       script: [make]
   errors:
-    - {code: cfg.stages, line: 6, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, .post"}
+    - {code: cfg.stages, line: 6, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, build, .post"}
   warnings:
     - {code: cfg.stages, line: 1, msg_has: "stage build is declared more than once"}
   source: S1, S2, S4
-  oracle_open: "not measured: the text and the uniq of the list are read from the code, not measured on ci/lint"
+  server: "ship job: chosen stage deploy does not exist; available stages are .pre, build, build, .post"
+  pending: "tail 165: glci drops the repeat of build from the available list, the instance keeps it"
+  glci_says: ["ship job: chosen stage deploy does not exist; available stages are .pre, build, .post"]
 
 - name: of two undeclared stages the first in the order of the document is refused alone
   src: |
@@ -191,7 +195,7 @@
   errors:
     - {code: cfg.stages, line: 10, msg: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"}
   source: S1, S2
-  oracle_open: "not measured: the default list and the text are read from the code, not measured on ci/lint"
+  server: "lint job: chosen stage lint does not exist; available stages are .pre, build, test, deploy, .post"
 
 - name: an empty stages list leaves the first job without a stage to choose
   src: |
@@ -254,6 +258,51 @@
   errors:
     - {code: cfg.schema, line: 1}
   source: S1 (no list to measure by; the walk refuses the key)
+
+- name: an empty stage string is a stage of no name
+  src: |
+    stages: [build, test]
+    a:
+      stage: ""
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 3, col: 3, msg: "a job: chosen stage  does not exist; available stages are .pre, build, test, .post"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+  source: S1
+  server: "a job: chosen stage  does not exist; available stages are .pre, build, test, .post"
+  pending: "tail 161: glci takes the empty stage string for no stage and says nothing, the instance refuses it"
+  glci_says: []
+
+- name: an undeclared stage keeps the case of the job name
+  src: |
+    stages: [build, test]
+    Ship:
+      stage: deploy
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 3, col: 3, msg: "Ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+    - {code: cfg.stages, line: 1, msg_has: "stage test is declared but no job uses it"}
+  source: S1, S2
+  server: "Ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"
+
+- name: an edge inside a nested list is not moved to the ends
+  src: |
+    stages: [[build, .pre], test]
+    ship:
+      stage: deploy
+      script: [make]
+  errors:
+    - {code: cfg.stages, line: 3, col: 3, msg: "ship job: chosen stage deploy does not exist; available stages are .pre, build, .pre, test, .post"}
+  warnings:
+    - {code: cfg.stages, line: 1, msg_has: "stage build is declared but no job uses it"}
+    - {code: cfg.stages, line: 1, msg_has: "stage test is declared but no job uses it"}
+  source: S1, S2
+  server: "ship job: chosen stage deploy does not exist; available stages are .pre, build, .pre, test, .post"
+  pending: "tail 165: glci moves the edge of a nested list to the end of the list, the instance keeps it where it is written"
+  glci_says: ["ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"]
 
 # --- cfg.stages: glci's notes on the list ---
 

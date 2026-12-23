@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "86_artifacts_expire_in_zero_seconds",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  artifacts:\n    paths: [a]\n    expire_in: 0 seconds\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:artifacts expire in should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - a\n    expire_in: 0 seconds\n",
+    "includes": []
+  }
+}

@@ -10,7 +10,6 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/kirg0/glci/internal/check"
-	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/resolve"
 )
@@ -50,10 +49,27 @@ func durationCodeOf(text string) (code, job, key string) {
 	return "", "", ""
 }
 
-var durationDivergences = map[string]jobnameDivergence{}
+var durationDivergences = map[string]jobnameDivergence{
+	"75_start_in_null_delayed": {
+		moved: []string{
+			"jobs:j start in should be a duration",
+			"jobs:j start in should not exceed the limit",
+		},
+		tail: 565,
+		why:  "start_in: null on a delayed job: the texts are the server's, glci gives them cfg.delayed at the when key, the server asks start_in",
+	},
+	"87_start_in_bare_hour": {
+		glciOnly: []string{
+			"jobs:j start in should be a duration",
+			"jobs:j start in should not exceed the limit",
+		},
+		tail: 60,
+		why:  "a bare unit is a duration to the server and glci refuses it",
+	},
+}
 
 // Ratchet: changes with durationDivergences in one diff; growth moves the border
-const knownDurationDivergences = 0
+const knownDurationDivergences = 2
 
 func TestDurationAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -138,6 +154,13 @@ func TestDurationAgainstTheOracle(t *testing.T) {
 
 					continue
 				}
+				if slices.Contains(div.moved, e.Msg) {
+					if e.Code == code {
+						t.Errorf("errors[%d] %q has the code the table gives it: drop it from the moved texts and close tail %d", i, e.Msg, div.tail)
+					}
+
+					continue
+				}
 				if e.Code != code {
 					t.Errorf("errors[%d] %q has code %q, want %q (SPEC §5.4)", i, e.Msg, e.Code, code)
 				}
@@ -162,10 +185,10 @@ func TestDurationAgainstTheOracle(t *testing.T) {
 						i, e.Msg, e.Pos.String(), l, key)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, durationServerWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
-			if diverges && len(div.serverOnly)+len(div.glciOnly) == 0 {
+			if diverges && len(div.serverOnly)+len(div.glciOnly)+len(div.moved) == 0 {
 				t.Errorf("divergence of %q lists no text: drop it", tc.name)
 			}
 
@@ -176,17 +199,6 @@ func TestDurationAgainstTheOracle(t *testing.T) {
 			}
 		})
 	}
-}
-
-func durationServerWarnings(l errs.List) []string {
-	var out []string
-	for _, e := range l.Errs {
-		if e.Code != "cfg.accepted" {
-			out = append(out, e.Msg)
-		}
-	}
-
-	return out
 }
 
 func TestDurationSimulatedIsASubsetOfStatic(t *testing.T) {

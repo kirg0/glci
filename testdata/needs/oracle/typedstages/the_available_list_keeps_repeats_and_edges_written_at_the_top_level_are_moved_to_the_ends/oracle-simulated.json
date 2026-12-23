@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "the_available_list_is_without_repeats_and_edges_written_anywhere_are_moved_to_the_ends",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [.post, build, .pre, build]\ncompile:\n  stage: build\n  script: [make]\nship:\n  stage: deploy\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "ship job: chosen stage deploy does not exist; available stages are .pre, build, build, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- build\n- \".post\"\ncompile:\n  stage: build\n  script:\n  - make\nship:\n  stage: deploy\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

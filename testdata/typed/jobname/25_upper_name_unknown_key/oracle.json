@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "25_upper_name_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "Build:\n  script: [echo]\n  Foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:build config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nBuild:\n  script:\n  - echo\n  Foo: 1\n",
+    "includes": []
+  }
+}

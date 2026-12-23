@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "46_order_resource_group_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  foo: 1\n  resource_group: [a]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j resource group should be a string",
+      "jobs:j config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  foo: 1\n  resource_group:\n  - a\n",
+    "includes": []
+  }
+}

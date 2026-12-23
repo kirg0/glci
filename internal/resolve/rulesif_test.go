@@ -54,7 +54,7 @@ func TestRulesIfAgainstTheOracle(t *testing.T) {
 	if diff := cmp.Diff(distinctTexts(o.ResponseStatic.Errors), diagMessages(st.Diag), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("errors (-oracle, each text once +glci):\n%s", diff)
 	}
-	if diff := cmp.Diff(o.ResponseStatic.Warnings, diagMessages(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+	if diff := cmp.Diff(o.ResponseStatic.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("warnings (-oracle +glci):\n%s", diff)
 	}
 

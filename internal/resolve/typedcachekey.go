@@ -93,7 +93,6 @@ func (t *typer) complexCacheKey(n yamlutil.Node, loc string, at errs.Position) {
 		t.cacheKeyFiles(files, loc)
 	}
 	if hasCommits {
-		// The files_commits: limit is read off the source, not taken from the oracle: tail 210
 		t.cacheKeyFiles(commits, loc)
 	}
 

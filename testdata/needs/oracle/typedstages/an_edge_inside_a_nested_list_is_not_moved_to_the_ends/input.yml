@@ -1,0 +1,4 @@
+stages: [[build, .pre], test]
+ship:
+  stage: deploy
+  script: [make]

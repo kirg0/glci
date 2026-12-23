@@ -12,7 +12,6 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/kirg0/glci/internal/check"
-	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/resolve"
 )
@@ -145,7 +144,7 @@ func TestDependenciesAgainstTheOracle(t *testing.T) {
 						i, e.Msg, e.Pos.String(), rootFile, first, last, job)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, serverWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 
@@ -155,18 +154,6 @@ func TestDependenciesAgainstTheOracle(t *testing.T) {
 			}
 		})
 	}
-}
-
-func serverWarnings(l errs.List) []string {
-	var out []string
-	for _, e := range l.Errs {
-		if e.Code == "cfg.stages" && strings.HasSuffix(e.Msg, " is declared but no job uses it") {
-			continue
-		}
-		out = append(out, e.Msg)
-	}
-
-	return out
 }
 
 func jobBlock(src []byte, name string) (first, last int) {

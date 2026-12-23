@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "39_order_unknown_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  when: bogus\n  foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j config contains unknown keys: foo",
+      "jobs:j when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  when: bogus\n  foo: 1\n",
+    "includes": []
+  }
+}

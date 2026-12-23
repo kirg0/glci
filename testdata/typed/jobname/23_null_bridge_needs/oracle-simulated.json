@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "23_null_bridge_needs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "null:\n  needs: [ok]\nok:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:bridge name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'':\n  needs:\n  - ok\n",
+    "includes": []
+  }
+}

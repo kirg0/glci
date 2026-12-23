@@ -1,0 +1,6 @@
+j:
+  script: [echo]
+  cache:
+    key:
+      files: []
+      foo: x

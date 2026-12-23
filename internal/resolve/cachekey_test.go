@@ -29,6 +29,10 @@ var cachekeyCodes = []struct {
 	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):cache:key:files config requires at least 1 item$`), "cfg.cachekey"},
 	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):cache:key:prefix config cannot contain the "/" character$`), "cfg.cachekey"},
 	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):cache:key:prefix config should be a string or symbol$`), "cfg.cachekey"},
+	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):cache:key:files_commits config has too many items \(maximum is 2\)$`), "cfg.cachekey"},
+	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):cache:key:files_commits config requires at least 1 item$`), "cfg.cachekey"},
+	{regexp.MustCompile(`^(?P<job>)cache:key config cannot contain the "/" character$`), "cfg.cachekey"},
+	{regexp.MustCompile(`^(?P<job>)cache:key config cannot be "\." or "\.\."$`), "cfg.cachekey"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+) config contains unknown keys: .+$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+) when should be one of: .+$`), "cfg.schema"},
 }
@@ -43,10 +47,31 @@ func cachekeyCodeOf(text string) (code, job string) {
 	return "", ""
 }
 
-var cachekeyDivergences = map[string]jobnameDivergence{}
+var cachekeyDivergences = map[string]jobnameDivergence{
+	"30_key_files_empty_unknown": {
+		glciOnly: []string{"jobs:j:cache:key:files config requires at least 1 item"},
+		tail:     212,
+		why:      "a key of unknown keys beside an empty files list: the server stops at the unknown keys, glci also asks the child",
+	},
+	"32_key_both_bad_prefix": {
+		glciOnly: []string{"jobs:j:cache:key:prefix config cannot contain the \"/\" character"},
+		tail:     212,
+		why:      "both files and files_commits beside a bad prefix: the server stops at the exclusive keys, glci also asks the child",
+	},
+	"35_root_cache_key_slash": {
+		serverOnly: []string{"cache:key config cannot contain the \"/\" character"},
+		tail:       211,
+		why:        "glci does not ask the cache: of the document root",
+	},
+	"36_root_cache_list_key_dot": {
+		serverOnly: []string{"cache:key config cannot be \".\" or \"..\""},
+		tail:       211,
+		why:        "glci does not ask the cache: of the document root, written as a list",
+	},
+}
 
 // Ratchet: changes with cachekeyDivergences in one diff; growth moves the border
-const knownCachekeyDivergences = 0
+const knownCachekeyDivergences = 4
 
 func TestCachekeyAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -149,7 +174,7 @@ func TestCachekeyAgainstTheOracle(t *testing.T) {
 						i, e.Msg, e.Pos.String(), rootFile, job)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, serverWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 			if diverges && len(div.serverOnly)+len(div.glciOnly) == 0 {
@@ -235,7 +260,8 @@ func TestCachekeySimulatedIsASubsetOfStatic(t *testing.T) {
 			}
 		}
 	}
-	wantFewer := []string{"13_key_hash_unknown", "21_default_cache_key_slash", "25_two_jobs_two_bad_keys"}
+	wantFewer := []string{"13_key_hash_unknown", "21_default_cache_key_slash", "25_two_jobs_two_bad_keys",
+		"31_key_unknown_only", "35_root_cache_key_slash", "36_root_cache_list_key_dot"}
 	if diff := cmp.Diff(wantFewer, fewer); diff != "" {
 		t.Errorf("cases where the simulated answer is shorter (-want +got):\n%s", diff)
 	}

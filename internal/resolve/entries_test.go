@@ -36,6 +36,8 @@ var entryCodes = []struct {
 	{regexp.MustCompile(`^(?:jobs:)?(?P<job>[^:]+):image config contains unknown keys: .+$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):script config should be a string or a nested array of strings up to 10 levels deep$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):artifacts config should be a hash$`), "cfg.schema"},
+	{regexp.MustCompile(`^(?:jobs:(?P<job>[^:]+)|default):tags config must be less than the limit of 50 tags$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):rules:rule config contains unknown keys: .+$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):rules:rule when unknown value: .+$`), "cfg.rules"},
 }
 
@@ -80,13 +82,39 @@ func topKeyBlock(src []byte, name string) (first, last int) {
 
 var (
 	visibleDivergences = map[string]jobnameDivergence{}
-	entriesDivergences = map[string]jobnameDivergence{}
+	entriesDivergences = map[string]jobnameDivergence{
+		"16_job_identity": {
+			serverOnly: []string{"jobs:j config contains unknown keys: identity"},
+			tail:       618,
+			why:        "identity is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
+		},
+		"17_job_secrets": {
+			serverOnly: []string{"jobs:j config contains unknown keys: secrets"},
+			tail:       618,
+			why:        "secrets is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
+		},
+		"18_job_dast_configuration": {
+			serverOnly: []string{"jobs:j config contains unknown keys: dast_configuration"},
+			tail:       618,
+			why:        "dast_configuration is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
+		},
+		"20_job_tags_50": {
+			serverOnly: []string{"jobs:j:tags config must be less than the limit of 50 tags"},
+			tail:       277,
+			why:        "glci does not count the tags of a job",
+		},
+		"21_default_tags_50": {
+			serverOnly: []string{"default:tags config must be less than the limit of 50 tags"},
+			tail:       277,
+			why:        "glci does not count the tags of default",
+		},
+	}
 )
 
 // Ratchets: each changes with its divergence map in one diff; growth moves the border
 const (
 	knownVisibleDivergences = 0
-	knownEntriesDivergences = 0
+	knownEntriesDivergences = 5
 )
 
 func TestVisibleAgainstTheOracle(t *testing.T) {
@@ -193,7 +221,7 @@ func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]job
 					t.Errorf("errors[%d] %q is positioned at line %d, want within the key %q", i, e.Msg, e.Pos.Line, job)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, serverWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 

@@ -1,0 +1,5 @@
+include:
+  - script: [echo]
+bad:
+  script: [echo]
+  foo: 1

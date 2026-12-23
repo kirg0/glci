@@ -147,17 +147,7 @@ func TestDelayedAgainstTheOracle(t *testing.T) {
 						i, e.Msg, e.Pos.String(), rootFile, job)
 				}
 			}
-			warned := serverWarnings(st.Warnings)
-			for _, s := range div.glciOnlyWarnings {
-				i := slices.Index(warned, s)
-				if i < 0 {
-					t.Errorf("divergence lists warning %q as glci's, and glci no longer gives it: drop it and close tail %d", s, div.tail)
-
-					continue
-				}
-				warned = slices.Delete(warned, i, i+1)
-			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, warned, cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, withoutListedWarnings(t, oracleWarnings(st.Warnings), div.glciOnlyWarnings, div.tail), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 			if diverges && len(div.serverOnly)+len(div.glciOnly)+len(div.glciOnlyWarnings) == 0 {
@@ -236,4 +226,20 @@ func TestDelayedSimulatedIsASubsetOfStatic(t *testing.T) {
 		}
 	}
 	t.Logf("%d/%d cases: simulated errors a subset of static, %d of them strictly fewer", subset, len(cases), fewer)
+}
+
+func withoutListedWarnings(t *testing.T, warned, listed []string, tail int) []string {
+	t.Helper()
+
+	for _, s := range listed {
+		i := slices.Index(warned, s)
+		if i < 0 {
+			t.Errorf("divergence lists warning %q as glci's, and glci no longer gives it: drop it and close tail %d", s, tail)
+
+			continue
+		}
+		warned = slices.Delete(warned, i, i+1)
+	}
+
+	return warned
 }

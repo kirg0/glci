@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "form.pages-publish",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-23T13:34:23Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\npages:\n  script:\n  - echo\n  publish: dist\nsite:\n  script:\n  - echo\n  pages:\n    publish: out\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\npages:\n  script:\n  - echo\n  publish: dist\nsite:\n  script:\n  - echo\n  pages:\n    publish: out\n",
+    "includes": []
+  }
+}

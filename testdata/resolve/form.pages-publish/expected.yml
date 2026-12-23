@@ -1,0 +1,10 @@
+---
+pages:
+  script:
+  - echo
+  publish: dist
+site:
+  script:
+  - echo
+  pages:
+    publish: out

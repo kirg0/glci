@@ -1,0 +1,4 @@
+.t:
+  script: []
+j:
+  extends: .t

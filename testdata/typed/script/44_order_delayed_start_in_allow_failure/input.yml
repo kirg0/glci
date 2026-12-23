@@ -1,0 +1,5 @@
+j:
+  script: [echo]
+  start_in: abc
+  when: delayed
+  allow_failure: maybe

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "81_artifacts_expire_in_map",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  artifacts:\n    paths: [a]\n    expire_in: {a: 1}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:artifacts expire in should be a duration"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  artifacts:\n    paths:\n    - a\n    expire_in:\n      a: 1\n",
+    "includes": []
+  }
+}

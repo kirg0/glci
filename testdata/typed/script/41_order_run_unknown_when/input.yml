@@ -1,0 +1,7 @@
+j:
+  when: bogus
+  script: [echo]
+  run:
+    - name: s
+      script: echo
+  foo: 1

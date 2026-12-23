@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "26_include_no_location_and_bad_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - script: [echo]\nbad:\n  script: [echo]\n  foo: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`{\"script\":[\"echo\"]}` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

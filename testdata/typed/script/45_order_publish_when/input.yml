@@ -1,0 +1,4 @@
+j:
+  script: [echo]
+  publish: public
+  when: bogus

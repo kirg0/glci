@@ -218,7 +218,7 @@ func TestVarnameAgainstTheOracle(t *testing.T) {
 					t.Errorf("the tree at the parity seam (-merged_yaml +glci):\n%s", diff)
 				}
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, serverWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 			if diverges && len(div.serverOnly)+len(div.glciOnly) == 0 {

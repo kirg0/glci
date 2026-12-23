@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "34_script_empty_via_extends",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".t:\n  script: []\nj:\n  extends: .t\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j script can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".t\":\n  script: []\nj:\n  script: []\n  extends: \".t\"\n",
+    "includes": []
+  }
+}

@@ -12,6 +12,7 @@
 #   fail         the string is refused: unparsable, or zero.
 #   source       where the expectation comes from.
 #   oracle_open  why the row is not measured on the instance, when it is not.
+#   pending      glci answers the row wrongly and a tail owns the fix: the row runs inverted and fails once glci agrees.
 #
 # The grammar (fact-checked against the gem's source, not measured yet):
 #   - the input is lowercased first;
@@ -171,27 +172,27 @@
   input: 1 year
   seconds: 31557600
   source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
-  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+  oracle_open: "unmeasurable: every duration limit of validation is below a year, so the seconds of a year never decide a verdict (ADR-0436)"
 - name: years
   input: 2 years
   seconds: 63115200
   source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
-  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+  oracle_open: "unmeasurable: every duration limit of validation is below a year, so the seconds of a year never decide a verdict (ADR-0436)"
 - name: yr
   input: 1 yr
   seconds: 31557600
   source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
-  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+  oracle_open: "unmeasurable: every duration limit of validation is below a year, so the seconds of a year never decide a verdict (ADR-0436)"
 - name: yrs
   input: 2 yrs
   seconds: 63115200
   source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
-  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+  oracle_open: "unmeasurable: every duration limit of validation is below a year, so the seconds of a year never decide a verdict (ADR-0436)"
 - name: y
   input: 1y
   seconds: 31557600
   source: gitlab_chronic_duration 0.12.0, years unit list, 365.25 days
-  oracle_open: "unit recognised on 18.11.9 (testdata/typed/duration/56-60: no should be a duration); seconds not measurable by validation, every limit is below a year"
+  oracle_open: "unmeasurable: every duration limit of validation is below a year, so the seconds of a year never decide a verdict (ADR-0436)"
 - name: 300 years
   input: 300 years
   seconds: 9223372036
@@ -231,6 +232,20 @@
   input: 1 day and 2 hours
   seconds: 93600
   source: gitlab_chronic_duration 0.12.0, days and hours unit lists, and is ignored
+
+- name: bare unit
+  input: hour
+  seconds: 3600
+  source: "measured on 18.11.9: testdata/typed/duration/87 (start_in: hour is valid); gitlab_chronic_duration 0.12.0, filter_through_white_list puts a 1 before a first token that is a unit"
+  pending: "tail 60: glci refuses a bare unit, the instance reads it as one of that unit"
+- name: bare unit after compound parts
+  input: 6 days 23 hours hour
+  seconds: 601200
+  source: "measured on 18.11.9: testdata/typed/duration/88 (valid, below the week limit of start_in); gitlab_chronic_duration 0.12.0, calculate_from_words counts a number followed by a unit only"
+- name: bare unit between compound parts
+  input: 6 days 23 hours hour 1 second
+  seconds: 601201
+  source: "measured on 18.11.9: testdata/typed/duration/89 (valid; the lone hour adds nothing, the total 601201 s is below the week limit); gitlab_chronic_duration 0.12.0, calculate_from_words counts a number followed by a unit only"
 
 # --- case --------------------------------------------------------------------
 

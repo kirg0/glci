@@ -1,0 +1,3 @@
+j:
+  script: [echo]
+  coverage: '/Total: \d+\.\d+%/'

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "32_key_both_bad_prefix",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  cache:\n    key:\n      files: [a]\n      files_commits: [b]\n      prefix: a/b\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:cache:key config must use exactly one of these keys: files, files_commits"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  cache:\n    key:\n      files:\n      - a\n      files_commits:\n      - b\n      prefix: a/b\n",
+    "includes": []
+  }
+}

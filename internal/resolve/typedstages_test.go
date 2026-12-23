@@ -3,10 +3,12 @@ package resolve_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/resolve"
@@ -14,8 +16,6 @@ import (
 )
 
 const typedStagesCasesFile = "../../testdata/typedstages/cases.yaml"
-
-const checkStagesCode = "cfg.stages"
 
 type typedStagesCase struct {
 	Name        string            `yaml:"name"`
@@ -30,6 +30,7 @@ type typedStagesCase struct {
 	ServerCount int               `yaml:"server_count"`
 	Measured    string            `yaml:"measured"`
 	Pending     string            `yaml:"pending"`
+	GlciSays    []string          `yaml:"glci_says"`
 }
 
 type typedStagesDiag struct {
@@ -71,6 +72,9 @@ func loadTypedStagesCases(t *testing.T) []typedStagesCase {
 		if row.Source == "" {
 			t.Fatalf("row %q names no source; an expectation nobody can trace back is a guess", row.Name)
 		}
+		if row.Pending != "" && row.GlciSays == nil {
+			t.Fatalf("row %q is pending and pins no glci_says; a change of glci's answer would go unseen", row.Name)
+		}
 		for _, list := range [][]typedStagesDiag{row.Errors, row.Warnings} {
 			for _, d := range list {
 				if d.Code == "" || d.Line == 0 {
@@ -89,6 +93,8 @@ func loadTypedStagesCases(t *testing.T) []typedStagesCase {
 	return rows
 }
 
+const typedStagesPending = 3
+
 func TestTypedStagesAndParallel(t *testing.T) {
 	t.Parallel()
 
@@ -102,15 +108,15 @@ func TestTypedStagesAndParallel(t *testing.T) {
 			pending++
 		}
 	}
+	if pending != typedStagesPending {
+		t.Errorf("%d pending rows, the ratchet says %d: change both in one diff", pending, typedStagesPending)
+	}
 	t.Logf("typedstages table: %d rows, %d oracle open, %d pending", len(rows), open, pending)
 
 	for _, row := range rows {
 		t.Run(row.Name, func(t *testing.T) {
 			t.Parallel()
 
-			if row.Pending != "" {
-				t.Skip(row.Pending)
-			}
 			if row.OracleOpen != "" {
 				t.Logf("oracle open: %s", row.OracleOpen)
 			}
@@ -119,6 +125,21 @@ func TestTypedStagesAndParallel(t *testing.T) {
 			st, _ := resolveThroughTyped(t, []byte(row.Src), opts)
 			if st.Halted() {
 				t.Fatalf("the run halted before phase 8 could ask:\n%s", renderTypedDiags(st.Diag))
+			}
+			if row.Pending != "" {
+				want := make([]string, len(row.Errors))
+				for i, e := range row.Errors {
+					want[i] = e.Msg
+				}
+				said := diagMessages(st.Diag)
+				if slices.Equal(said, want) {
+					t.Errorf("pending can be removed: glci now agrees with the table (%s)", row.Pending)
+				}
+				if diff := cmp.Diff(row.GlciSays, said, cmpopts.EquateEmpty()); diff != "" {
+					t.Errorf("glci's answer is not the pinned glci_says (-pinned +glci), %s:\n%s", row.Pending, diff)
+				}
+
+				return
 			}
 
 			compareTypedStagesDiags(t, "errors", st.Diag, row.Errors)

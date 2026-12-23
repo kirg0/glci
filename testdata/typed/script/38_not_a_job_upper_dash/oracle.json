@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "38_not_a_job_upper_dash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "Build-1: [a]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs build-1 config should implement the script:, run:, or trigger: keyword"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nBuild-1:\n- a\nok:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

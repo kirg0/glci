@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "20_underscore_int_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "1_000:\n  script: [echo]\nok:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:1000 name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nok:\n  script:\n  - echo\n'1000':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

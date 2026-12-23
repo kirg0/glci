@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "an_undeclared_stage_keeps_the_case_of_the_job_name",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nShip:\n  stage: deploy\n  script: [make]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Ship job: chosen stage deploy does not exist; available stages are .pre, build, test, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nShip:\n  stage: deploy\n  script:\n  - make\n",
+    "includes": []
+  }
+}

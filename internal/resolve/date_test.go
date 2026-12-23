@@ -67,7 +67,7 @@ func TestDateAgainstTheOracle(t *testing.T) {
 			if diff := cmp.Diff(tc.oracle.Response.Errors, diagMessages(st.Diag), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors (-oracle +glci):\n%s", diff)
 			}
-			if diff := cmp.Diff(tc.oracle.Response.Warnings, serverWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.oracle.Response.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 			line, col := firstDateLiteral(tc.input)

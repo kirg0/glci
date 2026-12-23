@@ -1,0 +1,7 @@
+stages: [.post, build, .pre, build]
+compile:
+  stage: build
+  script: [make]
+ship:
+  stage: deploy
+  script: [make]

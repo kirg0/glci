@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "a_job_without_stage_is_in_test_which_a_list_without_test_refuses_at_the_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, deploy]\ncompile:\n  stage: build\n  script: [make]\nship:\n  stage: deploy\n  script: [make]\nunit:\n  script: [make]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "unit job: chosen stage test does not exist; available stages are .pre, build, deploy, .post"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- deploy\n- \".post\"\ncompile:\n  stage: build\n  script:\n  - make\nship:\n  stage: deploy\n  script:\n  - make\nunit:\n  script:\n  - make\n",
+    "includes": [],
+    "jobs": []
+  }
+}

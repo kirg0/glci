@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "85_auto_stop_in_map",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  environment:\n    name: e\n    auto_stop_in: {a: 1}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:environment auto stop in should be a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  environment:\n    name: e\n    auto_stop_in:\n      a: 1\n",
+    "includes": []
+  }
+}

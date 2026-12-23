@@ -1,0 +1,6 @@
+p:
+  script: [x]
+  stage: .pre
+q:
+  script: [x]
+  stage: .post

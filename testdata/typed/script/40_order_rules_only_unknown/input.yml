@@ -1,0 +1,6 @@
+j:
+  script: [echo]
+  foo: 1
+  rules:
+    - when: always
+  only: [main]

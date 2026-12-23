@@ -318,6 +318,8 @@ Where glci knowingly behaves differently from GitLab:
 - GitLab Enterprise Edition accepts two forms of `needs` that GitLab Community Edition refuses:
   `{pipeline: X}` in a trigger job and the full `{project, job, ref}` in an ordinary job. glci
   accepts both without a message, whatever edition you run.
+  glci also accepts the job keywords `identity`, `secrets` and `dast_configuration`, which
+  Community Edition refuses as unknown keys.
 - GitLab accepts a variable named `1A` in `variables:`, and the runner then fails to export
   it. glci reports such a name in `reports:dotenv` only.
 - glci estimates the compressed size of `reports:dotenv` with Go's gzip, so a file of random

@@ -1,0 +1,24 @@
+{
+  "signature": {
+    "case": "49_rules_delayed_bad_start_in",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  rules:\n    - when: always\n  when: delayed\n  start_in: abc\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j config key may not be used with `rules`: start_in",
+      "jobs:j start in should be a duration",
+      "jobs:j start in should not exceed the limit",
+      "jobs:j start in must be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  rules:\n  - when: always\n  when: delayed\n  start_in: abc\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "35_script_in_default",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  script: []\nj:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:default script can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  script: []\nj:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

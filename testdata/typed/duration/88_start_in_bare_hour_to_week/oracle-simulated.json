@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "88_start_in_bare_hour_to_week",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  when: delayed\n  start_in: 6 days 23 hours hour\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  when: delayed\n  start_in: 6 days 23 hours hour\n",
+    "includes": []
+  }
+}

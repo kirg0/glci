@@ -1,0 +1,4 @@
+j:
+  script: [echo]
+  dast_configuration:
+    site_profile: a

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "78_start_in_seq",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  when: delayed\n  start_in: [1 hour]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j start in should be a duration",
+      "jobs:j start in should not exceed the limit"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  when: delayed\n  start_in:\n  - 1 hour\n",
+    "includes": []
+  }
+}

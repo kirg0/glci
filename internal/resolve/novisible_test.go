@@ -10,7 +10,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/resolve"
 )
@@ -139,14 +138,7 @@ func TestNoVisibleJobAgainstTheOracle(t *testing.T) {
 			if diff := cmp.Diff(oracle.ResponseStatic.Errors, diagMessages(st.Diag), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors (-oracle +glci):\n%s", diff)
 			}
-			// cfg.stages notes are glci's own, ci/lint has none: tail 163
-			var serverWarnings errs.List
-			for _, w := range st.Warnings.Errs {
-				if w.Code != checkStagesCode {
-					serverWarnings.Add(w)
-				}
-			}
-			if diff := cmp.Diff(oracle.ResponseStatic.Warnings, diagMessages(serverWarnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(oracle.ResponseStatic.Warnings, oracleWarnings(st.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
 			if got := st.Diag.IsEmpty(); got != oracle.ResponseStatic.Valid {

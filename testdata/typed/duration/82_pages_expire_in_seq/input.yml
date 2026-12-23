@@ -1,0 +1,4 @@
+pages:
+  script: [echo]
+  pages:
+    expire_in: [1 day]

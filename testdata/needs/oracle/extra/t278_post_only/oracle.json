@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "t278_post_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "p:\n  script: [x]\n  stage: .post\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\np:\n  script:\n  - x\n  stage: \".post\"\n",
+    "includes": []
+  }
+}

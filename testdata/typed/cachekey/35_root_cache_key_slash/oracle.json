@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "35_root_cache_key_slash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "cache:\n  key: a/b\nj:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "cache:key config cannot contain the \"/\" character",
+      "cache:key config cannot contain the \"/\" character",
+      "cache:key config cannot contain the \"/\" character"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ncache:\n  key: a/b\nj:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

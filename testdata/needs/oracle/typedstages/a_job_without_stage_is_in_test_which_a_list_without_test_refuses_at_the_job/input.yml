@@ -1,0 +1,9 @@
+stages: [build, deploy]
+compile:
+  stage: build
+  script: [make]
+ship:
+  stage: deploy
+  script: [make]
+unit:
+  script: [make]

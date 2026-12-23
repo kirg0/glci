@@ -634,6 +634,8 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `form.norm-anchor` | зонд: якорь `&r` с `junit: a.xml` и две джобы `reports: *r` | эталон снят (GitLab 18.11.9); принят в обоих режимах; обе джобы получают `junit: [a.xml]`, скрытый `.r` остаётся скаляром |
 | `form.norm-allow-failure-exit-codes` | зонд: `allow_failure: {exit_codes: 1}` | эталон снят (GitLab 18.11.9); принят в обоих режимах; скаляр свёрнут в `[1]` |
 | `form.norm-release-assets` | зонд: `release` с `assets:links` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` ничего видимого не меняется |
+| `form.coverage-regex` | зонд: `coverage` со слэшами и спецсимволами | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` `coverage` остаётся строкой `/Total: \d+\.\d+%/` |
+| `form.pages-publish` | зонд: `pages:publish` у джобы `pages` и у иной джобы | эталон снят (GitLab 18.11.9); принят в обоих режимах; `publish: dist` у `pages` и `pages: {publish: out}` у `site` остаются как написаны |
 
 ## Взаимоисключения, пределы и бриджи
 

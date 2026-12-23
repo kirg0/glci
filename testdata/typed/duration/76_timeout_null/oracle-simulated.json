@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "76_timeout_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  timeout: null\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  timeout:\n",
+    "includes": []
+  }
+}

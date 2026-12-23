@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "30_key_files_empty_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "j:\n  script: [echo]\n  cache:\n    key:\n      files: []\n      foo: x\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:cache:key config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  script:\n  - echo\n  cache:\n    key:\n      files: []\n      foo: x\n",
+    "includes": []
+  }
+}

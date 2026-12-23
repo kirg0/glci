@@ -1,0 +1,52 @@
+{
+  "signature": {
+    "case": "t278_pre_and_post_only",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "p:\n  script: [x]\n  stage: .pre\nq:\n  script: [x]\n  stage: .post\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\np:\n  script:\n  - x\n  stage: \".pre\"\nq:\n  script:\n  - x\n  stage: \".post\"\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "p",
+        "stage": ".pre",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "q",
+        "stage": ".post",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

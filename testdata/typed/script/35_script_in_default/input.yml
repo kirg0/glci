@@ -1,0 +1,4 @@
+default:
+  script: []
+j:
+  script: [echo]
