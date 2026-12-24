@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "18_workflow_name_256",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  name: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow name is too long (maximum is 255 characters)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  name: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

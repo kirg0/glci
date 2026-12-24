@@ -1,0 +1,43 @@
+{
+  "signature": {
+    "case": "push.commit-message-100001",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "d7ef590bca5051a0464b5b88136acc309d63bc65",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/446"
+  },
+  "jobs": [
+    {
+      "name": "CI_COMMIT_MESSAGE:match:start",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE:match:tail",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE_IS_TRUNCATED:eq:true",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_MESSAGE_IS_TRUNCATED:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

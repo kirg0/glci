@@ -1,0 +1,75 @@
+{
+  "signature": {
+    "case": "push.server-values",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "4bfa6ff93d747633131024548c5e6261ece0b39b",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/452"
+  },
+  "jobs": [
+    {
+      "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:eq:group",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:path",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:server",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:path",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:server",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_SERVER:eq:localhost:8929",
+      "stage": "test"
+    },
+    {
+      "name": "CI_DEPENDENCY_PROXY_SERVER:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_HOST:eq:localhost",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_HOST:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_PORT:eq:22",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_SHELL_SSH_PORT:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

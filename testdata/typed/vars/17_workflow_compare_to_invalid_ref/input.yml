@@ -1,0 +1,8 @@
+workflow:
+  rules:
+    - changes:
+        paths: [README.md]
+        compare_to: refs/heads/zzz-no-such-branch
+
+a:
+  script: [echo]

@@ -1,0 +1,7 @@
+workflow:
+  name: "  padded  name  "
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'

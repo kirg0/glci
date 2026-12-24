@@ -1,0 +1,55 @@
+{
+  "signature": {
+    "case": "push.server-version",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "efd3387d208a5c4ddba242bdfbf7446209b1d308",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/453"
+  },
+  "jobs": [
+    {
+      "name": "CI_SERVER_VERSION:eq:18.11.9",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MAJOR:eq:18",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MAJOR:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MINOR:eq:11",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_MINOR:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_PATCH:eq:9",
+      "stage": "test"
+    },
+    {
+      "name": "CI_SERVER_VERSION_PATCH:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

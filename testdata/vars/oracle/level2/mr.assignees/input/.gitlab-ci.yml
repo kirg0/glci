@@ -1,0 +1,24 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PIPELINE_SOURCE == "merge_request_event"'
+
+"CI_MERGE_REQUEST_ASSIGNEES:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_ASSIGNEES == null'
+
+"CI_MERGE_REQUEST_ASSIGNEES:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_ASSIGNEES == ""'
+
+"CI_MERGE_REQUEST_ASSIGNEES:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_ASSIGNEES'
+
+"CI_MERGE_REQUEST_ASSIGNEES:eq:root":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_ASSIGNEES == "root"'

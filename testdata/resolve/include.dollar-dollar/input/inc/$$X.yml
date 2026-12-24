@@ -1,0 +1,4 @@
+job-two-dollars:
+  stage: test
+  script:
+    - echo two

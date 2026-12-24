@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    v:
+      type: string
+      default:
+        k: 1
+---
+a:
+  script:
+    - echo $[[ inputs.v ]]

@@ -1,0 +1,5 @@
+a:
+  script:
+    - echo $NOPE
+  variables:
+    V: $NOPE

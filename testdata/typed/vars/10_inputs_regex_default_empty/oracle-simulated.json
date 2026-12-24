@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "10_inputs_regex_default_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    v:\n      type: string\n      regex: ^[0-9]+$\n      default: \"\"\n---\na:\n  script:\n    - echo $[[ inputs.v ]]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`v` input: default value does not match required RegEx pattern"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

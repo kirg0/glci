@@ -1,0 +1,154 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+"tier:production:null":
+  environment:
+    name: production-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:production:eq":
+  environment:
+    name: production-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "production"'
+
+"tier:production:other":
+  environment:
+    name: production-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:staging:null":
+  environment:
+    name: staging-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:staging:eq":
+  environment:
+    name: staging-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "staging"'
+
+"tier:staging:other":
+  environment:
+    name: staging-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:testing:null":
+  environment:
+    name: testing-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:testing:eq":
+  environment:
+    name: testing-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "testing"'
+
+"tier:testing:other":
+  environment:
+    name: testing-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:development:null":
+  environment:
+    name: development-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:development:eq":
+  environment:
+    name: development-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "development"'
+
+"tier:development:other":
+  environment:
+    name: development-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:review/x:null":
+  environment:
+    name: review/x-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:review/x:eq":
+  environment:
+    name: review/x-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "development"'
+
+"tier:review/x:other":
+  environment:
+    name: review/x-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:other:null":
+  environment:
+    name: other-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:other:eq":
+  environment:
+    name: other-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:other:other":
+  environment:
+    name: other-$CI_PIPELINE_IID
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "other"'
+
+"tier:explicit:null":
+  environment:
+    name: explicit-$CI_PIPELINE_IID
+    deployment_tier: testing
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == null'
+
+"tier:explicit:eq":
+  environment:
+    name: explicit-$CI_PIPELINE_IID
+    deployment_tier: testing
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "testing"'
+
+"tier:explicit-over-name:eq":
+  environment:
+    name: production-explicit-$CI_PIPELINE_IID
+    deployment_tier: staging
+  script: ["true"]
+  rules:
+    - if: '$CI_ENVIRONMENT_TIER == "staging"'

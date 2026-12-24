@@ -1,0 +1,25 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+      variables:
+        PRIO: workflow
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+
+"PRIO:null":
+  script: ["true"]
+  rules:
+    - if: '$PRIO == null'
+
+"PRIO:eq:workflow":
+  script: ["true"]
+  rules:
+    - if: '$PRIO == "workflow"'
+
+"PRIO:eq:trigger":
+  script: ["true"]
+  rules:
+    - if: '$PRIO == "trigger"'

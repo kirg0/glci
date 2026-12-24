@@ -1,0 +1,59 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+"CI_COMMIT_MESSAGE:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE == null'
+
+"CI_COMMIT_MESSAGE:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE == ""'
+
+"CI_COMMIT_MESSAGE:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE'
+
+"CI_COMMIT_MESSAGE:eq:probe":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE == "probe"'
+
+"CI_COMMIT_MESSAGE:match:newline-end":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /\n\z/'
+
+"CI_COMMIT_MESSAGE:match:exact":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /\Aprobe\z/'
+
+"CI_COMMIT_MESSAGE:match:exact-newline":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /\Aprobe\n\z/'
+
+"CI_COMMIT_TITLE:eq:probe":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_TITLE == "probe"'
+
+"CI_COMMIT_DESCRIPTION:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_DESCRIPTION == null'
+
+"CI_COMMIT_DESCRIPTION:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_DESCRIPTION == ""'
+
+"CI_COMMIT_DESCRIPTION:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_DESCRIPTION'

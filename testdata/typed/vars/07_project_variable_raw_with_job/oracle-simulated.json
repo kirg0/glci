@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_project_variable_raw_with_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  variables:\n    J: $P\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  variables:\n    J: \"$P\"\n",
+    "includes": []
+  }
+}

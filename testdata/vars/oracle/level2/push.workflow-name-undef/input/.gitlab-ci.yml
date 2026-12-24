@@ -1,0 +1,7 @@
+workflow:
+  name: "$UNDEF"
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'

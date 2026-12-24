@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15_needs_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "b:\n  script: [echo]\na:\n  needs: [$J]\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "a job: undefined need: $J"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nb:\n  script:\n  - echo\na:\n  needs:\n  - \"$J\"\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

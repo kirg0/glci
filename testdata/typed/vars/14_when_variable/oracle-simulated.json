@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "14_when_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  when: $W\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:a when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  when: \"$W\"\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

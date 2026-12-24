@@ -1,0 +1,124 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+
+"A:eq:hello":
+  script: ["true"]
+  rules:
+    - if: '$A == "hello"'
+
+"probe:a":
+  script: ["true"]
+  rules:
+    - exists: 'marker/a/$A.txt'
+
+"probe:none":
+  script: ["true"]
+  rules:
+    - exists: 'marker/none/$B.txt'
+
+"B:null":
+  script: ["true"]
+  rules:
+    - if: '$B == null'
+
+"B:if:text":
+  script: ["true"]
+  rules:
+    - if: '$B == "$A"'
+
+"B:if:hello":
+  script: ["true"]
+  rules:
+    - if: '$B == "hello"'
+
+"probe:B:raw":
+  script: ["true"]
+  rules:
+    - exists: 'marker/raw/$B.txt'
+
+"probe:B:candidate:0":
+  script: ["true"]
+  rules:
+    - exists: 'marker/B/0/$B.txt'
+
+"probe:B:candidate:1":
+  script: ["true"]
+  rules:
+    - exists: 'marker/B/1/$B.txt'
+
+"probe:B:candidate:2":
+  script: ["true"]
+  rules:
+    - exists: 'marker/B/2/$B.txt'
+
+"C:null":
+  script: ["true"]
+  rules:
+    - if: '$C == null'
+
+"C:if:text":
+  script: ["true"]
+  rules:
+    - if: '$C == "$A"'
+
+"C:if:hello":
+  script: ["true"]
+  rules:
+    - if: '$C == "hello"'
+
+"probe:C:raw":
+  script: ["true"]
+  rules:
+    - exists: 'marker/raw/$C.txt'
+
+"probe:C:candidate:0":
+  script: ["true"]
+  rules:
+    - exists: 'marker/C/0/$C.txt'
+
+"probe:C:candidate:1":
+  script: ["true"]
+  rules:
+    - exists: 'marker/C/1/$C.txt'
+
+"probe:C:candidate:2":
+  script: ["true"]
+  rules:
+    - exists: 'marker/C/2/$C.txt'
+
+"D:null":
+  script: ["true"]
+  rules:
+    - if: '$D == null'
+
+"D:if:text":
+  script: ["true"]
+  rules:
+    - if: '$D == "$A"'
+
+"D:if:hello":
+  script: ["true"]
+  rules:
+    - if: '$D == "hello"'
+
+"probe:D:raw":
+  script: ["true"]
+  rules:
+    - exists: 'marker/raw/$D.txt'
+
+"probe:D:candidate:0":
+  script: ["true"]
+  rules:
+    - exists: 'marker/D/0/$D.txt'
+
+"probe:D:candidate:1":
+  script: ["true"]
+  rules:
+    - exists: 'marker/D/1/$D.txt'
+
+"probe:D:candidate:2":
+  script: ["true"]
+  rules:
+    - exists: 'marker/D/2/$D.txt'

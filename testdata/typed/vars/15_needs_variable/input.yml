@@ -1,0 +1,5 @@
+b:
+  script: [echo]
+a:
+  needs: [$J]
+  script: [echo]

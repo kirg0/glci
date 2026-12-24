@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    v:
+      type: string
+      regex: ^[0-9]+$
+      default: "1e3"
+---
+a:
+  script:
+    - echo $[[ inputs.v ]]

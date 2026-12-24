@@ -1,0 +1,49 @@
+{
+  "signature": {
+    "case": "trigger.variables-raw",
+    "trigger": "trigger",
+    "source": "trigger",
+    "ref": "oracle-trigger",
+    "variables": [
+      {
+        "key": "A",
+        "value": "hello"
+      },
+      {
+        "key": "B",
+        "value": "$A"
+      }
+    ],
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/475"
+  },
+  "jobs": [
+    {
+      "name": "A:eq:hello",
+      "stage": "test"
+    },
+    {
+      "name": "B:if:text",
+      "stage": "test"
+    },
+    {
+      "name": "probe:B:candidate:0",
+      "stage": "test"
+    },
+    {
+      "name": "probe:a",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

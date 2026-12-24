@@ -1,0 +1,7 @@
+include:
+  - local: 'cases/include.dollar-dollar/inc/$$X.yml'
+
+root-job:
+  stage: test
+  script:
+    - echo root-job

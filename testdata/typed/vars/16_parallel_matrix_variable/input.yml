@@ -1,0 +1,5 @@
+a:
+  script: [echo]
+  parallel:
+    matrix:
+      - X: ["$X"]

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "12_inputs_hash_into_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    v:\n      type: string\n      default:\n        k: 1\n---\na:\n  script:\n    - echo $[[ inputs.v ]]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo {\"k\"=\u003e1}\n",
+    "includes": []
+  }
+}

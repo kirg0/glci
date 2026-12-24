@@ -1,0 +1,10 @@
+workflow:
+  rules:
+    - changes:
+        paths: [README.md]
+        compare_to: refs/heads/zzz-no-such-branch
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'

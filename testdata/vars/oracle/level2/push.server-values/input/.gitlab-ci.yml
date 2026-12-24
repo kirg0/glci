@@ -1,0 +1,139 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+"CI_SERVER_SHELL_SSH_HOST:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_HOST == null'
+
+"CI_SERVER_SHELL_SSH_HOST:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_HOST == ""'
+
+"CI_SERVER_SHELL_SSH_HOST:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_HOST'
+
+"CI_SERVER_SHELL_SSH_PORT:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT == null'
+
+"CI_SERVER_SHELL_SSH_PORT:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT == ""'
+
+"CI_SERVER_SHELL_SSH_PORT:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT'
+
+"CI_DEPENDENCY_PROXY_SERVER:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER == null'
+
+"CI_DEPENDENCY_PROXY_SERVER:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER == ""'
+
+"CI_DEPENDENCY_PROXY_SERVER:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER'
+
+"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX == null'
+
+"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX == ""'
+
+"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX == null'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX == ""'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX'
+
+"CI_SERVER_SHELL_SSH_HOST:eq:localhost":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_HOST == "localhost"'
+
+"CI_SERVER_SHELL_SSH_PORT:eq:22":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT == "22"'
+
+"CI_SERVER_SHELL_SSH_PORT:eq:2222":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT == "2222"'
+
+"CI_SERVER_SHELL_SSH_PORT:eq:8929":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_SHELL_SSH_PORT == "8929"'
+
+"CI_DEPENDENCY_PROXY_SERVER:eq:localhost":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER == "localhost"'
+
+"CI_DEPENDENCY_PROXY_SERVER:eq:localhost:8929":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER == "localhost:8929"'
+
+"CI_DEPENDENCY_PROXY_SERVER:eq:host":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_SERVER == $CI_SERVER_HOST'
+
+"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:server":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX =~ /^localhost:8929\//'
+
+"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:path":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX =~ /\/dependency_proxy\/containers$/'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:server":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX =~ /^localhost:8929\//'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:path":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX =~ /\/dependency_proxy\/containers$/'
+
+"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:eq:group":
+  script: ["true"]
+  rules:
+    - if: '$CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX == $CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX'

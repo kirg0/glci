@@ -1,0 +1,99 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+"CI_SERVER_VERSION:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == null'
+
+"CI_SERVER_VERSION:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == ""'
+
+"CI_SERVER_VERSION:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION'
+
+"CI_SERVER_VERSION_MAJOR:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MAJOR == null'
+
+"CI_SERVER_VERSION_MAJOR:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MAJOR == ""'
+
+"CI_SERVER_VERSION_MAJOR:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MAJOR'
+
+"CI_SERVER_VERSION_MINOR:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MINOR == null'
+
+"CI_SERVER_VERSION_MINOR:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MINOR == ""'
+
+"CI_SERVER_VERSION_MINOR:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MINOR'
+
+"CI_SERVER_VERSION_PATCH:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_PATCH == null'
+
+"CI_SERVER_VERSION_PATCH:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_PATCH == ""'
+
+"CI_SERVER_VERSION_PATCH:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_PATCH'
+
+"CI_SERVER_VERSION:eq:18.11.9":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == "18.11.9"'
+
+"CI_SERVER_VERSION:eq:18.11.9-ce":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == "18.11.9-ce"'
+
+"CI_SERVER_VERSION:eq:18.11.9-ee":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == "18.11.9-ee"'
+
+"CI_SERVER_VERSION:eq:18.11":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION == "18.11"'
+
+"CI_SERVER_VERSION_MAJOR:eq:18":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MAJOR == "18"'
+
+"CI_SERVER_VERSION_MINOR:eq:11":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_MINOR == "11"'
+
+"CI_SERVER_VERSION_PATCH:eq:9":
+  script: ["true"]
+  rules:
+    - if: '$CI_SERVER_VERSION_PATCH == "9"'

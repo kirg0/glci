@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "01_cycle_two",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  variables:\n    A: $B\n    B: $A\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  variables:\n    A: \"$B\"\n    B: \"$A\"\n",
+    "includes": []
+  }
+}

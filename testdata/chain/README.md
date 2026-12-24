@@ -34,7 +34,7 @@ does not evaluate rules against a ref.
 ## Taking the corpus
 
 ```
-go run ./tools/oracle -level 2 -chain                          # all five cases
+go run ./tools/oracle -level 2 -chain                          # all eight cases
 go run ./tools/oracle -level 2 -chain -case reverse            # raw seam, reverse order
 go run ./tools/oracle -level 2 -chain -case forward-exists     # expanded seam, forward order
 go run ./tools/oracle -level 2 -chain -case reverse-exists     # expanded seam, reverse order
@@ -177,7 +177,7 @@ where the answer comes from.
 
 ## What was measured
 
-On 18.11.9 (`7d3d034bc81`), one run, 5/5 cases, 0 retries.
+On 18.11.9 (`7d3d034bc81`), one run, 5/5 cases, 0 retries; the three reference cases (`undefined-exists`, `self-exists`, `self-project-exists`) in a later run, 3/3, 0 retries.
 
 **Raw seam** (`forward.json`, `reverse.json`): both orders gave the same answer, `$C` in `rules:if`
 is `"$B"`, the text of the declaration. Only the `no-expand` reading predicts it in both cases at
@@ -237,7 +237,7 @@ authoritative about is the `seen_by` field, which is why the second seam was add
 rather than by a move into per-seam directories (ADR-0090, ADR-0093, ADR-0095).
 
 No `input/` directory: the config, and on the expanded seam the marker tree, are generated from the
-declaration and the candidate list, and the file states exactly what was asked. All five cases are pushes
+declaration and the candidate list, and the file states exactly what was asked. All eight cases are pushes
 onto the flat `oracle-push` branch of level 2
 ([ADR-0018](../../docs/adr/0018-raskladka-keysov-orakula.md),
 [ADR-0080](../../docs/adr/0080-ploskie-imena-vetok-urovnya-2.md)): unlike `testdata/slug/`, where the
@@ -313,6 +313,9 @@ carries, exactly as `taken, <version>`.
 | `forward-exists` | `A`, `B`, `C` | `rules:exists` | `chain` | the same chain read as a path pattern. It separates `no-expand` from the rest and confirms that a pattern is expanded at all; on this order the three expanding readings agree | taken, 18.11.9 |
 | `reverse-exists` | `C`, `B`, `A` | `rules:exists` | `chain` | the case the second seam exists for: only `graph` predicted the surviving value, so the recursive expansion is measured and `one-pass-empty` is ruled out | taken, 18.11.9 |
 | `dollar-exists` | `X`, `D` | `rules:exists` | `dollar` | the escape, on the collection that expands: whether `$$` is folded, eaten, or recognised and left alone. Four readings, four distinct values, one probe each — nothing shares a candidate here | taken, 18.11.9 |
+| `undefined-exists` | `L`, `B` | `rules:exists` | `undefined` | `B: $A` with no `A` declared anywhere: a reference to a variable nothing defines expands to the empty string, and is not left as written | taken, 18.11.9 |
+| `self-exists` | `L`, `A` | `rules:exists` | `self` | `A: $A` with no earlier `A`: a variable that refers to itself is not a cycle, it expands to the empty string | taken, 18.11.9 |
+| `self-project-exists` | `L`, `A` | `rules:exists` | `self-project` | `A: $A` with the project variable `A=hello` before it: the reference reads the earlier value | taken, 18.11.9 |
 
 The offline side is `TestChainExpansion` in
 [tools/corpus/chain_test.go](../../tools/corpus/chain_test.go). How many cases are taken and how

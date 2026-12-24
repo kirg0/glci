@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "api.before-sha",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/433"
+  },
+  "jobs": [
+    {
+      "name": "CI_COMMIT_BEFORE_SHA:eq:zero",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_BEFORE_SHA:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

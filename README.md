@@ -310,6 +310,11 @@ Where glci knowingly behaves differently from GitLab:
   this fixed order, GitLab in the order they are written. The results differ only when a
   `variables` expression raises an error.
 - glci accepts any scalar as the `description` of an input; GitLab rejects `1.5` and `true`.
+- On GitLab 17.11 and 18.0 the check of a string input against its `regex` may differ from 18.11:
+  the coercion of the value and the handling of an empty string changed in that range. glci applies
+  the 18.11 behaviour on every version.
+- From GitLab 19.6 a pipeline is refused when its expanded variables exceed a size limit
+  (`expanded variables exceed the limit of ...`). glci does not model that limit.
 - When `$[[ inputs.X ]]` or the `regex` of a string input turns an array or a mapping into
   text, glci sorts the keys and prints non-string keys as strings, where GitLab uses Ruby's
   `inspect`.

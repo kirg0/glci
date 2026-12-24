@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "08_undefined_in_script_and_variables",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script:\n    - echo $NOPE\n  variables:\n    V: $NOPE\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo $NOPE\n  variables:\n    V: \"$NOPE\"\n",
+    "includes": []
+  }
+}

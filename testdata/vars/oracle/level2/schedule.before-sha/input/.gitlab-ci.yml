@@ -1,0 +1,34 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+"CI_COMMIT_BEFORE_SHA:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA == null'
+
+"CI_COMMIT_BEFORE_SHA:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA == ""'
+
+"CI_COMMIT_BEFORE_SHA:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA'
+
+"CI_COMMIT_BEFORE_SHA:eq:zero":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000"'
+
+"CI_COMMIT_BEFORE_SHA:match:sha":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA =~ /^[0-9a-f]{40}$/ && $CI_COMMIT_BEFORE_SHA != "0000000000000000000000000000000000000000"'
+
+"CI_COMMIT_BEFORE_SHA:eq:CI_COMMIT_SHA":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_BEFORE_SHA == $CI_COMMIT_SHA'

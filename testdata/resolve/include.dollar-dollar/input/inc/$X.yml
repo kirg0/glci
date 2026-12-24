@@ -1,0 +1,4 @@
+job-one-dollar-name:
+  stage: test
+  script:
+    - echo name

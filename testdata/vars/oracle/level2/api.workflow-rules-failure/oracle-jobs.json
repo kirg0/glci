@@ -1,0 +1,18 @@
+{
+  "signature": {
+    "case": "api.workflow-rules-failure",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "filtered_by_workflow_rules",
+    "message": "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+  },
+  "jobs": []
+}

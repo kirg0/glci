@@ -1,0 +1,55 @@
+{
+  "signature": {
+    "case": "self-project-exists",
+    "branch": "oracle-push",
+    "ci_source": "push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "project": [
+    {
+      "key": "A",
+      "value": "hello",
+      "masked": false,
+      "raw": false
+    }
+  ],
+  "chain": [
+    {
+      "name": "L",
+      "value": "hello"
+    },
+    {
+      "name": "A",
+      "value": "$A"
+    }
+  ],
+  "measured": "A",
+  "seen_by": "rules:exists",
+  "value": "hello",
+  "candidates": [
+    {
+      "value": "",
+      "variants": [
+        "empty"
+      ],
+      "survived": false
+    },
+    {
+      "value": "$A",
+      "variants": [
+        "literal"
+      ],
+      "survived": false
+    },
+    {
+      "value": "hello",
+      "variants": [
+        "project"
+      ],
+      "survived": true
+    }
+  ]
+}

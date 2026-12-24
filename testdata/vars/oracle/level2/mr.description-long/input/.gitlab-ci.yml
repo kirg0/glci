@@ -1,0 +1,69 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PIPELINE_SOURCE == "merge_request_event"'
+
+"CI_MERGE_REQUEST_DESCRIPTION:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION == null'
+
+"CI_MERGE_REQUEST_DESCRIPTION:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION == ""'
+
+"CI_MERGE_REQUEST_DESCRIPTION:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION'
+
+"CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED == null'
+
+"CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED == ""'
+
+"CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED'
+
+"CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:eq:true":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED == "true"'
+
+"CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:eq:false":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED == "false"'
+
+"CI_MERGE_REQUEST_DESCRIPTION:eq:short description":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION == "short description"'
+
+"CI_MERGE_REQUEST_DESCRIPTION:match:ellipsis-2497":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION =~ /0123456\.\.\.$/'
+
+"CI_MERGE_REQUEST_DESCRIPTION:match:cut-2500":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION =~ /6789$/'
+
+"CI_MERGE_REQUEST_DESCRIPTION:match:full-2501":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION =~ /789x$/'
+
+"CI_MERGE_REQUEST_DESCRIPTION:match:start":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DESCRIPTION =~ /^0123456789/'

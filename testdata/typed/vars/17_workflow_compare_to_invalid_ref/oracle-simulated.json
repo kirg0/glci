@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "17_workflow_compare_to_invalid_ref",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes:\n        paths: [README.md]\n        compare_to: refs/heads/zzz-no-such-branch\n\na:\n  script: [echo]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n      paths:\n      - README.md\n      compare_to: refs/heads/zzz-no-such-branch\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

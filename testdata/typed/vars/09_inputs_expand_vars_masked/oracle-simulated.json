@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "09_inputs_expand_vars_masked",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    x:\n      default: $SECRET\n---\na:\n  script:\n    - echo $[[ inputs.x | expand_vars ]]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "error in `expand_vars` function: variable expansion error: masked variables cannot be expanded"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    x:
+      default: $SECRET
+---
+a:
+  script:
+    - echo $[[ inputs.x | expand_vars ]]

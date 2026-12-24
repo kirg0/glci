@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "16_parallel_matrix_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  parallel:\n    matrix:\n      - X: [\"$X\"]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  parallel:\n    matrix:\n    - X:\n      - \"$X\"\n",
+    "includes": []
+  }
+}

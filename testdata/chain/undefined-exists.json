@@ -1,0 +1,40 @@
+{
+  "signature": {
+    "case": "undefined-exists",
+    "branch": "oracle-push",
+    "ci_source": "push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "chain": [
+    {
+      "name": "L",
+      "value": "hello"
+    },
+    {
+      "name": "B",
+      "value": "$A"
+    }
+  ],
+  "measured": "B",
+  "seen_by": "rules:exists",
+  "value": "",
+  "candidates": [
+    {
+      "value": "",
+      "variants": [
+        "empty"
+      ],
+      "survived": true
+    },
+    {
+      "value": "$A",
+      "variants": [
+        "literal"
+      ],
+      "survived": false
+    }
+  ]
+}

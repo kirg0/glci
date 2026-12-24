@@ -1,0 +1,9 @@
+---
+job-one-dollar-bare:
+  stage: test
+  script:
+  - echo bare
+root-job:
+  stage: test
+  script:
+  - echo root-job

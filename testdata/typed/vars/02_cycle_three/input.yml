@@ -1,0 +1,6 @@
+a:
+  script: [echo]
+  variables:
+    A: $B
+    B: $C
+    C: $A

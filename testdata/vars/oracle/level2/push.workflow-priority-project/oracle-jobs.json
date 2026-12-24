@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "case": "push.workflow-priority-project",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "project_variables": [
+      {
+        "key": "PRIO",
+        "value": "project",
+        "masked": false,
+        "raw": true
+      }
+    ],
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "800f59a9f2adbf573b5c9bbf151b9c076956b14f",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/462"
+  },
+  "jobs": [
+    {
+      "name": "PRIO:eq:project",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

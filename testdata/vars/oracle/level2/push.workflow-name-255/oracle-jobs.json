@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "push.workflow-name-255",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "before_sha": "132670f39328aa258e614fb074752e544e666e37",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/454"
+  },
+  "jobs": [
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

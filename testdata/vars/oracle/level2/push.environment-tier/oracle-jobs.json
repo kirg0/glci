@@ -1,0 +1,55 @@
+{
+  "signature": {
+    "case": "push.environment-tier",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "79ea09177de7de968ad4d2693f6a22d29b37b32f",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/450"
+  },
+  "jobs": [
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    },
+    {
+      "name": "tier:development:null",
+      "stage": "test"
+    },
+    {
+      "name": "tier:explicit-over-name:eq",
+      "stage": "test"
+    },
+    {
+      "name": "tier:explicit:eq",
+      "stage": "test"
+    },
+    {
+      "name": "tier:other:null",
+      "stage": "test"
+    },
+    {
+      "name": "tier:production:null",
+      "stage": "test"
+    },
+    {
+      "name": "tier:review/x:null",
+      "stage": "test"
+    },
+    {
+      "name": "tier:staging:null",
+      "stage": "test"
+    },
+    {
+      "name": "tier:testing:null",
+      "stage": "test"
+    }
+  ]
+}

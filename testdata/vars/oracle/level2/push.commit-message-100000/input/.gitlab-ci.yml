@@ -1,0 +1,54 @@
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+"CI_COMMIT_MESSAGE:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE == null'
+
+"CI_COMMIT_MESSAGE:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE == ""'
+
+"CI_COMMIT_MESSAGE:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE'
+
+"CI_COMMIT_MESSAGE_IS_TRUNCATED:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE_IS_TRUNCATED == null'
+
+"CI_COMMIT_MESSAGE_IS_TRUNCATED:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE_IS_TRUNCATED == ""'
+
+"CI_COMMIT_MESSAGE_IS_TRUNCATED:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE_IS_TRUNCATED'
+
+"CI_COMMIT_MESSAGE_IS_TRUNCATED:eq:true":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE_IS_TRUNCATED == "true"'
+
+"CI_COMMIT_MESSAGE_IS_TRUNCATED:eq:false":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE_IS_TRUNCATED == "false"'
+
+"CI_COMMIT_MESSAGE:match:tail":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /x{100}$/'
+
+"CI_COMMIT_MESSAGE:match:start":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /^x{100}/'

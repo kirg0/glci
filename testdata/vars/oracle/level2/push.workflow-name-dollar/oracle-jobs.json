@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "push.workflow-name-dollar",
+    "trigger": "push",
+    "source": "push",
+    "ref": "oracle-push",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": "cost-$hello",
+    "before_sha": "6bf17c8d62df7c1278ffb2afe1c2df8bd6bd7117",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/455"
+  },
+  "jobs": [
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

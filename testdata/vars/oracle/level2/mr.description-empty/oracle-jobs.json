@@ -1,0 +1,36 @@
+{
+  "signature": {
+    "case": "mr.description-empty",
+    "trigger": "mr",
+    "source": "merge_request_event",
+    "ref": "oracle-mr-src",
+    "target_ref": "oracle-mr-dst",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/476"
+  },
+  "jobs": [
+    {
+      "name": "CI_MERGE_REQUEST_DESCRIPTION:empty",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:eq:false",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

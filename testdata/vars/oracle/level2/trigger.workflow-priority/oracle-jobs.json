@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "trigger.workflow-priority",
+    "trigger": "trigger",
+    "source": "trigger",
+    "ref": "oracle-trigger",
+    "variables": [
+      {
+        "key": "PRIO",
+        "value": "trigger"
+      }
+    ],
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/469"
+  },
+  "jobs": [
+    {
+      "name": "PRIO:eq:trigger",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ]
+}

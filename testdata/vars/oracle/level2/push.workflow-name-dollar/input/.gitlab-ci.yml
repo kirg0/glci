@@ -1,0 +1,10 @@
+variables:
+  X: hello
+
+workflow:
+  name: "cost-$$X"
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'

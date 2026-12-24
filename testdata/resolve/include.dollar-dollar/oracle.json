@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "include.dollar-dollar",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T11:09:30Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.dollar-dollar/inc/$.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob-one-dollar-bare:\n  stage: test\n  script:\n  - echo bare\nroot-job:\n  stage: test\n  script:\n  - echo root-job\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.dollar-dollar/inc/$.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/24550a370ad629e7840b3cb23431f7434f911a4f/cases/include.dollar-dollar/inc/$.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/24550a370ad629e7840b3cb23431f7434f911a4f/cases/include.dollar-dollar/inc/$.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "24550a370ad629e7840b3cb23431f7434f911a4f"
+      }
+    ]
+  }
+}
