@@ -1,6 +1,7 @@
 package vars
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 
@@ -65,6 +66,27 @@ func (l Level) String() string {
 
 func (l Level) valid() bool {
 	return l >= LevelCLI && l <= LevelPredefined
+}
+
+// GitLab merges the job's variables, its rules:variables and the global ones into one yaml_variables item per name
+func (l Level) slot() Level {
+	switch l {
+	case LevelRule, LevelJob, LevelGlobal:
+		return LevelGlobal
+	default:
+		return l
+	}
+}
+
+func stacked(defs []Var) []Var {
+	sorted := slices.SortedStableFunc(slices.Values(defs), func(a, b Var) int { return cmp.Compare(a.Level, b.Level) })
+	var out []Var
+	for _, v := range sorted {
+		if !slices.ContainsFunc(out, func(k Var) bool { return k.Level.slot() == v.Level.slot() }) {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 type Var struct {
@@ -205,7 +227,7 @@ func (s *Store) Names() []string {
 }
 
 func (s *Store) Raw() Collection {
-	c := Collection{vars: map[string]Var{}}
+	c := Collection{vars: map[string]Var{}, below: map[string][]Var{}}
 	for i := len(s.layers) - 1; i >= 0; i-- {
 		for _, n := range s.layers[i].order {
 			v, ok := s.Lookup(n)
@@ -216,6 +238,9 @@ func (s *Store) Raw() Collection {
 				c.order = append(c.order, n)
 			}
 			c.vars[n] = v
+			if below := stacked(s.Definitions(n))[1:]; len(below) > 0 {
+				c.below[n] = below
+			}
 		}
 		for _, n := range slices.Sorted(maps.Keys(s.layers[i].unset)) {
 			if level, why, gone := s.Removed(n); gone && level == Level(i+1) {
@@ -232,6 +257,9 @@ func (s *Store) SetCollection(c Collection) {
 	}
 	for _, n := range c.order {
 		s.Set(c.vars[n])
+		for _, v := range c.below[n] {
+			s.Set(v)
+		}
 	}
 }
 
@@ -244,6 +272,8 @@ type removal struct {
 type Collection struct {
 	vars  map[string]Var
 	order []string
+	// Definitions under the winner, from the strongest, one per slot: a self-reference expands the next one down
+	below map[string][]Var
 	// Unsets carried to a store built on the collection: a lower level of that store must stay hidden
 	removed []removal
 }

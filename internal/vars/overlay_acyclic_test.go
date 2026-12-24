@@ -32,8 +32,29 @@ func TestOverlayAcyclicAgreesWithExpandAll(t *testing.T) {
 		},
 		{
 			name:   "self reference",
-			why:    "A refers to itself",
+			why:    "A refers to itself with nothing below it: the server expands it to the empty string",
 			layers: layer(ovEntry{name: "A", value: "$A"}),
+			want:   true,
+		},
+		{
+			name:   "self reference over a weaker level",
+			why:    "the next definition below the layer A is the predefined one, so the reference is no edge to itself",
+			base:   []vars.Var{ovVar(vars.LevelPredefined, "A", "x")},
+			layers: layer(ovEntry{name: "A", value: "$A"}),
+			want:   true,
+		},
+		{
+			name:   "self reference over a project variable that refers to itself",
+			why:    "the project A and the layer A sit in different slots and each refers to A: the cycle [A, A]",
+			base:   []vars.Var{ovVar(vars.LevelSecret, "A", "$A")},
+			layers: layer(ovEntry{name: "A", value: "$A"}),
+			want:   false,
+		},
+		{
+			name:   "two names across a project variable and the layer",
+			why:    "the project A refers to B and the layer B refers back to A",
+			base:   []vars.Var{ovVar(vars.LevelSecret, "A", "$B")},
+			layers: layer(ovEntry{name: "B", value: "$A"}),
 			want:   false,
 		},
 		{

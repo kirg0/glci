@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/fsguard"
 	"github.com/kirg0/glci/internal/gitctx"
@@ -26,11 +27,17 @@ type runVariables struct {
 
 	localDefaultBranch string
 	serverURL          string
+	serverVersion      string
 	downstream         *downstreamVars
 }
 
 func newRunVariables(ctx context.Context, root string, opts LintOptions, localDefaultBranch string) *runVariables {
 	return &runVariables{ctx: ctx, root: root, opts: opts, localDefaultBranch: localDefaultBranch}
+}
+
+func (r *runVariables) server(gitlab config.GitLab) {
+	r.serverURL = gitlab.URL
+	r.serverVersion = statedServerVersion(r.opts, gitlab)
 }
 
 func (r *runVariables) readFiles() (errs.List, error) {

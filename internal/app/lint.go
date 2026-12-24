@@ -223,7 +223,7 @@ func resolveRun(
 	}
 
 	variables := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
-	variables.serverURL = loaded.Config.GitLab.URL
+	variables.server(loaded.Config.GitLab)
 	variables.saved = res.saved
 	res.mask = variables.mask
 	res.variables = variables

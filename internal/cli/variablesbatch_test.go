@@ -120,7 +120,7 @@ const cycleVarsCI = "j:\n  script: [make]\n  variables:\n    A: $B\n    B: $A\n"
 func TestVarExpandFailsAnIncludedJobWithACycle(t *testing.T) {
 	t.Parallel()
 
-	const want = "var.expand: j: circular variable reference detected: A, B"
+	const want = "var.expand: j: circular variable reference detected: [\"A\", \"B\"]"
 
 	tests := []struct {
 		name    string
@@ -178,7 +178,7 @@ func TestVarExpandFailsAnIncludedJobWithACycle(t *testing.T) {
 			if got.code != 2 {
 				t.Errorf("exit code = %d, want 2\nstdout: %s\nstderr: %s", got.code, got.stdout, got.stderr)
 			}
-			if !strings.Contains(got.stderr, "var.expand: j: circular variable reference detected: B, A") {
+			if !strings.Contains(got.stderr, "var.expand: j: circular variable reference detected: [\"B\", \"A\"]") {
 				t.Errorf("stderr lacks the circular reference of B, A:\n%s", got.stderr)
 			}
 			if n := strings.Count(got.stderr, "var.expand"); n != 1 {

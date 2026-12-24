@@ -20,7 +20,7 @@ func VarsInputFor(ctx context.Context, root string, opts LintOptions, loaded con
 
 func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded config.Result, flags CheckFlags, stored []vars.Var) (*check.VarsInput, errs.List) {
 	r := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
-	r.serverURL = loaded.Config.GitLab.URL
+	r.server(loaded.Config.GitLab)
 	diags, _ := r.readFiles()
 	predef, _ := vars.ConfigPredefined(r.facts())
 

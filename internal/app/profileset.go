@@ -104,7 +104,8 @@ func (r LintResult) variablesFor(opts LintOptions, p ProfileInput) *runVariables
 	base.ProfileInput = p
 	v := newRunVariables(r.variables.ctx, r.root, base, r.loaded.Local.DefaultBranch)
 	git := r.variables.gitContext()
-	v.files, v.saved, v.git, v.serverURL = r.variables.files, r.variables.saved, &git, r.variables.serverURL
+	v.files, v.saved, v.git = r.variables.files, r.variables.saved, &git
+	v.serverURL, v.serverVersion = r.variables.serverURL, r.variables.serverVersion
 
 	return v
 }

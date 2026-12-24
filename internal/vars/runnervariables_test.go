@@ -90,7 +90,7 @@ func TestRunnerVariablesOnACycleKeepsTheCollection(t *testing.T) {
 	if n := len(list.Errs); n != 1 {
 		t.Fatalf("%d diagnostics, want one: %v", n, list)
 	}
-	if want := "circular variable reference detected: A, B"; list.Errs[0].Msg != want {
+	if want := "circular variable reference detected: [\"A\", \"B\"]"; list.Errs[0].Msg != want {
 		t.Errorf("message = %q, want %q", list.Errs[0].Msg, want)
 	}
 	want := map[string]string{"A": "$B", "B": "$A", "ZZZ_PLAIN": "$ZZZ_LEAF", "ZZZ_LEAF": "leaf"}
@@ -170,6 +170,28 @@ func TestRunnerVariablesLeavesAFileReference(t *testing.T) {
 	}
 }
 
+func TestRunnerVariablesFindsACycleThroughAFileVariable(t *testing.T) {
+	t.Parallel()
+
+	defs := []vars.Var{
+		{Name: "ZZZ_A", Value: "$ZZZ_F"},
+		{Name: "ZZZ_F", Value: "$ZZZ_A", File: true},
+	}
+	got, list := vars.NewCollection(defs).RunnerVariables()
+
+	if n := len(list.Errs); n != 1 {
+		t.Fatalf("%d diagnostics, want one: %v", n, list)
+	}
+	msg := list.Errs[0].Msg
+	if !strings.HasPrefix(msg, "circular variable reference detected: [") || !strings.Contains(msg, `"ZZZ_A"`) || !strings.Contains(msg, `"ZZZ_F"`) {
+		t.Errorf("message = %q, want a cycle naming ZZZ_A and ZZZ_F", msg)
+	}
+	want := map[string]string{"ZZZ_A": "$ZZZ_F", "ZZZ_F": "$ZZZ_A"}
+	if diff := cmp.Diff(want, valuesOf(got)); diff != "" {
+		t.Errorf("a cycle leaves the collection as it was (-want +got):\n%s", diff)
+	}
+}
+
 func TestRunnerPassGivesAFileReferenceItsPath(t *testing.T) {
 	t.Parallel()
 
@@ -229,7 +251,7 @@ func TestExpandAllCycleMessageNamesTheMembers(t *testing.T) {
 	if len(list.Errs) != 1 {
 		t.Fatalf("%d diagnostics, want one: %v", len(list.Errs), list)
 	}
-	if want := "circular variable reference detected: A, B"; list.Errs[0].Msg != want {
+	if want := "circular variable reference detected: [\"A\", \"B\"]"; list.Errs[0].Msg != want {
 		t.Errorf("message = %q, want %q", list.Errs[0].Msg, want)
 	}
 	if strings.Contains(list.Errs[0].Msg, "->") {

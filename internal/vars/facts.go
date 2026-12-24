@@ -20,6 +20,7 @@ type Facts struct {
 	Local                   Local
 	Asker                   Asker
 	ServerURL               string
+	ServerVersion           string
 	Registry, RegistryImage string
 	ProjectDir              string
 	PipelineID, PipelineIID int

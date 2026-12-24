@@ -71,39 +71,10 @@ var varsProbeNeedsContext = map[string]string{
 	"push.job-group-name":         "a listing does not reach the variables of a job, tail 89",
 }
 
-var varsProbeDivergences = map[string]varsProbeDivergence{
-	"api.workflow-rules-failure": {
-		glciOnly: []string{"probe:anchor"},
-		tail:     616,
-		why:      "a workflow:rules with compare_to on a ref that does not exist is a no-match on the instance and glci, with no git context, creates the pipeline",
-	},
-	"push.server-values": {
-		serverOnly: []string{
-			"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:path",
-			"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:match:server",
-			"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:value",
-			"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:path",
-			"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:match:server",
-			"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:value",
-			"CI_DEPENDENCY_PROXY_SERVER:eq:localhost:8929",
-			"CI_DEPENDENCY_PROXY_SERVER:value",
-			"CI_SERVER_SHELL_SSH_HOST:eq:localhost",
-			"CI_SERVER_SHELL_SSH_HOST:value",
-		},
-		glciOnly: []string{
-			"CI_DEPENDENCY_PROXY_DIRECT_GROUP_IMAGE_PREFIX:empty",
-			"CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:empty",
-			"CI_DEPENDENCY_PROXY_SERVER:empty",
-			"CI_DEPENDENCY_PROXY_SERVER:eq:host",
-			"CI_SERVER_SHELL_SSH_HOST:empty",
-		},
-		tail: 11,
-		why:  "glci defines no dependency proxy variables and no SSH host offline; the instance defines them from its address",
-	},
-}
+var varsProbeDivergences = map[string]varsProbeDivergence{}
 
 // Ratchet: changes with varsProbeDivergences in one diff; growth moves the border
-const knownVarsProbeDivergences = 2
+const knownVarsProbeDivergences = 0
 
 type varsProbeGolden struct {
 	Signature struct {
@@ -240,17 +211,18 @@ func glciVarsProbe(t *testing.T, name string, golden varsProbeGolden) (created b
 		profile.Changes = files
 	}
 
-	noGit := true
-	if _, err := os.Stat(filepath.Join(input, "marker")); err == nil {
-		commitVarsProbeTree(t, root)
-		noGit = false
+	commitVarsProbeTree(t, root)
+	if err := os.MkdirAll(filepath.Join(root, ".glci"), 0o777); err != nil {
+		t.Fatalf("make .glci for %s: %v", name, err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".glci", "config.yml"), []byte("gitlab:\n  url: "+varsProbeServerURL+"\n"), 0o600); err != nil {
+		t.Fatalf("write the glci config of %s: %v", name, err)
 	}
 
 	res, err := app.List(t.Context(), app.LintOptions{
 		File:         ".gitlab-ci.yml",
 		Root:         root,
 		ProfileInput: profile,
-		NoGit:        noGit,
 	}, events.NewEmitter(varsProbeSink{}, nil))
 	if err != nil {
 		t.Fatalf("app.List: %v", err)
@@ -425,6 +397,8 @@ func TestEveryVarsProbeCaseIsListed(t *testing.T) {
 	fmt.Printf("vars probe corpus: %d cases, %d goldens taken\n", len(varsProbeCases), taken)
 }
 
+const varsProbeServerURL = "http://localhost:8929"
+
 func commitVarsProbeTree(t *testing.T, root string) {
 	t.Helper()
 
@@ -432,9 +406,12 @@ func commitVarsProbeTree(t *testing.T, root string) {
 		t.Skip("git is not in PATH: rules:exists reads the committed tree, so the case cannot be answered")
 	}
 	for _, args := range [][]string{
-		{"init", "-q"},
+		{"init", "-q", "-b", "main"},
+		{"remote", "add", "origin", varsProbeServerURL + "/root/glci-oracle.git"},
 		{"add", "-A"},
 		{"-c", "user.name=probe", "-c", "user.email=probe@example.invalid", "commit", "-q", "-m", "probe"},
+		{"update-ref", "refs/remotes/origin/main", "HEAD"},
+		{"symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"},
 	} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = root

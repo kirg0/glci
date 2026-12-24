@@ -2,6 +2,7 @@ package vars
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/kirg0/glci/internal/model"
 )
@@ -19,6 +20,7 @@ type Overlay struct {
 	base     Collection
 	expanded Collection
 	fast     bool
+	rawBelow bool
 	users    map[string][]string
 	removed  map[string]Level
 }
@@ -28,10 +30,16 @@ func NewOverlay(c Collection, level Level) *Overlay {
 	s.SetCollection(c)
 	o := &Overlay{source: c, level: level, base: s.Raw()}
 
-	o.fast = true
+	o.fast, o.rawBelow = true, true
 	for _, n := range o.base.order {
-		if o.base.vars[n].Level == level {
-			o.fast = false
+		for at := range o.base.definitions(n) {
+			v := o.base.definition(n, at)
+			if v.Level == level {
+				o.fast = false
+			}
+			if at > 0 && !v.Raw {
+				o.rawBelow = false
+			}
 		}
 	}
 	o.removed = make(map[string]Level, len(o.base.removed))
@@ -54,12 +62,14 @@ func NewOverlay(c Collection, level Level) *Overlay {
 	o.expanded = expanded
 	o.users = map[string][]string{}
 	for _, n := range o.base.order {
-		v := o.base.vars[n]
-		if v.Raw {
-			continue
-		}
-		for _, r := range Refs(v.Value, SideGitLab) {
-			o.users[r.Name] = append(o.users[r.Name], n)
+		for at := range o.base.definitions(n) {
+			v := o.base.definition(n, at)
+			if v.Raw {
+				continue
+			}
+			for _, r := range Refs(v.Value, SideGitLab) {
+				o.users[r.Name] = append(o.users[r.Name], n)
+			}
 		}
 	}
 
@@ -72,15 +82,15 @@ func (o *Overlay) Over(layers ...Declared) (raw Collection, expanded func() Coll
 		return o.slow(layers)
 	}
 
-	effective, declared := o.effective(layers)
-	if len(effective) == 0 {
+	effective, sunk, declared := o.effective(layers)
+	if len(effective) == 0 && len(sunk) == 0 {
 		return o.base, func() Collection { return o.expanded }
 	}
 
-	raw = o.laid(effective, declared)
+	raw = o.laid(effective, sunk, declared)
 
 	return raw, once(func() Collection {
-		if out, ok := o.expand(raw, effective); ok {
+		if out, ok := o.expand(raw, append(slices.Clip(effective), sunk...)); ok {
 			return out
 		}
 		out, _ := raw.ExpandAll(Options{})
@@ -89,14 +99,38 @@ func (o *Overlay) Over(layers ...Declared) (raw Collection, expanded func() Coll
 	})
 }
 
-// A cycle through the layer passes through one of its effective names, and every name on it reaches that name
-// through users. False means unproven, not cyclic: the caller expands the layer whole.
+// A cycle through the layer passes through a definition the layer adds, and every name on it reaches that
+// definition through users. False means unproven, not cyclic: the caller expands the layer whole.
 func (o *Overlay) Acyclic(layers ...Declared) bool {
 	if !o.fast {
 		return false
 	}
 
-	effective, declared := o.effective(layers)
+	effective, sunk, declared := o.effective(layers)
+	if !o.belowRefers(effective, sunk) {
+		return o.winnersAcyclic(effective, declared)
+	}
+	changed := append(slices.Clip(effective), sunk...)
+
+	return len(o.laid(effective, sunk, declared).cycles(o.affected(changed))) == 0
+}
+
+// False when every definition the layer leaves under a winner is raw: then no edge leaves a lower definition, and
+// a cycle runs through winners alone, a self-reference not among its edges
+func (o *Overlay) belowRefers(effective, sunk []string) bool {
+	if !o.rawBelow || len(sunk) > 0 {
+		return true
+	}
+	for _, n := range effective {
+		if w, ok := o.base.vars[n]; ok && !w.Raw && w.Level.slot() != o.level.slot() {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (o *Overlay) winnersAcyclic(effective []string, declared map[string]Var) bool {
 	affected := o.affected(effective)
 	const (
 		visiting = iota + 1
@@ -123,7 +157,7 @@ func (o *Overlay) Acyclic(layers ...Declared) bool {
 		state[name] = visiting
 		if !v.Raw {
 			for _, r := range Refs(v.Value, SideGitLab) {
-				if cyclic(r.Name) {
+				if r.Name != name && cyclic(r.Name) {
 					return true
 				}
 			}
@@ -141,10 +175,10 @@ func (o *Overlay) Acyclic(layers ...Declared) bool {
 	return true
 }
 
-// declared holds only the effective names: the others keep their base value
-func (o *Overlay) effective(layers []Declared) ([]string, map[string]Var) {
+// declared holds the effective names and the sunk ones, declared under a stronger base definition
+func (o *Overlay) effective(layers []Declared) (effective, sunk []string, declared map[string]Var) {
 	var names []string
-	declared := map[string]Var{}
+	declared = map[string]Var{}
 	for _, d := range layers {
 		for _, name := range d.Block.Order {
 			decl, ok := d.Block.Values[name]
@@ -158,22 +192,21 @@ func (o *Overlay) effective(layers []Declared) ([]string, map[string]Var) {
 		}
 	}
 
-	var effective []string
 	for _, n := range names {
-		if v, ok := o.base.vars[n]; ok && v.Level < o.level {
+		if at, gone := o.removed[n]; gone && at < o.level {
 			delete(declared, n)
 
 			continue
 		}
-		if at, gone := o.removed[n]; gone && at < o.level {
-			delete(declared, n)
+		if v, ok := o.base.vars[n]; ok && v.Level < o.level {
+			sunk = append(sunk, n)
 
 			continue
 		}
 		effective = append(effective, n)
 	}
 
-	return effective, declared
+	return effective, sunk, declared
 }
 
 func (o *Overlay) affected(effective []string) map[string]bool {
@@ -227,13 +260,13 @@ func once(f func() Collection) func() Collection {
 }
 
 // Raw lists the levels from the lowest: the layer sits after every name of a lower level and before every higher one
-func (o *Overlay) laid(effective []string, declared map[string]Var) Collection {
+func (o *Overlay) laid(effective, sunk []string, declared map[string]Var) Collection {
 	shadowed := make(map[string]bool, len(effective))
 	for _, n := range effective {
 		shadowed[n] = true
 	}
 
-	c := Collection{vars: maps.Clone(o.base.vars), order: make([]string, 0, len(o.base.order)+len(effective))}
+	c := Collection{vars: maps.Clone(o.base.vars), order: make([]string, 0, len(o.base.order)+len(effective)), below: maps.Clone(o.base.below)}
 	placed := false
 	for _, n := range o.base.order {
 		if !placed && o.base.vars[n].Level < o.level {
@@ -247,10 +280,17 @@ func (o *Overlay) laid(effective []string, declared map[string]Var) Collection {
 	if !placed {
 		c.order = append(c.order, effective...)
 	}
+	if c.below == nil {
+		c.below = map[string][]Var{}
+	}
 	for _, n := range effective {
 		v := declared[n]
 		v.Masked = maskedName(n)
 		c.vars[n] = v
+		c.below[n] = stacked(append(o.base.stack(n), v))[1:]
+	}
+	for _, n := range sunk {
+		c.below[n] = stacked(append(o.base.stack(n), declared[n]))[1:]
 	}
 	for _, r := range o.base.removed {
 		if !shadowed[r.name] {

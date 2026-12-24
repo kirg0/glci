@@ -2,6 +2,7 @@ package resolve_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,55 +25,10 @@ type varsDivergence struct {
 	why      string
 }
 
-var varsTypedDivergences = map[string]varsDivergence{
-	"09_inputs_expand_vars_masked": {
-		tail: 239,
-		why:  "the typed phase has no project variables, so expand_vars never meets the masked one the server refuses",
-	},
-	"10_inputs_regex_default_empty": {
-		glciSays: []string{`the default of input "v" does not match its regex "^[0-9]+$"`},
-		tail:     563,
-		why:      "glci words the regex refusal its own way; the server says the input name and 'required RegEx pattern'",
-	},
-	"11_inputs_regex_default_1e3": {
-		glciSays: []string{`the default of input "v" does not match its regex "^[0-9]+$"`},
-		tail:     563,
-		why:      "glci words the regex refusal its own way; the server says the input name and 'required RegEx pattern'",
-	},
-	"04_self_reference/simulated": {
-		glciSays: []string{"circular variable reference detected: A"},
-		tail:     226,
-		why:      "a variable that refers to itself is no cycle on the server: with no earlier A it expands to the empty string",
-	},
-	"05_self_reference_global_and_job/simulated": {
-		glciSays: []string{"circular variable reference detected: A"},
-		tail:     226,
-		why:      "the same key in the global and the job block, each referring to itself, is no cycle on the server",
-	},
-	"01_cycle_two/simulated": {
-		glciSays: []string{"circular variable reference detected: A, B"},
-		tail:     558,
-		why:      "the server quotes the names as a Ruby array and prefixes the job",
-	},
-	"02_cycle_three/simulated": {
-		glciSays: []string{"circular variable reference detected: A, B, C"},
-		tail:     558,
-		why:      "the server quotes the names as a Ruby array and prefixes the job",
-	},
-	"03_cycles_two_independent/simulated": {
-		glciSays: []string{"circular variable reference detected: A, B", "circular variable reference detected: C, D"},
-		tail:     558,
-		why:      "the server joins the components into one sentence, each as a Ruby array",
-	},
-	"06_project_variable_cycle_with_job/simulated": {
-		glciSays: []string{"circular variable reference detected: J, P"},
-		tail:     558,
-		why:      "the server quotes the names as a Ruby array and prefixes the job",
-	},
-}
+var varsTypedDivergences = map[string]varsDivergence{}
 
 // Ratchet: changes with varsTypedDivergences in one diff; growth moves the border
-const knownVarsTypedDivergences = 9
+const knownVarsTypedDivergences = 0
 
 type varsSimDecl struct {
 	level vars.Level
@@ -91,6 +47,7 @@ var varsSimulatedDecls = map[string][]varsSimDecl{
 	},
 	"06_project_variable_cycle_with_job": {{vars.LevelSecret, "P", "$J", false}, {vars.LevelJob, "J", "$P", false}},
 	"07_project_variable_raw_with_job":   {{vars.LevelSecret, "P", "$J", true}, {vars.LevelJob, "J", "$P", false}},
+	"19_self_reference_project_and_job":  {{vars.LevelSecret, "A", "$A", false}, {vars.LevelJob, "A", "$A", false}},
 	"08_undefined_in_script_and_variables": {
 		{vars.LevelJob, "V", "$NOPE", false},
 	},
@@ -99,6 +56,7 @@ var varsSimulatedDecls = map[string][]varsSimDecl{
 var varsSimulatedDiffers = []string{
 	"01_cycle_two", "02_cycle_three", "03_cycles_two_independent",
 	"06_project_variable_cycle_with_job", "17_workflow_compare_to_invalid_ref",
+	"19_self_reference_project_and_job",
 }
 
 func varsCycleTexts(t *testing.T, decls []varsSimDecl) []string {
@@ -121,6 +79,29 @@ func serverCycleTexts(errors []string) []string {
 	}
 
 	return out
+}
+
+func varsIncludeVariables(t *testing.T, name string) resolve.IncludeVariables {
+	t.Helper()
+
+	raw, err := os.ReadFile(filepath.Join(filepath.FromSlash(varsCasesDir), name, "project-variables.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return resolve.IncludeVariables{}
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var project []varsProjectVariable
+	if err := json.Unmarshal(raw, &project); err != nil {
+		t.Fatalf("%s/project-variables.json: %v", name, err)
+	}
+	var defs []vars.Var
+	for _, v := range project {
+		defs = append(defs, vars.Var{Name: v.Key, Value: v.Value, Masked: v.Masked, Raw: v.Raw, Level: vars.LevelSecret})
+	}
+	coll := vars.NewCollection(defs)
+
+	return resolve.IncludeVariables{Collection: func() vars.Collection { return coll }}
 }
 
 func TestVarsAgainstTheOracle(t *testing.T) {
@@ -160,7 +141,7 @@ func TestVarsAgainstTheOracle(t *testing.T) {
 					tc.oracle.Signature.Instance.Version, gitlabver.OracleInstance())
 			}
 
-			st, _ := resolveThroughTyped(t, tc.input, resolve.TypedPhaseOptions{})
+			st, _ := resolveThroughTypedWith(t, tc.input, resolve.TypedPhaseOptions{}, varsIncludeVariables(t, tc.name))
 			got := diagMessages(st.Diag)
 			want := distinctTexts(tc.oracle.Response.Errors)
 
@@ -205,6 +186,9 @@ func TestVarsSimulatedAnswers(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			if tc.oracle.Pending != "" {
+				t.Skip(tc.oracle.Pending)
+			}
 			if !signedByOracleInstance(t, tc) {
 				t.Skipf("answer taken on %s, the oracle instance is %s: not applicable",
 					tc.oracle.Signature.Instance.Version, gitlabver.OracleInstance())
@@ -289,6 +273,7 @@ func TestVarsProjectVariablesAreTheInputsTheCasesNeed(t *testing.T) {
 		"06_project_variable_cycle_with_job": {{Key: "P", Value: "$J"}},
 		"07_project_variable_raw_with_job":   {{Key: "P", Value: "$J", Raw: true}},
 		"09_inputs_expand_vars_masked":       {{Key: "SECRET", Value: "abcd1234efgh5678", Masked: true}},
+		"19_self_reference_project_and_job":  {{Key: "A", Value: "$A"}},
 	}
 	entries, err := os.ReadDir(filepath.FromSlash(varsCasesDir))
 	if err != nil {

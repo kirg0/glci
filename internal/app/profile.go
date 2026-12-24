@@ -273,12 +273,13 @@ func (r *runVariables) facts() vars.Facts {
 	}
 
 	return vars.Facts{
-		Git:       r.gitContext(),
-		Profile:   p,
-		RefFlag:   r.opts.Ref,
-		Env:       vars.LookupIn(r.opts.Environ),
-		Local:     vars.Local{DefaultBranch: r.localDefaultBranch},
-		ServerURL: r.serverURL,
+		Git:           r.gitContext(),
+		Profile:       p,
+		RefFlag:       r.opts.Ref,
+		Env:           vars.LookupIn(r.opts.Environ),
+		Local:         vars.Local{DefaultBranch: r.localDefaultBranch},
+		ServerURL:     r.serverURL,
+		ServerVersion: r.serverVersion,
 	}
 }
 

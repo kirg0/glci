@@ -181,6 +181,42 @@ func TestCommitTitleAndDescription(t *testing.T) {
 	}
 }
 
+func TestCommitMessageIsCutAtOneHundredThousandBytes(t *testing.T) {
+	t.Parallel()
+	const limit = 100000
+	tests := []struct {
+		name          string
+		message       string
+		wantMessage   int
+		wantTitle     int
+		wantDesc      int
+		wantTruncated string
+	}{
+		{"exactly the limit", strings.Repeat("x", limit), limit, limit, limit, "false"},
+		{"one byte over", strings.Repeat("x", limit+1), limit, limit, limit, "true"},
+		{"a short title over a long description", "title\n" + strings.Repeat("y", limit+1), limit, 5, limit, "true"},
+		{"a long message under the limit", "title\n" + strings.Repeat("y", limit-10), limit - 10 + 6, 5, limit - 10, "false"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			git := readGit(t, fullClone(tt.message, "2026-01-01T00:00:00Z", "A <a@b>"))
+			res, _ := synth(t, vars.Facts{Git: git}, vars.MomentRules)
+			got := map[string]int{}
+			for _, name := range []string{"CI_COMMIT_MESSAGE", "CI_COMMIT_TITLE", "CI_COMMIT_DESCRIPTION"} {
+				got[name] = len(predef(t, res, name).Value)
+			}
+			want := map[string]int{"CI_COMMIT_MESSAGE": tt.wantMessage, "CI_COMMIT_TITLE": tt.wantTitle, "CI_COMMIT_DESCRIPTION": tt.wantDesc}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("byte lengths (-want +got):\n%s", diff)
+			}
+			if flag := predef(t, res, "CI_COMMIT_MESSAGE_IS_TRUNCATED").Value; flag != tt.wantTruncated {
+				t.Errorf("CI_COMMIT_MESSAGE_IS_TRUNCATED = %q, want %q", flag, tt.wantTruncated)
+			}
+		})
+	}
+}
+
 func TestOneLineMessageHasADefinedEmptyDescription(t *testing.T) {
 	t.Parallel()
 	git := readGit(t, fullClone("just a title\n", "2026-01-01T00:00:00Z", "A <a@b>"))
@@ -550,6 +586,45 @@ func TestServerVersionIsThePinnedInstance(t *testing.T) {
 	}
 	if latest := gitlabver.LatestKnown().String(); latest != "18.11.9" && got["CI_SERVER_VERSION"] == latest {
 		t.Errorf("CI_SERVER_VERSION is the newest known target %s, not the pinned instance", latest)
+	}
+}
+
+func TestServerVersionSources(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		facts   string
+		env     map[string]string
+		want    string
+		wantAll [4]string
+	}{
+		{"stated two parts", "17.4", nil, "17.4.0", [4]string{"17.4.0", "17", "4", "0"}},
+		{"stated three parts", "17.4.2", nil, "17.4.2", [4]string{"17.4.2", "17", "4", "2"}},
+		{"stated beats the environment inside CI", "17.4", map[string]string{"GITLAB_CI": "true", "CI_SERVER_VERSION": "19.1.2"}, "17.4.0", [4]string{"17.4.0", "17", "4", "0"}},
+		{"the environment inside CI", "", map[string]string{"GITLAB_CI": "true", "CI_SERVER_VERSION": "19.1.2"}, "19.1.2", [4]string{"19.1.2", "19", "1", "2"}},
+		{"the environment inside CI with two parts is kept as written, the missing part is 0", "", map[string]string{"GITLAB_CI": "true", "CI_SERVER_VERSION": "19.1"}, "19.1", [4]string{"19.1", "19", "1", "0"}},
+		{"the environment outside CI is no source", "", map[string]string{"CI_SERVER_VERSION": "19.1.2"}, "18.11.9", [4]string{"18.11.9", "18", "11", "9"}},
+		{"nothing states it", "", nil, "18.11.9", [4]string{"18.11.9", "18", "11", "9"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res, _ := synth(t, vars.Facts{
+				Profile:       vars.Profile{Source: "push", Ref: "main"},
+				Env:           env(tt.env),
+				ServerVersion: tt.facts,
+			}, vars.MomentRules)
+			var got [4]string
+			for i, name := range []string{"CI_SERVER_VERSION", "CI_SERVER_VERSION_MAJOR", "CI_SERVER_VERSION_MINOR", "CI_SERVER_VERSION_PATCH"} {
+				got[i] = predef(t, res, name).Value
+			}
+			if got != tt.wantAll {
+				t.Errorf("server version parts = %q, want %q", got, tt.wantAll)
+			}
+			if got[0] != tt.want {
+				t.Errorf("CI_SERVER_VERSION = %q, want %q", got[0], tt.want)
+			}
+		})
 	}
 }
 

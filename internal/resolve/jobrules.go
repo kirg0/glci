@@ -233,12 +233,16 @@ func pipeRulesError(job string, list []model.Rule, jobAt errs.Position, err erro
 	if job != "" {
 		msg = re.SeedText(job)
 	}
-	hint := "compare_to " + strconv.Quote(mask(cte.Ref)) + " names no commit, and this clone is complete; GitLab creates no pipeline"
+	hint := compareToNoCommit(mask(cte.Ref))
 	if cte.Ref == "" {
 		hint = "compare_to is empty, so it names no commit; GitLab creates no pipeline"
 	}
 
 	return errs.New(checkPipeRules, at, msg).WithHint(hint), true
+}
+
+func compareToNoCommit(ref string) string {
+	return "compare_to " + strconv.Quote(ref) + " names no commit, and this clone is complete; GitLab creates no pipeline"
 }
 
 func matrixEnv(job, matrix model.Variables) model.Variables {

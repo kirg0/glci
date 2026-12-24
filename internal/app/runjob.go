@@ -275,8 +275,14 @@ type jobVariables struct {
 func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVariables, errs.List) {
 	store := t.store(rj, id, started, t.environment(rj, id, started))
 	expanded, list := store.Raw().RunnerVariables()
-	dir := jobValue(vars.NewCollection(vars.RunnerPass(expanded.Vars(), nil)), "CI_PROJECT_DIR")
-	passed := vars.RunnerPass(expanded.Vars(), func(name string) string { return exec.FileVarRef(dir, name) })
+	defs := expanded.Vars()
+	for i, v := range defs {
+		if v.Name == "CI_ENVIRONMENT_URL" && v.Level == vars.LevelPredefined {
+			defs[i].Raw = false
+		}
+	}
+	dir := jobValue(vars.NewCollection(vars.RunnerPass(defs, nil)), "CI_PROJECT_DIR")
+	passed := vars.RunnerPass(defs, func(name string) string { return exec.FileVarRef(dir, name) })
 	refs := make([]vars.Var, 0, len(passed))
 	for _, v := range passed {
 		if v.File {

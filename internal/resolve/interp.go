@@ -230,7 +230,7 @@ func expandVars(env ConfigVariables, read func(name string)) func(in string, _ [
 		for _, ref := range refs {
 			read(ref.Name)
 			if v, ok := c.Lookup(ref.Name); ok && v.Masked {
-				return nil, errors.New("masked variables cannot be expanded")
+				return nil, errors.New("variable expansion error: masked variables cannot be expanded")
 			}
 		}
 		lookup := func(name string) (string, bool) {

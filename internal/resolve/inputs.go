@@ -343,8 +343,7 @@ func (v *values) declaredDefault(name string, in *model.Input) {
 	if !in.HasDefault || in.Default == nil || matchesRegex(v.target, in, in.Default) {
 		return
 	}
-	v.report(declPos(in), "the default of input %s does not match its regex %s",
-		strconv.Quote(name), strconv.Quote(in.Regex))
+	v.report(declPos(in), "`%s` input: default value does not match required RegEx pattern", name)
 }
 
 func matchesRegex(target gitlabver.Target, in *model.Input, value any) bool {

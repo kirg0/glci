@@ -2,6 +2,7 @@ package vars_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -76,31 +77,10 @@ type oracleProbeDivergence struct {
 	why         string
 }
 
-var oracleProbeDivergences = map[string]oracleProbeDivergence{
-	"push.commit-message-100001/CI_COMMIT_MESSAGE_IS_TRUNCATED": {
-		glciValue: "false", glciDefined: true, tail: 11,
-		why: "glci never cuts a commit message; the instance cuts at 100000 bytes and says true",
-	},
-	"mr.description-empty/CI_MERGE_REQUEST_DESCRIPTION": {
-		tail: 114,
-		why:  "glci does not define the description of a merge request it makes up; the instance defines it, empty here",
-	},
-	"mr.description-short/CI_MERGE_REQUEST_DESCRIPTION": {
-		tail: 114,
-		why:  "glci does not define the description of a merge request it makes up",
-	},
-	"mr.description-long/CI_MERGE_REQUEST_DESCRIPTION": {
-		tail: 114,
-		why:  "glci does not define the description of a merge request it makes up",
-	},
-	"mr.assignees/CI_MERGE_REQUEST_ASSIGNEES": {
-		tail: 114,
-		why:  "glci does not define the assignees of a merge request it makes up",
-	},
-}
+var oracleProbeDivergences = map[string]oracleProbeDivergence{}
 
 // Ratchet: changes with oracleProbeDivergences in one diff; growth moves the border
-const knownOracleProbeDivergences = 5
+const knownOracleProbeDivergences = 0
 
 func TestOracleProbesOfTheContextLessVariables(t *testing.T) {
 	t.Parallel()
@@ -148,37 +128,37 @@ func TestOracleProbesOfTheContextLessVariables(t *testing.T) {
 			why:   "an emptied description is defined and empty",
 			probe: "mr.description-empty", variable: "CI_MERGE_REQUEST_DESCRIPTION", server: "",
 			proof: "CI_MERGE_REQUEST_DESCRIPTION:empty",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.description-empty"),
 		},
 		{
 			why:   "the truncation flag of an empty description",
 			probe: "mr.description-empty", variable: "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED", server: "false",
 			proof: "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:eq:false",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.description-empty"),
 		},
 		{
 			why:   "a short description is passed whole",
 			probe: "mr.description-short", variable: "CI_MERGE_REQUEST_DESCRIPTION", server: "short description",
 			proof: "CI_MERGE_REQUEST_DESCRIPTION:eq:short description",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.description-short"),
 		},
 		{
 			why:   "F20 is refuted at 18.11.9: a description of 2501 characters is passed whole",
 			probe: "mr.description-long", variable: "CI_MERGE_REQUEST_DESCRIPTION", server: longDescription.Description,
 			proof: "CI_MERGE_REQUEST_DESCRIPTION:match:full-2501",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.description-long"),
 		},
 		{
 			why:   "F20 is refuted at 18.11.9: the flag is false at 2501 characters",
 			probe: "mr.description-long", variable: "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED", server: "false",
 			proof: "CI_MERGE_REQUEST_DESCRIPTION_IS_TRUNCATED:eq:false",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.description-long"),
 		},
 		{
 			why:   "the assignee of a merge request is its username",
 			probe: "mr.assignees", variable: "CI_MERGE_REQUEST_ASSIGNEES", server: "root",
 			proof: "CI_MERGE_REQUEST_ASSIGNEES:eq:root",
-			facts: mergeRequestFacts,
+			facts: mergeRequestFacts("mr.assignees"),
 		},
 	}
 
@@ -243,8 +223,36 @@ func commitFacts(probe string) func(t *testing.T) vars.Facts {
 	}
 }
 
-func mergeRequestFacts(*testing.T) vars.Facts {
-	return vars.Facts{Git: gitctx.Context{DefaultBranch: gitctx.Present("main")}, Profile: vars.Profile{Source: "merge_request_event", Ref: "oracle-mr-src", BaseRef: "oracle-mr-dst"}}
+func mergeRequestFacts(probe string) func(t *testing.T) vars.Facts {
+	return func(t *testing.T) vars.Facts {
+		t.Helper()
+
+		var input struct {
+			Description       string   `json:"description"`
+			AssigneeUsernames []string `json:"assignee_usernames"`
+		}
+		raw, err := os.ReadFile(filepath.Join(oracleProbesDir, probe, "merge-request.json"))
+		switch {
+		case err == nil:
+			if err := json.Unmarshal(raw, &input); err != nil {
+				t.Fatalf("%s/merge-request.json: %v", probe, err)
+			}
+		case !errors.Is(err, os.ErrNotExist):
+			t.Fatal(err)
+		}
+		variables := map[string]string{"CI_MERGE_REQUEST_DESCRIPTION": input.Description}
+		if len(input.AssigneeUsernames) > 0 {
+			variables["CI_MERGE_REQUEST_ASSIGNEES"] = strings.Join(input.AssigneeUsernames, ",")
+		}
+
+		return vars.Facts{
+			Git: gitctx.Context{DefaultBranch: gitctx.Present("main")},
+			Profile: vars.Profile{
+				Source: "merge_request_event", Ref: "oracle-mr-src", BaseRef: "oracle-mr-dst",
+				Variables: variables,
+			},
+		}
+	}
 }
 
 type jobGroupRow struct {
@@ -253,13 +261,10 @@ type jobGroupRow struct {
 	serverName string
 }
 
-var jobGroupDivergences = map[string]int{
-	"a 1/3": 89, "b 1:3": 89, "c 1 3": 89, "d 1\\3": 89, "e [x] [y]": 89,
-	"f 1/3 2/4": 89, "g 1/2 3/4 5/6 7/8": 89, "h [x]": 89,
-}
+var jobGroupDivergences = map[string]int{}
 
 // Ratchet: changes with jobGroupDivergences in one diff; growth moves the border
-const knownJobGroupDivergences = 8
+const knownJobGroupDivergences = 0
 
 func TestOracleProbesOfJobGroupName(t *testing.T) {
 	t.Parallel()

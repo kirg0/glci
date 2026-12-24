@@ -588,6 +588,106 @@ func TestExpandedCycle(t *testing.T) {
 	}
 }
 
+func TestExpandedSelfReference(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		why      string
+		chain    []vars.Var
+		want     map[string]string
+		wantDiag string
+	}{
+		{
+			name:  "nothing below",
+			why:   "no earlier A: the reference expands to the empty string, no cycle",
+			chain: []vars.Var{{Name: "A", Value: "$A", Level: vars.LevelJob}},
+			want:  map[string]string{"A": ""},
+		},
+		{
+			name: "the next definition below",
+			why:  "a project A under the profile A: the reference takes the project value",
+			chain: []vars.Var{
+				{Name: "A", Value: "hello", Level: vars.LevelSecret},
+				{Name: "A", Value: "$A", Level: vars.LevelProfile},
+			},
+			want: map[string]string{"A": "hello"},
+		},
+		{
+			name: "job and global are one slot",
+			why:  "variables: of the job replaces variables: of the file by key, so the job A has nothing below it",
+			chain: []vars.Var{
+				{Name: "A", Value: "$A", Level: vars.LevelGlobal},
+				{Name: "A", Value: "$A", Level: vars.LevelJob},
+			},
+			want: map[string]string{"A": ""},
+		},
+		{
+			name: "rule and job are one slot",
+			why:  "rules:variables: merges into the job variables by key",
+			chain: []vars.Var{
+				{Name: "A", Value: "$A", Level: vars.LevelJob},
+				{Name: "A", Value: "$A", Level: vars.LevelRule},
+			},
+			want: map[string]string{"A": ""},
+		},
+		{
+			name: "two slots that both refer to themselves",
+			why:  "the sort edges go to every element of the name: the two As form a component",
+			chain: []vars.Var{
+				{Name: "A", Value: "$A", Level: vars.LevelSecret},
+				{Name: "A", Value: "$A", Level: vars.LevelJob},
+			},
+			wantDiag: `circular variable reference detected: ["A", "A"]`,
+		},
+		{
+			name: "a pair across two slots, order of the names not measured on the instance (tail 629)",
+			why:  "the project A refers to B and the job B refers back to A; glci names the component in declared order, the server order is open",
+			chain: []vars.Var{
+				{Name: "A", Value: "$B", Level: vars.LevelSecret},
+				{Name: "B", Value: "$A", Level: vars.LevelJob},
+			},
+			wantDiag: `circular variable reference detected: ["B", "A"]`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			exp, list := storeOf(tt.chain).Expanded(vars.Options{})
+			if tt.wantDiag != "" {
+				if list.Len() != 1 || list.Errs[0].Msg != tt.wantDiag {
+					t.Errorf("diagnostics = %v, want one %q\nwhy: %s", list, tt.wantDiag, tt.why)
+				}
+
+				return
+			}
+			if !list.IsEmpty() {
+				t.Fatalf("diagnostics = %v, want none\nwhy: %s", list, tt.why)
+			}
+			got := map[string]string{}
+			for name := range tt.want {
+				got[name], _ = exp.Value(name)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("values (-want +got):\nwhy: %s\n%s", tt.why, diff)
+			}
+		})
+	}
+}
+
+func TestRunnerVariablesKeepsASelfReferenceWithNothingBelow(t *testing.T) {
+	t.Parallel()
+
+	got, list := vars.NewCollection([]vars.Var{{Name: "A", Value: "$A"}}).RunnerVariables()
+	if !list.IsEmpty() {
+		t.Fatalf("diagnostics = %v, want none: a self reference is no cycle", list)
+	}
+	if v, _ := got.Value("A"); v != "$A" {
+		t.Errorf("A = %q, want %q: the runner step keeps an undefined reference", v, "$A")
+	}
+}
+
 func TestRefsFindsReferencesBySide(t *testing.T) {
 	t.Parallel()
 	const server = "$A-${B}-%C%-$$D"

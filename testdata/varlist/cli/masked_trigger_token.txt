@@ -148,10 +148,10 @@ CI_SERVER_TLS_CA_FILE                          <not defined>                    
 CI_SERVER_TLS_CERT_FILE                        <not defined>                             profile default: not defined in a trigger pipeline while rules are evaluated (SPEC §11.4)
 CI_SERVER_TLS_KEY_FILE                         <not defined>                             profile default: not defined in a trigger pipeline while rules are evaluated (SPEC §11.4)
 CI_SERVER_URL                                  ""                                        predefined (unknown): gitlab.url is not set in config.yml
-CI_SERVER_VERSION                              18.11.9                                   predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
-CI_SERVER_VERSION_MAJOR                        18                                        predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
-CI_SERVER_VERSION_MINOR                        11                                        predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
-CI_SERVER_VERSION_PATCH                        9                                         predefined (default): the version of the instance is not known, the version the predefined table is pinned to stands in
+CI_SERVER_VERSION                              19.2.0                                    predefined (config)
+CI_SERVER_VERSION_MAJOR                        19                                        predefined (config)
+CI_SERVER_VERSION_MINOR                        2                                         predefined (config)
+CI_SERVER_VERSION_PATCH                        0                                         predefined (config)
 CI_SHARED_ENVIRONMENT                          <not defined>                             profile default: not defined in a trigger pipeline while rules are evaluated (SPEC §11.4)
 CI_TEMPLATE_REGISTRY_HOST                      registry.gitlab.com                       predefined (constant)
 CI_TRIGGER_SHORT_TOKEN                         [MASKED]                                  predefined (unknown): the profile does not set it

@@ -3,6 +3,7 @@ package vars
 import (
 	"hash/fnv"
 	"net/url"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -116,9 +117,9 @@ func Table() []Def {
 		{"CI_COMMIT_BRANCH", "profile ref and tag, filtered by source", (*synth).branch},
 		{"CI_COMMIT_TAG", "profile ref and tag, filtered by source", (*synth).tag},
 		{"CI_COMMIT_REF_PROTECTED", "profile protected", (*synth).refProtected},
-		{"CI_COMMIT_MESSAGE", "git log -1, the message", func(s *synth) Predef { return s.envOr("CI_COMMIT_MESSAGE", fromGit(s.f.Git.Message)) }},
-		{"CI_COMMIT_TITLE", "git log -1, the first line of the message", (*synth).commitTitle},
-		{"CI_COMMIT_DESCRIPTION", "git log -1, after the first line, the whole message when the title is cut", (*synth).commitDescription},
+		{"CI_COMMIT_MESSAGE", "git log -1, the message, cut to its first 100000 bytes", (*synth).commitMessage},
+		{"CI_COMMIT_TITLE", "git log -1, the first line of the message, cut to its first 100000 bytes", (*synth).commitTitle},
+		{"CI_COMMIT_DESCRIPTION", "git log -1, after the first line, the whole message when the title is cut, cut to its first 100000 bytes", (*synth).commitDescription},
 		{"CI_COMMIT_TIMESTAMP", "git log -1, the committer date (%cI)", func(s *synth) Predef { return s.envOr("CI_COMMIT_TIMESTAMP", fromGit(s.f.Git.Timestamp)) }},
 		{"CI_COMMIT_AUTHOR", "git log -1, the author (%an <%ae>)", func(s *synth) Predef { return s.envOr("CI_COMMIT_AUTHOR", fromGit(s.f.Git.Author)) }},
 		{"CI_DEFAULT_BRANCH", "git symbolic-ref refs/remotes/origin/HEAD, local.yml, asked, main", (*synth).defaultBranch},
@@ -238,9 +239,7 @@ func Table() []Def {
 		{"GITLAB_USER_LOGIN", "profile: the user who started the pipeline", func(s *synth) Predef { return s.stated("GITLAB_USER_LOGIN", unknown("the profile does not set it")) }},
 		{"GITLAB_USER_NAME", "profile: the user who started the pipeline", func(s *synth) Predef { return s.stated("GITLAB_USER_NAME", unknown("the profile does not set it")) }},
 
-		{"CI_COMMIT_MESSAGE_IS_TRUNCATED", `"false": CI_COMMIT_MESSAGE is never cut`, func(s *synth) Predef {
-			return s.envOr("CI_COMMIT_MESSAGE_IS_TRUNCATED", constant("false"))
-		}},
+		{"CI_COMMIT_MESSAGE_IS_TRUNCATED", `"true" when CI_COMMIT_MESSAGE is longer than 100000 bytes, else "false"`, (*synth).commitMessageTruncated},
 		{"CI_COMMIT_TAG_MESSAGE", "profile: the message of an annotated tag", func(s *synth) Predef {
 			return s.stated("CI_COMMIT_TAG_MESSAGE", unknown("the message of the tag is not read from git and the profile does not set it"))
 		}},
@@ -288,7 +287,7 @@ func Table() []Def {
 		{"CI_SERVER", `"yes"`, func(s *synth) Predef { return s.envOr("CI_SERVER", constant("yes")) }},
 		{"CI_SERVER_NAME", `"GitLab"`, func(s *synth) Predef { return s.envOr("CI_SERVER_NAME", constant("GitLab")) }},
 		{"CI_SERVER_REVISION", "synthetic, local", func(s *synth) Predef { return s.envOr("CI_SERVER_REVISION", synthetic(localRunner)) }},
-		{"CI_SERVER_VERSION", "the version of the pinned oracle instance, 18.11.9", func(s *synth) Predef { return s.serverVersion("CI_SERVER_VERSION", -1) }},
+		{"CI_SERVER_VERSION", "the target version of --gitlab-version or gitlab.version, else the version of the pinned oracle instance, 18.11.9", func(s *synth) Predef { return s.serverVersion("CI_SERVER_VERSION", -1) }},
 		{"CI_SERVER_VERSION_MAJOR", "CI_SERVER_VERSION", func(s *synth) Predef { return s.serverVersion("CI_SERVER_VERSION_MAJOR", 0) }},
 		{"CI_SERVER_VERSION_MINOR", "CI_SERVER_VERSION", func(s *synth) Predef { return s.serverVersion("CI_SERVER_VERSION_MINOR", 1) }},
 		{"CI_SERVER_VERSION_PATCH", "CI_SERVER_VERSION", func(s *synth) Predef { return s.serverVersion("CI_SERVER_VERSION_PATCH", 2) }},
@@ -719,9 +718,38 @@ func (s *synth) commitTitle() Predef {
 	}
 	p := fromGit(s.f.Git.Message)
 	if p.Defined && p.Source == SourceGit {
-		p.Value = CommitTitle(p.Value)
+		p.Value = truncateBytes(CommitTitle(p.Value))
 	}
 	return p
+}
+
+const commitMessageLimit = 100000
+
+func truncateBytes(text string) string {
+	if len(text) > commitMessageLimit {
+		return text[:commitMessageLimit]
+	}
+	return text
+}
+
+func (s *synth) commitMessage() Predef {
+	if p, ok := s.env("CI_COMMIT_MESSAGE"); ok {
+		return p
+	}
+	p := fromGit(s.f.Git.Message)
+	p.Value = truncateBytes(p.Value)
+	return p
+}
+
+func (s *synth) commitMessageTruncated() Predef {
+	if p, ok := s.env("CI_COMMIT_MESSAGE_IS_TRUNCATED"); ok {
+		return p
+	}
+	msg := s.f.Git.Message
+	if !msg.OK() {
+		return constant("false")
+	}
+	return Predef{Value: strconv.FormatBool(len(msg.Text) > commitMessageLimit), Defined: true, Source: SourceGit}
 }
 
 func (s *synth) commitDescription() Predef {
@@ -734,7 +762,7 @@ func (s *synth) commitDescription() Predef {
 	}
 	p := fromGit(msg)
 	if p.Defined && p.Source == SourceGit {
-		p.Value = CommitDescription(p.Value)
+		p.Value = truncateBytes(CommitDescription(p.Value))
 	}
 	return p
 }
@@ -1191,35 +1219,14 @@ func (s *synth) jobURL() Predef {
 	return project
 }
 
+var parallelSuffix = regexp.MustCompile(`(?:[\x08\s\v:]+(?:\[.*\]|\d+[\s\v:/\\]+\d+)){1,3}[\s\v]*\z`)
+
 func jobGroupName(j *Job) string {
 	name := j.Name
-	if j.NodeTotal <= 0 {
-		return name
+	if loc := parallelSuffix.FindStringIndex(name); loc != nil {
+		name = name[:loc[0]]
 	}
-	if strings.HasSuffix(name, "]") {
-		if i := strings.LastIndex(name, " ["); i > 0 {
-			return strings.TrimSuffix(name[:i], ":")
-		}
-	}
-	if i := strings.LastIndexByte(name, ' '); i > 0 {
-		index, total, ok := strings.Cut(name[i+1:], "/")
-		if ok && isDigits(index) && isDigits(total) {
-			return name[:i]
-		}
-	}
-	return name
-}
-
-func isDigits(text string) bool {
-	if text == "" {
-		return false
-	}
-	for _, c := range text {
-		if c < '0' || c > '9' {
-			return false
-		}
-	}
-	return true
+	return strings.Trim(name, "\x00\t\n\v\f\r ")
 }
 
 func (s *synth) environmentAction() Predef {
@@ -1325,21 +1332,30 @@ func (s *synth) dependencyProxyPrefix(name, namespace string) Predef {
 	return server
 }
 
-// The pinned oracle instance, not the resolve's target version: docs/tails.md 9
 func (s *synth) serverVersion(name string, part int) Predef {
+	if s.f.ServerVersion != "" {
+		return Predef{Value: versionPart(s.f.ServerVersion, part), Defined: true, Source: SourceConfig}
+	}
 	if p, ok := s.env(name); ok {
 		return p
 	}
-	parts := strings.Split(gitlabver.OracleInstance().String(), ".")
+	if p, ok := s.env("CI_SERVER_VERSION"); ok {
+		p.Value = versionPart(p.Value, part)
+		return p
+	}
+	return Predef{Value: versionPart(gitlabver.OracleInstance().String(), part), Defined: true, Source: SourceDefault,
+		Reason: "the version of the instance is not known, the version the predefined table is pinned to stands in"}
+}
+
+func versionPart(version string, part int) string {
+	parts := strings.Split(version, ".")
 	for len(parts) < 3 {
 		parts = append(parts, "0")
 	}
-	value := strings.Join(parts[:3], ".")
 	if part >= 0 && part < len(parts) {
-		value = parts[part]
+		return parts[part]
 	}
-	return Predef{Value: value, Defined: true, Source: SourceDefault,
-		Reason: "the version of the instance is not known, the version the predefined table is pinned to stands in"}
+	return strings.Join(parts[:3], ".")
 }
 
 func RemoteProjectPath(remote string) string {

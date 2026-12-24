@@ -57,13 +57,13 @@ func TestJobTableEnvironmentVariables(t *testing.T) {
 		},
 		{
 			name: "tier and url written",
-			why:  "deployment_tier and url are passed as written, the url left for the runner to expand",
+			why:  "deployment_tier is passed as written and the url is expanded at the runner step",
 			env:  &model.Environment{Name: "probe", URL: "https://$CI_COMMIT_REF_SLUG.example.com", DeploymentTier: "staging"},
 			want: map[string]string{
 				"CI_ENVIRONMENT_NAME":   "probe",
 				"CI_ENVIRONMENT_ACTION": "start",
 				"CI_ENVIRONMENT_TIER":   "staging",
-				"CI_ENVIRONMENT_URL":    "https://$CI_COMMIT_REF_SLUG.example.com",
+				"CI_ENVIRONMENT_URL":    "https://feature-x.example.com",
 			},
 			slug: "probe",
 		},

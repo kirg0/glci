@@ -810,7 +810,7 @@ func TestValuesReportsADefaultThatDoesNotMatchItsRegex(t *testing.T) {
 
 		res, diags := settle(t, src)
 
-		wantValues(t, diags, []string{`the default of input "x" does not match its regex "^(low|high)$"`})
+		wantValues(t, diags, []string{"`x` input: default value does not match required RegEx pattern"})
 		if got := res.Values["x"]; got != "medium" {
 			t.Errorf("x settled as %v, want medium: a bad default is still the default", got)
 		}
@@ -823,7 +823,7 @@ func TestValuesReportsADefaultThatDoesNotMatchItsRegex(t *testing.T) {
 		t.Parallel()
 
 		_, diags := settle(t, src, carried(resolve.SourceInputFlag, map[string]any{"x": "low"}))
-		wantValues(t, diags, []string{`the default of input "x" does not match its regex "^(low|high)$"`})
+		wantValues(t, diags, []string{"`x` input: default value does not match required RegEx pattern"})
 	})
 }
 

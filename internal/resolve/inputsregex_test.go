@@ -73,7 +73,7 @@ func TestValuesMatchesTheRegexOfADefaultAgainstRubyToS(t *testing.T) {
 		{
 			name: "an array default of the declaration against a wrong pattern",
 			src:  "spec:\n  inputs:\n    x:\n      regex: '^x'\n      default: [a, b]\n",
-			want: []string{`the default of input "x" does not match its regex "^x"`},
+			want: []string{"`x` input: default value does not match required RegEx pattern"},
 		},
 		{
 			name: "a mapping default of the declaration",

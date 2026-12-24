@@ -73,7 +73,27 @@ func TestRunJobStartsOverACycleOutsideTheRulesStore(t *testing.T) {
 	if diff := cmp.Diff([]string{"A=$A", "B=$B"}, mine); diff != "" {
 		t.Errorf("A and B in env (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{`job "build": circular variable reference detected: A, B`}, got.warns); diff != "" {
+	if diff := cmp.Diff([]string{`job "build": circular variable reference detected: ["A", "B"]`}, got.warns); diff != "" {
 		t.Errorf("warnings (-want +got):\n%s", diff)
+	}
+}
+
+func TestJobTableExpandsTheEnvironmentURLAtTheRunnerStep(t *testing.T) {
+	t.Parallel()
+
+	tables := jobTables{facts: vars.Facts{ProjectDir: zzzProjectDir}}
+	rj := zzzJob(func(rj *model.ResolvedJob) {
+		rj.Environment = &model.Environment{Name: "zzz-env", URL: "https://$APP_HOST/x"}
+	})
+	rj.Env = zzzVars("APP_HOST", "example.com", "LINK", "$CI_ENVIRONMENT_URL")
+
+	got, _ := tables.of(rj, 1, time.Time{})
+	for _, want := range []string{
+		"CI_ENVIRONMENT_URL=https://example.com/x",
+		"LINK=https://$APP_HOST/x",
+	} {
+		if !slices.Contains(got.env, want) {
+			t.Errorf("env lacks %q: the URL is expanded once, by the runner step, and a reference to it is not scanned again\nenv: %q", want, got.env)
+		}
 	}
 }

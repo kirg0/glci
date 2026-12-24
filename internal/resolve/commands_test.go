@@ -185,6 +185,12 @@ func TestCommandsDepthIsReportedWhereTheValueWasWritten(t *testing.T) {
 func resolveThroughTyped(t *testing.T, src []byte, opts resolve.TypedPhaseOptions) (*resolve.State, []byte) {
 	t.Helper()
 
+	return resolveThroughTypedWith(t, src, opts, resolve.IncludeVariables{})
+}
+
+func resolveThroughTypedWith(t *testing.T, src []byte, opts resolve.TypedPhaseOptions, variables resolve.IncludeVariables) (*resolve.State, []byte) {
+	t.Helper()
+
 	target, _ := gitlabver.Resolve(gitlabver.Sources{})
 	st := &resolve.State{
 		File:   rootFile,
@@ -193,6 +199,7 @@ func resolveThroughTyped(t *testing.T, src []byte, opts resolve.TypedPhaseOption
 		Target: target,
 	}
 	phases := realPhases()
+	phases[2] = resolve.NewIncludePhase(nil, nil, variables)
 	phases[len(phases)-1] = resolve.NewTypedPhase(opts)
 	snap := &seamSnapshot{at: resolve.PhaseReference}
 

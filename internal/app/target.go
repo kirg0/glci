@@ -25,6 +25,14 @@ func targetOf(opts LintOptions, gitlab config.GitLab) (gitlabver.Target, []*gitl
 	})
 }
 
+func statedServerVersion(opts LintOptions, gitlab config.GitLab) string {
+	target, _ := targetOf(opts, gitlab)
+	if target.Source != gitlabver.SourceFlag && target.Source != gitlabver.SourceConfig {
+		return ""
+	}
+	return target.Version.String()
+}
+
 func limitsOf(l config.Limits) gitlabver.Limits {
 	return gitlabver.Limits{
 		CIMaxIncludes:           l.CIMaxIncludes,

@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -72,12 +73,31 @@ func (p workflowPhase) Run(_ context.Context, st *State) errs.List {
 	return p.name(res, wf, env)
 }
 
+func noCompareTo(d *model.RuleDecision, rule int, reason string) {
+	for i := range d.Evaluations {
+		ev := &d.Evaluations[i]
+		if ev.Index != rule {
+			continue
+		}
+		for j := range ev.Clauses {
+			if ev.Clauses[j].Kind == model.ClauseChanges {
+				ev.Clauses[j].Reason = reason
+			}
+		}
+	}
+}
+
 func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.WorkflowRule, env *workflowEnv, target gitlabver.Target) errs.List {
 	raw, expanded := env.ifCollections()
 	ctx := ruleContext(raw, func() vars.Collection { return expanded }, target, p.opts.Changes, p.opts.Exists)
 
 	list := decisionRules(wfRules)
 	d, err := rules.Decide(list, ctx)
+	re, isRule := errors.AsType[*rules.RuleError](err)
+	if cte, ok := errors.AsType[*rules.CompareToError](err); ok && isRule && cte.Ref != "" && !cte.Null {
+		err = nil
+		noCompareTo(&d, re.Index, compareToNoCommit(raw.Mask(cte.Ref)))
+	}
 	res.Decision = d
 	var diags errs.List
 	switch {

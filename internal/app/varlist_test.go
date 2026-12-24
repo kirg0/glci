@@ -595,3 +595,44 @@ func TestListVariablesMasksATokenNameWhereverItIsSet(t *testing.T) {
 		}
 	}
 }
+
+func TestListVariablesTakesTheServerVersionOnlyFromWhatIsStated(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		config  string
+		flag    string
+		environ []string
+		want    [4]string
+	}{
+		{"--gitlab-version", "", "17.4", nil, [4]string{"17.4.0", "17", "4", "0"}},
+		{"gitlab.version of config.yml", "gitlab:\n  version: \"17.4\"\n", "", nil, [4]string{"17.4.0", "17", "4", "0"}},
+		{"the flag beats config.yml", "gitlab:\n  version: \"16.11\"\n", "17.4", nil, [4]string{"17.4.0", "17", "4", "0"}},
+		{"CI_SERVER_VERSION outside CI is no source", "", "", []string{"CI_SERVER_VERSION=19.1.2"}, [4]string{"18.11.9", "18", "11", "9"}},
+		{"the flag beats CI_SERVER_VERSION outside CI", "", "17.4", []string{"CI_SERVER_VERSION=19.1.2"}, [4]string{"17.4.0", "17", "4", "0"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			files := map[string]string{".gitlab-ci.yml": varlistConfig}
+			if tt.config != "" {
+				files[".glci/config.yml"] = tt.config
+			}
+			opts := varsOptions(writeRepo(t, files))
+			opts.GitLabVersion = tt.flag
+			opts.Environ = tt.environ
+			_, rec := listVariables(t, opts)
+			rows := listedRows(t, rec)
+
+			var got [4]string
+			for i, name := range []string{"CI_SERVER_VERSION", "CI_SERVER_VERSION_MAJOR", "CI_SERVER_VERSION_MINOR", "CI_SERVER_VERSION_PATCH"} {
+				got[i] = rows[name].Value
+			}
+			if got != tt.want {
+				t.Errorf("server version parts = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

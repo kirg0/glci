@@ -54,9 +54,9 @@ func TestInterpolateExpandVarsIsExpandExisting(t *testing.T) {
 		{name: "without a collection every name stays", value: "$A", coll: nil, want: "[$A]"},
 		{name: "a masked variable nobody names is no refusal", value: "$A", coll: &coll, want: "[a]"},
 		{name: "a masked variable is refused", value: "$SECRET", coll: &coll, wantDiag: []string{
-			"error in `expand_vars` function", "masked variables cannot be expanded"}},
+			"error in `expand_vars` function: variable expansion error: masked variables cannot be expanded"}},
 		{name: "a masked variable in braces is refused", value: "x-${SECRET}", coll: &coll, wantDiag: []string{
-			"error in `expand_vars` function", "masked variables cannot be expanded"}},
+			"error in `expand_vars` function: variable expansion error: masked variables cannot be expanded"}},
 	}
 
 	for _, tt := range tests {

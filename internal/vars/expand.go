@@ -3,6 +3,7 @@ package vars
 import (
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -259,10 +260,53 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 	state := map[string]int{}
 	out := map[string]string{}
 	var list errs.List
-	var cycles [][]string
+	mayCycle := c.lowerRefs()
 
-	var visit func(name string, path []string) (string, bool)
-	visit = func(name string, path []string) (string, bool) {
+	type lowerKey struct {
+		name string
+		at   int
+	}
+	lowerOut := map[lowerKey]string{}
+	var visit func(name string) (string, bool)
+	var lower func(name string, at int) (string, bool)
+	lookupIn := func(name string, at int) Lookup {
+		return func(ref string) (string, bool) {
+			if ref == name {
+				return lower(name, at)
+			}
+			if r, ok := c.vars[ref]; ok && (r.Raw && m.keepRawRefs || r.File && m.keepFileRefs) {
+				mayCycle = mayCycle || !r.Raw
+				return "", false
+			}
+			return visit(ref)
+		}
+	}
+	expandOne := func(v Var, lookup Lookup) string {
+		o := opt
+		if o.Pos.IsZero() {
+			o.Pos = v.Pos
+		}
+		val, _, errsOf := expandForms(v.Value, forms, lookup, o)
+		list.Append(errsOf)
+		return val
+	}
+	lower = func(name string, at int) (string, bool) {
+		defs := c.below[name]
+		if at >= len(defs) {
+			return "", false
+		}
+		if v := defs[at]; v.Raw {
+			return v.Value, true
+		}
+		key := lowerKey{name: name, at: at}
+		if val, ok := lowerOut[key]; ok {
+			return val, true
+		}
+		val := expandOne(defs[at], lookupIn(name, at+1))
+		lowerOut[key] = val
+		return val, true
+	}
+	visit = func(name string) (string, bool) {
 		v, ok := c.vars[name]
 		if !ok {
 			return "", false
@@ -271,16 +315,7 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		case done:
 			return out[name], true
 		case visiting:
-			start := 0
-			for i, n := range path {
-				if n == name {
-					start = i
-					break
-				}
-			}
-			if cyc := c.declared(path[start:]); !slices.ContainsFunc(cycles, func(seen []string) bool { return slices.Equal(seen, cyc) }) {
-				cycles = append(cycles, cyc)
-			}
+			mayCycle = true
 			return v.Value, true
 		}
 		if v.Raw {
@@ -289,30 +324,25 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 			return v.Value, true
 		}
 		state[name] = visiting
-		next := append(slices.Clip(path), name)
-		lookup := func(ref string) (string, bool) {
-			if r, ok := c.vars[ref]; ok && (r.Raw && m.keepRawRefs || r.File && m.keepFileRefs) {
-				return "", false
-			}
-			return visit(ref, next)
-		}
-		o := opt
-		if o.Pos.IsZero() {
-			o.Pos = v.Pos
-		}
-		val, _, errsOf := expandForms(v.Value, forms, lookup, o)
-		list.Append(errsOf)
+		val := expandOne(v, lookupIn(name, 0))
 		state[name] = done
 		out[name] = val
 		return val, true
 	}
 	for _, n := range c.order {
-		visit(n, nil)
+		visit(n)
 	}
 
-	if m.wholeOnCycle && len(cycles) > 0 {
+	var cycles [][]string
+	if mayCycle {
+		cycles = c.cycles(nil)
+	}
+	if len(cycles) == 0 {
+		return c.expanded(out, nil), list
+	}
+	if m.wholeOnCycle {
 		var one errs.List
-		one.Add(c.cycleError(cycles[0]))
+		one.Add(c.cycleError(cycles))
 		return c.clone(), one
 	}
 	onCycle := map[string]bool{}
@@ -320,9 +350,12 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		for _, n := range cyc {
 			onCycle[n] = true
 		}
-		list.Add(c.cycleError(cyc))
 	}
+	list.Add(c.cycleError(cycles))
+	return c.expanded(out, onCycle), list
+}
 
+func (c Collection) expanded(out map[string]string, onCycle map[string]bool) Collection {
 	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...)}
 	for _, n := range c.order {
 		v := c.vars[n]
@@ -331,23 +364,132 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		}
 		res.vars[n] = v
 	}
-	return res, list
+	return res
+}
+
+// Without a lower definition that refers to a name, every edge is one the walk of expandAll follows, and the walk
+// meets each cycle as a name still being expanded
+func (c Collection) lowerRefs() bool {
+	for _, defs := range c.below {
+		for _, v := range defs {
+			if !v.Raw && strings.ContainsAny(v.Value, "$%") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (c Collection) definitions(name string) int {
+	if _, ok := c.vars[name]; !ok {
+		return 0
+	}
+	return 1 + len(c.below[name])
+}
+
+func (c Collection) stack(name string) []Var {
+	v, ok := c.vars[name]
+	if !ok {
+		return nil
+	}
+	return append([]Var{v}, c.below[name]...)
+}
+
+func (c Collection) definition(name string, at int) Var {
+	if at == 0 {
+		return c.vars[name]
+	}
+	return c.below[name][at-1]
+}
+
+// A reference is an edge to every definition of the name: a lone self-reference is a component of one, which is
+// not a cycle, while two definitions of A that both refer to A form one
+func (c Collection) cycles(only map[string]bool) [][]string {
+	type node struct {
+		name string
+		at   int
+	}
+	index := map[node]int{}
+	low := map[node]int{}
+	onStack := map[node]bool{}
+	var stack []node
+	var out [][]string
+	next := 0
+
+	var connect func(n node)
+	connect = func(n node) {
+		index[n], low[n] = next, next
+		next++
+		stack = append(stack, n)
+		onStack[n] = true
+		if v := c.definition(n.name, n.at); !v.Raw {
+			for _, r := range Refs(v.Value, SideGitLab) {
+				if only != nil && !only[r.Name] {
+					continue
+				}
+				for at := range c.definitions(r.Name) {
+					child := node{name: r.Name, at: at}
+					if _, seen := index[child]; !seen {
+						connect(child)
+						low[n] = min(low[n], low[child])
+					} else if onStack[child] {
+						low[n] = min(low[n], index[child])
+					}
+				}
+			}
+		}
+		if low[n] != index[n] {
+			return
+		}
+		var names []string
+		for {
+			top := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			onStack[top] = false
+			names = append(names, top.name)
+			if top == n {
+				break
+			}
+		}
+		if len(names) > 1 {
+			out = append(out, c.declared(names))
+		}
+	}
+	for _, name := range c.order {
+		if only != nil && !only[name] {
+			continue
+		}
+		for at := range c.definitions(name) {
+			if _, seen := index[node{name: name, at: at}]; !seen {
+				connect(node{name: name, at: at})
+			}
+		}
+	}
+	return out
 }
 
 func (c Collection) declared(names []string) []string {
 	out := slices.Clone(names)
-	slices.SortFunc(out, func(a, b string) int {
+	slices.SortStableFunc(out, func(a, b string) int {
 		return slices.Index(c.order, a) - slices.Index(c.order, b)
 	})
 	return out
 }
 
-func (c Collection) cycleError(cycle []string) errs.Error {
-	return errs.New("", c.vars[cycle[0]].Pos, "circular variable reference detected: "+strings.Join(cycle, ", "))
+func (c Collection) cycleError(cycles [][]string) errs.Error {
+	parts := make([]string, 0, len(cycles))
+	for _, cyc := range cycles {
+		quoted := make([]string, 0, len(cyc))
+		for _, n := range cyc {
+			quoted = append(quoted, strconv.Quote(n))
+		}
+		parts = append(parts, "["+strings.Join(quoted, ", ")+"]")
+	}
+	return errs.New("", c.vars[cycles[0][0]].Pos, "circular variable reference detected: "+strings.Join(parts, ", "))
 }
 
 func (c Collection) clone() Collection {
-	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...)}
+	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), below: c.below}
 	for _, n := range c.order {
 		res.vars[n] = c.vars[n]
 	}
