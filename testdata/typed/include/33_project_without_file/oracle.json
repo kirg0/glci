@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "33_project_without_file",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - project: group/proj\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "include:include config must specify the file where to fetch the config from",
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- project: group/proj\n",
+    "includes": []
+  }
+}

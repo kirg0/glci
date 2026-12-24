@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "11_remote_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: [a]\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `[\"a\"]` needs to be a string"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

@@ -1,0 +1,4 @@
+include:
+  - template: [a, b]
+a:
+  script: [echo]

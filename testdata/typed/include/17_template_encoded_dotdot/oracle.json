@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "17_template_encoded_dotdot",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - template: \"%2e%2e/Jobs/Test.gitlab-ci.yml\"\na:\n  script: [echo]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

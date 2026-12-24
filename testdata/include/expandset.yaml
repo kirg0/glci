@@ -21,6 +21,7 @@
 #   server       GitLab's text, the hint after "GitLab refuses the pipeline: "; required with code.
 #   why          where the expectation comes from.
 #   oracle_open  why the server text is not measured on the instance, when it is not.
+#   probe        the answer of the instance that holds the server text of the row, the number of the limit aside: a testdata directory.
 
 # --- an explicit path is never filtered, a glob is ---------------------------
 
@@ -50,7 +51,7 @@
   says_has: ['"ci/b.yml"']
   server: Maximum of 2 nested includes are allowed!
   why: "ADR-0219 D1, expandset is an Array with duplicates; verifier.rb verify_max_includes!, count > max"
-  oracle_open: the text is measured with the default 150 only; the number is the interpolation of the source
+  probe: testdata/resolve/include.dupe-limit
 
 - name: a glob before an explicit path over the same file
   src: |
@@ -159,7 +160,7 @@
   says_has: ['"/ci/c.yml"']
   server: Maximum of 2 nested includes are allowed!
   why: "ADR-0219 D1, one expandset on the whole tree; verifier.rb verify_max_includes!"
-  oracle_open: the text is measured with the default 150 only; the number is the interpolation of the source
+  probe: testdata/resolve/include.dupe-limit
 
 - name: a file that includes itself runs into the default limit
   src: |

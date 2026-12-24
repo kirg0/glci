@@ -1,0 +1,7 @@
+include:
+  - project: root/glci-oracle-component
+    ref: 1.0.0
+    file: /templates/nosuch.yml
+
+job:
+  script: x

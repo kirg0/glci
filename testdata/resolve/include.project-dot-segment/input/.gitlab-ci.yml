@@ -1,0 +1,7 @@
+include:
+  - project: root/glci-oracle
+    ref: oracle
+    file: /cases/include.project-dot-segment/./included.yml
+
+job:
+  script: x

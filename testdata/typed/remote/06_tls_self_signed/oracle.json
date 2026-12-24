@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "06_tls_self_signed",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: https://host.docker.internal:18443/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "SSL_connect returned=1 errno=0 peeraddr=192.168.65.254:18443 state=error: certificate verify failed (self-signed certificate)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

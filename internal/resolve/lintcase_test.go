@@ -3,6 +3,8 @@ package resolve_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,12 +22,14 @@ type lintOracle struct {
 		} `json:"instance"`
 	} `json:"signature"`
 	Request  json.RawMessage `json:"request"`
+	Status   int             `json:"status"`
 	Response struct {
 		Valid      bool     `json:"valid"`
 		Errors     []string `json:"errors"`
 		Warnings   []string `json:"warnings"`
 		MergedYAML string   `json:"merged_yaml"`
 		Includes   []any    `json:"includes"`
+		Message    string   `json:"message"`
 	} `json:"response"`
 	Pending string `json:"pending"`
 }
@@ -49,6 +53,15 @@ func loadLintCases(t *testing.T, dir string) []lintCase {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(filepath.FromSlash(dir), d.Name(), "oracle.json"))
+		if errors.Is(err, fs.ErrNotExist) {
+			var awaiting lintOracle
+			awaiting.Signature.Case = d.Name()
+			awaiting.Signature.Ref = "ci/lint"
+			awaiting.Pending = "TODO: oracle: the answer of the instance is not taken yet"
+			cases = append(cases, lintCase{name: d.Name(), input: readLintInput(t, dir, d.Name()), oracle: awaiting})
+
+			continue
+		}
 		if err != nil {
 			t.Fatalf("%s: %v", d.Name(), err)
 		}

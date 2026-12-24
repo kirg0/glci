@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "18_zero_network_0_0_0_1",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://0.0.0.1:18080/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file could not be fetched because Failed to open TCP connection to 0.0.0.1:18080 (Connection refused - connect(2) for \"0.0.0.1\" port 18080)!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

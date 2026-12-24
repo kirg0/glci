@@ -720,6 +720,32 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `warn.double-pipelines-case` | предупреждение сервера о двойных пайплайнах | эталон снят (GitLab 18.11.9); принят в обоих режимах |
 | `warn.double-pipelines-inherit` | предупреждение сервера о двойных пайплайнах | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
 
+## Кейсы `include` (эталон снят)
+
+Ответ инстанса снят на GitLab 18.11.9; руками он не пишется.
+
+| Кейс | Вопрос | Состояние |
+|---|---|---|
+| `include.budget-missing` | 151 записей `local:` на несуществующий файл: тратит ли отсутствующий файл позицию `ci_max_includes` | эталон снят (GitLab 18.11.9); `Maximum of 150 nested includes are allowed!`: отсутствующий файл тратит позицию `ci_max_includes`; glci совпадает |
+| `include.budget-escape` | 151 записи `local: ../escape.yml`: тратит ли путь вне репозитория позицию | эталон снят (GitLab 18.11.9); `Maximum of 150 nested includes are allowed!`: путь вне репозитория тратит позицию; glci совпадает |
+| `include.budget-badext` | 151 запись `local:` с расширением `.txt`: тратит ли запись с неверным расширением позицию | эталон снят (GitLab 18.11.9); `Maximum of 150 nested includes are allowed!`: запись с неверным расширением тратит позицию; glci совпадает |
+| `include.budget-filtered` | 151 запись, отсеянная `rules:`, и один настоящий файл: тратит ли отсеянная запись позицию | эталон снят (GitLab 18.11.9); конфиг валиден: запись, отсеянная `rules:`, позицию не тратит; glci совпадает |
+| `include.local-dotdot-exists` | `local: <case>/sub/../b.yml` при существующем `b.yml`: разрешает ли Gitaly сегмент `..` | эталон снят (GitLab 18.11.9); ``Local file `…/sub/../b.yml` does not exist!``: Gitaly сегмент `..` не разрешает, путь печатается как написан; glci молчит (нормализует путь и находит файл) |
+| `include.local-dotdot-nodir` | `local: <case>/nosuchdir/../b.yml`, каталога нет: разрешает ли Gitaly `..` через несуществующий каталог | эталон снят (GitLab 18.11.9); ``Local file `…/nosuchdir/../b.yml` does not exist!``: то же при несуществующем каталоге; glci молчит |
+| `include.local-dot-segment` | `local: <case>/./b.yml`: разрешает ли Gitaly сегмент `.` | эталон снят (GitLab 18.11.9); ``Local file `…/./b.yml` does not exist!``: сегмент `.` Gitaly не разрешает; glci молчит |
+| `include.glob-dotdot` | `local: <case>/a/**/../*.yml`: чистит ли сервер `..` в шаблоне глоба | эталон снят (GitLab 18.11.9); конфиг валиден, `merged_yaml` без `job-x`: сервер `..` в шаблоне глоба не чистит и ничего не находит; glci чистит шаблон и подключает совпадение, расхождение паритета |
+| `inc.local-dir` | `local:` на каталог с именем `dir.yml` | эталон снят (GitLab 18.11.9); ``Local file `…/dir.yml` is empty!``: каталог отдаётся пустым блобом; glci говорит «does not exist» |
+| `inc.local-root-seq` | включённый файл — корневая последовательность | эталон снят (GitLab 18.11.9); ``…/seq.yml`: Invalid configuration format``; glci говорит `cfg.schema` «is not a mapping of keys» |
+| `inc.local-root-scalar` | включённый файл — корневой скаляр | эталон снят (GitLab 18.11.9); ``…/scalar.yml`: Invalid configuration format``; glci говорит `cfg.schema` «is not a mapping of keys» |
+| `include.blank-invalid-utf8` | включённый файл с невалидным UTF-8: достижима ли ветка `blank?` | эталон снят (GitLab 18.11.9); ``…/bad.yml`: Invalid configuration format``: ветка `blank?` для невалидного UTF-8 не достигается, текст тот же, что у корневой последовательности; glci говорит `cfg.schema` «is not a mapping of keys» |
+| `inc.project-ext-first` | `include:project` с `file: x.txt` в несуществующем проекте: что раньше, расширение или доступ | эталон снят (GitLab 18.11.9); ``Included file `ci/x.txt` does not have YAML extension!``: расширение проверяется раньше доступа к проекту; glci совпадает |
+| `inc.project-notfound` | `include:project` на несуществующий проект | эталон снят (GitLab 18.11.9); ``Project `root/nosuch-project` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined.``; glci совпадает |
+| `inc.project-ref-missing` | `include:project` с несуществующим `ref` | эталон снят (GitLab 18.11.9); ``Project `root/glci-oracle` reference `no-such-ref` does not exist!``; glci совпадает |
+| `inc.project-file-missing` | `include:project` с отсутствующим файлом в существующем ref | эталон снят (GitLab 18.11.9); ``Project `root/glci-oracle` file `…/nosuch.yml` does not exist!``; glci совпадает |
+| `include.project-dot-segment` | `file: /<case>/./included.yml` у `include:project`: нормализуется ли `./` | эталон снят (GitLab 18.11.9); ``Project `root/glci-oracle` file `…/./included.yml` does not exist!``: `./` в `file` не нормализуется; glci отказывает раньше обращения к API (сегмент `.` в пути) |
+| `include.project-upper-case` | `project: Root/Glci-Oracle`: понижает ли сервер регистр пути проекта | эталон снят (GitLab 18.11.9); конфиг валиден: сервер понижает регистр пути проекта (`Root/Glci-Oracle` найден); glci совпадает |
+| `inc.project-tag-file-missing` | `include:project` на тег `1.0.0` проекта-компонента с отсутствующим файлом | эталон снят (GitLab 18.11.9); ``Project `root/glci-oracle-component` file `templates/nosuch.yml` does not exist!`` на теге `1.0.0`; glci совпадает |
+
 ## Как добавить кейс
 
 1. Завести `testdata/resolve/<case>/input/` и тот же каталог в ветке `oracle` служебного проекта

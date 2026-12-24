@@ -1,0 +1,4 @@
+include:
+  - local: $MASKED8.yml
+a:
+  script: [echo]

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "05_connection_refused",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://host.docker.internal:18081/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file could not be fetched because Failed to open TCP connection to 192.168.65.254:18081 (Connection refused - connect(2) for \"192.168.65.254\" port 18081)!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

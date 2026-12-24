@@ -1,0 +1,5 @@
+include:
+  - project: "\0"
+    file: /a.yml
+a:
+  script: [echo]

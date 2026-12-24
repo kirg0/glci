@@ -171,7 +171,7 @@ func (w stratWorld) options(offline bool) LintOptions {
 		Environ:       []string{"GLCI_CACHE_DIR=" + w.cache},
 		GitLabVersion: gitlabver.LatestKnown().String(),
 		Offline:       offline,
-		dialer:        w.srv.dialer,
+		Dialer:        w.srv.dialer,
 		session:       w.session,
 	}
 }

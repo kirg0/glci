@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "07_local_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: 5\na:\n  script: [echo]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

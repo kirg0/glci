@@ -24,6 +24,9 @@ type includeFormCase struct {
 	Server     string            `yaml:"server"`
 	Why        string            `yaml:"why"`
 	OracleOpen string            `yaml:"oracle_open"`
+	Probe      string            `yaml:"probe"`
+	Pending    int               `yaml:"pending"`
+	GlciSays   string            `yaml:"glci_says"`
 }
 
 func loadIncludeFormCases(t *testing.T) []includeFormCase {
@@ -56,8 +59,14 @@ func loadIncludeFormCases(t *testing.T) []includeFormCase {
 			t.Fatalf("%s: row %q names no why", includeFormCasesFile, row.Name)
 		case row.Code != "" && (row.Says == "" || row.At == "" || row.Server == ""):
 			t.Fatalf("%s: row %q: a refusal states says, at and server", includeFormCasesFile, row.Name)
-		case row.Code == "" && (row.Says != "" || row.At != "" || row.Server != "" || row.OracleOpen != ""):
-			t.Fatalf("%s: row %q: an accepted entry states no says, at, server or oracle_open", includeFormCasesFile, row.Name)
+		case row.Code == "" && (row.Says != "" || row.At != "" || row.Server != "" || row.OracleOpen != "" || row.Probe != ""):
+			t.Fatalf("%s: row %q: an accepted entry states no says, at, server, oracle_open or probe", includeFormCasesFile, row.Name)
+		case row.Pending != 0 && (row.Code == "" || row.GlciSays == ""):
+			t.Fatalf("%s: row %q: a pending row is a refusal and pins glci_says", includeFormCasesFile, row.Name)
+		case row.Pending == 0 && row.GlciSays != "":
+			t.Fatalf("%s: row %q: glci_says belongs to a pending row", includeFormCasesFile, row.Name)
+		case row.OracleOpen != "" && row.Probe != "":
+			t.Fatalf("%s: row %q: the server text is either measured by a probe or open, not both", includeFormCasesFile, row.Name)
 		case row.At != "" && !strings.Contains(row.Src, row.At):
 			t.Fatalf("%s: row %q: at %q is not in src", includeFormCasesFile, row.Name, row.At)
 		}
@@ -67,20 +76,31 @@ func loadIncludeFormCases(t *testing.T) []includeFormCase {
 	return rows
 }
 
+const includeFormPendingRows = 2
+
 func TestIncludeJudgesTheFormOfAnEntry(t *testing.T) {
 	t.Parallel()
 
 	rows := loadIncludeFormCases(t)
-	refusals, open := 0, 0
+	refusals, open, probed, pending := 0, 0, 0, 0
 	for _, row := range rows {
+		if row.Pending != 0 {
+			pending++
+		}
 		if row.Code != "" {
 			refusals++
 		}
 		if row.OracleOpen != "" {
 			open++
 		}
+		if row.Probe != "" {
+			probed++
+		}
 	}
-	t.Logf("%d rows, %d refusals, %d accepted, %d server texts oracle-open", len(rows), refusals, len(rows)-refusals, open)
+	if pending != includeFormPendingRows {
+		t.Errorf("%d pending rows, the ratchet says %d: change both in one diff", pending, includeFormPendingRows)
+	}
+	t.Logf("%d rows, %d refusals, %d accepted, %d server texts oracle-open, %d probed, %d pending", len(rows), refusals, len(rows)-refusals, open, probed, pending)
 
 	for _, row := range rows {
 		t.Run(row.Name, func(t *testing.T) {
@@ -112,6 +132,16 @@ func TestIncludeJudgesTheFormOfAnEntry(t *testing.T) {
 			}
 			if got.Msg != row.Says {
 				t.Errorf("message = %q\nwant      %q", got.Msg, row.Says)
+			}
+			if row.Pending != 0 {
+				if got.Hint == "GitLab refuses the pipeline: "+row.Server {
+					t.Errorf("pending can be removed: glci now says the text of the server (tail %d)", row.Pending)
+				}
+				if want := "GitLab refuses the pipeline: " + row.GlciSays; got.Hint != want {
+					t.Errorf("hint = %q\nwant the pinned glci_says %q (tail %d)", got.Hint, want, row.Pending)
+				}
+
+				return
 			}
 			if want := "GitLab refuses the pipeline: " + row.Server; got.Hint != want {
 				t.Errorf("hint = %q\nwant   %q (%s)", got.Hint, want, row.Why)

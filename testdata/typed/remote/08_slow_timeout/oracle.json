@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "08_slow_timeout",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://host.docker.internal:18080/stand/slow.yml\na:\n  script: [echo]\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

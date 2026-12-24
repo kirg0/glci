@@ -1,0 +1,6 @@
+include:
+  - project: root/nosuch-project
+    file: /ci/x.txt
+
+job:
+  script: x

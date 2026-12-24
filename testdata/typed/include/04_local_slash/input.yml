@@ -1,0 +1,4 @@
+include:
+  - local: /
+a:
+  script: [echo]

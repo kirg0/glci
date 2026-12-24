@@ -1,0 +1,2 @@
+keep_job:
+  script: [echo keep]

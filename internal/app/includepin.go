@@ -56,7 +56,7 @@ func Pin(ctx context.Context, command string, opts LintOptions, rawURL, name str
 	defer session.wipe()
 	target, _ := targetOf(opts, loaded.Config.GitLab)
 	limit := target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes
-	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.dialer, opts.lookup, opts.own)
+	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.Dialer, opts.Lookup, opts.own, opts.Project)
 	body, failed := resolve.FetchRemoteSource(ctx, ports.remote, includeRules(loaded.Config.Includes), rawURL, shown, !opts.Offline)
 	if ctx.Err() != nil {
 		out.Refused.Append(failed)

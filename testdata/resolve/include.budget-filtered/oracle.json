@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "include.budget-filtered",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T16:03:57Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/include.budget-filtered/real.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nreal_job:\n  script:\n  - echo real\njob:\n  script: x\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/include.budget-filtered/real.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.budget-filtered/real.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.budget-filtered/real.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "9e6be60a9f18064e8edd50951e549a27623abb6c"
+      }
+    ]
+  }
+}

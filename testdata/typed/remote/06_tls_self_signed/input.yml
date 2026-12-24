@@ -1,0 +1,4 @@
+include:
+  - remote: https://host.docker.internal:18443/stand/ok.yml
+a:
+  script: [echo]

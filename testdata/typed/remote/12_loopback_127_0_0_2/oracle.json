@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "12_loopback_127_0_0_2",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://127.0.0.2:18080/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file could not be fetched because URL is blocked: Requests to loopback addresses are not allowed!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

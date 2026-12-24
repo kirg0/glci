@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "19_loopback_ipv6",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://[::1]:18080/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file could not be fetched because URL is blocked: Requests to localhost are not allowed!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

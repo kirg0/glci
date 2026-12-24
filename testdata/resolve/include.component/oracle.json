@@ -6,7 +6,7 @@
       "version": "18.11.9",
       "revision": "7d3d034bc81"
     },
-    "taken_at": "2026-11-22T10:04:16Z"
+    "taken_at": "2026-12-24T16:03:57Z"
   },
   "request_static": {
     "ref": "",
@@ -46,7 +46,7 @@
         "raw": null,
         "extra": {},
         "context_project": "root/glci-oracle",
-        "context_sha": "eea0d3217c7b2628797adbf26ec1a1ec18476afd"
+        "context_sha": "9e6be60a9f18064e8edd50951e549a27623abb6c"
       }
     ]
   }

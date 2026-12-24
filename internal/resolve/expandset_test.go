@@ -31,6 +31,7 @@ type expandsetCase struct {
 	Server     string            `yaml:"server"`
 	Why        string            `yaml:"why"`
 	OracleOpen string            `yaml:"oracle_open"`
+	Probe      string            `yaml:"probe"`
 }
 
 func (c expandsetCase) atSource() (file, src string, ok bool) {
@@ -83,8 +84,8 @@ func loadExpandsetCases(t *testing.T) []expandsetCase {
 			t.Fatalf("%s: row %q: max is required and positive, a row may recurse", expandsetCasesFile, row.Name)
 		case row.Code == "" && len(row.Fetched) == 0:
 			t.Fatalf("%s: row %q: an accepted row states what it fetched", expandsetCasesFile, row.Name)
-		case row.Code == "" && (row.At != "" || row.AtFile != "" || row.AtNth != 0 || len(row.SaysHas) != 0 || row.Server != "" || row.OracleOpen != ""):
-			t.Fatalf("%s: row %q: an accepted row states no at, at_file, at_nth, says_has, server or oracle_open", expandsetCasesFile, row.Name)
+		case row.Code == "" && (row.At != "" || row.AtFile != "" || row.AtNth != 0 || len(row.SaysHas) != 0 || row.Server != "" || row.OracleOpen != "" || row.Probe != ""):
+			t.Fatalf("%s: row %q: an accepted row states no at, at_file, at_nth, says_has, server, oracle_open or probe", expandsetCasesFile, row.Name)
 		case row.Code != "" && (row.At == "" || row.Server == ""):
 			t.Fatalf("%s: row %q: a refusal states at and server", expandsetCasesFile, row.Name)
 		case row.Code != "" && len(row.Fetched) != 0:
@@ -104,7 +105,7 @@ func TestIncludeKeepsAnExpandset(t *testing.T) {
 	t.Parallel()
 
 	rows := loadExpandsetCases(t)
-	refusals, open := 0, 0
+	refusals, open, probed := 0, 0, 0
 	for _, row := range rows {
 		if row.Code != "" {
 			refusals++
@@ -112,8 +113,11 @@ func TestIncludeKeepsAnExpandset(t *testing.T) {
 		if row.OracleOpen != "" {
 			open++
 		}
+		if row.Probe != "" {
+			probed++
+		}
 	}
-	t.Logf("%d rows, %d refusals, %d accepted, %d server texts oracle-open", len(rows), refusals, len(rows)-refusals, open)
+	t.Logf("%d rows, %d refusals, %d accepted, %d server texts oracle-open, %d probed", len(rows), refusals, len(rows)-refusals, open, probed)
 
 	for _, row := range rows {
 		t.Run(row.Name, func(t *testing.T) {

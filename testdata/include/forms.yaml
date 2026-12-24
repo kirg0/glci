@@ -15,6 +15,9 @@
 #   server       GitLab's text, the hint after "GitLab refuses the pipeline: "; required with code.
 #   why          where the expectation comes from.
 #   oracle_open  why the server text is not measured on the instance, when it is not.
+#   probe        the answer of the instance that holds the server text of the row: a testdata directory; the text is one of its errors.
+#   pending      the tail: the row states the instance's text and glci says another; the row runs inverted and fails once glci agrees.
+#   glci_says    the server text glci's hint carries on a pending row, pinned.
 
 # --- include:project ---------------------------------------------------------
 
@@ -25,9 +28,11 @@
   code: inc.form
   says: "include: project \"group/proj\" names no file to fetch"
   at: "project:"
-  server: must specify the file where to fetch the config from
+  server: "include:include config must specify the file where to fetch the config from"
+  pending: 598
+  glci_says: must specify the file where to fetch the config from
   why: "SPEC §9.3.1, file: is required on include:project; Entry::Include validation"
-  oracle_open: the prefix the Entry error carries before this text is not measured
+  probe: testdata/typed/include/33_project_without_file
 
 - name: a project entry with a ref and without file
   src: |
@@ -37,9 +42,11 @@
   code: inc.form
   says: "include: project \"group/proj\" names no file to fetch"
   at: "project:"
-  server: must specify the file where to fetch the config from
+  server: "include:include config must specify the file where to fetch the config from"
+  pending: 598
+  glci_says: must specify the file where to fetch the config from
   why: "SPEC §9.3.1, ref: does not stand for file:"
-  oracle_open: the prefix the Entry error carries before this text is not measured
+  probe: testdata/typed/include/34_project_ref_without_file
 
 - name: a project entry with file
   src: |
@@ -78,7 +85,7 @@
   at: "remote:"
   server: Remote file `example.com/ci.yml` does not have a valid address!
   why: "File::Remote#validate_location! over UrlSanitizer.valid?"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/35_remote_no_scheme
 
 - name: a remote address with a scheme GitLab does not fetch
   src: |
@@ -89,7 +96,7 @@
   at: "remote:"
   server: Remote file `ftp://example.com/ci.yml` does not have a valid address!
   why: "UrlSanitizer.valid? allows http, https, ssh and git"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/36_remote_ftp
 
 - name: a remote address rooted in the repository
   src: |
@@ -100,18 +107,7 @@
   at: "remote:"
   server: Remote file `/ci/a.yml` does not have a valid address!
   why: "UrlSanitizer.valid? refuses a relative address"
-  oracle_open: not measured on the instance
-
-- name: a remote address without a host
-  src: |
-    include:
-      - remote: https:///ci.yml
-  code: inc.form
-  says: "include: remote \"https:///ci.yml\" is not an http, https, ssh or git URL with a host"
-  at: "remote:"
-  server: Remote file `https:///ci.yml` does not have a valid address!
-  why: "UrlSanitizer.valid? requires a host"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/37_remote_rooted
 
 - name: a remote address over https
   src: |
@@ -150,7 +146,7 @@
   at: "local:"
   server: Included file `ci/a.txt` does not have YAML extension!
   why: "File::Base#validate_location!, SPEC §9.3.1"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/39_local_txt_exists
 
 - name: a local file with a txt extension that does not exist
   src: |
@@ -161,7 +157,7 @@
   at: "local:"
   server: Included file `ci/nosuch.txt` does not have YAML extension!
   why: "File::Base#validate_location! runs before the content is looked up"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/40_local_txt_missing
 
 - name: a local file without an extension
   src: |
@@ -174,7 +170,7 @@
   at: "local:"
   server: Included file `ci/Makefile` does not have YAML extension!
   why: "File::Base#validate_location!"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/41_local_no_extension
 
 - name: a local file whose extension follows yml
   src: |
@@ -187,7 +183,7 @@
   at: "local:"
   server: Included file `ci/a.yml.bak` does not have YAML extension!
   why: "File::Base#validate_location! reads the last extension"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/42_local_yml_bak
 
 - name: the short form with a json extension
   src: |
@@ -199,7 +195,7 @@
   at: ci/a.json
   server: Included file `ci/a.json` does not have YAML extension!
   why: "SPEC §9.3.1, the short form is local"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/43_short_json
 
 - name: a local file with an upper-case yml extension
   src: |

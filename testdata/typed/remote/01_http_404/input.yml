@@ -1,0 +1,4 @@
+include:
+  - remote: http://host.docker.internal:18080/stand/404.yml
+a:
+  script: [echo]

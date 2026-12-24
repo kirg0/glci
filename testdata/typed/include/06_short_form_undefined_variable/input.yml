@@ -1,0 +1,3 @@
+include: $NOPE
+a:
+  script: [echo]

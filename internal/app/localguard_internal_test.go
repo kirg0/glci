@@ -24,7 +24,7 @@ const (
 	guardAdr    = "docs/adr/0372 D3"
 )
 
-func answers(ips ...string) hostLookup {
+func answers(ips ...string) HostLookup {
 	return func(context.Context, string) ([]netip.Addr, error) {
 		out := make([]netip.Addr, len(ips))
 		for i, ip := range ips {
@@ -118,7 +118,7 @@ func TestLocalGuardDialChecksEveryAddressBeforeConnecting(t *testing.T) {
 	tests := []struct {
 		name   string
 		host   string
-		lookup hostLookup
+		lookup HostLookup
 		want   string
 		why    string
 	}{
@@ -320,7 +320,7 @@ func TestLintBlocksARemoteIncludeWhoseNameResolvesToALocalAddress(t *testing.T) 
 				return answers(tt.answer...)(ctx, host)
 			}
 
-			res := g.lint(t, func(o *LintOptions) { o.lookup = lookup })
+			res := g.lint(t, func(o *LintOptions) { o.Lookup = lookup })
 
 			wantHint := "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: " + tt.reason + "! Set allow_local_network: true in .glci/local.yml"
 			for _, d := range res.Diags.Errs {
@@ -350,7 +350,7 @@ func TestLintFetchesARemoteIncludeWhoseNameResolvesToAPublicAddress(t *testing.T
 
 	g := newGuardedWorld(t, nil, remoteFiles(guardRemote), "")
 
-	res := g.lint(t, func(o *LintOptions) { o.lookup = answers(guardPublic) })
+	res := g.lint(t, func(o *LintOptions) { o.Lookup = answers(guardPublic) })
 
 	if res.Failed() {
 		t.Fatalf("diagnostics = %v, want none", res.Diags.Error())
@@ -370,7 +370,7 @@ func TestLintFetchesALocalRemoteWhenLocalYmlAllowsTheLocalNetwork(t *testing.T) 
 	var lookups atomic.Int32
 
 	res := g.lint(t, func(o *LintOptions) {
-		o.lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
+		o.Lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
 			lookups.Add(1)
 
 			return answers("10.0.0.1")(ctx, host)
@@ -395,7 +395,7 @@ func TestLintIgnoresAllowLocalNetworkWhenGitDoesNotConfirmTheFile(t *testing.T) 
 
 	res := g.lint(t, func(o *LintOptions) {
 		o.NoGit = true
-		o.lookup = answers("10.0.0.1")
+		o.Lookup = answers("10.0.0.1")
 	})
 
 	want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: Requests to the local network are not allowed`}
@@ -425,7 +425,7 @@ func TestLintBlocksARedirectToALocalAddressAfterAPublicFirstHop(t *testing.T) {
 		return addrs(t, guardPublic), nil
 	}
 
-	res := g.lint(t, func(o *LintOptions) { o.lookup = lookup })
+	res := g.lint(t, func(o *LintOptions) { o.Lookup = lookup })
 
 	want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: Requests to the local network are not allowed`}
 	if diff := cmp.Diff(want, remoteMessages(res)); diff != "" {
@@ -450,7 +450,7 @@ func TestLintFetchesAMirrorOnLoopback(t *testing.T) {
 	var lookups atomic.Int32
 
 	res := g.lint(t, func(o *LintOptions) {
-		o.lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
+		o.Lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
 			lookups.Add(1)
 
 			return answers("10.0.0.1")(ctx, host)
@@ -478,7 +478,7 @@ func TestLintGuardsATargetBehindAProxyByItsNameAndFailsOpenWhenTheNameDoesNotRes
 	rule := "includes:\n  - match: " + guardRemote + "\n    strategy: proxy\n    proxy: " + proxy + "\n"
 	tests := []struct {
 		name   string
-		lookup hostLookup
+		lookup HostLookup
 		reason string
 		why    string
 	}{
@@ -496,7 +496,7 @@ func TestLintGuardsATargetBehindAProxyByItsNameAndFailsOpenWhenTheNameDoesNotRes
 			files[".glci/config.yml"] = rule
 			g := newGuardedWorld(t, nil, files, "")
 
-			res := g.lint(t, func(o *LintOptions) { o.lookup = tt.lookup })
+			res := g.lint(t, func(o *LintOptions) { o.Lookup = tt.lookup })
 
 			if tt.reason == "" {
 				if res.Failed() || !hasJob(res, "zzz_remote") {

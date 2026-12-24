@@ -76,7 +76,7 @@ func runCheckCancelledOnTheDial(t *testing.T) cancelledCheck {
 		Environ:       []string{"GLCI_CACHE_DIR=" + filepath.Join(root, "cache")},
 		GitLabVersion: gitlabver.LatestKnown().String(),
 		NoGit:         true,
-		dialer:        dialer,
+		Dialer:        dialer,
 		parallelism:   len(check.Catalog()),
 		checkDone: func(id check.ID) {
 			if id == check.CfgFile {

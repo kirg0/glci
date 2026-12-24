@@ -1,0 +1,6 @@
+---
+real_job:
+  script:
+  - echo real
+job:
+  script: x

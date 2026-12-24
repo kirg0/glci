@@ -1,0 +1,5 @@
+include:
+  - project: g/p
+  - local: ""
+a:
+  script: [echo]

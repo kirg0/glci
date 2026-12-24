@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "42_local_yml_bak",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/a.yml.bak\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `ci/a.yml.bak` does not have YAML extension!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

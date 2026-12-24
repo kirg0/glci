@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "40_local_txt_missing",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/nosuch.txt\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `ci/nosuch.txt` does not have YAML extension!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

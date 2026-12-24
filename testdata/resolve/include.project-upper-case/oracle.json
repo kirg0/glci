@@ -1,0 +1,59 @@
+{
+  "signature": {
+    "case": "include.project-upper-case",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T16:03:57Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nproject_job:\n  script:\n  - echo project\njob:\n  script: x\n",
+    "includes": [
+      {
+        "type": "file",
+        "location": "cases/include.project-upper-case/included.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.project-upper-case/included.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.project-upper-case/included.yml",
+        "extra": {
+          "project": "root/glci-oracle",
+          "ref": "oracle"
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "95f2af94f7e189154c6801ae2506e713d9bae709"
+      }
+    ]
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nproject_job:\n  script:\n  - echo project\njob:\n  script: x\n",
+    "includes": [
+      {
+        "type": "file",
+        "location": "cases/include.project-upper-case/included.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.project-upper-case/included.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/9e6be60a9f18064e8edd50951e549a27623abb6c/cases/include.project-upper-case/included.yml",
+        "extra": {
+          "project": "root/glci-oracle",
+          "ref": "oracle"
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "9e6be60a9f18064e8edd50951e549a27623abb6c"
+      }
+    ]
+  }
+}

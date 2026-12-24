@@ -1,0 +1,2 @@
+include:
+  - remote: example.com/ci.yml

@@ -354,7 +354,7 @@ func newIncludeSession(secrets *secretSource) *includeSession {
 	return &includeSession{secrets: secrets}
 }
 
-func (s *includeSession) build(root string, loaded config.Result, limit int64, cache *includeCache, offline bool, raw check.Dialer, lookup hostLookup, own hostAddrs) includePorts {
+func (s *includeSession) build(root string, loaded config.Result, limit int64, cache *includeCache, offline bool, raw check.Dialer, lookup HostLookup, own hostAddrs, project resolve.Project) includePorts {
 	if !s.built {
 		s.built = true
 		includes := newIncludeHTTP(limit, netDialer(offline, raw))
@@ -368,7 +368,10 @@ func (s *includeSession) build(root string, loaded config.Result, limit int64, c
 		})
 		s.projects = append(includeProjects{direct}, s.routes.projects...)
 		var directProject resolve.Project
-		if direct != nil {
+		switch {
+		case project != nil:
+			directProject = project
+		case direct != nil:
 			directProject = cache.project(direct.port(), direct.base)
 		}
 		s.ports = includePorts{

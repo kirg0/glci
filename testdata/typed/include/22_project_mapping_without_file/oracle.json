@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "22_project_mapping_without_file",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  project: g/p\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "include config should be an array or a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n  project: g/p\na:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

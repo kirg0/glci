@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "09_body_over_yaml_limit",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://host.docker.internal:18080/stand/big.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`http://host.docker.internal:18080/stand/big.yml`: The provided YAML is too big"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

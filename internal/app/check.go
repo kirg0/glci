@@ -155,7 +155,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		Limits:             lint.loaded.Config.GitLab.Limits,
 		NoCache:            flags.NoCache,
 		NoArtifacts:        flags.NoArtifacts,
-		dialer:             opts.dialer,
+		dialer:             opts.Dialer,
 	}
 	defer in.Secrets.Wipe()
 	if cmd.gather != nil {

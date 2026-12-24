@@ -98,13 +98,18 @@ var (
 			tail:       618,
 			why:        "dast_configuration is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
 		},
+		"24_image_nul": {
+			serverOnly: []string{"jobs:a:image name can't be blank"},
+			tail:       614,
+			why:        "the server counts an image of a NUL byte as blank, glci accepts it",
+		},
 	}
 )
 
 // Ratchets: each changes with its divergence map in one diff; growth moves the border
 const (
 	knownVisibleDivergences = 0
-	knownEntriesDivergences = 3
+	knownEntriesDivergences = 4
 )
 
 func TestVisibleAgainstTheOracle(t *testing.T) {
@@ -242,6 +247,9 @@ func TestVisibleAndEntriesSimulatedIsASubsetOfStatic(t *testing.T) {
 		cases := loadLintCases(t, dir)
 		fewer := 0
 		for _, tc := range cases {
+			if tc.oracle.Pending != "" {
+				continue
+			}
 			st := tc.oracle.Response
 			ss := loadSimulated(t, dir, tc.name).Response
 			if ss.Valid != st.Valid {

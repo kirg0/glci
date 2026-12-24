@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "01_http_404",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://host.docker.internal:18080/stand/404.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file `http://host.docker.internal:18080/stand/404.yml` could not be fetched after 1 attempt because of HTTP code `404` error!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

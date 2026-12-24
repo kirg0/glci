@@ -1,0 +1,7 @@
+include:
+  - project: Root/Glci-Oracle
+    ref: oracle
+    file: /cases/include.project-upper-case/included.yml
+
+job:
+  script: x

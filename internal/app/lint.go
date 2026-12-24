@@ -50,6 +50,9 @@ type LintOptions struct {
 	// Called before pipeline_resolved, which does not carry them: its renderer needs them by then
 	OnHidden  func([]HiddenJob)
 	OnSkipped func([]string)
+	Dialer    check.Dialer
+	Lookup    HostLookup
+	Project   resolve.Project
 
 	runLevelShown  bool
 	pinnedSources  bool
@@ -58,8 +61,6 @@ type LintOptions struct {
 	profileApplied bool
 	// Nil reads the master password from the environment only, for this resolve alone
 	session        *includeSession
-	dialer         check.Dialer
-	lookup         hostLookup
 	own            hostAddrs
 	parallelism    int
 	checkDone      func(check.ID)
@@ -263,7 +264,7 @@ func resolveRun(
 		defer session.wipe()
 	}
 	limit := target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes
-	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.dialer, opts.lookup, opts.own)
+	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.Dialer, opts.Lookup, opts.own, opts.Project)
 
 	if opts.childShown == nil {
 		opts.childShown = map[string]bool{}

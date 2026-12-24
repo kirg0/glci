@@ -416,7 +416,7 @@ func (r initRun) limits(loaded config.Result, name, gitlabURL string, token []by
 
 	api := r.API
 	if api == nil {
-		api = newGitLabHTTP(netDialer(r.Lint.Offline, r.Lint.dialer))
+		api = newGitLabHTTP(netDialer(r.Lint.Offline, r.Lint.Dialer))
 	}
 	ctx := r.Ctx
 	base := strings.TrimSuffix(gitlabURL, "/")

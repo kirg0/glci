@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "43_short_json",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include: ci/a.json\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `ci/a.json` does not have YAML extension!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

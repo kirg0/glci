@@ -1,0 +1,5 @@
+include:
+  - local: cases/include.local-dotdot-exists/sub/../b.yml
+
+job:
+  script: x

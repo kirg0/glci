@@ -16,7 +16,7 @@ import (
 	"github.com/kirg0/glci/internal/resolve"
 )
 
-type hostLookup func(ctx context.Context, host string) ([]netip.Addr, error)
+type HostLookup func(ctx context.Context, host string) ([]netip.Addr, error)
 
 type hostAddrs func() []netip.Addr
 
@@ -24,7 +24,7 @@ type hostAddrs func() []netip.Addr
 // at the dial, Control included, so DNS rebinding and redirects meet it; through a proxy the target is checked per hop
 type localGuard struct {
 	offline bool
-	lookup  hostLookup
+	lookup  HostLookup
 	own     hostAddrs
 	// The proxy is the machine's own route and is dialed unchecked; a target never is
 	direct dialFunc
@@ -37,7 +37,7 @@ type localGuard struct {
 type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 // A nil raw dialer is the real one; a test's dialer has no Control, so only the check before the dial covers it
-func newLocalGuard(allow, offline bool, raw check.Dialer, lookup hostLookup, own hostAddrs) *localGuard {
+func newLocalGuard(allow, offline bool, raw check.Dialer, lookup HostLookup, own hostAddrs) *localGuard {
 	if allow {
 		return nil
 	}

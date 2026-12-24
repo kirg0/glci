@@ -1,0 +1,4 @@
+include:
+  - remote: http://127.0.0.2:18080/stand/ok.yml
+a:
+  script: [echo]

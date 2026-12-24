@@ -1,0 +1,7 @@
+{
+  "serve": true,
+  "allow_local_requests": false,
+  "outbound_local_requests_allowlist": [
+    "host.docker.internal"
+  ]
+}

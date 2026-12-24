@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "03_empty_body",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://host.docker.internal:18080/stand/empty.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `http://host.docker.internal:18080/stand/empty.yml` is empty or does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

@@ -1,0 +1,4 @@
+include:
+  - template: "Jobs/\nTest.gitlab-ci.yml"
+a:
+  script: [echo]

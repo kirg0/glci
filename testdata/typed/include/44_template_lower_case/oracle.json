@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "44_template_lower_case",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - template: Jobs/test.gitlab-ci.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Included file `Jobs/test.gitlab-ci.yml` is empty or does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

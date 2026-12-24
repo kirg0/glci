@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "31_project_nbsp",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - project: \"\\u00A0\"\n    file: /a.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Project ` ` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined."
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

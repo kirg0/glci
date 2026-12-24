@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "37_remote_rooted",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: /ci/a.yml\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file `/ci/a.yml` does not have a valid address!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

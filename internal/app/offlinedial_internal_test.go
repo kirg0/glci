@@ -216,7 +216,7 @@ func offlineOptions(srv *countedServer, root, cacheDir string, offline bool) Lin
 		GitLabVersion: gitlabver.LatestKnown().String(),
 		NoGit:         !hasGitDir(root),
 		Offline:       offline,
-		dialer:        srv.dialer,
+		Dialer:        srv.dialer,
 	}
 }
 
@@ -326,7 +326,7 @@ func TestOfflineInitDoesNotAskTheInstanceForLimits(t *testing.T) {
 			r := initRun{
 				Init: Init{
 					Store: SecretStore{Out: &out, Prompt: &prompt},
-					Lint:  LintOptions{Offline: tt.offline, dialer: srv.dialer},
+					Lint:  LintOptions{Offline: tt.offline, Dialer: srv.dialer},
 					Ctx:   context.Background(),
 				},
 				interactive: true,

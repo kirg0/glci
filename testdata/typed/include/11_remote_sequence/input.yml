@@ -1,0 +1,4 @@
+include:
+  - remote: [a]
+a:
+  script: [echo]

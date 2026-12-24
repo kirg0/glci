@@ -1,0 +1,7 @@
+include:
+  - project: root/glci-oracle
+    ref: oracle
+    file: /cases/inc.project-file-missing/nosuch.yml
+
+job:
+  script: x

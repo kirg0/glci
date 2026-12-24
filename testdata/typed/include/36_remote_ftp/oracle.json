@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "36_remote_ftp",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: ftp://example.com/ci.yml\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file `ftp://example.com/ci.yml` does not have a valid address!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}
