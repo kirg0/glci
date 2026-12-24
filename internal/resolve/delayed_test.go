@@ -48,21 +48,16 @@ func delayedCodeOf(text string) (code, job string) {
 type delayedDivergence struct {
 	jobnameDivergence
 	glciOnlyWarnings []string
-	glciCode         string
 }
 
-var delayedDivergences = map[string]delayedDivergence{
-	"18_blank_start_in_nul_delayed": {
-		jobnameDivergence: jobnameDivergence{
-			tail: 614,
-			why:  "a NUL start_in carries the server's two texts, glci reports them as cfg.duration instead of cfg.delayed",
-		},
-		glciCode: "cfg.duration",
-	},
+var delayedDivergences = map[string]delayedDivergence{}
+
+var delayedCodeOverrides = map[string]struct{ code, why string }{
+	"17_blank_start_in_nbsp_delayed": {"cfg.duration", "D14: NBSP is not blank by fast_blank, so start_in is a malformed duration"},
 }
 
 // Ratchet: changes with delayedDivergences in one diff; growth moves the border
-const knownDelayedDivergences = 1
+const knownDelayedDivergences = 0
 
 func TestDelayedAgainstTheOracle(t *testing.T) {
 	t.Parallel()
@@ -146,11 +141,12 @@ func TestDelayedAgainstTheOracle(t *testing.T) {
 					continue
 				}
 				wantCode := code
-				if diverges && div.glciCode != "" {
-					wantCode = div.glciCode
+				why := "SPEC §5.4"
+				if o, ok := delayedCodeOverrides[tc.name]; ok {
+					wantCode, why = o.code, o.why
 				}
 				if e.Code != wantCode {
-					t.Errorf("errors[%d] %q has code %q, want %q (SPEC §5.4)", i, e.Msg, e.Code, wantCode)
+					t.Errorf("errors[%d] %q has code %q, want %q (%s)", i, e.Msg, e.Code, wantCode, why)
 				}
 				if spec, ok := check.Find(check.ID(e.Code)); !ok || spec.Severity != check.SeverityBlock || !spec.Implemented {
 					t.Errorf("errors[%d] %q: %s is not an implemented Block check of the catalog (SPEC §5.4)", i, e.Msg, e.Code)
@@ -163,7 +159,7 @@ func TestDelayedAgainstTheOracle(t *testing.T) {
 			if diff := cmp.Diff(tc.oracle.Response.Warnings, withoutListedWarnings(t, oracleWarnings(st.Warnings), div.glciOnlyWarnings, div.tail), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings (-oracle +glci):\n%s", diff)
 			}
-			if diverges && len(div.serverOnly)+len(div.glciOnly)+len(div.glciOnlyWarnings) == 0 && div.glciCode == "" {
+			if diverges && len(div.serverOnly)+len(div.glciOnly)+len(div.glciOnlyWarnings) == 0 {
 				t.Errorf("divergence of %q lists no text: drop it", tc.name)
 			}
 

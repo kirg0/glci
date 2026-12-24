@@ -358,7 +358,7 @@ func (s *includeSession) build(root string, loaded config.Result, limit int64, c
 	if !s.built {
 		s.built = true
 		includes := newIncludeHTTP(limit, netDialer(offline, raw))
-		guard := newLocalGuard(loaded.Local.AllowLocalNetwork, offline, raw, lookup, own)
+		guard := newLocalGuard(loaded.Local.AllowLocalNetwork, offline, raw, lookup, own).advising(loaded.LocalStatus)
 		secrets := func() *secretSource { return s.secrets }
 		direct := newIncludeProject(includes, loaded.Config.GitLab, projectTokenFrom(root, loaded, secrets))
 		templates := newIncludeTemplate(includes)

@@ -708,15 +708,16 @@ func TestIncludeProjectRefusesADotSegmentBeforeAskingThePort(t *testing.T) {
 		name string
 		src  string
 		msg  string
+		hint string
 	}{
-		{"dotdot in file", "include:\n  - project: g/p\n    ref: main\n    file: ../x.yml\n", `include: project "g/p" file "../x.yml" holds a ".." path segment, which is not sent to the GitLab API`},
-		{"dotdot in the middle of file", "include:\n  - project: g/p\n    ref: main\n    file: ci/../x.yml\n", `include: project "g/p" file "ci/../x.yml" holds a ".." path segment, which is not sent to the GitLab API`},
-		{"dot in file", "include:\n  - project: g/p\n    ref: main\n    file: ./x.yml\n", `include: project "g/p" file "./x.yml" holds a "." path segment, which is not sent to the GitLab API`},
-		{"dotdot in project", "include:\n  - project: g/../p\n    ref: main\n    file: x.yml\n", `include: project "g/../p" project "g/../p" holds a ".." path segment, which is not sent to the GitLab API`},
-		{"dot in project", "include:\n  - project: ./p\n    ref: main\n    file: x.yml\n", `include: project "./p" project "./p" holds a "." path segment, which is not sent to the GitLab API`},
-		{"dotdot as ref", "include:\n  - project: g/p\n    ref: ..\n    file: x.yml\n", `include: project "g/p" ref ".." holds a ".." path segment, which is not sent to the GitLab API`},
-		{"dotdot in ref", "include:\n  - project: g/p\n    ref: a/../b\n    file: x.yml\n", `include: project "g/p" ref "a/../b" holds a ".." path segment, which is not sent to the GitLab API`},
-		{"the second file of an array", "include:\n  - project: g/p\n    ref: main\n    file: [ok.yml, ../x.yml]\n", `include: project "g/p" file "../x.yml" holds a ".." path segment, which is not sent to the GitLab API`},
+		{"dotdot in file", "include:\n  - project: g/p\n    ref: main\n    file: ../x.yml\n", `include: project "g/p" file "../x.yml" holds a ".." path segment, which is not sent to the GitLab API`, "GitLab refuses the pipeline: Project `g/p` file `../x.yml` does not exist!"},
+		{"dotdot in the middle of file", "include:\n  - project: g/p\n    ref: main\n    file: ci/../x.yml\n", `include: project "g/p" file "ci/../x.yml" holds a ".." path segment, which is not sent to the GitLab API`, "GitLab refuses the pipeline: Project `g/p` file `ci/../x.yml` does not exist!"},
+		{"dot in file", "include:\n  - project: g/p\n    ref: main\n    file: ./x.yml\n", `include: project "g/p" file "./x.yml" holds a "." path segment, which is not sent to the GitLab API`, "GitLab refuses the pipeline: Project `g/p` file `./x.yml` does not exist!"},
+		{"dotdot in project", "include:\n  - project: g/../p\n    ref: main\n    file: x.yml\n", `include: project "g/../p" project "g/../p" holds a ".." path segment, which is not sent to the GitLab API`, ""},
+		{"dot in project", "include:\n  - project: ./p\n    ref: main\n    file: x.yml\n", `include: project "./p" project "./p" holds a "." path segment, which is not sent to the GitLab API`, ""},
+		{"dotdot as ref", "include:\n  - project: g/p\n    ref: ..\n    file: x.yml\n", `include: project "g/p" ref ".." holds a ".." path segment, which is not sent to the GitLab API`, ""},
+		{"dotdot in ref", "include:\n  - project: g/p\n    ref: a/../b\n    file: x.yml\n", `include: project "g/p" ref "a/../b" holds a ".." path segment, which is not sent to the GitLab API`, ""},
+		{"the second file of an array", "include:\n  - project: g/p\n    ref: main\n    file: [ok.yml, ../x.yml]\n", `include: project "g/p" file "../x.yml" holds a ".." path segment, which is not sent to the GitLab API`, "GitLab refuses the pipeline: Project `g/p` file `../x.yml` does not exist!"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -738,8 +739,8 @@ func TestIncludeProjectRefusesADotSegmentBeforeAskingThePort(t *testing.T) {
 			if got.Msg != tt.msg {
 				t.Errorf("message = %q\nwant      %q", got.Msg, tt.msg)
 			}
-			if got.Hint != "" {
-				t.Errorf("hint = %q, want none: GitLab's answer to a dot segment is not known", got.Hint)
+			if got.Hint != tt.hint {
+				t.Errorf("hint = %q\nwant   %q", got.Hint, tt.hint)
 			}
 			for _, asked := range port.asked {
 				if asked != projectReq("g/p", "main", "ok.yml") {
@@ -821,15 +822,15 @@ func TestIncludeProjectNeverPrintsAMaskedScalarThatIsNotAString(t *testing.T) {
 		t.Fatalf("phase 3 = %v, want exactly one diagnostic", diags)
 	}
 	got := diags.Errs[0]
-	if want := "GitLab refuses the pipeline: Included file `[MASKED]` needs to be a string"; got.Hint != want {
-		t.Errorf("hint = %q\nwant   %q", got.Hint, want)
+	if got.Hint != "" {
+		t.Errorf("hint = %q, want none: a masked variable is declared and GitLab answers it with HTTP 500", got.Hint)
 	}
 	if strings.Contains(got.Msg+got.Hint, secret) {
 		t.Errorf("diagnostic %q %q holds the masked value", got.Msg, got.Hint)
 	}
 
 	control := projectOf(t, nil)
-	_, diags = runWith(t, repo(t, nil), rootFile, "include:\n  - project: g/p\n    ref: main\n    file: 7\n", includeOptions{Project: control, Variables: v.producer()})
+	_, diags = runWith(t, repo(t, nil), rootFile, "include:\n  - project: g/p\n    ref: main\n    file: 7\n", includeOptions{Project: control})
 	if diags.Len() != 1 || diags.Errs[0].Hint != "GitLab refuses the pipeline: Included file `7` needs to be a string" {
 		t.Errorf("control with a value that is not secret = %v, want it printed", diags)
 	}

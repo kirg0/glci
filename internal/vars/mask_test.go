@@ -59,3 +59,32 @@ func TestCollectionMask(t *testing.T) {
 		})
 	}
 }
+
+func TestCollectionMaskAsServer(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		defs []vars.Var
+		text string
+		want string
+	}{
+		{"no secret", []vars.Var{plain("P", "s3cr3t-value")}, "a s3cr3t-value b", "a s3cr3t-value b"},
+		{"one byte", []vars.Var{masked("S", "q")}, "<q>", "<x>"},
+		{"seven bytes is an x per byte", []vars.Var{masked("S", "abcdefg")}, "<abcdefg>", "<xxxxxxx>"},
+		{"eight bytes is the mask alone", []vars.Var{masked("S", "abcdefgh")}, "<abcdefgh>", "<[MASKED]>"},
+		{"twelve bytes is the mask and four x", []vars.Var{masked("S", "abcdefghijkl")}, "<abcdefghijkl>", "<[MASKED]xxxx>"},
+		{"the bytes are counted, not the runes", []vars.Var{masked("S", "\u00e9\u00e9")}, "<\u00e9\u00e9>", "<xxxx>"},
+		{"every occurrence", []vars.Var{masked("S", "ab")}, "ab/ab", "xx/xx"},
+		{"an empty value masks nothing", []vars.Var{masked("E", "")}, "abc", "abc"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := vars.NewCollection(tt.defs).MaskAsServer(tt.text); got != tt.want {
+				t.Errorf("MaskAsServer(%q) = %q, want %q", tt.text, got, tt.want)
+			}
+		})
+	}
+}

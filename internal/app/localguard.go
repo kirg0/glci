@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/resolve"
 )
 
@@ -24,6 +26,7 @@ type hostAddrs func() []netip.Addr
 // at the dial, Control included, so DNS rebinding and redirects meet it; through a proxy the target is checked per hop
 type localGuard struct {
 	offline bool
+	advise  bool
 	lookup  HostLookup
 	own     hostAddrs
 	// The proxy is the machine's own route and is dialed unchecked; a target never is
@@ -54,6 +57,15 @@ func newLocalGuard(allow, offline bool, raw check.Dialer, lookup HostLookup, own
 	g.direct = g.proxy
 	if raw == nil {
 		g.direct = netDialer(offline, &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: g.control}).DialContext
+	}
+
+	return g
+}
+
+// A degraded or refused local.yml drops allow_local_network, so advising the key would send the user nowhere
+func (g *localGuard) advising(status config.LocalStatus) *localGuard {
+	if g != nil {
+		g.advise = status == config.LocalTrusted || status == config.LocalAbsent
 	}
 
 	return g
@@ -97,13 +109,23 @@ func (g *localGuard) dial(ctx context.Context, network, addr string) (net.Conn, 
 	}
 	ips, err := g.resolve(ctx, host)
 	if err != nil {
-		return nil, err
+		return nil, unresolved(ctx, err)
 	}
 	if err := g.check(ips); err != nil {
 		return nil, err
 	}
 
 	return g.direct(ctx, network, addr)
+}
+
+// UrlBlocker refuses a host getaddrinfo cannot answer for; a lookup cut by the deadline stays a timeout and is retried
+func unresolved(ctx context.Context, err error) error {
+	var dnsErr *net.DNSError
+	if ctx.Err() != nil || errors.As(err, &dnsErr) && dnsErr.IsTimeout {
+		return err
+	}
+
+	return &resolve.RemoteError{Failure: resolve.RemoteBlockedAddress, Blocked: "Host cannot be resolved or invalid"}
 }
 
 func (g *localGuard) control(_, address string, _ syscall.RawConn) error {
@@ -121,7 +143,7 @@ func (g *localGuard) check(ips []netip.Addr) error {
 		bare[i] = ip.Unmap().WithZone("")
 	}
 	if reason := blockedReason(bare, g.own()); reason != "" {
-		return &resolve.RemoteError{Failure: resolve.RemoteBlocked, Blocked: reason}
+		return &resolve.RemoteError{Failure: resolve.RemoteBlocked, Blocked: reason, Advisable: g.advise}
 	}
 
 	return nil

@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"strconv"
@@ -266,6 +267,75 @@ func TestIncludeHTTPDoesNotRetryARefusedConnection(t *testing.T) {
 	}
 	if got.Err == nil || strings.Contains(got.Err.Error(), "zzz-secret-path") {
 		t.Errorf("cause = %v, want one without the path of the address", got.Err)
+	}
+}
+
+func TestIncludeHTTPTakesAnHTTPAnswerToATLSRequestForOneTLSFailure(t *testing.T) {
+	t.Parallel()
+
+	srv := serveRemote(t, func(http.ResponseWriter, *http.Request) {})
+
+	_, err := quickRemote().Get(t.Context(), "https://"+srv.Listener.Addr().String()+"/a.yml")
+
+	got := failureOf(t, err)
+	if got.Failure != resolve.RemoteTLS || got.Attempts != 1 {
+		t.Errorf("failure = %v after %d attempts, want RemoteTLS after 1: a TLS failure is not retried", got.Failure, got.Attempts)
+	}
+}
+
+func TestIncludeHTTPBlocksAnAddressWithoutAHostBeforeDialing(t *testing.T) {
+	t.Parallel()
+
+	raw := &countingDialer{to: "127.0.0.1:1"}
+
+	_, err := quickRemote().guarded(newLocalGuard(false, false, raw, answers(guardPublic), nil)).Get(t.Context(), "https:///ci.yml")
+
+	got := failureOf(t, err)
+	if got.Failure != resolve.RemoteBlockedAddress || got.Blocked != "Hostname or IP address invalid" || got.Attempts != 1 {
+		t.Errorf("failure = %v, blocked = %q, attempts = %d, want RemoteBlockedAddress, %q and 1", got.Failure, got.Blocked, got.Attempts, "Hostname or IP address invalid")
+	}
+	if n := raw.dials.Load(); n != 0 {
+		t.Errorf("dials = %d, want 0", n)
+	}
+}
+
+func TestIncludeHTTPBlocksAHostThatDoesNotResolveWithoutRetrying(t *testing.T) {
+	t.Parallel()
+
+	var lookups atomic.Int32
+	lookup := func(context.Context, string) ([]netip.Addr, error) {
+		lookups.Add(1)
+
+		return nil, &net.DNSError{Err: "no such host", Name: "zzz.invalid", IsNotFound: true}
+	}
+	raw := &countingDialer{to: "127.0.0.1:1"}
+
+	_, err := quickRemote().guarded(newLocalGuard(false, false, raw, lookup, nil)).Get(t.Context(), "http://zzz.invalid/a.yml")
+
+	got := failureOf(t, err)
+	if got.Failure != resolve.RemoteBlockedAddress || got.Blocked != "Host cannot be resolved or invalid" || got.Attempts != 1 {
+		t.Errorf("failure = %v, blocked = %q, attempts = %d, want RemoteBlockedAddress, %q and 1", got.Failure, got.Blocked, got.Attempts, "Host cannot be resolved or invalid")
+	}
+	if n := lookups.Load(); n != 1 {
+		t.Errorf("lookups = %d, want 1: a blocked address is not retried", n)
+	}
+	if n := raw.dials.Load(); n != 0 {
+		t.Errorf("dials = %d, want 0", n)
+	}
+}
+
+func TestIncludeHTTPKeepsALookupCutByTheDeadlineATimeout(t *testing.T) {
+	t.Parallel()
+
+	lookup := func(context.Context, string) ([]netip.Addr, error) {
+		return nil, &net.DNSError{Err: "i/o timeout", Name: "zzz.invalid", IsTimeout: true}
+	}
+
+	_, err := quickRemote().guarded(newLocalGuard(false, false, &countingDialer{to: "127.0.0.1:1"}, lookup, nil)).Get(t.Context(), "http://zzz.invalid/a.yml")
+
+	got := failureOf(t, err)
+	if got.Failure != resolve.RemoteTimeout || got.Attempts != 3 {
+		t.Errorf("failure = %v after %d attempts, want RemoteTimeout after 3: only a lookup that answered no is a blocked address", got.Failure, got.Attempts)
 	}
 }
 
@@ -693,6 +763,7 @@ func TestClassifyReadsTheErrorsOfTheNetworkStack(t *testing.T) {
 		{"an invalid certificate", &url.Error{Op: "Get", Err: x509.CertificateInvalidError{Reason: x509.Expired}}, resolve.RemoteTLS},
 		{"a verification error", &url.Error{Op: "Get", Err: &tls.CertificateVerificationError{Err: errors.New("zzz")}}, resolve.RemoteTLS},
 		{"a TLS alert", &url.Error{Op: "Get", Err: tls.AlertError(40)}, resolve.RemoteTLS},
+		{"an HTTP answer to a TLS request", &url.Error{Op: "Get", Err: http.ErrSchemeMismatch}, resolve.RemoteTLS},
 		{"too many redirects", &url.Error{Op: "Get", Err: errIncludeRedirects}, resolve.RemoteTooManyRedirects},
 		{"anything else", errors.New("zzz"), resolve.RemoteProtocol},
 	}

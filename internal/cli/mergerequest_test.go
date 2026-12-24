@@ -44,11 +44,7 @@ func TestMergeRequestVariablesReachTheIncludeFromTheCommandLine(t *testing.T) {
 			code: 2, stderrHas: []string{`"ci/source-topic.yml" does not exist`}},
 		{name: "push has no merge request to synthesise",
 			args: []string{"--source", "push", "--ref", "feature/x"},
-			code: 2, stderrHas: []string{
-				`"ci/source-.yml" does not exist`,
-				`"ci/target-.yml" does not exist`,
-				`"ci/mr-.yml" does not exist`,
-			}},
+			code: 2, stderrHas: []string{`"ci/source-.yml" does not exist`}},
 	}
 
 	for _, command := range [][]string{{"lint"}, {"dump", "--form", "merged"}} {
@@ -81,6 +77,27 @@ func TestMergeRequestVariablesReachTheIncludeFromTheCommandLine(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestPushLeavesEveryMergeRequestVariableEmptyInTheInclude(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"source-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "target-$CI_MERGE_REQUEST_TARGET_BRANCH_NAME", "mr-$CI_MERGE_REQUEST_IID"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := testfs.TempDir(t)
+			writeTree(t, dir, map[string]string{".gitlab-ci.yml": "include:\n  - local: /ci/" + name + ".yml\n"})
+
+			got := runCLI(t, []string{"lint", "-C", dir, "--no-git", "--source", "push", "--ref", "feature/x"})
+
+			prefix, _, _ := strings.Cut(name, "$")
+			want := `"ci/` + prefix + `.yml" does not exist`
+			if got.code != 2 || !strings.Contains(got.stderr, want) {
+				t.Errorf("exit code = %d, stderr = %q, want 2 and a mention of %q", got.code, got.stderr, want)
+			}
+		})
 	}
 }
 

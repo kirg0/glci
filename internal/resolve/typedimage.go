@@ -1,9 +1,6 @@
 package resolve
 
 import (
-	"strings"
-	"unicode"
-
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/schema"
 	"github.com/kirg0/glci/internal/yamlutil"
@@ -30,11 +27,16 @@ func (t *typer) image(entry yamlutil.Entry, here string) bool {
 	if !ok || v == nil {
 		return true
 	}
-	if _, isString := v.(string); isString {
-		return true
+	at := position(entry.Pos)
+	if text, isString := v.(string); isString {
+		if !yamlutil.RubyBlank(text) {
+			return true
+		}
+		t.imageName(text, here, at)
+
+		return false
 	}
 
-	at := position(entry.Pos)
 	fields, isMapping := t.files.Mapping(t.file, entry.Value)
 	if !isMapping {
 		t.diags.Add(errs.New(checkSchema, at, serverText(here, textImageForm)))
@@ -57,11 +59,7 @@ func (t *typer) imageName(name any, here string, at errs.Position) {
 	if !isString {
 		t.diags.Add(errs.New(checkSchema, at, entryText(here, nameAttr, textString)))
 	}
-	if name == nil || name == false || isString && blankText(text) {
+	if name == nil || name == false || isString && yamlutil.RubyBlank(text) {
 		t.diags.Add(errs.New(checkSchema, at, entryText(here, nameAttr, textScriptBlank)))
 	}
-}
-
-func blankText(text string) bool {
-	return strings.TrimFunc(text, unicode.IsSpace) == ""
 }

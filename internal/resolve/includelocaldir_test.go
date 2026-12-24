@@ -11,7 +11,7 @@ import (
 
 const dirSecret = "zzzsecretvalue"
 
-func TestIncludeLocalOnADirectoryIsAMissingFile(t *testing.T) {
+func TestIncludeLocalOnADirectoryIsAnEmptyFile(t *testing.T) {
 	t.Parallel()
 
 	root := repo(t, map[string]string{"ci/dir.yml/inner.yml": "a:\n  script: echo a\n"})
@@ -22,8 +22,8 @@ func TestIncludeLocalOnADirectoryIsAMissingFile(t *testing.T) {
 		t.Fatalf("phase 3 = %v, want exactly one diagnostic", diags)
 	}
 	got := diags.Errs[0]
-	if got.Code != "inc.local" || !strings.Contains(got.Msg, "does not exist") {
-		t.Errorf("diagnostic = %+v, want inc.local saying the file does not exist", got)
+	if got.Code != "inc.local" || !strings.Contains(got.Msg, "is empty") {
+		t.Errorf("diagnostic = %+v, want inc.local saying the file is empty: GitLab reads a directory as an empty file", got)
 	}
 	for _, osText := range []string{"Incorrect function", "is a directory", "read "} {
 		if strings.Contains(got.Msg+got.Hint, osText) {

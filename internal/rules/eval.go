@@ -240,17 +240,13 @@ func Present(v any) bool {
 	case bool:
 		return x
 	case string:
-		return !blankString(x)
+		return !yamlutil.RubyBlank(x)
 	case []any:
 		return len(x) > 0
 	case map[string]any:
 		return len(x) > 0
 	}
 	return true
-}
-
-func blankString(s string) bool {
-	return strings.TrimLeft(s, "\x00\t\n\v\f\r ") == ""
 }
 
 func truthy(v any) bool {

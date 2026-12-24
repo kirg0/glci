@@ -118,12 +118,11 @@ func TestIncludesTakesAFailedFetchForAStatusAndAnythingElseForAnError(t *testing
 		wantEntries int
 	}{
 		{
-			name:        "a local file that is not there comes first",
+			name:        "a local file that is not there comes first and ends the block",
 			files:       map[string]string{".gitlab-ci.yml": "include:\n  - local: nosuch.yml\n" + remote},
 			wantDiags:   []string{"inc.local"},
-			wantWarned:  []string{"inc.remote"},
-			wantStatus:  []string{"failed", "failed"},
-			wantEntries: 2,
+			wantStatus:  []string{"failed"},
+			wantEntries: 1,
 		},
 		{
 			name:        "a remote that answers 404",

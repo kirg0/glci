@@ -116,8 +116,8 @@ func TestIncludeLocalReportsWhatItCannotFetch(t *testing.T) {
 		{
 			name: "an empty path",
 			src:  "include:\n  - local: ''\n",
-			code: "inc.local",
-			says: "path is empty",
+			code: "inc.form",
+			says: "does not have a valid subkey for include",
 		},
 		{
 			name: "an entry that names no form",
@@ -134,8 +134,8 @@ func TestIncludeLocalReportsWhatItCannotFetch(t *testing.T) {
 		{
 			name: "a form whose value is a list",
 			src:  "include:\n  - local:\n      - ci/a.yml\n",
-			code: "inc.form",
-			says: "takes a single value",
+			code: "inc.local",
+			says: "is not a path",
 		},
 	}
 
@@ -167,20 +167,22 @@ func TestIncludeLocalReportsWhatItCannotFetch(t *testing.T) {
 	}
 }
 
-func TestIncludeLocalReportsEveryBrokenEntry(t *testing.T) {
+func TestIncludeLocalStopsAtTheFirstBrokenEntry(t *testing.T) {
 	t.Parallel()
 
 	root := repo(t, map[string]string{"ci/a.yml": "a:\n  script: echo a\n"})
 
 	_, diags := run(t, root, "include:\n  - local: ci/one.yml\n  - local: ci/a.yml\n  - local: ci/two.yml\n")
 
-	if diags.Len() != 2 {
-		t.Fatalf("phase 3 = %v, want a diagnostic for each of the two missing files", diags)
+	if diags.Len() != 1 {
+		t.Fatalf("phase 3 = %v, want one diagnostic: the first broken entry ends the block", messages(diags))
 	}
-	for _, e := range diags.Errs {
-		if e.Code != "inc.local" {
-			t.Errorf("code = %q, want inc.local", e.Code)
-		}
+	got := diags.Errs[0]
+	if got.Code != "inc.local" {
+		t.Errorf("code = %q, want inc.local", got.Code)
+	}
+	if !strings.Contains(got.Msg, "ci/one.yml") || strings.Contains(got.Msg, "ci/two.yml") {
+		t.Errorf("message = %q, want the first missing file and not the second", got.Msg)
 	}
 }
 

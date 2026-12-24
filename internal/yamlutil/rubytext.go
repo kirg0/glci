@@ -55,6 +55,11 @@ func RubyFloat(f float64) string {
 	return sign + digits[:1] + "." + fraction + "e" + fmt.Sprintf("%+03d", decpt-1)
 }
 
+// String#blank? of the fast_blank gem: ASCII whitespace and NUL only, so a NBSP or invalid UTF-8 is not blank
+func RubyBlank(s string) bool {
+	return strings.Trim(s, " \t\n\v\f\r\x00") == ""
+}
+
 func RubyInspect(s string) string {
 	var b strings.Builder
 	b.WriteByte('"')

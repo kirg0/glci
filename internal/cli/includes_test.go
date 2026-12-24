@@ -75,7 +75,7 @@ func TestIncludesWhyPrintsTheChainTheStrategyAndTheRule(t *testing.T) {
 	t.Parallel()
 
 	const (
-		ci = "include:\n  - local: ci/a.yml\n  - remote: <SERVER>/ci/nope.yml\n  - remote: http://zzz.invalid/ci/$ZZZ_NAME.yml\n" + treeConfig
+		ci = "include:\n  - local: ci/a.yml\n  - remote: http://zzz.invalid/ci/$ZZZ_NAME.yml\n  - remote: <SERVER>/ci/nope.yml\n" + treeConfig
 		a  = "include:\n  - remote: <SERVER>/ci/zzz.yml\nzzz_a:\n  script: [echo zzz]\n"
 	)
 	rules := "includes:\n  - match: <SERVER>/ci/zzz.yml\n    strategy: http\n" +
@@ -104,21 +104,21 @@ func TestIncludesWhyPrintsTheChainTheStrategyAndTheRule(t *testing.T) {
 		{
 			name: "no rule matches", addr: "<SERVER>/ci/nope.yml",
 			want: ".gitlab-ci.yml\n" +
-				"  .gitlab-ci.yml:3  include:remote \"http://zzz.test/ci/nope.yml\"\n" +
+				"  .gitlab-ci.yml:4  include:remote \"http://zzz.test/ci/nope.yml\"\n" +
 				"    strategy direct: no includes rule matches\n",
 			why: "a failed include is still in the pipeline and still has an answer",
 		},
 		{
 			name: "the string before the expansion", addr: "http://zzz.invalid/ci/$ZZZ_NAME.yml",
 			want: ".gitlab-ci.yml\n" +
-				"  .gitlab-ci.yml:4  include:remote \"http://zzz.invalid/ci/zzz.yml\"\n" +
+				"  .gitlab-ci.yml:3  include:remote \"http://zzz.invalid/ci/zzz.yml\"\n" +
 				"    strategy skip from includes rule 2 \"http://zzz.invalid/ci/$ZZZ_NAME.yml\" (unexpanded)\n",
 			why: "SPEC §9.3.4: a rule may match the string before the variables are expanded, and why finds the include by it",
 		},
 		{
 			name: "the address after the expansion", addr: "http://zzz.invalid/ci/zzz.yml",
 			want: ".gitlab-ci.yml\n" +
-				"  .gitlab-ci.yml:4  include:remote \"http://zzz.invalid/ci/zzz.yml\"\n" +
+				"  .gitlab-ci.yml:3  include:remote \"http://zzz.invalid/ci/zzz.yml\"\n" +
 				"    strategy skip from includes rule 2 \"http://zzz.invalid/ci/$ZZZ_NAME.yml\" (unexpanded)\n",
 			why: "the same include is found by either spelling",
 		},
@@ -334,7 +334,7 @@ func TestIncludesRefuseTheJSONStream(t *testing.T) {
 func TestIncludesListPrintsOneRowPerNodeIndentedByDepth(t *testing.T) {
 	t.Parallel()
 
-	ci := "include:\n  - local: ci/a.yml\n  - remote: <SERVER>/ci/nope.yml\n  - remote: http://zzz.invalid/ci/$ZZZ_NAME.yml\n" + treeConfig
+	ci := "include:\n  - local: ci/a.yml\n  - remote: http://zzz.invalid/ci/$ZZZ_NAME.yml\n  - remote: <SERVER>/ci/nope.yml\n" + treeConfig
 	rules := "includes:\n  - match: <SERVER>/ci/zzz.yml\n    strategy: http\n" +
 		"  - match: http://zzz.invalid/ci/$ZZZ_NAME.yml\n    strategy: skip\n"
 	files := map[string]string{"ci/a.yml": "include:\n  - remote: <SERVER>/ci/zzz.yml\nzzz_a:\n  script: [echo zzz]\n"}
@@ -363,8 +363,8 @@ func TestIncludesListPrintsOneRowPerNodeIndentedByDepth(t *testing.T) {
 		"INCLUDE  STRATEGY  STATUS  CACHED",
 		"local ci/a.yml  -  local  -",
 		"  remote http://zzz.test/ci/zzz.yml  http  fetched  <DATE>",
-		"remote http://zzz.test/ci/nope.yml  direct  failed: remote file \"http://zzz.test/ci/nope.yml\" answered HTTP 404  -",
 		"remote http://zzz.invalid/ci/zzz.yml  skip  skipped  -",
+		"remote http://zzz.test/ci/nope.yml  direct  failed: remote file \"http://zzz.test/ci/nope.yml\" answered HTTP 404  -",
 	}
 	if diff := cmp.Diff(want, rows); diff != "" {
 		t.Errorf("rows (-want +got):\n%s", diff)

@@ -293,6 +293,8 @@ func remoteMessages(res LintResult) []string {
 	return out
 }
 
+const localNetworkAdvice = "; set allow_local_network: true in .glci/local.yml to fetch it with glci anyway"
+
 func TestLintBlocksARemoteIncludeWhoseNameResolvesToALocalAddress(t *testing.T) {
 	t.Parallel()
 
@@ -322,13 +324,13 @@ func TestLintBlocksARemoteIncludeWhoseNameResolvesToALocalAddress(t *testing.T) 
 
 			res := g.lint(t, func(o *LintOptions) { o.Lookup = lookup })
 
-			wantHint := "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: " + tt.reason + "! Set allow_local_network: true in .glci/local.yml"
+			wantHint := "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: " + tt.reason + "!"
 			for _, d := range res.Diags.Errs {
-				if d.Code == "inc.remote" && !strings.HasPrefix(d.Hint, wantHint) {
-					t.Errorf("hint = %q, want it to start with %q", d.Hint, wantHint)
+				if d.Code == "inc.remote" && d.Hint != wantHint {
+					t.Errorf("hint = %q, want %q: the advice on allow_local_network is in the message, not in the server's text", d.Hint, wantHint)
 				}
 			}
-			want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: ` + tt.reason}
+			want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: ` + tt.reason + localNetworkAdvice}
 			if diff := cmp.Diff(want, remoteMessages(res)); diff != "" {
 				t.Errorf("inc.remote diagnostics (-want +got):\n%s", diff)
 			}
@@ -427,7 +429,7 @@ func TestLintBlocksARedirectToALocalAddressAfterAPublicFirstHop(t *testing.T) {
 
 	res := g.lint(t, func(o *LintOptions) { o.Lookup = lookup })
 
-	want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: Requests to the local network are not allowed`}
+	want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: Requests to the local network are not allowed` + localNetworkAdvice}
 	if diff := cmp.Diff(want, remoteMessages(res)); diff != "" {
 		t.Errorf("inc.remote diagnostics (-want +got):\n%s", diff)
 	}
@@ -508,7 +510,7 @@ func TestLintGuardsATargetBehindAProxyByItsNameAndFailsOpenWhenTheNameDoesNotRes
 
 				return
 			}
-			want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: ` + tt.reason}
+			want := []string{`remote file "` + guardRemote + `" could not be fetched because URL is blocked: ` + tt.reason + localNetworkAdvice}
 			if diff := cmp.Diff(want, remoteMessages(res)); diff != "" {
 				t.Errorf("inc.remote diagnostics (-want +got) (%s):\n%s", tt.why, diff)
 			}

@@ -185,7 +185,7 @@ func (f *fetcher) projectFiles(d Directive, env ConfigVariables) []Directive {
 			diag := errs.New("inc.form", d.Pos,
 				"include: project "+strconv.Quote(env.get().Mask(d.Target))+" names a file that is not a string")
 			if _, isMapping := yamlutil.Mapping("", n); !isMapping && !isSequence(n) && v != nil {
-				diag = diag.WithHint(refusal(projectServerText(projectTextNotString, "", "", env.get().Mask(fmt.Sprint(v)))))
+				diag = notStringRefusal(diag, projectServerText(projectTextNotString, "", "", fmt.Sprint(v)), env)
 			}
 			f.diags.Add(diag)
 
@@ -233,14 +233,14 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 
 		return
 	}
-	if f.dotSegments(d, req, env) {
-		return
-	}
 	if !hasYAMLExtension(req.File) {
 		f.diags.Add(errs.New("inc.project", d.Pos,
 			"file "+strconv.Quote(file)+" of project "+strconv.Quote(project)+" does not have a .yml or .yaml extension").
-			WithHint(refusal(projectServerText(projectTextExtension, project, "", file))))
+			WithHint(refusal(projectServerText(projectTextExtension, "", "", env.get().MaskAsServer(req.File)))))
 
+		return
+	}
+	if f.dotSegments(d, req, env, projectServerText(projectTextFile, env.get().MaskAsServer(req.Project), "", env.get().MaskAsServer(req.File))) {
 		return
 	}
 
@@ -255,7 +255,7 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 	if yamlutil.EmptySource(got.Body) {
 		f.diags.Add(errs.New("inc.project", d.Pos,
 			"file "+strconv.Quote(file)+" of project "+strconv.Quote(project)+" is empty").
-			WithHint(refusal(projectServerText(projectTextEmpty, project, "", file))))
+			WithHint(refusal(projectServerText(projectTextEmpty, env.get().MaskAsServer(req.Project), "", env.get().MaskAsServer(req.File)))))
 		f.refused = true
 
 		return
@@ -292,16 +292,16 @@ func (f *fetcher) fetchProjectLocal(ctx context.Context, caller string, d Direct
 	mask := env.get().Mask
 	path := strings.TrimLeft(d.Target, "/")
 	shown, project := mask(path), mask(site.project)
-	if strings.TrimSpace(d.Target) != "" && !hasYAMLExtension(d.Target) {
+	if !hasYAMLExtension(d.Target) {
 		f.diags.Add(errs.New("inc.local", d.Pos,
 			"local file "+strconv.Quote(shown)+" of project "+strconv.Quote(project)+" does not have a .yml or .yaml extension").
-			WithHint(refusal(projectServerText(projectTextExtension, project, "", shown))))
+			WithHint(refusal(projectServerText(projectTextExtension, "", "", env.get().MaskAsServer(path)))))
 
 		return
 	}
 
 	req := ProjectRequest{Project: site.project, Ref: site.sha, File: path, Route: site.route}
-	if f.dotSegments(d, req, env) {
+	if f.dotSegments(d, req, env, "") {
 		return
 	}
 	if f.project == nil {
@@ -326,7 +326,7 @@ func (f *fetcher) fetchProjectLocal(ctx context.Context, caller string, d Direct
 	if yamlutil.EmptySource(got.Body) {
 		f.diags.Add(errs.New("inc.local", d.Pos,
 			"local file "+strconv.Quote(shown)+" of project "+strconv.Quote(project)+" is empty").
-			WithHint(refusal("Local file `" + shown + "` is empty!")))
+			WithHint(refusal("Local file `" + env.get().MaskAsServer(path) + "` is empty!")))
 		f.refused = true
 
 		return
@@ -334,15 +334,21 @@ func (f *fetcher) fetchProjectLocal(ctx context.Context, caller string, d Direct
 	f.attach(ctx, caller, mask(req.name()), got.Body, d, env, site)
 }
 
-// The API path is built from these values: a . or .. segment would name another endpoint. GitLab's answer is not known, tail 489
-func (f *fetcher) dotSegments(d Directive, req ProjectRequest, env ConfigVariables) bool {
+// The API path is built from these values: a . or .. segment would name another endpoint. Gitaly does not resolve
+// one in a file path, so the server answers that the file does not exist
+func (f *fetcher) dotSegments(d Directive, req ProjectRequest, env ConfigVariables, fileMissing string) bool {
 	field, value, segment, found := req.dotSegment()
-	if found {
-		f.diags.Addf("inc.project", d.Pos, "include: project %s %s %s holds a %s path segment, which is not sent to the GitLab API",
-			strconv.Quote(env.get().Mask(req.Project)), field, strconv.Quote(env.get().Mask(value)), strconv.Quote(segment))
+	if !found {
+		return false
 	}
+	diag := errs.Newf("inc.project", d.Pos, "include: project %s %s %s holds a %s path segment, which is not sent to the GitLab API",
+		strconv.Quote(env.get().Mask(req.Project)), field, strconv.Quote(env.get().Mask(value)), strconv.Quote(segment))
+	if field == "file" && fileMissing != "" {
+		diag = diag.WithHint(refusal(fileMissing))
+	}
+	f.diags.Add(diag)
 
-	return found
+	return true
 }
 
 func (r ProjectRequest) dotSegment() (field, value, segment string, found bool) {
@@ -371,7 +377,8 @@ func (f *fetcher) projectFailed(d Directive, req ProjectRequest, err error, env 
 	if ref == "" {
 		ref = "HEAD"
 	}
-	project, ref, file := mask(req.Project), mask(ref), mask(req.File)
+	project, file := mask(req.Project), mask(req.File)
+	server := env.get().MaskAsServer
 	failure, ok := errors.AsType[*ProjectError](err)
 	if !ok {
 		f.diags.Add(errs.New("inc.project", d.Pos,
@@ -392,13 +399,13 @@ func (f *fetcher) projectFailed(d Directive, req ProjectRequest, err error, env 
 	switch failure.Failure {
 	case ProjectNotFound:
 		msg = "project " + strconv.Quote(project) + " does not exist or the token cannot read it"
-		text = projectServerText(projectTextAccess, project, ref, file)
+		text = projectServerText(projectTextAccess, server(req.Project), "", "")
 	case ProjectRefMissing:
-		msg = "project " + strconv.Quote(project) + " has no ref " + strconv.Quote(ref)
-		text = projectServerText(projectTextRef, project, ref, file)
+		msg = "project " + strconv.Quote(project) + " has no ref " + strconv.Quote(mask(ref))
+		text = projectServerText(projectTextRef, server(req.Project), server(ref), "")
 	case ProjectFileMissing:
-		msg = "project " + strconv.Quote(project) + " has no file " + strconv.Quote(file) + " at ref " + strconv.Quote(ref)
-		text = projectServerText(projectTextFile, project, ref, file)
+		msg = "project " + strconv.Quote(project) + " has no file " + strconv.Quote(file) + " at ref " + strconv.Quote(mask(ref))
+		text = projectServerText(projectTextFile, server(req.Project), "", server(req.File))
 	default:
 		msg = "file " + strconv.Quote(file) + " of project " + strconv.Quote(project) + " is not fetched: " + failure.Error()
 	}

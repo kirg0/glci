@@ -76,7 +76,7 @@ func loadIncludeFormCases(t *testing.T) []includeFormCase {
 	return rows
 }
 
-const includeFormPendingRows = 2
+const includeFormPendingRows = 0
 
 func TestIncludeJudgesTheFormOfAnEntry(t *testing.T) {
 	t.Parallel()

@@ -56,9 +56,8 @@ func TestUnfetchedNamesTheIncludeThatDidNotLoad(t *testing.T) {
 			name: "project with a list of files", src: "include:\n  - project: g/p\n    ref: main\n    file:\n      - /ci/a.yml\n      - /ci/b.yml\n", err: cause,
 			want: []resolve.UnfetchedInclude{
 				{Form: "project", Match: "g/p@main:ci/a.yml", Shown: "g/p@main:ci/a.yml", Diags: 1},
-				{Form: "project", Match: "g/p@main:ci/b.yml", Shown: "g/p@main:ci/b.yml", Diags: 1},
 			},
-			why: "D1: the match goes by the file of the list, as the rule matching does",
+			why: "D1: the match goes by the file of the list, as the rule matching does; B13: the first file that fails ends the block, the second is not listed",
 		},
 		{
 			name: "component the port could not fetch", src: stratComponentSrc, err: cause,

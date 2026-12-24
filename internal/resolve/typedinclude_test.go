@@ -35,46 +35,10 @@ type includeDivergence struct {
 	why       string
 }
 
-var knownIncludeTypedDivergences = map[string]includeDivergence{
-	"01_local_empty_string":                    {glciSays: []string{"\"\": path is empty"}, tail: 238, why: "the server answers the no-subkey text, glci a path text"},
-	"02_local_null":                            {glciSays: []string{"\"\": path is empty"}, tail: 238, why: "the server answers the no-subkey text, glci a path text"},
-	"03_local_spaces":                          {glciSays: []string{"local file \"   \" does not exist"}, tail: 238, why: "the server answers the no-subkey text, glci a path text"},
-	"04_local_slash":                           {glciSays: []string{"Included file `/` does not have YAML extension!"}, tail: 238, why: "the server answers the no-subkey text, glci a path text"},
-	"05_local_slashes":                         {glciSays: []string{"Included file `///` does not have YAML extension!"}, tail: 238, why: "the server answers the no-subkey text, glci a path text"},
-	"09_remote_empty_string":                   {glciSays: nil, glciWarns: []string{"include: remote is not fetched in this release; the pipeline is resolved without \"\""}, tail: 482, why: "the server answers the no-subkey or needs-a-string text, glci another text or none"},
-	"10_short_form_empty_string":               {glciSays: []string{"include: names no file"}, tail: 482, why: "the server answers the no-subkey or needs-a-string text, glci another text or none"},
-	"11_remote_sequence":                       {glciSays: []string{"include: remote takes a single value", "include:remote config should be a scalar"}, tail: 482, why: "the server answers the no-subkey or needs-a-string text, glci another text or none"},
-	"12_masked_local_8_bytes":                  {glciSays: []string{"local file \"[MASKED].yml\" does not exist"}, tail: 14, why: "the server's text carries the masked path, glci's hint words it differently"},
-	"13_masked_local_12_bytes":                 {glciSays: []string{"local file \"[MASKED].yml\" does not exist"}, tail: 15, why: "the server's text carries the masked path with x per byte past eight, glci's hint words it differently and drops them"},
-	"14_short_form_expands_twice":              {glciSays: []string{"local file \"$B.yml\" does not exist"}, tail: 483, why: "the path the server reports after its expansion passes differs from glci's"},
-	"15_mapping_expands_once":                  {glciSays: []string{"local file \"$B.yml\" does not exist"}, tail: 483, why: "the path the server reports after its expansion passes differs from glci's"},
-	"21_template_sequence":                     {glciSays: []string{"include: template takes a single value", "include:template config should be a scalar"}, tail: 496, why: "the server says needs to be a string, glci another text"},
-	"22_project_mapping_without_file":          {glciSays: []string{"must specify the file where to fetch the config from"}, tail: 598, why: "the Entry and Matcher texts of the server and their order differ from glci's"},
-	"23_local_blank_then_project_without_file": {glciSays: []string{"must specify the file where to fetch the config from", "\"\": path is empty"}, tail: 598, why: "the Entry and Matcher texts of the server and their order differ from glci's"},
-	"24_project_without_file_then_local_blank": {glciSays: []string{"must specify the file where to fetch the config from", "\"\": path is empty"}, tail: 598, why: "the Entry and Matcher texts of the server and their order differ from glci's"},
-	"25_local_nbsp":                            {glciSays: []string{"local file \"\\u00a0\" does not exist"}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"26_local_nul":                             {glciSays: []string{"Included file `\u0000` does not have YAML extension!"}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"27_remote_nbsp":                           {glciSays: nil, glciWarns: []string{"include: remote is not fetched in this release; the pipeline is resolved without \"\\u00a0\""}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"28_remote_nul":                            {glciSays: []string{"Remote file `\u0000` does not have a valid address!"}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"29_template_nbsp":                         {glciSays: []string{"`{\"template\":\"\u00a0\"}` does not have a valid subkey for include. Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"30_template_nul":                          {glciSays: []string{"Included file `\u0000` does not have YAML extension!"}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"31_project_nbsp":                          {glciSays: nil, glciWarns: []string{"include: project \"\\u00a0\" is not fetched: gitlab.url is not set; the pipeline is resolved without \"a.yml\""}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"32_project_nul":                           {glciSays: nil, glciWarns: []string{"include: project \"\\x00\" is not fetched: gitlab.url is not set; the pipeline is resolved without \"a.yml\""}, tail: 614, why: "the server's answer for a NBSP or NUL value differs from glci's"},
-	"33_project_without_file":                  {glciSays: []string{"must specify the file where to fetch the config from", "jobs config should contain at least one visible job"}, tail: 598, why: "glci's hint lacks the include:include prefix of the server text"},
-	"34_project_ref_without_file":              {glciSays: []string{"must specify the file where to fetch the config from", "jobs config should contain at least one visible job"}, tail: 598, why: "glci's hint lacks the include:include prefix of the server text"},
-	"35_remote_no_scheme":                      {glciSays: []string{"Remote file `example.com/ci.yml` does not have a valid address!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"36_remote_ftp":                            {glciSays: []string{"Remote file `ftp://example.com/ci.yml` does not have a valid address!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"37_remote_rooted":                         {glciSays: []string{"Remote file `/ci/a.yml` does not have a valid address!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"39_local_txt_exists":                      {glciSays: []string{"Included file `ci/a.txt` does not have YAML extension!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"40_local_txt_missing":                     {glciSays: []string{"Included file `ci/nosuch.txt` does not have YAML extension!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"41_local_no_extension":                    {glciSays: []string{"Included file `ci/Makefile` does not have YAML extension!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"42_local_yml_bak":                         {glciSays: []string{"Included file `ci/a.yml.bak` does not have YAML extension!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"43_short_json":                            {glciSays: []string{"Included file `ci/a.json` does not have YAML extension!", "jobs config should contain at least one visible job"}, tail: 603, why: "glci adds the no-visible-job error to the refusal"},
-	"45_template_leading_slash":                {glciSays: []string{"Included file `/Jobs/Test.gitlab-ci.yml` is empty or does not exist!"}, tail: 494, why: "the server finds the template under a leading slash, glci refuses it"},
-}
+var knownIncludeTypedDivergences = map[string]includeDivergence{}
 
 // Ratchet: changes with knownIncludeTypedDivergences in one diff; growth moves the border
-const includeTypedDivergenceRatchet = 35
+const includeTypedDivergenceRatchet = 0
 
 type includeAnswerFile struct {
 	Signature struct {
@@ -185,6 +149,12 @@ type includeTemplateFake struct {
 	asked []string
 }
 
+type includeProjectFake struct{}
+
+func (includeProjectFake) Get(context.Context, resolve.ProjectRequest) (resolve.ProjectAnswer, error) {
+	return resolve.ProjectAnswer{}, &resolve.ProjectError{Failure: resolve.ProjectNotFound}
+}
+
 const includeTemplateKnown = "Jobs/Test.gitlab-ci.yml"
 
 func (f *includeTemplateFake) Get(_ context.Context, req resolve.TemplateRequest) (resolve.TemplateAnswer, error) {
@@ -211,7 +181,7 @@ func resolveIncludeCase(t *testing.T, tc includeTypedCase) (*resolve.State, *inc
 		Target: target,
 	}
 	phases := realPhases()
-	phases[2] = resolve.NewIncludePhase(resolve.NewLocalLoader(repo(t, nil)), nil, includeProjectVariables(t, tc.name), resolve.WithTemplate(tmpl))
+	phases[2] = resolve.NewIncludePhase(resolve.NewLocalLoader(repo(t, nil)), nil, includeProjectVariables(t, tc.name), resolve.WithTemplate(tmpl), resolve.WithProject(includeProjectFake{}))
 	mustPipeline(t, resolve.PipelineOptions{Phases: phases}).Run(context.Background(), st)
 
 	return st, tmpl

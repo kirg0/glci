@@ -3,6 +3,7 @@ package resolve
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -222,6 +223,10 @@ func (f *fetcher) copyOf(d Directive, form Form, rule IncludeRule, what string) 
 	copyName := rule.copyName(what)
 	_, src, err := f.loader.Load(path, "")
 	switch {
+	case errors.Is(err, ErrDirectory):
+		f.diags.Addf(formCode(form), d.Pos, "%s does not exist", copyName)
+
+		return nil, false
 	case err != nil:
 		f.diags.Addf(formCode(form), d.Pos, "%s cannot be read: %s", copyName, err)
 

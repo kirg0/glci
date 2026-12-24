@@ -530,7 +530,7 @@
   why: >-
     ADR-0253 D3 and D5 - broken includes a file that is not there: its column
     is an error whole, the other column is still drawn, the code is 2; the
-    job sits in the root so that the missing file leaves cfg.jobs alone
+    job sits in the root, so the missing file leaves a visible job
   files:
     .gitlab-ci.yml: |
       include:
@@ -565,11 +565,12 @@
       failed: []
       user_skipped: []
 
-- name: a failed include that held every job also fails cfg.jobs
+- name: a failed include that held every job fails only inc.local
   why: >-
     ADR-0253 D3 and D5 - the control of the row above: with no job in the root
-    the missing file leaves broken without a visible job, phase 8 adds cfg.jobs
-    as tree does, and the column is still an error whole
+    the missing file leaves broken without a visible job, and the refusal of
+    the include ends the resolve, so no cfg.jobs follows; the column is still
+    an error whole
   files:
     .gitlab-ci.yml: |
       include:
@@ -599,9 +600,8 @@
       resolve: run
       errors:
         - {code: inc.local, file: .gitlab-ci.yml, at: "local: $WHICH.yml"}
-        - {code: cfg.jobs, file: .gitlab-ci.yml, at: ":"}
       resolved: false
-      failed: [cfg.jobs]
+      failed: []
       user_skipped: []
 
 - name: a failed resolve outranks a profile without a pipeline

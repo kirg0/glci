@@ -1,7 +1,6 @@
 package resolve_test
 
 import (
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -448,8 +447,8 @@ func TestIncludeRefusesAnIncludedFileThatIsNotAMapping(t *testing.T) {
 			if diags.Len() != 1 {
 				t.Fatalf("phase 3 = %v, want the single diagnostic about the document that cannot be merged", diags)
 			}
-			if got := diags.Errs[0].Code; got != "cfg.schema" {
-				t.Errorf("code = %q, want cfg.schema - the file was found and parsed, so this is not inc.local", got)
+			if got := diags.Errs[0].Code; got != "inc.local" {
+				t.Errorf("code = %q, want inc.local: GitLab answers a document that is not a mapping as a file it cannot use", got)
 			}
 			if pos := diags.Errs[0].Pos; pos.File != "ci/a.yml" || pos.Line == 0 {
 				t.Errorf("position = %+v, want ci/a.yml with a line: the document knows where it starts (ARCHITECTURE §6)", pos)
@@ -522,7 +521,7 @@ func TestIncludeRefusesAnEmptyIncludedFile(t *testing.T) {
 	}
 }
 
-func TestIncludeReadsTheRestOfTheBlockPastAnEmptyFile(t *testing.T) {
+func TestIncludeStopsTheBlockAtAnEmptyFile(t *testing.T) {
 	t.Parallel()
 
 	root := repo(t, map[string]string{"ci/a.yml": "", "ci/c.yml": "c:\n  script: echo c\n"})
@@ -535,17 +534,14 @@ func TestIncludeReadsTheRestOfTheBlockPastAnEmptyFile(t *testing.T) {
 
 	res, diags := run(t, root, src)
 
-	if got, want := codes(diags), []string{"inc.local", "inc.local"}; !cmp.Equal(got, want) {
-		t.Fatalf("diagnostics = %v, want %v: the empty file and the missing one, both reported in one run", diags, want)
+	if got, want := codes(diags), []string{"inc.local"}; !cmp.Equal(got, want) {
+		t.Fatalf("diagnostics = %v, want %v: the empty file ends the block, the missing one after it is not reported", diags, want)
 	}
-	if got, want := diags.Errs[1].Msg, `local file "ci/nosuch.yml" does not exist`; got != want {
-		t.Errorf("second diagnostic = %q, want %q", got, want)
+	if got, want := diags.Errs[0].Msg, `local file "ci/a.yml" is empty`; got != want {
+		t.Errorf("diagnostic = %q, want %q", got, want)
 	}
 	if !res.Refused {
 		t.Error("the result is not marked refused; an empty include refuses the configuration whatever else the block holds")
-	}
-	if got := names(res); !slices.Contains(got, "ci/c.yml") {
-		t.Errorf("fetched files = %v, want the entry after the empty one read too", got)
 	}
 }
 

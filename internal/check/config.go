@@ -67,7 +67,7 @@ func configRows() []configCheck {
 		{id: IncComponent, deps: []ID{SecStore}, phase: 3, pass: "every include:component was fetched from its project at the pinned version", idle: componentIdle, fetches: true},
 		{id: IncTemplate, phase: 3, pass: "every include:template names a .gitlab-ci.yml file of GitLab's templates and was fetched with content", idle: templateIdle, fetches: true},
 		{id: IncLimits, phase: 3, pass: "the include tree stays within ci_max_includes"},
-		{id: IncForm, phase: 3, pass: "every include entry is complete: a file for project, a version for component, a URL with a host for remote"},
+		{id: IncForm, phase: 3, pass: "every include entry is complete: a file for project, a version for component, a URL with the http, https, ssh or git scheme for remote"},
 		{id: IncCache, phase: 3, pass: "no include was served from a stale cache copy", idle: cacheIdle},
 		{id: IncStrategy, phase: 3, pass: "every include is fetched with strategy direct"},
 		{id: IncSkipped, phase: 3, pass: "no include is left out of the pipeline"},

@@ -152,22 +152,22 @@ func TestIncludeTemplateRefusesALocationBeforeAskingThePort(t *testing.T) {
 		{"yaml spelling of the suffix", "Jobs/Build.gitlab-ci.yaml", `template "Jobs/Build.gitlab-ci.yaml" does not end with .gitlab-ci.yml`, "GitLab refuses the pipeline: Template file `Jobs/Build.gitlab-ci.yaml` " + notValid, "the suffix is .gitlab-ci.yml only"},
 		{"an upper case suffix", "Foo.GITLAB-CI.YML", `template "Foo.GITLAB-CI.YML" does not end with .gitlab-ci.yml`, "GitLab refuses the pipeline: Template file `Foo.GITLAB-CI.YML` " + notValid, "the extension check ignores case, the suffix check does not"},
 		{"an upper case extension only", "Foo.YML", `template "Foo.YML" does not end with .gitlab-ci.yml`, "GitLab refuses the pipeline: Template file `Foo.YML` " + notValid, "the extension is accepted, so the suffix is the failing check"},
-		{"dotdot first", "../x.gitlab-ci.yml", `template "../x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `../x.gitlab-ci.yml` " + empty, "the answer to a dot segment is not recorded, the hint borrows the not-found text"},
-		{"dotdot in the middle", "Jobs/../x.gitlab-ci.yml", `template "Jobs/../x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs/../x.gitlab-ci.yml` " + empty, "same as above"},
-		{"a single dot segment", "./x.gitlab-ci.yml", `template "./x.gitlab-ci.yml" holds a "." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `./x.gitlab-ci.yml` " + empty, "same as above"},
-		{"dotdot written percent-encoded", "%2e%2e/x.gitlab-ci.yml", `template "%2e%2e/x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `%2e%2e/x.gitlab-ci.yml` " + empty, "the check runs on the decoded text too"},
-		{"dotdot with an encoded slash", "a%2f..%2fx.gitlab-ci.yml", `template "a%2f..%2fx.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `a%2f..%2fx.gitlab-ci.yml` " + empty, "the decoded text splits into segments again"},
+		{"dotdot first", "../x.gitlab-ci.yml", `template "../x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "", "the answer to a dot segment is not recorded, the hint borrows the not-found text"},
+		{"dotdot in the middle", "Jobs/../x.gitlab-ci.yml", `template "Jobs/../x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "", "same as above"},
+		{"a single dot segment", "./x.gitlab-ci.yml", `template "./x.gitlab-ci.yml" holds a "." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `./x.gitlab-ci.yml` " + empty, "a single dot segment is answered as a missing template"},
+		{"dotdot written percent-encoded", "%2e%2e/x.gitlab-ci.yml", `template "%2e%2e/x.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "", "the check runs on the decoded text too"},
+		{"dotdot with an encoded slash", "a%2f..%2fx.gitlab-ci.yml", `template "a%2f..%2fx.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "", "the decoded text splits into segments again"},
 		{"a backslash", `'Jobs\Build.gitlab-ci.yml'`, `template "Jobs\\Build.gitlab-ci.yml" holds a backslash, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs\\Build.gitlab-ci.yml` " + empty, "a backslash is not a separator on the server"},
 		{"an encoded backslash", "Jobs%5cBuild.gitlab-ci.yml", `template "Jobs%5cBuild.gitlab-ci.yml" holds a backslash, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs%5cBuild.gitlab-ci.yml` " + empty, "the check runs on the decoded text too"},
-		{"a line break", `"Jobs/B\nuild.gitlab-ci.yml"`, `template "Jobs/B\nuild.gitlab-ci.yml" holds a line break, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs/B\nuild.gitlab-ci.yml` " + empty, "a line break would split the request line"},
-		{"an encoded line break", "Jobs/B%0Auild.gitlab-ci.yml", `template "Jobs/B%0Auild.gitlab-ci.yml" holds a line break, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs/B%0Auild.gitlab-ci.yml` " + empty, "the check runs on the decoded text too"},
+		{"a line break", `"Jobs/B\nuild.gitlab-ci.yml"`, `template "Jobs/B\nuild.gitlab-ci.yml" holds a line break, which is not sent to GitLab`, "", "a line break would split the request line"},
+		{"an encoded line break", "Jobs/B%0Auild.gitlab-ci.yml", `template "Jobs/B%0Auild.gitlab-ci.yml" holds a line break, which is not sent to GitLab`, "", "the check runs on the decoded text too"},
 		{"latest in the middle", "Jobs/Build.latest.gitlab-ci.yml", `template "Jobs/Build.latest.gitlab-ci.yml" is excluded by GitLab: it never serves a name holding .latest. or starting with Verify/Browser-Performance`, "GitLab refuses the pipeline: Included file `Jobs/Build.latest.gitlab-ci.yml` " + empty, "excluded_patterns of gitlab_ci_yml_template.rb"},
 		{"browser performance", "Verify/Browser-Performance.gitlab-ci.yml", `template "Verify/Browser-Performance.gitlab-ci.yml" is excluded by GitLab: it never serves a name holding .latest. or starting with Verify/Browser-Performance`, "GitLab refuses the pipeline: Included file `Verify/Browser-Performance.gitlab-ci.yml` " + empty, "excluded_patterns of gitlab_ci_yml_template.rb"},
 		{"browser performance latest", "Verify/Browser-Performance.latest.gitlab-ci.yml", `template "Verify/Browser-Performance.latest.gitlab-ci.yml" is excluded by GitLab: it never serves a name holding .latest. or starting with Verify/Browser-Performance`, "GitLab refuses the pipeline: Included file `Verify/Browser-Performance.latest.gitlab-ci.yml` " + empty, "both patterns match"},
 		{"extension before a dot segment", "../x.txt", `template "../x.txt" does not have a .yml or .yaml extension`, "GitLab refuses the pipeline: Included file `../x.txt` " + noYAML, "the base checks run before anything about the path"},
 		{"suffix before a dot segment", "../x.yml", `template "../x.yml" does not end with .gitlab-ci.yml`, "GitLab refuses the pipeline: Template file `../x.yml` " + notValid, "the suffix check runs before the path check"},
 		{"suffix before the excluded names", "Verify/Browser-Performance.yml", `template "Verify/Browser-Performance.yml" does not end with .gitlab-ci.yml`, "GitLab refuses the pipeline: Template file `Verify/Browser-Performance.yml` " + notValid, "the suffix check runs before the excluded names"},
-		{"a dot segment before an excluded name", "Jobs/../x.latest.gitlab-ci.yml", `template "Jobs/../x.latest.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "GitLab refuses the pipeline: Included file `Jobs/../x.latest.gitlab-ci.yml` " + empty, "the path check runs before the excluded names"},
+		{"a dot segment before an excluded name", "Jobs/../x.latest.gitlab-ci.yml", `template "Jobs/../x.latest.gitlab-ci.yml" holds a ".." path segment, which is not sent to GitLab`, "", "the path check runs before the excluded names"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -251,11 +251,11 @@ func TestIncludeTemplateReportsWhatThePortAnswered(t *testing.T) {
 		hint    string
 		refused bool
 	}{
-		{"missing", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateMissing, Err: cause}}, name + " does not exist in GitLab 18.11", missingHint, false},
-		{"missing without a cause", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateMissing}}, name + " does not exist in GitLab 18.11", missingHint, false},
-		{"transport", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateTransport, Err: cause}}, name + " could not be fetched: zzz cause", "", false},
-		{"unclassified failure", templateAnswer{err: &resolve.TemplateError{Err: cause}}, name + " could not be fetched: zzz cause", "", false},
-		{"an error of another type", templateAnswer{err: cause}, name + " could not be fetched: zzz cause", "", false},
+		{"missing", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateMissing, Err: cause}}, name + " does not exist in GitLab 18.11", missingHint, true},
+		{"missing without a cause", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateMissing}}, name + " does not exist in GitLab 18.11", missingHint, true},
+		{"transport", templateAnswer{err: &resolve.TemplateError{Failure: resolve.TemplateTransport, Err: cause}}, name + " could not be fetched: zzz cause", "", true},
+		{"unclassified failure", templateAnswer{err: &resolve.TemplateError{Err: cause}}, name + " could not be fetched: zzz cause", "", true},
+		{"an error of another type", templateAnswer{err: cause}, name + " could not be fetched: zzz cause", "", true},
 		{"no bytes", templateAnswer{}, name + " is empty", missingHint, true},
 		{"only whitespace", templateAnswer{body: " \n\t\n"}, name + " is empty", missingHint, true},
 	}
@@ -384,8 +384,8 @@ func TestIncludeTemplateNestedBadLocationIsRefusedWithoutAskingThePort(t *testin
 		t.Fatalf("phase 3 = %v, want exactly one diagnostic", diags)
 	}
 	got := diags.Errs[0]
-	if want := "GitLab refuses the pipeline: Included file `../x.gitlab-ci.yml` is empty or does not exist!"; got.Code != "inc.template" || got.Hint != want {
-		t.Errorf("diagnostic = %q hint %q\nwant inc.template with hint %q", got.Code, got.Hint, want)
+	if got.Code != "inc.template" || got.Hint != "" {
+		t.Errorf("diagnostic = %q hint %q\nwant inc.template with no hint: the answer to a dot segment is not recorded", got.Code, got.Hint)
 	}
 	if diff := cmp.Diff([]string{zzzTemplate}, askedNames(port)); diff != "" {
 		t.Errorf("port requests (-want +got):\n%s", diff)
@@ -452,7 +452,7 @@ func TestIncludeTemplateKeepsAnUnmaskedValueInTheDiagnostic(t *testing.T) {
 	}
 }
 
-func TestIncludeTemplateDiagnosticsAreStableBetweenRuns(t *testing.T) {
+func TestIncludeTemplateStopsAtTheFirstBrokenOneAndIsStableBetweenRuns(t *testing.T) {
 	t.Parallel()
 
 	src := "include:\n  - template: Jobs/A.txt\n  - template: ../b.gitlab-ci.yml\n  - template: Jobs/C.gitlab-ci.yml\n"
@@ -467,8 +467,8 @@ func TestIncludeTemplateDiagnosticsAreStableBetweenRuns(t *testing.T) {
 
 	first := run()
 
-	if len(first) != 3 {
-		t.Fatalf("phase 3 = %v, want one diagnostic per template: the broken first element must not hide the rest", first)
+	if len(first) != 1 || !strings.Contains(first[0].Msg, "Jobs/A.txt") {
+		t.Fatalf("phase 3 = %v, want one diagnostic, for the first template: the first broken entry ends the block", first)
 	}
 	if diff := cmp.Diff(first, run()); diff != "" {
 		t.Errorf("two runs differ (-first +second):\n%s", diff)

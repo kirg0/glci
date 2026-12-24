@@ -883,13 +883,14 @@ func TestStrategyEveryNetworkRouteDialsNothingUnderOffline(t *testing.T) {
 		proxyAddr = "http://p.zzz.example/ci/p.yml"
 		component = "gitlab.zzz.example/g/c/comp@1.0.0"
 	)
-	ci := "include:\n" +
-		"  - remote: " + httpAddr + "\n" +
-		"  - remote: " + proxyAddr + "\n" +
-		"  - project: g/p\n    ref: main\n    file: ci/a.yml\n" +
-		"  - template: Zzz.gitlab-ci.yml\n" +
-		"  - component: " + component + "\n" +
-		stratRoot
+	includes := []string{
+		"  - remote: " + httpAddr + "\n",
+		"  - remote: " + proxyAddr + "\n",
+		"  - project: g/p\n    ref: main\n    file: ci/a.yml\n",
+		"  - template: Zzz.gitlab-ci.yml\n",
+		"  - component: " + component + "\n",
+	}
+	ci := "include:\n" + strings.Join(includes, "") + stratRoot
 	config := "gitlab:\n  url: http://gitlab.zzz.example\n" +
 		"includes:\n" +
 		"  - match: " + httpAddr + "\n    strategy: http\n    headers:\n      X-Zzz: zzz\n" +
@@ -899,7 +900,18 @@ func TestStrategyEveryNetworkRouteDialsNothingUnderOffline(t *testing.T) {
 		"  - match: " + component + "\n    strategy: mirror\n    url: http://127.0.0.4/m/c.yml\n"
 	w := newStratWorld(t, srv, "", map[string]string{".gitlab-ci.yml": ci, ".glci/config.yml": config}, nil)
 
-	refused := w.lint(t, true)
+	for _, include := range includes {
+		single := newStratWorld(t, srv, "", map[string]string{".gitlab-ci.yml": "include:\n" + include + stratRoot, ".glci/config.yml": config}, nil)
+
+		refused := single.lint(t, true)
+
+		if len(refused.Diags.Errs) != 1 {
+			t.Fatalf("diagnostics over %q = %v, want one refusal", include, refused.Diags.Error())
+		}
+		if e := refused.Diags.Errs[0]; !strings.HasSuffix(e.Msg, "has no copy in the include cache, and --offline forbids fetching it") {
+			t.Errorf("diagnostic %s %q, want a refusal of the cache", e.Code, e.Msg)
+		}
+	}
 
 	if n := srv.dialer.dials.Load(); n != 0 {
 		t.Errorf("the dialer was called %d times under --offline, want 0 (SPEC section 24.3)", n)
@@ -907,15 +919,6 @@ func TestStrategyEveryNetworkRouteDialsNothingUnderOffline(t *testing.T) {
 	if n := len(srv.requests()); n != 0 {
 		t.Errorf("the server saw %d requests under --offline, want 0", n)
 	}
-	if len(refused.Diags.Errs) != 5 {
-		t.Fatalf("diagnostics = %v, want one refusal per include", refused.Diags.Error())
-	}
-	for _, e := range refused.Diags.Errs {
-		if !strings.HasSuffix(e.Msg, "has no copy in the include cache, and --offline forbids fetching it") {
-			t.Errorf("diagnostic %s %q, want a refusal of the cache", e.Code, e.Msg)
-		}
-	}
-
 	online := w.lint(t, false)
 
 	if online.Failed() {

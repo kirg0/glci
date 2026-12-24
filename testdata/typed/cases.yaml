@@ -153,6 +153,28 @@
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name should be a string"}
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
 
+# not measured, tail 634: the sentence follows String#blank? of the name check, no oracle answer yet
+- name: an empty string image of a job is a blank name
+  src: |
+    build:
+      script: [make]
+      image: ""
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
+
+# not measured, tail 634
+- name: an image of spaces is a blank name
+  src: |
+    build:
+      script: [make]
+      image: "  "
+  errors:
+    - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
+
+# not measured, tail 634: a NBSP is not blank by fast_blank
+- name: an image of a NBSP is a name
+  src: "build:\n  script: [make]\n  image: \"\u00a0\"\n"
+
 - name: an integer image of default draws the same three sentences at default
   src: |
     default:

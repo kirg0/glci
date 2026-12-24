@@ -213,25 +213,24 @@ func TestIncludeEmptyValuesByHowTheyAreEmpty(t *testing.T) {
 		"Valid subkeys are: `local`, `project`, `remote`, `template`, `artifact`, `component`"
 
 	tests := []struct {
-		name    string
-		src     string
-		warning bool
-		code    string
-		msg     string
-		pos     errs.Position
+		name string
+		src  string
+		code string
+		msg  string
+		pos  errs.Position
 	}{
 		{name: "an empty short form", src: "include:\n  - ''\n",
-			code: "inc.form", msg: "include: names no file"},
+			code: "inc.form", msg: "`{\"local\":\"\"}`" + noSubkey},
 		{name: "a null short form", src: "include:\n  -\n",
-			code: "inc.form", msg: "include: names no file"},
+			code: "inc.form", msg: "`{\"local\":\"\"}`" + noSubkey},
 		{name: "an empty local", src: "include:\n  - local: ''\n",
-			code: "inc.local", msg: `"": path is empty`},
+			code: "inc.form", msg: "`{\"local\":\"\"}`" + noSubkey},
 		{name: "a short form expanded to nothing", src: "include:\n  - '$NOPE'\n",
 			code: "inc.form", msg: "`{\"local\":\"\"}`" + noSubkey, pos: errs.At(rootFile, 2, 5)},
 		{name: "a local expanded to nothing", src: "include:\n  - local: $NOPE\n",
 			code: "inc.form", msg: "`{\"local\":\"\"}`" + noSubkey, pos: errs.At(rootFile, 2, 5)},
-		{name: "an empty remote", src: "include:\n  - remote: ''\n", warning: true,
-			code: "inc.skipped", msg: `include: remote is not fetched in this release; the pipeline is resolved without ""`},
+		{name: "an empty remote", src: "include:\n  - remote: ''\n",
+			code: "inc.form", msg: "`{\"remote\":\"\"}`" + noSubkey},
 		{name: "a mapping expanded to nothing keeps its other keys as written",
 			src:  "include:\n  - local: $NOPE\n    inputs:\n      a: '<b>&'\n      n: 1\n    rules:\n      - if: $A\n",
 			code: "inc.form",
@@ -244,12 +243,9 @@ func TestIncludeEmptyValuesByHowTheyAreEmpty(t *testing.T) {
 			t.Parallel()
 
 			res, diags := runVars(t, repo(t, nil), tt.src, newIncludeVars(predefined("A", "defined")), false)
-			got, other := diags, res.Warnings
-			if tt.warning {
-				got, other = res.Warnings, diags
-			}
-			if !other.IsEmpty() {
-				t.Errorf("phase 3 over %q also reported %v", tt.src, messages(other))
+			got := diags
+			if !res.Warnings.IsEmpty() {
+				t.Errorf("phase 3 over %q also reported %v", tt.src, messages(res.Warnings))
 			}
 			if got.Len() != 1 {
 				t.Fatalf("phase 3 over %q = %v (codes %v), want exactly one %s", tt.src, messages(got), codesOf(got), tt.code)

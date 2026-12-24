@@ -72,13 +72,28 @@ type offlineWorld struct {
 func newOfflineWorld(t *testing.T) offlineWorld {
 	t.Helper()
 
+	return newOfflineWorldOf(t, "remote", "project", "component")
+}
+
+func newOfflineWorldOf(t *testing.T, forms ...string) offlineWorld {
+	t.Helper()
+
 	srv := serveOfflineInstance(t)
+	block := "include:\n"
+	for _, form := range forms {
+		switch form {
+		case "remote":
+			block += "  - remote: " + srv.URL + "/ci/zzz.yml\n"
+		case "project":
+			block += "  - project: g/p\n    ref: main\n    file: ci/a.yml\n"
+		case "component":
+			block += "  - component: " + strings.TrimPrefix(srv.URL, "http://") + "/grp/proj/comp@1.0.0\n"
+		default:
+			t.Fatalf("no include form %q in the offline world", form)
+		}
+	}
 	root := writeRepo(t, map[string]string{
-		".gitlab-ci.yml": "include:\n" +
-			"  - remote: " + srv.URL + "/ci/zzz.yml\n" +
-			"  - project: g/p\n    ref: main\n    file: ci/a.yml\n" +
-			"  - component: " + strings.TrimPrefix(srv.URL, "http://") + "/grp/proj/comp@1.0.0\n" +
-			"zzz_root:\n  script: [echo zzz]\n",
+		".gitlab-ci.yml":   block + "zzz_root:\n  script: [echo zzz]\n",
 		".glci/config.yml": "gitlab:\n  url: " + srv.URL + "\n",
 	})
 
@@ -296,32 +311,35 @@ func TestOfflineRunNamesAFetchTimeInTheFuture(t *testing.T) {
 func TestOfflineRunWithAnEmptyCacheRefusesEveryFormAndAsksNothing(t *testing.T) {
 	t.Parallel()
 
-	w := newOfflineWorld(t)
+	for _, form := range []string{"remote", "project", "component"} {
+		t.Run(form, func(t *testing.T) {
+			t.Parallel()
 
-	res := w.lint(t, true)
+			w := newOfflineWorldOf(t, form)
 
-	if !res.Failed() {
-		t.Fatal("diagnostics = none, want a refusal per include")
-	}
-	remote, project, component := w.names()
-	type refusal struct{ Code, Msg, Hint string }
-	want := []refusal{
-		{"inc.remote", refusalText(remote), offlineHint},
-		{"inc.project", refusalText(project), offlineHint},
-		{"inc.component", refusalText(component), offlineHint},
-	}
-	var got []refusal
-	for _, e := range res.Diags.Errs {
-		got = append(got, refusal{e.Code, e.Msg, e.Hint})
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("refusals (-want +got):\n%s", diff)
-	}
-	if n := w.srv.hits(); n != 0 {
-		t.Errorf("the server saw %d requests, want 0", n)
-	}
-	if got := w.entries(t); len(got) != 0 {
-		t.Errorf("the cache holds %v, want nothing written by an offline run", got)
+			res := w.lint(t, true)
+
+			remote, project, component := w.names()
+			type refusal struct{ Code, Msg, Hint string }
+			want := map[string]refusal{
+				"remote":    {"inc.remote", refusalText(remote), offlineHint},
+				"project":   {"inc.project", refusalText(project), offlineHint},
+				"component": {"inc.component", refusalText(component), offlineHint},
+			}[form]
+			var got []refusal
+			for _, e := range res.Diags.Errs {
+				got = append(got, refusal{e.Code, e.Msg, e.Hint})
+			}
+			if diff := cmp.Diff([]refusal{want}, got); diff != "" {
+				t.Errorf("refusals (-want +got):\n%s", diff)
+			}
+			if n := w.srv.hits(); n != 0 {
+				t.Errorf("the server saw %d requests, want 0", n)
+			}
+			if got := w.entries(t); len(got) != 0 {
+				t.Errorf("the cache holds %v, want nothing written by an offline run", got)
+			}
+		})
 	}
 }
 
@@ -359,8 +377,13 @@ func TestOfflineRunRefusesOnlyTheIncludeWhoseEntryIsGone(t *testing.T) {
 	if diff := cmp.Diff([]string{"inc.project: " + refusalText(project)}, got); diff != "" {
 		t.Errorf("diagnostics (-want +got):\n%s", diff)
 	}
-	if len(res.Warnings.Errs) != 2 {
-		t.Errorf("warnings = %v, want the stale findings of the two includes still cached", res.Warnings)
+	remote, _, _ := w.names()
+	var warned []string
+	for _, e := range res.Warnings.Errs {
+		warned = append(warned, e.Msg)
+	}
+	if diff := cmp.Diff([]string{staleText(remote, offlineStale)}, warned); diff != "" {
+		t.Errorf("warnings (-want +got): the include before the refused one is stale, the one after it is not read:\n%s", diff)
 	}
 	if n := w.srv.hits(); n != filled {
 		t.Errorf("the server saw %d requests, want %d", n, filled)

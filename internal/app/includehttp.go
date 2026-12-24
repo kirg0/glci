@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -192,7 +193,10 @@ func (g *includeHTTP) attempt(parent context.Context, addr string, header http.H
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
 	if err != nil {
-		return resolve.RemoteResponse{}, &resolve.RemoteError{Failure: resolve.RemoteProtocol, Err: redacted(withoutAddr(err))}
+		return resolve.RemoteResponse{}, &resolve.RemoteError{Failure: resolve.RemoteFailureUnknown, Err: redacted(withoutAddr(err))}
+	}
+	if req.URL.Hostname() == "" {
+		return resolve.RemoteResponse{}, &resolve.RemoteError{Failure: resolve.RemoteBlockedAddress, Blocked: "Hostname or IP address invalid"}
 	}
 	for name, values := range header {
 		req.Header[name] = values
@@ -265,17 +269,31 @@ func classify(err error) *resolve.RemoteError {
 	case errors.Is(err, errIncludeRedirects):
 		failure = resolve.RemoteTooManyRedirects
 	case errors.As(err, &tlsVerify), errors.As(err, &tlsRecord), errors.As(err, &tlsAlert),
-		errors.As(err, &unknownAuthority), errors.As(err, &hostname), errors.As(err, &invalid):
+		errors.As(err, &unknownAuthority), errors.As(err, &hostname), errors.As(err, &invalid),
+		errors.Is(err, http.ErrSchemeMismatch):
 		failure = resolve.RemoteTLS
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():
 		failure = resolve.RemoteTimeout
 	case errors.As(err, &errno) && (errno == syscall.ECONNREFUSED || errno == wsaConnRefused):
-		failure = resolve.RemoteRefused
+		return &resolve.RemoteError{Failure: resolve.RemoteRefused, Err: cause, Peer: peer(err)}
 	case errors.As(err, &dnsErr), errors.As(err, &opErr):
 		failure = resolve.RemoteSocket
 	}
 
 	return &resolve.RemoteError{Failure: failure, Err: cause}
+}
+
+func peer(err error) netip.AddrPort {
+	var opErr *net.OpError
+	if !errors.As(err, &opErr) || opErr.Addr == nil {
+		return netip.AddrPort{}
+	}
+	ap, err := netip.ParseAddrPort(opErr.Addr.String())
+	if err != nil {
+		return netip.AddrPort{}
+	}
+
+	return netip.AddrPortFrom(ap.Addr().Unmap().WithZone(""), ap.Port())
 }
 
 type redactedError struct {

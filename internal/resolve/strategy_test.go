@@ -770,6 +770,50 @@ func TestStrategyCopyIsReadThroughTheSandbox(t *testing.T) {
 	}
 }
 
+func TestStrategyCopyOfADirectoryDoesNotExist(t *testing.T) {
+	t.Parallel()
+
+	forms := []struct {
+		name  string
+		src   string
+		match string
+		code  string
+		what  string
+	}{
+		{"remote", stratRemoteSrc, remoteURL, "inc.remote", `remote file "` + remoteURL + `"`},
+		{"project", stratProjectSrc, "g/p@main:ci/a.yml", "inc.project", `project file "g/p@main:ci/a.yml"`},
+		{"template", stratTemplateSrc, zzzTemplate, "inc.template", `template "` + zzzTemplate + `"`},
+		{"component", stratComponentSrc, zzzFQDN + "/g/p/scan@1.0.0", "inc.component", `component "` + zzzFQDN + `/g/p/scan@1.0.0"`},
+	}
+	for _, strategy := range []resolve.Strategy{resolve.StrategyLocalFile, resolve.StrategyPinned} {
+		for _, form := range forms {
+			t.Run(string(strategy)+"/"+form.name, func(t *testing.T) {
+				t.Parallel()
+
+				rule := resolve.IncludeRule{Match: form.match, Strategy: strategy, Path: "vendor/dir.yml"}
+				if strategy == resolve.StrategyPinned {
+					rule = resolve.IncludeRule{Match: form.match, Strategy: strategy, File: "vendor/dir.yml", SHA256: sha256Of("")}
+				}
+				root := repo(t, map[string]string{"vendor/dir.yml/inner.yml": stratCopy})
+				ports := &stratPorts{}
+
+				res, diags := runWith(t, root, rootFile, form.src, ports.options([]resolve.IncludeRule{rule}))
+
+				if diags.Len() != 1 {
+					t.Fatalf("phase 3 = %v, want exactly one diagnostic", messages(diags))
+				}
+				want := string(strategy) + ` copy "vendor/dir.yml" of ` + form.what + ` does not exist`
+				if got := diags.Errs[0]; got.Code != form.code || got.Msg != want {
+					t.Errorf("diagnostic = %s %q\nwant         %s %q: a directory is not a copy, and its empty content has no sha256 to compare", got.Code, got.Msg, form.code, want)
+				}
+				if len(res.Files) != 0 {
+					t.Errorf("files = %v, want none", names(res))
+				}
+			})
+		}
+	}
+}
+
 func TestStrategyCopyOfAMissingFileIsRefusedUnderTheIDOfTheForm(t *testing.T) {
 	t.Parallel()
 

@@ -140,7 +140,6 @@ func TestIncludeRemoteReportsEveryFailureWithTheServersWords(t *testing.T) {
 			name: "a timeout",
 			err:  &resolve.RemoteError{Failure: resolve.RemoteTimeout, Attempts: 3, Err: cause},
 			msg:  `remote file "` + remoteURL + `" timed out after 3 attempts: zzz cause`,
-			hint: refusal + "3 attempts because of a timeout error!",
 		},
 		{
 			name: "a socket error",
@@ -183,9 +182,15 @@ func TestIncludeRemoteReportsEveryFailureWithTheServersWords(t *testing.T) {
 		},
 		{
 			name: "a blocked address",
+			err:  &resolve.RemoteError{Failure: resolve.RemoteBlocked, Blocked: "Requests to the local network are not allowed", Advisable: true},
+			msg:  `remote file "` + remoteURL + `" could not be fetched because URL is blocked: Requests to the local network are not allowed; set allow_local_network: true in .glci/local.yml to fetch it with glci anyway`,
+			hint: "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: Requests to the local network are not allowed!",
+		},
+		{
+			name: "a blocked address where the key is not read",
 			err:  &resolve.RemoteError{Failure: resolve.RemoteBlocked, Blocked: "Requests to the local network are not allowed"},
 			msg:  `remote file "` + remoteURL + `" could not be fetched because URL is blocked: Requests to the local network are not allowed`,
-			hint: "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: Requests to the local network are not allowed! Set allow_local_network: true in .glci/local.yml to fetch it with glci anyway",
+			hint: "GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: Requests to the local network are not allowed!",
 		},
 		{
 			name: "a failure the port did not classify",

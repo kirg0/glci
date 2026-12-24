@@ -247,7 +247,7 @@ func TestAnEmptyIncludedFileRefusesTheConfiguration(t *testing.T) {
 	}
 }
 
-func TestAnEmptyIncludedFileDoesNotSilenceTheRestOfTheBlock(t *testing.T) {
+func TestAnEmptyIncludedFileEndsTheBlockWithOneDiagnostic(t *testing.T) {
 	t.Parallel()
 
 	root := writeRepo(t, map[string]string{
@@ -264,16 +264,16 @@ func TestAnEmptyIncludedFileDoesNotSilenceTheRestOfTheBlock(t *testing.T) {
 
 			failed, doc, diags, stream := run.run(t, root)
 			if !failed {
-				t.Fatal("the run succeeded, want both include diagnostics (exit 2)")
+				t.Fatal("the run succeeded, want the include diagnostic (exit 2)")
 			}
-			if codes, want := codesOf(diags), []string{"inc.local", "inc.local"}; !slices.Equal(codes, want) {
-				t.Fatalf("diagnostics = %v, want the empty file and the missing one, both in one run", codes)
+			if codes, want := codesOf(diags), []string{"inc.local"}; !slices.Equal(codes, want) {
+				t.Fatalf("diagnostics = %v, want the empty file only: the missing one after it is not reported", codes)
 			}
-			if got, want := diags.Errs[1].Msg, `local file "ci/nosuch.yml" does not exist`; got != want {
-				t.Errorf("second diagnostic = %q, want %q", got, want)
+			if got, want := diags.Errs[0].Msg, `local file "ci/a.yml" is empty`; got != want {
+				t.Errorf("diagnostic = %q, want %q", got, want)
 			}
-			if len(stream) != 2 {
-				t.Errorf("error events = %v, want both diagnostics on the stream", stream)
+			if len(stream) != 1 {
+				t.Errorf("error events = %v, want the one diagnostic on the stream", stream)
 			}
 			if doc != nil {
 				t.Errorf("document = %q, want nil", doc)

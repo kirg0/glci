@@ -442,7 +442,7 @@ func TestGlobAnywhereDoesNotDescendASymlinkedDirectory(t *testing.T) {
 	wantAnywhere(t, root, "**/d.yml", root, []string{"real/d.yml"})
 }
 
-func TestGlobAnywhereCleansLikeGlobInRepo(t *testing.T) {
+func TestGlobAnywhereCleansLikeGlobFlagPath(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -462,9 +462,9 @@ func TestGlobAnywhereCleansLikeGlobInRepo(t *testing.T) {
 			root, _ := newRepo(t, "a/x.yml", "a/b/y.yml")
 			t.Log("why: " + tc.why)
 
-			inRepo, err := fsguard.GlobInRepo(root, tc.pattern)
+			inRepo, err := fsguard.GlobFlagPath(root, tc.pattern)
 			if err != nil {
-				t.Fatalf("GlobInRepo(root, %q) = error %v", tc.pattern, err)
+				t.Fatalf("GlobFlagPath(root, %q) = error %v", tc.pattern, err)
 			}
 			anywhere, err := fsguard.GlobAnywhere(root + "/" + tc.pattern)
 			if err != nil {
@@ -477,10 +477,30 @@ func TestGlobAnywhereCleansLikeGlobInRepo(t *testing.T) {
 			}
 			slices.Sort(want)
 			if !slices.Equal(slices.Sorted(slices.Values(inRepo)), want) {
-				t.Errorf("GlobInRepo(root, %q) is not the expected set\n%s%s", tc.pattern, reportPaths("got", inRepo), reportPaths("want", want))
+				t.Errorf("GlobFlagPath(root, %q) is not the expected set\n%s%s", tc.pattern, reportPaths("got", inRepo), reportPaths("want", want))
 			}
 			if !slices.Equal(slices.Sorted(slices.Values(anywhere)), slices.Sorted(slices.Values(inRepo))) {
-				t.Errorf("GlobAnywhere and GlobInRepo disagree on %q\n%s%s", tc.pattern, reportPaths("anywhere", anywhere), reportPaths("in repo", inRepo))
+				t.Errorf("GlobAnywhere and GlobFlagPath disagree on %q\n%s%s", tc.pattern, reportPaths("anywhere", anywhere), reportPaths("in repo", inRepo))
+			}
+		})
+	}
+}
+
+func TestGlobInRepoDoesNotCleanThePattern(t *testing.T) {
+	t.Parallel()
+
+	for _, pattern := range []string{"a/**/../*.yml", "a/*/../*.yml", "a/b/../**/*.yml"} {
+		t.Run(pattern, func(t *testing.T) {
+			t.Parallel()
+
+			root, _ := newRepo(t, "a/x.yml", "a/b/y.yml")
+
+			got, err := fsguard.GlobInRepo(root, pattern)
+			if err != nil {
+				t.Fatalf("GlobInRepo(root, %q) = error %v", pattern, err)
+			}
+			if len(got) != 0 {
+				t.Errorf("GlobInRepo(root, %q) matched\n%s want nothing: only the -f flag cleans the pattern", pattern, reportPaths("got", got))
 			}
 		})
 	}

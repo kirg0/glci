@@ -29,8 +29,6 @@
   says: "include: project \"group/proj\" names no file to fetch"
   at: "project:"
   server: "include:include config must specify the file where to fetch the config from"
-  pending: 598
-  glci_says: must specify the file where to fetch the config from
   why: "SPEC §9.3.1, file: is required on include:project; Entry::Include validation"
   probe: testdata/typed/include/33_project_without_file
 
@@ -43,8 +41,6 @@
   says: "include: project \"group/proj\" names no file to fetch"
   at: "project:"
   server: "include:include config must specify the file where to fetch the config from"
-  pending: 598
-  glci_says: must specify the file where to fetch the config from
   why: "SPEC §9.3.1, ref: does not stand for file:"
   probe: testdata/typed/include/34_project_ref_without_file
 
@@ -81,7 +77,7 @@
     include:
       - remote: example.com/ci.yml
   code: inc.form
-  says: "include: remote \"example.com/ci.yml\" is not an http, https, ssh or git URL with a host"
+  says: "include: remote \"example.com/ci.yml\" is not an http, https, ssh or git URL"
   at: "remote:"
   server: Remote file `example.com/ci.yml` does not have a valid address!
   why: "File::Remote#validate_location! over UrlSanitizer.valid?"
@@ -92,7 +88,7 @@
     include:
       - remote: ftp://example.com/ci.yml
   code: inc.form
-  says: "include: remote \"ftp://example.com/ci.yml\" is not an http, https, ssh or git URL with a host"
+  says: "include: remote \"ftp://example.com/ci.yml\" is not an http, https, ssh or git URL"
   at: "remote:"
   server: Remote file `ftp://example.com/ci.yml` does not have a valid address!
   why: "UrlSanitizer.valid? allows http, https, ssh and git"
@@ -103,7 +99,7 @@
     include:
       - remote: /ci/a.yml
   code: inc.form
-  says: "include: remote \"/ci/a.yml\" is not an http, https, ssh or git URL with a host"
+  says: "include: remote \"/ci/a.yml\" is not an http, https, ssh or git URL"
   at: "remote:"
   server: Remote file `/ci/a.yml` does not have a valid address!
   why: "UrlSanitizer.valid? refuses a relative address"

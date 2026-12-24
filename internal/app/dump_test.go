@@ -175,11 +175,18 @@ func TestDumpGivesNoDocumentWhenTheConfigurationDoesNotResolve(t *testing.T) {
 			code:  "cfg.yaml",
 		},
 		{
-			name: "a configuration that reaches the seam with a diagnostic",
+			name: "a configuration refused by the include phase",
 			files: map[string]string{
 				".gitlab-ci.yml": "include:\n  - local: /ci/nosuch.yml\nbuild:\n  script: [make]\n",
 			},
-			code:     "inc.local",
+			code: "inc.local",
+		},
+		{
+			name: "a configuration that reaches the seam with a diagnostic",
+			files: map[string]string{
+				".gitlab-ci.yml": "include:\n  - project: g/p\nbuild:\n  script: [make]\n",
+			},
+			code:     "inc.form",
 			document: true,
 		},
 	}
@@ -206,18 +213,18 @@ func TestDumpGivesNoDocumentWhenTheConfigurationDoesNotResolve(t *testing.T) {
 			if res.Pipeline != nil {
 				t.Errorf("pipeline = %+v, want nil: the merged form stops before phase 8, which builds the model", res.Pipeline)
 			}
-			if !tt.document {
-				if res.Document != nil {
-					t.Errorf("document = %q, want nil; the run never reached the seam, and an empty document and a missing one are different answers", res.Document)
+			if tt.document {
+				if res.Document == nil {
+					t.Fatal("document is nil; the run reached the seam, and a diagnostic is a statement about the configuration rather than a phase that stopped (SPEC §9.1)")
+				}
+				if job := mappingAt(t, reparse(t, res.Document), "build"); job["script"] == nil {
+					t.Errorf("document = %q, want the job the root file wrote, script and all", res.Document)
 				}
 
 				return
 			}
-			if res.Document == nil {
-				t.Fatal("document is nil; the run reached the seam, and a diagnostic is a statement about the configuration rather than a phase that stopped (SPEC §9.1)")
-			}
-			if job := mappingAt(t, reparse(t, res.Document), "build"); job["script"] == nil {
-				t.Errorf("document = %q, want the job the root file wrote, script and all", res.Document)
+			if res.Document != nil {
+				t.Errorf("document = %q, want nil: a configuration the server refuses has no merged document, an empty one and a missing one are different answers", res.Document)
 			}
 		})
 	}

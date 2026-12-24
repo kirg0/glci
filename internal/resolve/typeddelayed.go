@@ -1,9 +1,6 @@
 package resolve
 
 import (
-	"strings"
-	"unicode"
-
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/schema"
@@ -104,5 +101,5 @@ func railsBlank(n yamlutil.Node) bool {
 	}
 	text, isString := v.(string)
 
-	return isString && strings.TrimFunc(text, unicode.IsSpace) == ""
+	return isString && yamlutil.RubyBlank(text)
 }

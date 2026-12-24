@@ -37,7 +37,7 @@ func GlobFlagPath(root, pattern string) ([]string, error) {
 		return nil, err
 	}
 
-	return GlobInRepo(root, pattern)
+	return globInRepo(root, pattern, true)
 }
 
 func hostRooted(p string) error {

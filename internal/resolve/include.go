@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -47,6 +48,8 @@ type Directive struct {
 	entries   []yamlutil.Entry
 	glob      bool
 	short     bool
+	listed    bool
+	refusal   *errs.Error
 	ref       string
 	file      string
 	raw       string
@@ -64,9 +67,11 @@ type File struct {
 }
 
 type Loader interface {
-	// A missing target is name, nil, nil; a target the sandbox refused is an error, SPEC §24.6
+	// A missing target is name, nil, nil; a directory is name, nil, ErrDirectory; a target the sandbox refused is an error, SPEC §24.6
 	Load(target, caller string) (name string, content []byte, err error)
 }
+
+var ErrDirectory = errors.New("the path names a directory")
 
 type Expander interface {
 	Expand(pattern string) (names []string, err error)
@@ -86,11 +91,14 @@ func (l *LocalLoader) Load(target, _ string) (string, []byte, error) {
 		return "", nil, err
 	}
 	name := l.nameOf(abs, target)
+	if fsguard.IsDirectory(abs) {
+		return name, nil, ErrDirectory
+	}
 
 	src, err := parser.ReadFile(abs)
 	if err != nil {
 		// Windows answers "invalid name", not "not found", for a literal "*": local: $X is a path, ADR-0163
-		if errors.Is(err, fs.ErrNotExist) || (runtime.GOOS == "windows" && isPattern(target)) || fsguard.IsDirectory(abs) {
+		if errors.Is(err, fs.ErrNotExist) || (runtime.GOOS == "windows" && isPattern(target)) {
 			return name, nil, nil
 		}
 
@@ -256,6 +264,7 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 	}
 	merged := f.merge(st.File, body)
 
+	f.dropEntryDiags()
 	diags.Append(f.diags)
 	st.Warnings.Append(f.warns)
 	st.Spec = spec
@@ -316,6 +325,7 @@ type fetcher struct {
 	template      *templateRoot
 	dict          *schema.Dict
 	diags         errs.List
+	entryDiags    []int
 	warns         errs.List
 	reads         map[string]bool
 	commit        bool
@@ -348,11 +358,13 @@ func (f *fetcher) walk(ctx context.Context, file string, body yamlutil.Node, env
 	}
 	n := int64(0)
 	for _, d := range level {
-		if f.halted {
+		if f.halted || f.refused {
 			return
 		}
 		idx, diags, skips := f.open(d), f.diags.Len(), len(f.skips)
 		switch {
+		case d.refusal != nil:
+			f.diags.Add(*d.refusal)
 		case d.Form == FormLocal && f.within != nil:
 			f.fetchProjectLocal(ctx, file, d, env)
 		case d.Form == FormLocal:
@@ -369,6 +381,12 @@ func (f *fetcher) walk(ctx context.Context, file string, body yamlutil.Node, env
 			f.skip(d, env)
 		}
 		f.close(idx, diags, skips)
+		// An entry that failed is the only error of the server's processor: no entry after it is checked
+		if !f.attachedNodes[idx] && f.diags.Len() != diags {
+			f.refused = true
+
+			return
+		}
 		if !f.attachedNodes[idx] || f.diags.Len() != diags {
 			continue
 		}
@@ -397,11 +415,20 @@ func (f *fetcher) level(file string, body yamlutil.Node, env ConfigVariables) []
 		if f.halted {
 			return nil
 		}
-		if !f.formComplete(d, env) {
+		if d.refusal != nil {
+			out = append(out, d)
+
 			continue
 		}
 		if d.Form == FormProject {
-			out = append(out, f.projectFiles(d, env)...)
+			if f.namesFile(d, env) {
+				out = append(out, f.projectFiles(d, env)...)
+			}
+
+			continue
+		}
+		if d.refusal = f.formRefusal(d, env); d.refusal != nil {
+			out = append(out, d)
 
 			continue
 		}
@@ -462,38 +489,54 @@ func hasYAMLExtension(target string) bool {
 	return false
 }
 
-func (f *fetcher) formComplete(d Directive, env ConfigVariables) bool {
-	var shown string
-	switch d.Form {
-	case FormProject:
-		if !blankFile(d.entries) {
-			return true
-		}
-		shown = env.get().Mask(d.Target)
-		f.diags.Add(errs.New("inc.form", d.Pos,
-			"include: project "+strconv.Quote(shown)+" names no file to fetch").
-			WithHint("GitLab refuses the pipeline: must specify the file where to fetch the config from"))
-	case FormComponent:
-		if strings.Contains(d.Target, "@") {
-			return true
-		}
-		shown = env.get().Mask(d.Target)
-		f.diags.Add(errs.New("inc.form", d.Pos,
-			"include: component "+strconv.Quote(shown)+" names no version after @").
-			WithHint("GitLab refuses the pipeline: Component '" + shown + "' - the component path is not supported"))
-	case FormRemote:
-		if strings.TrimSpace(d.Target) == "" || (f.remote != nil && !hasYAMLExtension(d.Target)) || validRemoteAddress(d.Target) {
-			return true
-		}
-		shown = env.get().Mask(d.Target)
-		f.diags.Add(errs.New("inc.form", d.Pos,
-			"include: remote "+strconv.Quote(shown)+" is not an http, https, ssh or git URL with a host").
-			WithHint("GitLab refuses the pipeline: Remote file `" + shown + "` does not have a valid address!"))
-	default:
+// Entry validation refuses a project without file after the processor, so a refusal of the processor drops it
+func (f *fetcher) namesFile(d Directive, env ConfigVariables) bool {
+	if !blankFile(d.entries) {
 		return true
 	}
+	text := "include config should be an array or a string"
+	if d.listed {
+		text = "include:include config must specify the file where to fetch the config from"
+	}
+	f.entryDiags = append(f.entryDiags, f.diags.Len())
+	f.diags.Add(errs.New("inc.form", d.Pos,
+		"include: project "+strconv.Quote(env.get().Mask(d.Target))+" names no file to fetch").
+		WithHint(refusal(text)))
 
 	return false
+}
+
+func (f *fetcher) dropEntryDiags() {
+	if !f.refused || len(f.entryDiags) == 0 {
+		return
+	}
+	kept := f.diags.Errs[:0]
+	for i, e := range f.diags.Errs {
+		if !slices.Contains(f.entryDiags, i) {
+			kept = append(kept, e)
+		}
+	}
+	f.diags.Errs = kept
+}
+
+func (f *fetcher) formRefusal(d Directive, env ConfigVariables) *errs.Error {
+	var e errs.Error
+	shown, server := func() string { return env.get().Mask(d.Target) }, func() string { return env.get().MaskAsServer(d.Target) }
+	switch {
+	case d.Form == FormComponent && !strings.Contains(d.Target, "@"):
+		e = errs.New("inc.form", d.Pos, "include: component "+strconv.Quote(shown())+" names no version after @").
+			WithHint(refusal("Component '" + server() + "' - the component path is not supported"))
+	case d.Form == FormRemote && !hasYAMLExtension(d.Target):
+		e = errs.New("inc.remote", d.Pos, "remote file "+strconv.Quote(shown())+" does not have a .yml or .yaml extension").
+			WithHint(refusal("Included file `" + server() + "` does not have YAML extension!"))
+	case d.Form == FormRemote && !validRemoteAddress(d.Target):
+		e = errs.New("inc.form", d.Pos, "include: remote "+strconv.Quote(shown())+" is not an http, https, ssh or git URL").
+			WithHint(refusal("Remote file `" + server() + "` does not have a valid address!"))
+	default:
+		return nil
+	}
+
+	return &e
 }
 
 // Ruby's blank?: false and whitespace-only text are blank too
@@ -515,7 +558,7 @@ func blankFile(entries []yamlutil.Entry) bool {
 		case bool:
 			return !v
 		case string:
-			return strings.TrimSpace(v) == ""
+			return yamlutil.RubyBlank(v)
 		default:
 			return false
 		}
@@ -524,25 +567,11 @@ func blankFile(entries []yamlutil.Entry) bool {
 	return true
 }
 
-// Gitlab::UrlSanitizer.valid?, split as Addressable splits: net/url refuses hosts it accepts
+// Gitlab::UrlSanitizer.valid? asks Addressable for the scheme only: https:///ci.yml is an address, the URL guard refuses it
 func validRemoteAddress(address string) bool {
-	scheme, rest, ok := strings.Cut(strings.TrimSpace(address), "://")
-	if !ok || !slices.Contains([]string{"http", "https", "ssh", "git"}, scheme) {
-		return false
-	}
-	authority := rest
-	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
-		authority = rest[:i]
-	}
-	if i := strings.LastIndexByte(authority, '@'); i >= 0 {
-		authority = authority[i+1:]
-	}
-	host := authority
-	if i := strings.LastIndexByte(authority, ':'); i >= 0 && !strings.ContainsAny(authority[i+1:], "[]") {
-		host = authority[:i]
-	}
+	scheme, _, ok := strings.Cut(strings.TrimSpace(address), ":")
 
-	return strings.TrimSpace(host) != ""
+	return ok && slices.Contains([]string{"http", "https", "ssh", "git"}, scheme)
 }
 
 func (f *fetcher) expand(d Directive, env ConfigVariables) []Directive {
@@ -558,7 +587,7 @@ func (f *fetcher) expand(d Directive, env ConfigVariables) []Directive {
 		return nil
 	}
 	if len(names) == 0 {
-		f.diags.Addf("inc.local", d.Pos, "include: local pattern %s matched no files; GitLab accepts this silently", strconv.Quote(d.Target))
+		f.diags.Addf("inc.local", d.Pos, "include: local pattern %s matched no files; GitLab accepts this silently", strconv.Quote(env.get().Mask(d.Target)))
 
 		return nil
 	}
@@ -582,29 +611,66 @@ func (f *fetcher) expand(d Directive, env ConfigVariables) []Directive {
 }
 
 func (f *fetcher) fetch(ctx context.Context, caller string, d Directive, env ConfigVariables) {
-	if strings.TrimSpace(d.Target) != "" && !hasYAMLExtension(d.Target) {
-		shown := env.get().Mask(d.Target)
+	shown, server := func() string { return env.get().Mask(d.Target) }, func() string { return env.get().MaskAsServer(d.Target) }
+	if !hasYAMLExtension(d.Target) {
 		f.diags.Add(errs.New("inc.local", d.Pos,
-			"local file "+strconv.Quote(shown)+" does not have a .yml or .yaml extension").
-			WithHint("GitLab refuses the pipeline: Included file `" + shown + "` does not have YAML extension!"))
+			"local file "+strconv.Quote(shown())+" does not have a .yml or .yaml extension").
+			WithHint(refusal("Included file `" + server() + "` does not have YAML extension!")))
+
+		return
+	}
+	if dotSegment(d.Target) {
+		msg := "local file " + strconv.Quote(shown()) + " does not exist: GitLab does not resolve a . or .. path segment"
+		if escapesLexically(d.Target) {
+			if _, _, err := f.loader.Load(d.Target, caller); err != nil {
+				msg = env.get().Mask(err.Error())
+			}
+		}
+		f.diags.Add(errs.New("inc.local", d.Pos, msg).WithHint(refusal(localMissingText(server()))))
 
 		return
 	}
 	name, src, err := f.loader.Load(d.Target, caller)
+	if errors.Is(err, ErrDirectory) {
+		src, err = []byte{}, nil
+	}
 	if err != nil {
 		f.diags.Addf("inc.local", d.Pos, "%s", env.get().Mask(err.Error()))
 
 		return
 	}
 	if src == nil {
-		f.diags.Addf("inc.local", d.Pos, "local file %s does not exist", strconv.Quote(env.get().Mask(name)))
+		f.diags.Add(errs.New("inc.local", d.Pos,
+			"local file "+strconv.Quote(env.get().Mask(name))+" does not exist").
+			WithHint(refusal(localMissingText(server()))))
 
 		return
 	}
-	if !f.hasContent(name, src, d.Pos) {
+	if !f.hasContent(name, src, d.Pos, env) {
 		return
 	}
 	f.attach(ctx, caller, name, src, d, env, nil)
+}
+
+func localMissingText(shown string) string {
+	return "Local file `" + shown + "` does not exist!"
+}
+
+// The sandbox refuses such a path before it looks at the file system, so asking it reads nothing
+func escapesLexically(target string) bool {
+	clean := path.Clean(strings.TrimLeft(strings.ReplaceAll(target, `\`, "/"), "/"))
+
+	return clean == ".." || strings.HasPrefix(clean, "../")
+}
+
+func dotSegment(target string) bool {
+	for segment := range strings.SplitSeq(strings.TrimLeft(target, "/"), "/") {
+		if segment == "." || segment == ".." {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d Directive, env ConfigVariables, site *projectSite) {
@@ -633,10 +699,10 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 
 		return
 	}
-	if !f.attachable(name, body) {
+	if !f.attachable(name, body, d, env) {
 		return
 	}
-	if !f.hasDocuments(name, body, d.Pos) {
+	if !f.hasDocuments(name, body, d.Pos, env) {
 		return
 	}
 
@@ -724,39 +790,40 @@ func (f *fetcher) givenWithoutSpec(src ValueSource, at errs.Position, file strin
 		WithHint("GitLab refuses the pipeline: Given inputs not defined in the `spec` section of the included configuration file"))
 }
 
-func (f *fetcher) attachable(name string, body yamlutil.Node) bool {
+func (f *fetcher) attachable(name string, body yamlutil.Node, d Directive, env ConfigVariables) bool {
 	if body == nil {
 		return true
 	}
 	if _, isMapping := yamlutil.Mapping(name, body); isMapping {
 		return true
 	}
-	f.diags.Addf("cfg.schema", position(yamlutil.NodePos(name, body)),
-		"included file %s is not a mapping of keys", strconv.Quote(name))
+	f.diags.Add(errs.New(formCode(d.Form), position(yamlutil.NodePos(name, body)),
+		"included file "+strconv.Quote(env.get().Mask(name))+" is not a mapping of keys").
+		WithHint(refusal("Invalid configuration format")))
 
 	return false
 }
 
-func (f *fetcher) hasContent(name string, src []byte, at errs.Position) bool {
+func (f *fetcher) hasContent(name string, src []byte, at errs.Position, env ConfigVariables) bool {
 	if !yamlutil.EmptySource(src) {
 		return true
 	}
 	f.diags.Add(errs.New("inc.local", at,
-		"local file "+strconv.Quote(name)+" is empty").
-		WithHint("GitLab refuses the pipeline: Local file `" + name + "` is empty!"))
+		"local file "+strconv.Quote(env.get().Mask(name))+" is empty").
+		WithHint(refusal("Local file `" + env.get().MaskAsServer(name) + "` is empty!")))
 	f.refused = true
 
 	return false
 }
 
-func (f *fetcher) hasDocuments(name string, body yamlutil.Node, at errs.Position) bool {
+func (f *fetcher) hasDocuments(name string, body yamlutil.Node, at errs.Position, env ConfigVariables) bool {
 	entries, isMapping := yamlutil.Mapping(name, body)
 	if body != nil && (!isMapping || len(entries) > 0) {
 		return true
 	}
 	f.diags.Add(errs.New("cfg.schema", at,
-		"included file "+strconv.Quote(name)+" holds no document: every document in it is blank").
-		WithHint("GitLab refuses the pipeline: Included file `" + name + "` does not have valid YAML syntax!"))
+		"included file "+strconv.Quote(env.get().Mask(name))+" holds no document: every document in it is blank").
+		WithHint(refusal("Included file `" + env.get().MaskAsServer(name) + "` does not have valid YAML syntax!")))
 	f.refused = true
 
 	return false
@@ -829,6 +896,7 @@ func (f *fetcher) directives(file string, body yamlutil.Node, env ConfigVariable
 			return nil
 		}
 		if ok {
+			d.listed = isSeq
 			out = append(out, d)
 		}
 	}
@@ -854,12 +922,6 @@ func (f *fetcher) directiveOf(file string, item yamlutil.Node, env ConfigVariabl
 	pos := position(yamlutil.NodePos(file, item))
 
 	if text, isScalar := yamlutil.Scalar(item); isScalar {
-		if text == "" {
-			f.diags.Add(errs.New("inc.form", pos, "include: names no file"))
-
-			return Directive{}, false
-		}
-
 		return Directive{Form: FormLocal, Target: text, Pos: pos, short: true}, true
 	}
 
@@ -873,7 +935,7 @@ func (f *fetcher) directiveOf(file string, item yamlutil.Node, env ConfigVariabl
 		return Directive{}, false
 	}
 
-	found, reported := f.formsOf(entries)
+	found, reported := f.formsOf(file, entries, env)
 	switch len(found) {
 	case 0:
 		return Directive{Pos: pos, entries: entries}, !reported
@@ -911,23 +973,63 @@ func (f *fetcher) inputsOf(file string, entries []yamlutil.Entry) (yamlutil.Node
 	return nil, errs.Position{}
 }
 
-func (f *fetcher) formsOf(entries []yamlutil.Entry) (found []Directive, reported bool) {
+func (f *fetcher) formsOf(file string, entries []yamlutil.Entry, env ConfigVariables) (found []Directive, reported bool) {
 	for _, e := range entries {
 		form := Form(e.Key)
 		if !slices.Contains(forms(), form) {
 			continue
 		}
+		at := position(e.Pos)
 		target, isScalar := yamlutil.Scalar(e.Value)
-		if !isScalar {
-			f.diags.Addf("inc.form", position(e.Pos), "include: %s takes a single value", form)
+		switch {
+		case !isScalar && (form == FormLocal || form == FormRemote || form == FormTemplate):
+			found = append(found, f.notString(file, form, e.Value, at, env))
+		case !isScalar:
+			f.diags.Addf("inc.form", at, "include: %s takes a single value", form)
 			reported = true
-
-			continue
+		case form == FormLocal && !isString(e.Value) && !isNull(e.Value):
+			found = append(found, f.localNotString(e.Value, target, at, env))
+		default:
+			found = append(found, Directive{Form: form, Target: target, Pos: at})
 		}
-		found = append(found, Directive{Form: form, Target: target, Pos: position(e.Pos)})
 	}
 
 	return found, reported
+}
+
+// File::Local looks a sequence up as a path, Remote and Template refuse it as a location that is not a string
+func (f *fetcher) notString(file string, form Form, value yamlutil.Node, at errs.Position, env ConfigVariables) Directive {
+	text := inspectNode(file, value)
+	shown := env.get().Mask(text)
+	e := notStringRefusal(errs.New(formCode(form), at, "include: "+string(form)+" "+shown+" is not a string"),
+		"Included file `"+text+"` needs to be a string", env)
+	if form == FormLocal {
+		e = notStringRefusal(errs.New(formCode(form), at, "include: local "+shown+" is not a path"),
+			"Included file `"+text+"` does not have YAML extension!", env)
+	}
+
+	return Directive{Form: form, Target: text, Pos: at, refusal: &e}
+}
+
+// Context#mask_variables_from calls gsub! on the location: with a masked variable declared, one that is not a string ends in HTTP 500
+func notStringRefusal(e errs.Error, text string, env ConfigVariables) errs.Error {
+	if env.get().HasSecrets() {
+		e.Msg += "; with a masked variable declared GitLab answers it with HTTP 500"
+
+		return e
+	}
+
+	return e.WithHint(refusal(text))
+}
+
+// false is blank, as a missing value; the server answers HTTP 500 to a number or true, so no text of it is repeated
+func (f *fetcher) localNotString(value yamlutil.Node, target string, at errs.Position, env ConfigVariables) Directive {
+	if v, _ := yamlutil.Value(value); v == false {
+		return Directive{Form: FormLocal, Pos: at}
+	}
+	e := errs.New("inc.local", at, "include: local "+env.get().Mask(target)+" is not a string; GitLab answers it with HTTP 500")
+
+	return Directive{Form: FormLocal, Target: target, Pos: at, refusal: &e}
 }
 
 func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directive {
@@ -938,6 +1040,11 @@ func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directi
 
 			return nil
 		}
+		if d.refusal != nil {
+			out = append(out, d)
+
+			continue
+		}
 		if d.short && validRemoteAddress(f.probe(d.Target, env)) {
 			d.Form = FormRemote
 		}
@@ -947,10 +1054,13 @@ func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directi
 
 			continue
 		}
-		written := d.Target
-		d.raw = written
+		d.raw = d.Target
+		// The Normalizer expands a string include, the variables expander once more
+		if d.short {
+			d.Target = f.expandValue(d.Target, d.Pos, env)
+		}
 		d.Target = f.expandValue(d.Target, d.Pos, env)
-		if d.Target == "" && written != "" {
+		if d.unmatched() {
 			f.noSubkey(d, env)
 
 			return nil
@@ -959,6 +1069,15 @@ func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directi
 	}
 
 	return out
+}
+
+// Matcher of v18.11.9-ee: a location blank by fast_blank, for local after its leading slashes, matches no file class
+func (d Directive) unmatched() bool {
+	if d.Form == FormLocal {
+		return yamlutil.RubyBlank(strings.TrimLeft(d.Target, "/"))
+	}
+
+	return yamlutil.RubyBlank(d.Target)
 }
 
 // Normalizer of v18.11.9-ee expands a string include before it tells a URL from a local path; diagnostics wait for the real expansion

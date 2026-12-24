@@ -10,10 +10,18 @@ import (
 	"strings"
 )
 
+// GitLab matches an include:local pattern as written: a/**/../*.yml finds no file, where the cleaned a/*.yml would
 func GlobInRepo(root, pattern string) ([]string, error) {
+	return globInRepo(root, pattern, false)
+}
+
+func globInRepo(root, pattern string, clean bool) ([]string, error) {
 	rel, err := repoRelative(pattern)
 	if err != nil {
 		return nil, err
+	}
+	if !clean {
+		rel = strings.TrimPrefix(strings.ReplaceAll(pattern, `\`, "/"), "/")
 	}
 	re, err := gitlabGlobRegexp(rel)
 	if err != nil {

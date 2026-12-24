@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -53,6 +54,7 @@ const (
 	RemoteSecretRedirect
 	RemoteSecretPlainHTTP
 	RemoteBlocked
+	RemoteBlockedAddress
 )
 
 type RemoteError struct {
@@ -68,6 +70,9 @@ type RemoteError struct {
 	Hops   []RemoteHop
 	// GitLab's reason for a blocked address, without the trailing "!"
 	Blocked string
+	// A blocked address may advise allow_local_network only where glci would read the key from local.yml
+	Advisable bool
+	Peer      netip.AddrPort
 }
 
 func (e *RemoteError) Error() string {
@@ -94,7 +99,7 @@ func (e *RemoteError) Error() string {
 		reason = "canceled"
 	case RemoteTooLarge:
 		reason = "answered more than " + strconv.FormatInt(e.Limit, 10) + " bytes, ci_max_total_yaml_size_bytes"
-	case RemoteBlocked:
+	case RemoteBlocked, RemoteBlockedAddress:
 		return "could not be fetched because URL is blocked: " + e.Blocked
 	default:
 		reason = "could not be fetched"
@@ -158,21 +163,24 @@ func (e *RemoteError) serverText(shown string) string {
 		return fetched + "HTTP code `" + strconv.Itoa(e.Status) + "` error!"
 	case RemoteSocket:
 		return fetched + "a socket error!"
-	case RemoteTimeout:
-		return fetched + "a timeout error!"
 	case RemoteProtocol:
 		return fetched + "HTTP error!"
-	case RemoteBlocked:
+	case RemoteBlocked, RemoteBlockedAddress:
 		return "Remote file could not be fetched because URL is blocked: " + e.Blocked + "!"
+	case RemoteRefused:
+		if !e.Peer.IsValid() {
+			return ""
+		}
+		ip, port := e.Peer.Addr().String(), strconv.Itoa(int(e.Peer.Port()))
+
+		return "Remote file could not be fetched because Failed to open TCP connection to " + ip + ":" + port +
+			" (Connection refused - connect(2) for " + strconv.Quote(ip) + " port " + port + ")!"
 	default:
 		return ""
 	}
 }
 
 func (e *RemoteError) hint(shown string) string {
-	if e.Failure == RemoteBlocked {
-		return "GitLab refuses the pipeline: " + e.serverText(shown) + " Set allow_local_network: true in .glci/local.yml to fetch it with glci anyway"
-	}
 	if text := e.serverText(shown); text != "" {
 		return "GitLab refuses the pipeline: " + text
 	}
@@ -196,18 +204,6 @@ func (f *fetcher) fetchRemote(ctx context.Context, caller string, d Directive, e
 
 		return
 	}
-	if strings.TrimSpace(d.Target) == "" {
-		f.noSubkey(d, env)
-
-		return
-	}
-	if !hasYAMLExtension(d.Target) {
-		f.diags.Add(errs.New("inc.remote", d.Pos,
-			"remote file "+strconv.Quote(shown)+" does not have a .yml or .yaml extension").
-			WithHint("GitLab refuses the pipeline: Included file `" + shown + "` does not have YAML extension!"))
-
-		return
-	}
 
 	before := f.diags.Len()
 	src, fetched := f.remoteBody(ctx, d, rule, route, shown, what, env)
@@ -219,8 +215,13 @@ func (f *fetcher) fetchRemote(ctx context.Context, caller string, d Directive, e
 	if yamlutil.EmptySource(src) {
 		f.diags.Add(errs.New("inc.remote", d.Pos,
 			"remote file "+strconv.Quote(shown)+" is empty").
-			WithHint("GitLab refuses the pipeline: Included file `" + shown + "` is empty or does not exist!"))
+			WithHint(refusal("Included file `" + env.get().MaskAsServer(d.Target) + "` is empty or does not exist!")))
 		f.refused = true
+
+		return
+	}
+	if oversized, over := oversizedSource(shown, src, f.target.Limits.WithDefaults()); over {
+		f.diags.Add(oversized.WithHint(refusal("The provided YAML is too big")))
 
 		return
 	}
@@ -299,8 +300,12 @@ func (f *fetcher) remoteFailed(d Directive, shown string, route Route, err error
 
 		return
 	}
-	diag := errs.New("inc.remote", d.Pos, mask("remote file "+strconv.Quote(shown)+" "+failure.Error()))
-	if hint := failure.hint(shown); hint != "" {
+	msg := "remote file " + strconv.Quote(shown) + " " + failure.Error()
+	if failure.Failure == RemoteBlocked && failure.Advisable {
+		msg += "; set allow_local_network: true in .glci/local.yml to fetch it with glci anyway"
+	}
+	diag := errs.New("inc.remote", d.Pos, mask(msg))
+	if hint := failure.hint(env.get().MaskAsServer(d.Target)); hint != "" {
 		diag = diag.WithHint(hint)
 	}
 	f.diags.Add(diag)

@@ -45,7 +45,7 @@ func TestIncludesTestFetchesAgainWhereTheCacheIsFresh(t *testing.T) {
 func TestIncludesTestCountsTheIncludesThatAreNotReachable(t *testing.T) {
 	t.Parallel()
 
-	ci := "include:\n  - remote: <SERVER>/ci/nope.yml\n  - remote: <SERVER>/ci/zzz.yml\n" + treeConfig
+	ci := "include:\n  - remote: <SERVER>/ci/zzz.yml\n  - remote: <SERVER>/ci/nope.yml\n" + treeConfig
 	w := newIncludesWorld(t, ci, "", nil)
 
 	got := includesCLI(t, w.dir, "test")
@@ -57,9 +57,9 @@ func TestIncludesTestCountsTheIncludesThatAreNotReachable(t *testing.T) {
 		t.Errorf("stderr = %q, want it to hold %q", got.stderr, want)
 	}
 	rows := includesRows(w, got.stdout)
-	if len(rows) != 2 || !strings.HasPrefix(rows[0], "remote http://zzz.test/ci/nope.yml  direct  failed: ") ||
-		rows[1] != "remote http://zzz.test/ci/zzz.yml  direct  fetched  <DATE>" {
-		t.Errorf("rows = %q, want the failed include first and the fetched one second", rows)
+	if len(rows) != 2 || rows[0] != "remote http://zzz.test/ci/zzz.yml  direct  fetched  <DATE>" ||
+		!strings.HasPrefix(rows[1], "remote http://zzz.test/ci/nope.yml  direct  failed: ") {
+		t.Errorf("rows = %q, want the fetched include first and the failed one second: the failed one ends the block", rows)
 	}
 }
 

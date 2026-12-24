@@ -53,8 +53,8 @@ func TestRemoteIncludeOnALocalAddressEndsWithTheCodeOfItsCommand(t *testing.T) {
 				if want := "hint: GitLab refuses the pipeline: Remote file could not be fetched because URL is blocked: "; !strings.Contains(got.stderr, want) {
 					t.Errorf("stderr = %q, want it to hold %q", got.stderr, want)
 				}
-				if want := "Set allow_local_network: true in .glci/local.yml"; !strings.Contains(got.stderr, want) {
-					t.Errorf("stderr = %q, want it to hold %q", got.stderr, want)
+				if want := "; set allow_local_network: true in .glci/local.yml to fetch it with glci anyway\n"; !strings.Contains(got.stderr, want) {
+					t.Errorf("stderr = %q, want the advice at the end of the message line: %q", got.stderr, want)
 				}
 			}
 

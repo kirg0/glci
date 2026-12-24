@@ -154,6 +154,7 @@ func checkDiffStderr(t *testing.T, row pdfCase, stderr string) {
 	if stderr == "" {
 		lines = nil
 	}
+	lines = slices.DeleteFunc(lines, func(l string) bool { return strings.HasPrefix(l, "hint: ") })
 	want := 0
 	for _, s := range row.Sections {
 		want += len(s.Errors)

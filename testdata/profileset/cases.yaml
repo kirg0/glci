@@ -780,8 +780,8 @@
   resolves: 2
   invariant: false
   diags:
-    first: [inc.local, cfg.jobs]
-    second: [inc.local, cfg.jobs]
+    first: [inc.local]
+    second: [inc.local]
   jobs: {}
   why: >
     a first run that failed may have stopped before the include tree read
@@ -807,7 +807,7 @@
   resolves: 2
   invariant: false
   diags:
-    first: [inc.local, cfg.jobs]
+    first: [inc.local]
   jobs:
     second: [job_b]
   why: >

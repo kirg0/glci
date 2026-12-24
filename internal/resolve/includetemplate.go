@@ -83,12 +83,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 
 		return
 	}
-	if strings.TrimSpace(d.Target) == "" {
-		f.noSubkey(d, env)
-
-		return
-	}
-	if !f.templateLocation(d, shown) {
+	if !f.templateLocation(d, shown, env) {
 		return
 	}
 	if shown != d.Target {
@@ -97,7 +92,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 		return
 	}
 
-	req := TemplateRequest{Name: d.Target, Version: f.target.Version, Route: route}
+	req := TemplateRequest{Name: strings.TrimLeft(d.Target, "/"), Version: f.target.Version, Route: route}
 	if req.Version.IsZero() {
 		req.Version = gitlabver.LatestKnown()
 	}
@@ -110,7 +105,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 	}
 	if yamlutil.EmptySource(src) {
 		f.diags.Add(errs.New("inc.template", d.Pos, "template "+strconv.Quote(shown)+" is empty").
-			WithHint(refusal(templateMissingText(shown))))
+			WithHint(refusal(templateMissingText(env.get().MaskAsServer(d.Target)))))
 		f.refused = true
 
 		return
@@ -143,25 +138,36 @@ func (f *fetcher) templateBody(ctx context.Context, d Directive, rule IncludeRul
 }
 
 // Template#validate_location! calls super first: the base checks win over the suffix, ADR-0341 D4
-func (f *fetcher) templateLocation(d Directive, shown string) bool {
-	quoted := strconv.Quote(shown)
-	unsafe := templateUnsafe(d.Target)
+func (f *fetcher) templateLocation(d Directive, shown string, env ConfigVariables) bool {
+	quoted, server := strconv.Quote(shown), func() string { return env.get().MaskAsServer(d.Target) }
+	name := strings.TrimLeft(d.Target, "/")
+	unsafe, failsServer := templateUnsafe(name)
 	var msg, text string
 	switch {
 	case !d.stringTarget():
-		msg, text = "template "+shown+" is not a string", "Included file `"+shown+"` needs to be a string"
+		f.diags.Add(notStringRefusal(errs.New("inc.template", d.Pos, "template "+shown+" is not a string"),
+			"Included file `"+d.Target+"` needs to be a string", env))
+
+		return false
 	case !hasYAMLExtension(d.Target):
-		msg, text = "template "+quoted+" does not have a .yml or .yaml extension", "Included file `"+shown+"` does not have YAML extension!"
+		msg, text = "template "+quoted+" does not have a .yml or .yaml extension", "Included file `"+server()+"` does not have YAML extension!"
 	case !strings.HasSuffix(d.Target, templateSuffix):
-		msg, text = "template "+quoted+" does not end with "+templateSuffix, "Template file `"+shown+"` is not a valid location!"
+		msg, text = "template "+quoted+" does not end with "+templateSuffix, "Template file `"+server()+"` is not a valid location!"
 	case unsafe != "":
-		msg, text = "template "+quoted+" holds "+unsafe+", which is not sent to GitLab", templateMissingText(shown)
-	case templateExcluded(d.Target):
-		msg, text = "template "+quoted+" is excluded by GitLab: it never serves a name holding .latest. or starting with Verify/Browser-Performance", templateMissingText(shown)
+		msg = "template " + quoted + " holds " + unsafe + ", which is not sent to GitLab"
+		if !failsServer {
+			text = templateMissingText(server())
+		}
+	case templateExcluded(name):
+		msg, text = "template "+quoted+" is excluded by GitLab: it never serves a name holding .latest. or starting with Verify/Browser-Performance", templateMissingText(server())
 	default:
 		return true
 	}
-	f.diags.Add(errs.New("inc.template", d.Pos, msg).WithHint(refusal(text)))
+	diag := errs.New("inc.template", d.Pos, msg)
+	if text != "" {
+		diag = diag.WithHint(refusal(text))
+	}
+	f.diags.Add(diag)
 
 	return false
 }
@@ -176,26 +182,34 @@ func (d Directive) stringTarget() bool {
 	return true
 }
 
-func templateUnsafe(name string) string {
+// The server answers 500 to a traversal or a line break and looks a lone backslash up as a name
+func templateUnsafe(name string) (reason string, failsServer bool) {
 	decoded, err := url.PathUnescape(name)
 	if err != nil {
 		decoded = name
 	}
 	for _, text := range []string{name, decoded} {
-		switch {
-		case strings.Contains(text, `\`):
-			return "a backslash"
-		case strings.ContainsAny(text, "\r\n"):
-			return "a line break"
+		if strings.ContainsAny(text, "\r\n") {
+			return "a line break", true
+		}
+		for _, segment := range strings.FieldsFunc(text, func(r rune) bool { return r == '/' || r == '\\' }) {
+			if segment == ".." {
+				return "a \"..\" path segment", true
+			}
+		}
+	}
+	for _, text := range []string{name, decoded} {
+		if strings.Contains(text, `\`) {
+			return "a backslash", false
 		}
 		for segment := range strings.SplitSeq(text, "/") {
-			if segment == "." || segment == ".." {
-				return "a " + strconv.Quote(segment) + " path segment"
+			if segment == "." {
+				return "a \".\" path segment", false
 			}
 		}
 	}
 
-	return ""
+	return "", false
 }
 
 // excluded_patterns of lib/gitlab/template/gitlab_ci_yml_template.rb
@@ -215,7 +229,7 @@ func (f *fetcher) templateFailed(d Directive, shown string, req TemplateRequest,
 		f.diags.Add(errs.New("inc.template", d.Pos, mask(fmt.Sprintf("template %s could not be fetched: %s", quoted, err))))
 	case failure.Failure == TemplateMissing:
 		f.diags.Add(errs.New("inc.template", d.Pos, "template "+quoted+" does not exist in GitLab "+req.Version.String()).
-			WithHint(refusal(templateMissingText(shown))))
+			WithHint(refusal(templateMissingText(env.get().MaskAsServer(d.Target)))))
 	default:
 		f.diags.Add(errs.New("inc.template", d.Pos, mask("template "+quoted+" "+failure.Error())))
 	}

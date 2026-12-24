@@ -12,8 +12,37 @@ func (c Collection) Mask(text string) string {
 	return MaskIn(text, c.Vars())
 }
 
+// The form of Gitlab::Ci::MaskSecret, for a server text glci repeats: [MASKED] and an x per byte past eight, an x per byte below
+func (c Collection) MaskAsServer(text string) string {
+	for _, v := range secretsIn(c.Vars()) {
+		text = strings.ReplaceAll(text, v.Value, serverMask(v.Value))
+	}
+
+	return text
+}
+
+func (c Collection) HasSecrets() bool {
+	return len(secretsIn(c.Vars())) > 0
+}
+
+func serverMask(value string) string {
+	if len(value) < len(MaskText) {
+		return strings.Repeat("x", len(value))
+	}
+
+	return MaskText + strings.Repeat("x", len(value)-len(MaskText))
+}
+
 // A variable shadowed in a collection keeps a secret value all the same: vs may hold several values of one name
 func MaskIn(text string, vs []Var) string {
+	for _, v := range secretsIn(vs) {
+		text = strings.ReplaceAll(text, v.Value, MaskText)
+	}
+
+	return text
+}
+
+func secretsIn(vs []Var) []Var {
 	var secrets []Var
 	for _, v := range vs {
 		if (v.Masked || maskedName(v.Name)) && v.Value != "" {
@@ -27,9 +56,6 @@ func MaskIn(text string, vs []Var) string {
 
 		return cmp.Compare(a.Name, b.Name)
 	})
-	for _, v := range secrets {
-		text = strings.ReplaceAll(text, v.Value, MaskText)
-	}
 
-	return text
+	return secrets
 }

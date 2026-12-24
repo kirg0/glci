@@ -182,17 +182,33 @@ func (s *dropSink) Emit(events.Event) {
 	s.got++
 }
 
-func offlineRepo(t *testing.T, srv *countedServer, files map[string]string) (string, string) {
+var offlineIncludeForms = []string{"project", "template", "component", "remote"}
+
+func offlineInclude(srv *countedServer, form string) string {
+	switch form {
+	case "project":
+		return "  - project: g/p\n    ref: main\n    file: ci/a.yml\n"
+	case "template":
+		return "  - template: Zzz.gitlab-ci.yml\n"
+	case "component":
+		return "  - component: " + strings.TrimPrefix(srv.URL, "http://") + "/grp/proj/comp@1.0.0\n"
+	default:
+		return "  - remote: " + srv.URL + "/ci/zzz.yml\n"
+	}
+}
+
+func offlineRepo(t *testing.T, srv *countedServer, files map[string]string, forms ...string) (string, string) {
 	t.Helper()
 
+	if len(forms) == 0 {
+		forms = offlineIncludeForms
+	}
 	root := testfs.TempDir(t)
-	host := strings.TrimPrefix(srv.URL, "http://")
-	files[".gitlab-ci.yml"] = "include:\n" +
-		"  - remote: " + srv.URL + "/ci/zzz.yml\n" +
-		"  - project: g/p\n    ref: main\n    file: ci/a.yml\n" +
-		"  - template: Zzz.gitlab-ci.yml\n" +
-		"  - component: " + host + "/grp/proj/comp@1.0.0\n" +
-		"zzz_root:\n  image: ghcr.io/zzz/img:1\n  script: [echo zzz]\n"
+	block := "include:\n"
+	for _, form := range forms {
+		block += offlineInclude(srv, form)
+	}
+	files[".gitlab-ci.yml"] = block + "zzz_root:\n  image: ghcr.io/zzz/img:1\n  script: [echo zzz]\n"
 	files[".glci/config.yml"] = "gitlab:\n  url: " + srv.URL + "\n"
 	for rel, src := range files {
 		path := filepath.Join(root, filepath.FromSlash(rel))
@@ -227,27 +243,31 @@ func offlineEmitter() *events.Emitter {
 func TestOfflineLintOverEveryIncludeFormDialsNothing(t *testing.T) {
 	t.Parallel()
 
-	srv := serveCounted(t)
-	root, cacheDir := offlineRepo(t, srv, map[string]string{})
+	for _, form := range offlineIncludeForms {
+		t.Run(form, func(t *testing.T) {
+			t.Parallel()
 
-	res, err := Lint(context.Background(), offlineOptions(srv, root, cacheDir, true), offlineEmitter())
+			srv := serveCounted(t)
+			root, cacheDir := offlineRepo(t, srv, map[string]string{}, form)
 
-	if err != nil {
-		t.Fatalf("Lint: %v", err)
-	}
-	if res.Diags.IsEmpty() {
-		t.Error("diagnostics = none, want the refusals of the forms with no copy in the cache")
-	}
-	for _, e := range res.Diags.Errs {
-		if !strings.Contains(e.Msg, "--offline forbids fetching it") {
-			t.Errorf("diagnostic %s: %q, want a cache refusal only", e.Code, e.Msg)
-		}
-	}
-	if n := srv.dialer.dials.Load(); n != 0 {
-		t.Errorf("the dialer was called %d times, want 0 (SPEC section 24.3)", n)
-	}
-	if n := srv.hits.Load(); n != 0 {
-		t.Errorf("the server saw %d requests, want 0", n)
+			res, err := Lint(context.Background(), offlineOptions(srv, root, cacheDir, true), offlineEmitter())
+
+			if err != nil {
+				t.Fatalf("Lint: %v", err)
+			}
+			if res.Diags.Len() != 1 {
+				t.Fatalf("diagnostics = %v, want the one refusal of the form with no copy in the cache", res.Diags.Error())
+			}
+			if e := res.Diags.Errs[0]; !strings.Contains(e.Msg, "--offline forbids fetching it") {
+				t.Errorf("diagnostic %s: %q, want a cache refusal only", e.Code, e.Msg)
+			}
+			if n := srv.dialer.dials.Load(); n != 0 {
+				t.Errorf("the dialer was called %d times, want 0 (SPEC section 24.3)", n)
+			}
+			if n := srv.hits.Load(); n != 0 {
+				t.Errorf("the server saw %d requests, want 0", n)
+			}
+		})
 	}
 }
 
