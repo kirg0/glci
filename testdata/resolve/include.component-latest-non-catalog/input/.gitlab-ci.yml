@@ -1,0 +1,6 @@
+# Case include.component-latest-non-catalog: ~latest on a project that is not in the catalog.
+include:
+  - component: localhost:8929/root/glci-oracle-component/hello@~latest
+
+root_job:
+  script: echo root

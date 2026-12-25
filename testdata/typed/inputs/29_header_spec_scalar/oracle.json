@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "29_header_spec_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec: 5\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec config should be a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

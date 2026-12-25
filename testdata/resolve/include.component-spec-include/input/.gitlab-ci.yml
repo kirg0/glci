@@ -1,0 +1,6 @@
+# Case include.component-spec-include: a component whose spec carries include:.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-specinclude/hello@1.0.0
+
+root_job:
+  script: echo root

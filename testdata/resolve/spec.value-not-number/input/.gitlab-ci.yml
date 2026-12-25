@@ -1,0 +1,9 @@
+# Case spec.value-not-number: a non-numeric value for a number input.
+include:
+  - local: cases/spec.value-not-number/comp.yml
+    inputs:
+      a: abc
+
+root-job:
+  script:
+    - echo root

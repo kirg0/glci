@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "spec.rule-dollar-inputs-first",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:35:52Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.rule-dollar-inputs-first/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo falsy\nroot-job:\n  script:\n  - echo root\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.rule-dollar-inputs-first/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.rule-dollar-inputs-first/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.rule-dollar-inputs-first/comp.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "d9b1e545284787e0dd355f76e74be091628881ea"
+      }
+    ]
+  }
+}

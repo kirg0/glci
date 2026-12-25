@@ -1,0 +1,7 @@
+---
+job:
+  script:
+  - echo falsy
+root-job:
+  script:
+  - echo root

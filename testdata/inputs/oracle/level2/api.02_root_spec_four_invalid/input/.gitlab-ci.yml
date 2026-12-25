@@ -1,0 +1,20 @@
+# Case api.02_root_spec_four_invalid: inputs of POST /pipeline against the spec of the root file.
+spec:
+  inputs:
+    a:
+      type: number
+      default: 1
+    b:
+      type: number
+      default: 1
+    c:
+      type: number
+      default: 1
+    d:
+      type: number
+      default: 1
+---
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'

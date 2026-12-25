@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "43_interp_dotted_access_six_parts",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: x\n---\njob:\n  script:\n    - echo $[[ inputs.a.b.c.d.e.f ]]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "unknown interpolation provided: `b` in `inputs.a.b.c.d.e.f`"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

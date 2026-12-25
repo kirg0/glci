@@ -1,0 +1,5 @@
+spec:
+  inputs: a
+---
+job:
+  script: [echo]

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "39_interp_four_functions",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: x\n---\njob:\n  script:\n    - echo '$[[ inputs.a | expand_vars | expand_vars | expand_vars | expand_vars ]]'\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "too many functions in interpolation block"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

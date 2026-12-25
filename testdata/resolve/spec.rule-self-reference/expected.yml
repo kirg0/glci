@@ -1,0 +1,7 @@
+---
+job:
+  script:
+  - echo q
+root-job:
+  script:
+  - echo root

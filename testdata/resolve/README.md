@@ -746,6 +746,49 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `include.project-upper-case` | `project: Root/Glci-Oracle`: понижает ли сервер регистр пути проекта | эталон снят (GitLab 18.11.9); конфиг валиден: сервер понижает регистр пути проекта (`Root/Glci-Oracle` найден); glci совпадает |
 | `inc.project-tag-file-missing` | `include:project` на тег `1.0.0` проекта-компонента с отсутствующим файлом | эталон снят (GitLab 18.11.9); ``Project `root/glci-oracle-component` file `templates/nosuch.yml` does not exist!`` на теге `1.0.0`; glci совпадает |
 
+## Кейсы `spec:inputs` и компонентов
+
+Ответ инстанса снят на GitLab 18.11.9; руками он не пишется. Кейсы `spec.*` — режим simulated, ошибки с префиксом файла компонента.
+
+| Кейс | Вопрос | Состояние |
+|---|---|---|
+| `spec.value-regex-mismatch` | значение `include:inputs` против `regex` входа | снято на GitLab 18.11.9; `` `a` input: provided value does not match required RegEx pattern ``; glci говорит иначе |
+| `spec.value-not-number` | значение `abc` у входа `type: number` | снято на GitLab 18.11.9; `` `a` input: provided value is not a number ``; glci говорит иначе |
+| `spec.value-number-string-5` | строка `"5"` у входа `type: number` | снято на GitLab 18.11.9; `valid: true`, `echo 5`: строка с числом принимается; glci совпадает |
+| `spec.value-not-boolean` | значение `maybe` у входа `type: boolean` | снято на GitLab 18.11.9; `` `a` input: provided value is not a boolean ``; glci говорит иначе |
+| `spec.value-boolean-string-true` | строка `"true"` у входа `type: boolean` | снято на GitLab 18.11.9; `valid: true`, `echo true`: строка принимается; glci совпадает |
+| `spec.value-type-options-regex` | `default`, значение, `options` и `regex` у одного входа: порядок ошибок | снято на GitLab 18.11.9; три ошибки подряд: `default` против `regex`, значение вне `options`, значение против `regex`; glci добавляет свои диагностики |
+| `spec.value-number-options-the` | значение вне `options` у `type: number`: артикль в тексте | снято на GitLab 18.11.9; `` `a` input: `3` cannot be used because it is not in the list of the allowed options `` (у `number` «the allowed»); glci совпадает по тексту |
+| `spec.value-required-missing` | вход без `default`, значение не передано | снято на GitLab 18.11.9; `` `a` input: required value has not been provided ``; glci говорит иначе |
+| `spec.value-empty-string-rules` | пустая строка значения у входа с `rules` | снято на GitLab 18.11.9; `valid: true`, `echo dflt`: пустая строка не считается переданным значением; glci совпадает |
+| `spec.value-four-errors` | четыре неверных значения: сколько ошибок называет сервер | снято на GitLab 18.11.9; первые три (`first(3)`): `a`, `b`, `c`; glci называет все и по две диагностики на значение |
+| `spec.value-unknown-arguments` | `include:inputs` с именами, которых нет в `spec` | снято на GitLab 18.11.9; `unknown input arguments: p, q`; glci совпадает по тексту |
+| `spec.value-21-inputs` | 21 вход в `include:inputs` | снято на GitLab 18.11.9; `valid: true`: лимит 20 живёт на `POST /pipeline`, не на `include:inputs`; glci совпадает |
+| `spec.dotted-name` | имя входа с точкой: `a.b` и `inputs.a.b` | снято на GitLab 18.11.9; ``unknown interpolation provided: `a` in `inputs.a.b` ``: адресуется `a`; glci совпадает |
+| `spec.dotted-access-non-hash` | `inputs.a.b` при `a`, заданном строкой | снято на GitLab 18.11.9; ``unknown interpolation provided: `b` in `inputs.a.b` ``; glci совпадает |
+| `spec.rule-forward-reference` | правило входа `a` читает вход `b`, объявленный ниже | снято на GitLab 18.11.9; `valid: true`, `echo q`: ссылка вперёд не ошибка, правило нижнего входа не видит; glci совпадает |
+| `spec.rule-self-reference` | правило входа читает сам этот вход | снято на GitLab 18.11.9; `valid: true`, `echo q`: цикла сервер не видит; glci отвечает `cfg.spec` |
+| `spec.rule-dollar-inputs-first` | `if: $inputs` в правиле первого входа: что лежит в хеше | снято на GitLab 18.11.9; `valid: true`, `echo falsy`: хеш пуст и ложен; glci совпадает |
+| `spec.rule-dollar-inputs-passed` | `if: $inputs` при переданном значении позднего входа | снято на GitLab 18.11.9; `valid: true`, `echo truthy`; glci совпадает |
+| `spec.rule-dollar-inputs-after-default` | `if: $inputs` после входа с `default` | снято на GitLab 18.11.9; `valid: true`, `echo truthy`; glci совпадает |
+| `include.component-host-upper` | адрес компонента с хостом в верхнем регистре | снято на GitLab 18.11.9; ``Component 'LOCALHOST:8929/…/hello@1.0.0' - the component path is not supported``; glci совпадает |
+| `include.component-path-upper` | путь проекта компонента в верхнем регистре | снято на GitLab 18.11.9; `valid: true`, подключён `echo hello`: путь регистр не различает; glci совпадает |
+| `include.component-empty-ref` | `hello@` с пустой версией | снято на GitLab 18.11.9; ``Component '…/hello@' - content not found``; glci совпадает |
+| `include.component-empty-body` | пустой файл компонента | снято на GitLab 18.11.9; ``Gitlab::Ci::Config::External::Processor::IncludeError``: сообщения нет, виден класс; glci говорит `content not found` |
+| `include.component-missing-project` | компонент несуществующего проекта | снято на GitLab 18.11.9; ``Component '…/glci-oracle-no-such-project/hello@1.0.0' - content not found``; glci говорит про проект |
+| `include.component-missing-name` | компонент с именем, которого нет в проекте | снято на GitLab 18.11.9; ``Component '…/nothing@1.0.0' - content not found``; glci совпадает |
+| `include.component-missing-ref` | компонент с версией, которой нет | снято на GitLab 18.11.9; ``Component '…/hello@9.9.9' - content not found``; glci совпадает |
+| `include.component-latest-non-catalog` | `@~latest` у проекта вне каталога | снято на GitLab 18.11.9; ``… The ~latest version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead.``; glci молчит |
+| `include.component-partial-semver` | `@1` у проекта вне каталога | снято на GitLab 18.11.9; ``… The partial semantic version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead.``; glci молчит |
+| `include.component-spec-include` | `spec:include` в теле компонента | снято на GitLab 18.11.9; ``Component `…/hello@1.0.0` cannot use `spec:include`. This keyword is not supported in components``; glci молчит |
+| `include.component-inputs-nospec` | `inputs:` у компонента без `spec:` | снято на GitLab 18.11.9; ``…: Given inputs not defined in the `spec` section of the included configuration file``; glci совпадает |
+| `include.component-flat-and-nested` | `templates/x.yml` и `templates/x/template.yml` в одном проекте | снято на GitLab 18.11.9; `valid: true`, победил плоский файл; glci совпадает |
+| `include.component-not-mapping` | тело компонента — последовательность | снято на GitLab 18.11.9; ``…: Invalid configuration format``; glci совпадает |
+| `include.component-tag-and-branch` | тег `v1` и ветка `v1` с разным содержимым | снято на GitLab 18.11.9; `valid: true`, подключён файл тега (`echo from-tag`): тег побеждает ветку, `api-answers.json` фиксирует ответы `files/raw`; glci совпадает |
+| `include.component-realworld-1` | потребитель `fixtures/consumer-1.yml` настоящего компонента `build-and-deploy` | снято на GitLab 18.11.9; `valid: true`, `merged_yaml` 1323 байта; glci совпадает |
+| `include.component-realworld-2` | потребитель `fixtures/consumer-2.yml` того же компонента | снято на GitLab 18.11.9; `valid: true`, `merged_yaml` 1324 байта; glci совпадает |
+| `include.component-realworld-verbatim` | потребитель без правок: адрес `mygroup/myproject/build-and-deploy@latest` | снято на GitLab 18.11.9; ``Component 'mygroup/myproject/build-and-deploy@latest' - the component path is not supported``; glci совпадает |
+
 ## Как добавить кейс
 
 1. Завести `testdata/resolve/<case>/input/` и тот же каталог в ветке `oracle` служебного проекта

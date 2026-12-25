@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "25_decl_not_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    a: 5\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec:inputs:a config should be a hash, header:spec:inputs:a config should be a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

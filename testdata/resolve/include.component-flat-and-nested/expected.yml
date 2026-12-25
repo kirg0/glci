@@ -1,0 +1,6 @@
+---
+flat_job:
+  script:
+  - echo flat
+root_job:
+  script: echo root

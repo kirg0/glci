@@ -1,0 +1,9 @@
+# Case spec.rule-dollar-inputs-passed: a rule on $inputs while the include passes a value for a later input.
+include:
+  - local: cases/spec.rule-dollar-inputs-passed/comp.yml
+    inputs:
+      b: z
+
+root-job:
+  script:
+    - echo root

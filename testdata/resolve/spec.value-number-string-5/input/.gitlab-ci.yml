@@ -1,0 +1,9 @@
+# Case spec.value-number-string-5: the string "5" handed to a number input.
+include:
+  - local: cases/spec.value-number-string-5/comp.yml
+    inputs:
+      a: "5"
+
+root-job:
+  script:
+    - echo root

@@ -1,0 +1,6 @@
+# Case include.component-host-upper: the host of the address in upper case.
+include:
+  - component: LOCALHOST:8929/root/glci-oracle-component/hello@1.0.0
+
+root_job:
+  script: echo root

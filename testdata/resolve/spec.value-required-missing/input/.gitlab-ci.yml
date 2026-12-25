@@ -1,0 +1,7 @@
+# Case spec.value-required-missing: a required input (no default) that include:inputs leaves out.
+include:
+  - local: cases/spec.value-required-missing/comp.yml
+
+root-job:
+  script:
+    - echo root

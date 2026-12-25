@@ -1,0 +1,6 @@
+---
+component_job:
+  script:
+  - echo from-tag
+root_job:
+  script: echo root

@@ -1,0 +1,7 @@
+# Case spec.rule-self-reference: the rules of an input read the input itself.
+include:
+  - local: cases/spec.rule-self-reference/comp.yml
+
+root-job:
+  script:
+    - echo root

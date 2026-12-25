@@ -8,7 +8,7 @@
   двумя финальными джобами (`build`, `deploy`).
 - `fixtures/consumer-1.yml` — потребитель с `image=myapp`, `environment=staging`.
 - `fixtures/consumer-2.yml` — потребитель с `image=worker`, `environment=production`.
-- `expected-baseline.json` — эталон состава джоб (версия инстанса, список джоб, needs).
+- Эталоны снятого с инстанса — кейсы `include.component-realworld-1`, `-2` и `-verbatim` в `testdata/resolve`.
 
 Прогоны:
 

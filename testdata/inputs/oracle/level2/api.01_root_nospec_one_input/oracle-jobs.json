@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "api.01_root_nospec_one_input",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "inputs": {
+      "a": "x"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "config_error",
+    "message": "`.gitlab-ci.yml`: Given inputs not defined in the `spec` section of the included configuration file"
+  },
+  "jobs": []
+}

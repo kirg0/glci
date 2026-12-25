@@ -1,0 +1,7 @@
+# Case spec.dotted-name: an input named with a dot, addressed with the dot.
+include:
+  - local: cases/spec.dotted-name/comp.yml
+
+root-job:
+  script:
+    - echo root

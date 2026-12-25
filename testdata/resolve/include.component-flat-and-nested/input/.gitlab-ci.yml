@@ -1,0 +1,6 @@
+# Case include.component-flat-and-nested: a component present as templates/x.yml and as templates/x/template.yml.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-flatnested/x@1.0.0
+
+root_job:
+  script: echo root

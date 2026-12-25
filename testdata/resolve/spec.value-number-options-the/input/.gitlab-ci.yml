@@ -1,0 +1,9 @@
+# Case spec.value-number-options-the: a number outside the options of a number input.
+include:
+  - local: cases/spec.value-number-options-the/comp.yml
+    inputs:
+      a: 3
+
+root-job:
+  script:
+    - echo root

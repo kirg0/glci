@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    a:
+      options: [x, y]
+      regex: ^z$
+      default: x
+---
+job:
+  script:
+    - echo $[[ inputs.a ]]

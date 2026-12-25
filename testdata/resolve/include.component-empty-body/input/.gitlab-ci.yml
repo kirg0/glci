@@ -1,0 +1,6 @@
+# Case include.component-empty-body: a component file with an empty body.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-empty/hello@1.0.0
+
+root_job:
+  script: echo root

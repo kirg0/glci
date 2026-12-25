@@ -1,0 +1,9 @@
+# Case spec.value-type-options-regex: a value that fails both options and regex of a string input.
+include:
+  - local: cases/spec.value-type-options-regex/comp.yml
+    inputs:
+      a: q
+
+root-job:
+  script:
+    - echo root

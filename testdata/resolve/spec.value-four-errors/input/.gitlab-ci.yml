@@ -1,0 +1,12 @@
+# Case spec.value-four-errors: four wrong values: the server joins the first three.
+include:
+  - local: cases/spec.value-four-errors/comp.yml
+    inputs:
+      a: x
+      b: x
+      c: x
+      d: x
+
+root-job:
+  script:
+    - echo root

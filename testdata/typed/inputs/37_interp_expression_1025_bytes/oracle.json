@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "37_interp_expression_1025_bytes",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: x\n---\njob:\n  script:\n    - echo '$[[ inputs.a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ]]'\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo 'x'\n",
+    "includes": []
+  }
+}

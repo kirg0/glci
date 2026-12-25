@@ -1,0 +1,10 @@
+# Case include.component-realworld-verbatim: consumer-1 of the realworld fixture byte for byte, with its own address.
+include:
+  - component: mygroup/myproject/build-and-deploy@latest
+    inputs:
+      image: "myapp"
+      tag: "1.0.0"
+      environment: "staging"
+
+variables:
+  APP_NAME: myapp

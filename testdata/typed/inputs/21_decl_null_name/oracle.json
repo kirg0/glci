@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "21_decl_null_name",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    ~:\n      default: x\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec:inputs:input key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

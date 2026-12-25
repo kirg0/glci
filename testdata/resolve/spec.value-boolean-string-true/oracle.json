@@ -1,0 +1,49 @@
+{
+  "signature": {
+    "case": "spec.value-boolean-string-true",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:35:52Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.value-boolean-string-true/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo true\nroot-job:\n  script:\n  - echo root\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.value-boolean-string-true/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.value-boolean-string-true/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.value-boolean-string-true/comp.yml",
+        "extra": {
+          "inputs": {
+            "a": "true"
+          }
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "d9b1e545284787e0dd355f76e74be091628881ea"
+      }
+    ]
+  }
+}

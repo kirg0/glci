@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "42_interp_split_gated",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: 'a,b'\n---\njob:\n  script:\n    - echo '$[[ inputs.a | split(\",\") ]]'\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "no function matching `split(\",\")`: check that the function name, arguments, and types are correct"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

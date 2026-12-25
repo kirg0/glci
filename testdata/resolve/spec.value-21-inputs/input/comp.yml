@@ -1,0 +1,48 @@
+spec:
+  inputs:
+    i1:
+      default: d
+    i2:
+      default: d
+    i3:
+      default: d
+    i4:
+      default: d
+    i5:
+      default: d
+    i6:
+      default: d
+    i7:
+      default: d
+    i8:
+      default: d
+    i9:
+      default: d
+    i10:
+      default: d
+    i11:
+      default: d
+    i12:
+      default: d
+    i13:
+      default: d
+    i14:
+      default: d
+    i15:
+      default: d
+    i16:
+      default: d
+    i17:
+      default: d
+    i18:
+      default: d
+    i19:
+      default: d
+    i20:
+      default: d
+    i21:
+      default: d
+---
+job:
+  script:
+    - echo $[[ inputs.i1 ]]

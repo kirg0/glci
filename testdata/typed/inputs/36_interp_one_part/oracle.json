@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "36_interp_one_part",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: x\n---\njob:\n  script:\n    - echo $[[ inputs ]]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

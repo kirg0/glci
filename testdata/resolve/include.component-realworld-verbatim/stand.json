@@ -1,0 +1,9 @@
+{
+  "component_project": {
+    "path": "root/glci-oracle-realworld",
+    "tag": "latest",
+    "files": {
+      "templates/build-and-deploy.yml": "../../component/realworld/templates/build-and-deploy.yml"
+    }
+  }
+}

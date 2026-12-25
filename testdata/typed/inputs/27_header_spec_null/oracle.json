@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "27_header_spec_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec: null\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

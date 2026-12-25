@@ -1,0 +1,10 @@
+# Case api.03_root_spec_unknown_inputs: inputs of POST /pipeline against the spec of the root file.
+spec:
+  inputs:
+    a:
+      default: x
+---
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'

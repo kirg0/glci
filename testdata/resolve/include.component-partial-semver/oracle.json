@@ -1,0 +1,37 @@
+{
+  "signature": {
+    "case": "include.component-partial-semver",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:37:19Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Component 'localhost:8929/root/glci-oracle-component/hello@1' - The partial semantic version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead."
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "Component 'localhost:8929/root/glci-oracle-component/hello@1' - The partial semantic version reference is not supported for non-catalog resources. Use a tag, branch, or commit SHA instead."
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

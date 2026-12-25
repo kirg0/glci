@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "16_decl_default_not_number",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    a:\n      type: number\n      default: abc\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`a` input: default value is not a number"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

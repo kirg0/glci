@@ -1,0 +1,7 @@
+# Case spec.rule-forward-reference: the rules of an input read an input declared below it.
+include:
+  - local: cases/spec.rule-forward-reference/comp.yml
+
+root-job:
+  script:
+    - echo root

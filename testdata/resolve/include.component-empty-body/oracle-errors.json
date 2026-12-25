@@ -1,0 +1,31 @@
+{
+  "signature": {
+    "case": "include.component-empty-body",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:43:56Z"
+  },
+  "static": {
+    "request": {
+      "ref": "",
+      "dry_run": false
+    },
+    "errors": [
+      "Gitlab::Ci::Config::External::Processor::IncludeError"
+    ],
+    "warnings": []
+  },
+  "simulated": {
+    "request": {
+      "ref": "oracle",
+      "dry_run": true
+    },
+    "errors": [
+      "Gitlab::Ci::Config::External::Processor::IncludeError"
+    ],
+    "warnings": []
+  }
+}

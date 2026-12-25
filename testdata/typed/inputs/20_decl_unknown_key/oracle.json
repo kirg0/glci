@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "20_decl_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    a:\n      default: x\n      foo: bar\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec:inputs:a config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

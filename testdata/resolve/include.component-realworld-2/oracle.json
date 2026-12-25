@@ -1,0 +1,53 @@
+{
+  "signature": {
+    "case": "include.component-realworld-2",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:37:19Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".build-template\":\n  image: \"${BUILD_IMAGE:-alpine:3.19}\"\n  before_script:\n  - echo \"Setting up build environment...\"\n  - apk add --no-cache docker-cli curl\n  script:\n  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .\n  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG\n\".deploy-template\":\n  image:\n    name: alpine:3.19\n    entrypoint:\n    - \"/usr/bin/env\"\n  before_script:\n  - echo \"Configuring deployment...\"\n  script:\n  - echo \"Deploying to $CI_ENVIRONMENT_NAME\"\n  environment:\n    name: \"$CI_ENVIRONMENT\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\nbuild:\n  image: \"${BUILD_IMAGE:-alpine:3.19}\"\n  before_script:\n  - echo \"Setting up build environment...\"\n  - apk add --no-cache docker-cli curl\n  script:\n  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .\n  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG\n  extends: \".build-template\"\n  variables:\n    IMAGE: \"$IMAGE\"\n    TAG: \"$TAG\"\n  stage: build\ndeploy:\n  image:\n    name: alpine:3.19\n    entrypoint:\n    - \"/usr/bin/env\"\n  before_script:\n  - echo \"Configuring deployment...\"\n  script:\n  - echo \"Deploying to $CI_ENVIRONMENT_NAME\"\n  environment:\n    name: \"$CI_ENVIRONMENT\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\n  extends: \".deploy-template\"\n  variables:\n    CI_ENVIRONMENT: \"$ENVIRONMENT\"\n  stage: deploy\n  needs:\n  - build\nvariables:\n  APP_NAME: worker\n",
+    "includes": [
+      {
+        "type": "component",
+        "location": "localhost:8929/root/glci-oracle-realworld/build-and-deploy@latest",
+        "blob": "http://localhost:8929/root/glci-oracle-realworld/-/blob/bef95671830dec95eb6d13e67ba3fb3b626c9055/templates/build-and-deploy.yml",
+        "raw": null,
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "95f2af94f7e189154c6801ae2506e713d9bae709"
+      }
+    ]
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".build-template\":\n  image: \"${BUILD_IMAGE:-alpine:3.19}\"\n  before_script:\n  - echo \"Setting up build environment...\"\n  - apk add --no-cache docker-cli curl\n  script:\n  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .\n  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG\n\".deploy-template\":\n  image:\n    name: alpine:3.19\n    entrypoint:\n    - \"/usr/bin/env\"\n  before_script:\n  - echo \"Configuring deployment...\"\n  script:\n  - echo \"Deploying to $CI_ENVIRONMENT_NAME\"\n  environment:\n    name: \"$CI_ENVIRONMENT\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\nbuild:\n  image: \"${BUILD_IMAGE:-alpine:3.19}\"\n  before_script:\n  - echo \"Setting up build environment...\"\n  - apk add --no-cache docker-cli curl\n  script:\n  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .\n  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG\n  extends: \".build-template\"\n  variables:\n    IMAGE: \"$IMAGE\"\n    TAG: \"$TAG\"\n  stage: build\ndeploy:\n  image:\n    name: alpine:3.19\n    entrypoint:\n    - \"/usr/bin/env\"\n  before_script:\n  - echo \"Configuring deployment...\"\n  script:\n  - echo \"Deploying to $CI_ENVIRONMENT_NAME\"\n  environment:\n    name: \"$CI_ENVIRONMENT\"\n  rules:\n  - if: $CI_PIPELINE_SOURCE == \"push\"\n  extends: \".deploy-template\"\n  variables:\n    CI_ENVIRONMENT: \"$ENVIRONMENT\"\n  stage: deploy\n  needs:\n  - build\nvariables:\n  APP_NAME: worker\n",
+    "includes": [
+      {
+        "type": "component",
+        "location": "localhost:8929/root/glci-oracle-realworld/build-and-deploy@latest",
+        "blob": "http://localhost:8929/root/glci-oracle-realworld/-/blob/bef95671830dec95eb6d13e67ba3fb3b626c9055/templates/build-and-deploy.yml",
+        "raw": null,
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "d53fff1a2eda61ce51eccaac6763af94518d56fb"
+      }
+    ]
+  }
+}

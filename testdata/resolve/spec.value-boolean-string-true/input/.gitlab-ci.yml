@@ -1,0 +1,9 @@
+# Case spec.value-boolean-string-true: the string "true" handed to a boolean input.
+include:
+  - local: cases/spec.value-boolean-string-true/comp.yml
+    inputs:
+      a: "true"
+
+root-job:
+  script:
+    - echo root

@@ -1,0 +1,9 @@
+{
+  "component_project": {
+    "path": "root/glci-oracle-cmp-notmap",
+    "tag": "1.0.0",
+    "files": {
+      "templates/hello.yml": "input/component/templates__hello.yml"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+spec:
+  description: [a]
+---
+job:
+  script: [echo]

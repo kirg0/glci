@@ -1,0 +1,11 @@
+spec:
+  include:
+    - local: other.yml
+  inputs:
+    stage:
+      default: test
+---
+component_job:
+  stage: $[[ inputs.stage ]]
+  script:
+    - echo hi

@@ -1,0 +1,6 @@
+# Case include.component-missing-ref: a ref the project does not have.
+include:
+  - component: localhost:8929/root/glci-oracle-component/hello@9.9.9
+
+root_job:
+  script: echo root

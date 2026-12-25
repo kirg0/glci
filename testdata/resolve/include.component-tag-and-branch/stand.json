@@ -1,0 +1,20 @@
+{
+  "component_project": {
+    "path": "root/glci-oracle-cmp-tagbranch",
+    "tag": "v1",
+    "files": {
+      "templates/hello.yml": "input/component/tag.yml"
+    },
+    "branches": {
+      "v1": {
+        "templates/hello.yml": "input/component/branch.yml"
+      }
+    },
+    "api_probes": [
+      "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=v1",
+      "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=no-such-ref",
+      "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=",
+      "projects/root%2Fglci-oracle-no-such-project/repository/files/templates%2Fhello.yml/raw?ref=v1"
+    ]
+  }
+}

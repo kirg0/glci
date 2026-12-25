@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "26_header_single_document_spec",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      default: x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs spec config should implement the script:, run:, or trigger: keyword",
+      "jobs config should contain at least one visible job"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nspec:\n  inputs:\n    a:\n      default: x\n",
+    "includes": []
+  }
+}

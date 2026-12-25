@@ -1,0 +1,7 @@
+# Case spec.rule-dollar-inputs-after-default: a rule on $inputs declared after an input with a default.
+include:
+  - local: cases/spec.rule-dollar-inputs-after-default/comp.yml
+
+root-job:
+  script:
+    - echo root

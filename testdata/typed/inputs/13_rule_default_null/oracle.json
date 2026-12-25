@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "13_rule_default_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    a:\n      rules:\n        - if: '$[[ inputs.m ]] == \"v\"'\n          options: [x, y]\n          default: null\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "`a` input: default '' must be one of the options"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

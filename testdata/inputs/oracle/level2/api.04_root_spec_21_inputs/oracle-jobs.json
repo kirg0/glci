@@ -1,0 +1,41 @@
+{
+  "signature": {
+    "case": "api.04_root_spec_21_inputs",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "inputs": {
+      "i1": "v",
+      "i2": "v",
+      "i3": "v",
+      "i4": "v",
+      "i5": "v",
+      "i6": "v",
+      "i7": "v",
+      "i8": "v",
+      "i9": "v",
+      "i10": "v",
+      "i11": "v",
+      "i12": "v",
+      "i13": "v",
+      "i14": "v",
+      "i15": "v",
+      "i16": "v",
+      "i17": "v",
+      "i18": "v",
+      "i19": "v",
+      "i20": "v",
+      "i21": "v"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "config_error",
+    "message": "There cannot be more than 20 inputs"
+  },
+  "jobs": []
+}

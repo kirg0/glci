@@ -1,0 +1,69 @@
+{
+  "signature": {
+    "case": "spec.value-21-inputs",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:35:52Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/spec.value-21-inputs/comp.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo v\nroot-job:\n  script:\n  - echo root\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/spec.value-21-inputs/comp.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.value-21-inputs/comp.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/d9b1e545284787e0dd355f76e74be091628881ea/cases/spec.value-21-inputs/comp.yml",
+        "extra": {
+          "inputs": {
+            "i1": "v",
+            "i2": "v",
+            "i3": "v",
+            "i4": "v",
+            "i5": "v",
+            "i6": "v",
+            "i7": "v",
+            "i8": "v",
+            "i9": "v",
+            "i10": "v",
+            "i11": "v",
+            "i12": "v",
+            "i13": "v",
+            "i14": "v",
+            "i15": "v",
+            "i16": "v",
+            "i17": "v",
+            "i18": "v",
+            "i19": "v",
+            "i20": "v",
+            "i21": "v"
+          }
+        },
+        "context_project": "root/glci-oracle",
+        "context_sha": "d9b1e545284787e0dd355f76e74be091628881ea"
+      }
+    ]
+  }
+}

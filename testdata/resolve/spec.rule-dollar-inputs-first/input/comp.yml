@@ -1,0 +1,13 @@
+spec:
+  inputs:
+    a:
+      rules:
+        - if: $inputs
+          default: truthy
+        - default: falsy
+    b:
+      default: q
+---
+job:
+  script:
+    - echo $[[ inputs.a ]]

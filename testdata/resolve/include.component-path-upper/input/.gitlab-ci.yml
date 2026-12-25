@@ -1,0 +1,6 @@
+# Case include.component-path-upper: the project path of the address in upper case.
+include:
+  - component: localhost:8929/Root/Glci-Oracle-Component/hello@1.0.0
+
+root_job:
+  script: echo root

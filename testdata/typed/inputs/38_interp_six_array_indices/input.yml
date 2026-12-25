@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    a:
+      type: array
+      default: [x]
+---
+job:
+  script:
+    - echo $[[ inputs.a[0][0][0][0][0][0] ]]

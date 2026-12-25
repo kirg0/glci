@@ -1,0 +1,7 @@
+# Case spec.dotted-access-non-hash: a dotted address under an input that is a string.
+include:
+  - local: cases/spec.dotted-access-non-hash/comp.yml
+
+root-job:
+  script:
+    - echo root

@@ -1,0 +1,9 @@
+# Case spec.value-not-boolean: a non-boolean value for a boolean input.
+include:
+  - local: cases/spec.value-not-boolean/comp.yml
+    inputs:
+      a: maybe
+
+root-job:
+  script:
+    - echo root

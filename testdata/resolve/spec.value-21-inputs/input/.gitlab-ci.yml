@@ -1,0 +1,29 @@
+# Case spec.value-21-inputs: 21 declared inputs, every one handed a value.
+include:
+  - local: cases/spec.value-21-inputs/comp.yml
+    inputs:
+      i1: v
+      i2: v
+      i3: v
+      i4: v
+      i5: v
+      i6: v
+      i7: v
+      i8: v
+      i9: v
+      i10: v
+      i11: v
+      i12: v
+      i13: v
+      i14: v
+      i15: v
+      i16: v
+      i17: v
+      i18: v
+      i19: v
+      i20: v
+      i21: v
+
+root-job:
+  script:
+    - echo root

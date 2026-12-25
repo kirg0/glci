@@ -1,0 +1,7 @@
+# Case spec.rule-dollar-inputs-first: a rule on the bare variable $inputs of the first declared input.
+include:
+  - local: cases/spec.rule-dollar-inputs-first/comp.yml
+
+root-job:
+  script:
+    - echo root

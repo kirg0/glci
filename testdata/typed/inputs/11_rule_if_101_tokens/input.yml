@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    m:
+      default: v
+    a:
+      rules:
+        - if: '$[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]] == "v" || $[[ inputs.m ]]'
+          default: x
+---
+job:
+  script: [echo]

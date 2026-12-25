@@ -1,0 +1,7 @@
+---
+job:
+  script:
+  - echo truthy
+root-job:
+  script:
+  - echo root

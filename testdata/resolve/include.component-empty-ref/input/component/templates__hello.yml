@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    stage:
+      default: test
+    greeting:
+      default: hello
+---
+component_job:
+  stage: $[[ inputs.stage ]]
+  script:
+    - echo $[[ inputs.greeting ]]

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "api.03_root_spec_unknown_inputs",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "inputs": {
+      "a": "y",
+      "p": "1",
+      "q": "2"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "config_error",
+    "message": "`.gitlab-ci.yml`: unknown input arguments: p, q"
+  },
+  "jobs": []
+}

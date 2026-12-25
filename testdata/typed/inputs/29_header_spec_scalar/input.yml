@@ -1,0 +1,4 @@
+spec: 5
+---
+job:
+  script: [echo]

@@ -1,0 +1,6 @@
+# Case include.component-missing-name: a component name the project has no template for.
+include:
+  - component: localhost:8929/root/glci-oracle-component/nothing@1.0.0
+
+root_job:
+  script: echo root

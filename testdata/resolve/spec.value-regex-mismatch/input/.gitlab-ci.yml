@@ -1,0 +1,9 @@
+# Case spec.value-regex-mismatch: value that fails the regex of a string input.
+include:
+  - local: cases/spec.value-regex-mismatch/comp.yml
+    inputs:
+      a: abc
+
+root-job:
+  script:
+    - echo root

@@ -1,0 +1,6 @@
+# Case include.component-tag-and-branch: ref v1 is both a tag (file A) and a branch (file B) of one project.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-tagbranch/hello@v1
+
+root_job:
+  script: echo root

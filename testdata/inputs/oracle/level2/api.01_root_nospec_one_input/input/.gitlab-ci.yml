@@ -1,0 +1,5 @@
+# Case api.01_root_nospec_one_input: inputs of POST /pipeline against the spec of the root file.
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'

@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    m:
+      default: v
+    a:
+      options: [a, null]
+      default: a
+---
+job:
+  script: [echo]

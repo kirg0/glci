@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "09_rule_default_only_no_if",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    a:\n      rules:\n        - default: a\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,56 @@
+---
+".build-template":
+  image: "${BUILD_IMAGE:-alpine:3.19}"
+  before_script:
+  - echo "Setting up build environment..."
+  - apk add --no-cache docker-cli curl
+  script:
+  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .
+  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG
+".deploy-template":
+  image:
+    name: alpine:3.19
+    entrypoint:
+    - "/usr/bin/env"
+  before_script:
+  - echo "Configuring deployment..."
+  script:
+  - echo "Deploying to $CI_ENVIRONMENT_NAME"
+  environment:
+    name: "$CI_ENVIRONMENT"
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "push"
+build:
+  image: "${BUILD_IMAGE:-alpine:3.19}"
+  before_script:
+  - echo "Setting up build environment..."
+  - apk add --no-cache docker-cli curl
+  script:
+  - docker build -t $CI_REGISTRY_IMAGE/$IMAGE:$TAG .
+  - docker push $CI_REGISTRY_IMAGE/$IMAGE:$TAG
+  extends: ".build-template"
+  variables:
+    IMAGE: "$IMAGE"
+    TAG: "$TAG"
+  stage: build
+deploy:
+  image:
+    name: alpine:3.19
+    entrypoint:
+    - "/usr/bin/env"
+  before_script:
+  - echo "Configuring deployment..."
+  script:
+  - echo "Deploying to $CI_ENVIRONMENT_NAME"
+  environment:
+    name: "$CI_ENVIRONMENT"
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "push"
+  extends: ".deploy-template"
+  variables:
+    CI_ENVIRONMENT: "$ENVIRONMENT"
+  stage: deploy
+  needs:
+  - build
+variables:
+  APP_NAME: worker

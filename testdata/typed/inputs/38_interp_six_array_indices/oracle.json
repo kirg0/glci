@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "38_interp_six_array_indices",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a:\n      type: array\n      default: [x]\n---\njob:\n  script:\n    - echo $[[ inputs.a[0][0][0][0][0][0] ]]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "too many array indices in `inputs.a[0][0][0][0][0][0]` (maximum depth: 5)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

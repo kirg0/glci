@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "04_job_rules_if_101_tokens",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "job:\n  script: [echo]\n  rules:\n    - if: '$A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A'\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n  rules:\n  - if: $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\"\n      || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\"\n      || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\"\n      || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\" || $A == \"x\"\n      || $A == \"x\" || $A\n",
+    "includes": []
+  }
+}

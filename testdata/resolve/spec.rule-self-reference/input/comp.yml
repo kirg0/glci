@@ -1,0 +1,11 @@
+spec:
+  inputs:
+    a:
+      rules:
+        - if: '$[[ inputs.a ]] == "x"'
+          default: p
+        - default: q
+---
+job:
+  script:
+    - echo $[[ inputs.a ]]

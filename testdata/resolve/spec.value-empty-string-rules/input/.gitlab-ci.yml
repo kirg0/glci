@@ -1,0 +1,9 @@
+# Case spec.value-empty-string-rules: an empty string handed to an input that has rules.
+include:
+  - local: cases/spec.value-empty-string-rules/comp.yml
+    inputs:
+      a: ""
+
+root-job:
+  script:
+    - echo root

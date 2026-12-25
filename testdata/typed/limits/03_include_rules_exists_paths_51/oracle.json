@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "03_include_rules_exists_paths_51",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: a.yml\n    rules:\n      - exists: [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ninclude:\n- local: a.yml\n  rules:\n  - exists:\n    - f1\n    - f2\n    - f3\n    - f4\n    - f5\n    - f6\n    - f7\n    - f8\n    - f9\n    - f10\n    - f11\n    - f12\n    - f13\n    - f14\n    - f15\n    - f16\n    - f17\n    - f18\n    - f19\n    - f20\n    - f21\n    - f22\n    - f23\n    - f24\n    - f25\n    - f26\n    - f27\n    - f28\n    - f29\n    - f30\n    - f31\n    - f32\n    - f33\n    - f34\n    - f35\n    - f36\n    - f37\n    - f38\n    - f39\n    - f40\n    - f41\n    - f42\n    - f43\n    - f44\n    - f45\n    - f46\n    - f47\n    - f48\n    - f49\n    - f50\n    - f51\njob:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

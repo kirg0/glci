@@ -1,0 +1,53 @@
+{
+  "signature": {
+    "case": "include.component-tag-and-branch",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-24T19:43:51Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ncomponent_job:\n  script:\n  - echo from-tag\nroot_job:\n  script: echo root\n",
+    "includes": [
+      {
+        "type": "component",
+        "location": "localhost:8929/root/glci-oracle-cmp-tagbranch/hello@v1",
+        "blob": "http://localhost:8929/root/glci-oracle-cmp-tagbranch/-/blob/ada1743b49bf5493b50bfd4efe51e0815593d7de/templates/hello.yml",
+        "raw": null,
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "95f2af94f7e189154c6801ae2506e713d9bae709"
+      }
+    ]
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ncomponent_job:\n  script:\n  - echo from-tag\nroot_job:\n  script: echo root\n",
+    "includes": [
+      {
+        "type": "component",
+        "location": "localhost:8929/root/glci-oracle-cmp-tagbranch/hello@v1",
+        "blob": "http://localhost:8929/root/glci-oracle-cmp-tagbranch/-/blob/ada1743b49bf5493b50bfd4efe51e0815593d7de/templates/hello.yml",
+        "raw": null,
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "0de487d20e9a3095759227ad86dada37218e1d21"
+      }
+    ]
+  }
+}

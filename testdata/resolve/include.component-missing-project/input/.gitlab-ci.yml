@@ -1,0 +1,6 @@
+# Case include.component-missing-project: a project path that does not exist.
+include:
+  - component: localhost:8929/root/glci-oracle-no-such-project/hello@1.0.0
+
+root_job:
+  script: echo root

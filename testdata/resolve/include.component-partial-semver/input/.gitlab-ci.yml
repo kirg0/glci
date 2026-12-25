@@ -1,0 +1,6 @@
+# Case include.component-partial-semver: a partial semantic version on a project that is not in the catalog.
+include:
+  - component: localhost:8929/root/glci-oracle-component/hello@1
+
+root_job:
+  script: echo root

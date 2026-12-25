@@ -1,0 +1,10 @@
+# Case include.component-realworld-1: consumer-1 of the realworld fixture against its component at tag latest.
+include:
+  - component: localhost:8929/root/glci-oracle-realworld/build-and-deploy@latest
+    inputs:
+      image: "myapp"
+      tag: "1.0.0"
+      environment: "staging"
+
+variables:
+  APP_NAME: myapp

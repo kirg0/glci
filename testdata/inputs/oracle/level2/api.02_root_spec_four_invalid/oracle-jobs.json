@@ -1,0 +1,24 @@
+{
+  "signature": {
+    "case": "api.02_root_spec_four_invalid",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api",
+    "inputs": {
+      "a": "abc",
+      "b": "abc",
+      "c": "abc",
+      "d": "abc"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "config_error",
+    "message": "`.gitlab-ci.yml`: `a` input: provided value is not a number, `b` input: provided value is not a number, `c` input: provided value is not a number"
+  },
+  "jobs": []
+}

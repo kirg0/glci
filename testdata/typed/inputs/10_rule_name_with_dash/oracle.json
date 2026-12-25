@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "10_rule_name_with_dash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    m:\n      default: v\n    my-input:\n      rules:\n        - if: '$[[ inputs.m ]] =='\n          default: x\n---\njob:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "header:spec:inputs:my-`input` input: if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

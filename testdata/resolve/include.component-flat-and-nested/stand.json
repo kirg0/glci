@@ -1,0 +1,10 @@
+{
+  "component_project": {
+    "path": "root/glci-oracle-cmp-flatnested",
+    "tag": "1.0.0",
+    "files": {
+      "templates/x.yml": "input/component/templates__x.yml",
+      "templates/x/template.yml": "input/component/templates__x__template.yml"
+    }
+  }
+}

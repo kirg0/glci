@@ -1,0 +1,24 @@
+{
+  "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=": {
+    "status": 400,
+    "body": {
+      "error": "ref is empty"
+    }
+  },
+  "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=no-such-ref": {
+    "status": 404,
+    "body": {
+      "message": "404 Commit Not Found"
+    }
+  },
+  "projects/root%2Fglci-oracle-cmp-tagbranch/repository/files/templates%2Fhello.yml/raw?ref=v1": {
+    "status": 200,
+    "body": "component_job:\n  script:\n    - echo from-tag\n"
+  },
+  "projects/root%2Fglci-oracle-no-such-project/repository/files/templates%2Fhello.yml/raw?ref=v1": {
+    "status": 404,
+    "body": {
+      "message": "404 Project Not Found"
+    }
+  }
+}

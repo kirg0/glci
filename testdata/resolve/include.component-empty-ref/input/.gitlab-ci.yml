@@ -1,0 +1,6 @@
+# Case include.component-empty-ref: an address with an empty ref after @.
+include:
+  - component: localhost:8929/root/glci-oracle-component/hello@
+
+root_job:
+  script: echo root

@@ -1,0 +1,8 @@
+# Case include.component-inputs-nospec: inputs handed to a component that has no spec.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-nospec/hello@1.0.0
+    inputs:
+      greeting: hi
+
+root_job:
+  script: echo root

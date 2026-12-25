@@ -1,0 +1,12 @@
+spec:
+  inputs:
+    m:
+      default: v
+    a:
+      regex: ^[0-9]+$
+      rules:
+        - if: '$[[ inputs.m ]] == "v"'
+          default: abc
+---
+job:
+  script: [echo]

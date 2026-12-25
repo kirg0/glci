@@ -1,0 +1,11 @@
+# Case spec.value-unknown-arguments: values for inputs that the spec does not declare.
+include:
+  - local: cases/spec.value-unknown-arguments/comp.yml
+    inputs:
+      a: y
+      p: 1
+      q: 2
+
+root-job:
+  script:
+    - echo root

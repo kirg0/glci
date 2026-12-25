@@ -1,0 +1,6 @@
+# Case include.component-not-mapping: a component file that is not a mapping.
+include:
+  - component: localhost:8929/root/glci-oracle-cmp-notmap/hello@1.0.0
+
+root_job:
+  script: echo root
