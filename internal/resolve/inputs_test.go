@@ -789,7 +789,7 @@ func TestValuesSaysNothingAboutAPatternThatDidNotCompile(t *testing.T) {
 	const src = "spec:\n  inputs:\n    x:\n      regex: '[unclosed'\n"
 
 	spec, diags := specOf(t, src, "")
-	if len(diags.Errs) != 1 || !strings.Contains(diags.Errs[0].Msg, "does not compile") {
+	if len(diags.Errs) != 1 || diags.Errs[0].Msg != "`x` input: invalid regular expression" {
 		t.Fatalf("reading the header reported %v, want the one diagnostic about a pattern that does not compile", messages(diags))
 	}
 
@@ -1071,7 +1071,7 @@ func TestIncludeInputsReadsWhatTheEntryPassed(t *testing.T) {
 	t.Parallel()
 
 	root := repo(t, map[string]string{
-		"ci/a.yml": "spec:\n  inputs:\n    stage:\n---\na:\n  script: echo\n",
+		"ci/a.yml": "spec:\n  inputs:\n    stage:\n    count:\n      type: number\n    verbose:\n      type: boolean\n    steps:\n      type: array\n---\na:\n  script: echo\n",
 	})
 	const src = "include:\n" +
 		"  - local: /ci/a.yml\n" +
@@ -1082,9 +1082,8 @@ func TestIncludeInputsReadsWhatTheEntryPassed(t *testing.T) {
 		"      steps: [a, b]\n"
 
 	res, diags := run(t, root, src)
-	if got := messages(diags); len(got) != 1 ||
-		got[0] != `include:inputs passes "count", "verbose", "steps", which the file does not declare` {
-		t.Fatalf("phase 3 = %v, want the one diagnostic about the three undeclared names", got)
+	if !diags.IsEmpty() {
+		t.Fatalf("phase 3 = %v, want no diagnostics: every name is declared", messages(diags))
 	}
 	if len(res.Files) != 1 {
 		t.Fatalf("fetched %v, want one file", names(res))
@@ -1134,21 +1133,9 @@ func TestIncludeInputsSettlesAComponentAcrossTwoFiles(t *testing.T) {
 	if got := messages(diags); len(got) != 2 {
 		t.Fatalf("phase 3 = %v, want the value and the declaration named once each", got)
 	}
-	if len(res.Files) != 1 {
-		t.Fatalf("fetched %v, want one file", names(res))
+	if len(res.Files) != 0 {
+		t.Errorf("fetched %v, want no file: a file whose inputs are refused is not attached", names(res))
 	}
-	file := res.Files[0]
-
-	read, diags := resolve.Spec(file.Specs, resolve.SpecOptions{Target: target(t, "")})
-	if !diags.IsEmpty() {
-		t.Fatalf("reading the header of the component reported %v, want a header it accepts", messages(diags))
-	}
-
-	_, diags = resolve.Values(read.Spec, resolve.ValuesOptions{
-		Target:  target(t, ""),
-		Sources: []resolve.ValueSource{resolve.IncludeInputs(file)},
-		At:      file.IncludedAt,
-	})
 
 	wantValues(t, diags, []string{
 		"`stage` input: `deploy` cannot be used because it is not in the list of allowed options",

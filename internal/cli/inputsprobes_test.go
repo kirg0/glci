@@ -35,22 +35,10 @@ type inputsProbeDivergence struct {
 	why      string
 }
 
-var knownInputsProbeDivergences = map[string]inputsProbeDivergence{
-	"api.02_root_spec_four_invalid": {
-		glciSays: "--input gives input \"a\" a value that is not a number, --input gives input \"b\" a value that is not a number, " +
-			"--input gives input \"c\" a value that is not a number, --input gives input \"d\" a value that is not a number",
-		tail: 508,
-		why:  "glci words each wrong value its own way and lists all four, the server gives the first three in its words",
-	},
-	"api.04_root_spec_21_inputs": {
-		glciSays: "",
-		tail:     508,
-		why:      "glci takes 21 values, the server refuses more than 20 inputs of POST /pipeline before it reads the configuration",
-	},
-}
+var knownInputsProbeDivergences = map[string]inputsProbeDivergence{}
 
 // Ratchet: changes with knownInputsProbeDivergences in one diff; growth moves the border
-const inputsProbeDivergenceRatchet = 2
+const inputsProbeDivergenceRatchet = 0
 
 const inputsProbeServerRefusal = "GitLab refuses the pipeline: "
 
@@ -143,13 +131,13 @@ func glciInputsProbe(t *testing.T, name string) (refused bool, says string) {
 		t.Fatalf("app.List: %v", err)
 	}
 
-	var texts []string
 	for _, e := range res.Diags.Errs {
 		if text, ok := strings.CutPrefix(e.Hint, inputsProbeServerRefusal); ok {
-			texts = append(texts, text)
-
-			continue
+			return res.Failed(), text
 		}
+	}
+	var texts []string
+	for _, e := range res.Diags.Errs {
 		texts = append(texts, e.Msg)
 	}
 

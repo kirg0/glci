@@ -3,6 +3,7 @@ package cli_test
 import (
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,7 +180,7 @@ func lineAtMarker(t *testing.T, src, marker string) markerPos {
 	return markerPos{}
 }
 
-func TestATooLongRuleIfIsAWarningAndAFalseClause(t *testing.T) {
+func TestATooLongRuleIfIsABlockOfCfgRules(t *testing.T) {
 	t.Parallel()
 
 	comparisons := make([]string, 0, 34)
@@ -187,32 +188,49 @@ func TestATooLongRuleIfIsAWarningAndAFalseClause(t *testing.T) {
 		comparisons = append(comparisons, `$A == "`+string(rune('a'+i%26))+`"`)
 	}
 	src := "job:\n  script: [make]\n  rules:\n    - if: '" + strings.Join(comparisons, " || ") + "'\n"
-	root := testfs.TempDir(t)
-	writeFile(t, filepath.Join(root, ".gitlab-ci.yml"), src)
+	at := lineAtMarker(t, src, `'$A == "a" ||`)
 
-	lint := runCLI(t, []string{"lint", "-C", root, "--no-git", "--output", "json"})
-	if lint.code != 0 {
-		t.Errorf("lint exit code = %d, want 0 (stdout: %q, stderr: %q)", lint.code, lint.stdout, lint.stderr)
-	}
-	var limits []ruleStreamDiag
-	for _, d := range summarizeRuleStream(t, lint.stdout).errors {
-		if d.code == "cfg.limits" {
-			limits = append(limits, d)
-		}
-	}
-	if len(limits) != 1 || limits[0].severity != "warn" {
-		t.Errorf("lint cfg.limits diagnostics = %+v, want one warning", limits)
-	}
+	for _, tc := range []struct {
+		name string
+		args func(root string) []string
+	}{
+		{"lint", func(root string) []string { return []string{"lint", "-C", root, "--no-git", "--output", "json"} }},
+		{"show job", func(root string) []string { return showArgs("job", root, "--output", "json") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	shown := runCLI(t, showArgs("job", root))
-	if shown.code != 0 {
-		t.Errorf("show job exit code = %d, want 0 (stderr: %q)", shown.code, shown.stderr)
-	}
-	if !strings.Contains(shown.stdout, "when: never") {
-		t.Errorf("show job stdout = %q, want %q: a clause that cannot be read is false", shown.stdout, "when: never")
-	}
-	if !strings.Contains(shown.stdout, "Too many tokens!") {
-		t.Errorf("show job stdout = %q, want the reason of the clause, %q", shown.stdout, "Too many tokens!")
+			root := testfs.TempDir(t)
+			writeFile(t, filepath.Join(root, ".gitlab-ci.yml"), src)
+
+			got := runCLI(t, tc.args(root))
+			if got.code != 2 {
+				t.Errorf("exit code = %d, want 2 (stdout: %q, stderr: %q)", got.code, got.stdout, got.stderr)
+			}
+			sum := summarizeRuleStream(t, got.stdout)
+			if slices.Contains(sum.events, "job_shown") {
+				t.Errorf("the stream carries job_shown, want none: the server refuses an expression of 100 tokens or more")
+			}
+			var blocking []ruleStreamDiag
+			for _, d := range sum.errors {
+				if d.code == "cfg.limits" {
+					t.Errorf("a cfg.limits diagnostic %+v, want none: the token limit is the server's refusal", d)
+				}
+				if d.severity == "block" {
+					blocking = append(blocking, d)
+				}
+			}
+			if len(blocking) != 1 {
+				t.Fatalf("blocking diagnostics = %+v, want exactly one cfg.rules", blocking)
+			}
+			d := blocking[0]
+			if d.code != "cfg.rules" {
+				t.Errorf("code = %q, want cfg.rules", d.code)
+			}
+			if d.file != ".gitlab-ci.yml" || d.line != at.line || d.col != at.col {
+				t.Errorf("position = %s:%d:%d, want .gitlab-ci.yml:%d:%d (the opening quote of the if: value, as for every cfg.rules at an if)", d.file, d.line, d.col, at.line, at.col)
+			}
+		})
 	}
 }
 

@@ -67,6 +67,8 @@ type ValuesResult struct {
 	Values   map[string]any
 	Warnings errs.List
 	Missing  MissingInputs
+	findings []serverFinding
+	line     int
 }
 
 // Names in declaration order of the required inputs that only an answer of the Input form could give;
@@ -86,15 +88,16 @@ func Values(spec *model.Spec, opts ValuesOptions) (ValuesResult, errs.List) {
 		v.unknown(src, declared)
 	}
 	if spec == nil {
-		return ValuesResult{Values: settled, Warnings: v.warns}, v.diags
+		return v.result(settled)
 	}
 
 	var done []string
-	for _, name := range spec.Order {
+	for i, name := range spec.Order {
 		in := spec.Inputs[name]
 		if in == nil {
 			continue
 		}
+		v.input = i
 		v.declaredDefault(name, in)
 		before := v.diags.Len()
 
@@ -132,7 +135,35 @@ func Values(spec *model.Spec, opts ValuesOptions) (ValuesResult, errs.List) {
 		}
 	}
 
-	return ValuesResult{Values: coerceSettled(spec, settled), Warnings: v.warns, Missing: v.missed}, v.diags
+	return v.result(coerceSettled(spec, settled))
+}
+
+func (v *values) result(settled map[string]any) (ValuesResult, errs.List) {
+	line := -1
+	switch {
+	case len(v.findings) > 0:
+		line = carryLine(&v.diags, inputLayer(v.findings))
+	case len(v.extra) > 0:
+		line = carryLine(&v.diags, v.extra[:1])
+	}
+
+	return ValuesResult{Values: settled, Warnings: v.warns, Missing: v.missed, findings: v.findings, line: line}, v.diags
+}
+
+func joinLine(specDiags, valueDiags errs.List, declared []serverFinding, res ValuesResult) (errs.List, errs.List) {
+	if res.line >= 0 {
+		valueDiags.Errs[res.line].Hint = ""
+	}
+	n := specDiags.Len()
+	all := errs.List{Errs: append(slices.Clone(specDiags.Errs), valueDiags.Errs...)}
+	findings := slices.Clone(declared)
+	for _, f := range res.findings {
+		f.diag += n
+		findings = append(findings, f)
+	}
+	carryLine(&all, inputLayer(findings))
+
+	return errs.List{Errs: all.Errs[:n]}, errs.List{Errs: all.Errs[n:]}
 }
 
 func (v *values) noteMissed(name string, before int) {
@@ -184,11 +215,14 @@ func coerceForType(t model.InputType, value any) any {
 }
 
 type values struct {
-	target gitlabver.Target
-	at     errs.Position
-	diags  errs.List
-	warns  errs.List
-	missed MissingInputs
+	target   gitlabver.Target
+	at       errs.Position
+	diags    errs.List
+	warns    errs.List
+	missed   MissingInputs
+	input    int
+	findings []serverFinding
+	extra    []serverFinding
 }
 
 func pick(sources []ValueSource, name string, in *model.Input) (any, ValueSource, bool) {
@@ -246,6 +280,7 @@ func (v *values) fallback(settled map[string]any, name string, in *model.Input, 
 func (v *values) missing(name string, in *model.Input) {
 	site := v.site(ValueSource{}, in)
 	v.report(site, "no value was provided for the required input %s", strconv.Quote(name))
+	v.server(rankType, "`"+name+"` input: required value has not been provided")
 	v.atDecl(site, in, "input %s is declared here and takes no default, so a value must be provided",
 		strconv.Quote(name))
 }
@@ -258,11 +293,13 @@ func (v *values) validate(name string, in *model.Input, value any, src ValueSour
 		// Hint inside the message: the error event carries no Hint, SPEC §16.1
 		v.report(site, "%s gives input %s a value that is not an array; pass an array as %s %s:json=VAL",
 			src.Name, strconv.Quote(name), src.Name, name)
+		v.server(rankType, "`"+name+"` input: provided value is not "+article(in.Type))
 		v.atDecl(site, in, "input %s is declared here as %s, and the value provided for it is not one",
 			strconv.Quote(name), article(in.Type))
 	case !isType(v.target, in.Type, value):
 		v.report(site, "%s gives input %s a value that is not %s",
 			src.Name, strconv.Quote(name), article(in.Type))
+		v.server(rankType, "`"+name+"` input: provided value is not "+article(in.Type))
 		v.atDecl(site, in, "input %s is declared here as %s, and the value provided for it is not one",
 			strconv.Quote(name), article(in.Type))
 	}
@@ -277,6 +314,7 @@ func (v *values) checkOptions(name string, in *model.Input, value any, src Value
 	if !slices.Contains(optionTypes(v.target), in.Type) {
 		if rule != nil && rule.Options != nil {
 			v.report(site, "%s", typeTakesNoOptions(name, v.target))
+			v.server(rankOptions, typeTakesNoOptions(name, v.target))
 		}
 
 		return
@@ -289,11 +327,13 @@ func (v *values) checkOptions(name string, in *model.Input, value any, src Value
 		if len(outside) == 0 {
 			return
 		}
+		server := msg
 		if msg == "" {
 			msg = fmt.Sprintf("%s gives input %s a value outside its options: %s",
 				src.Name, strconv.Quote(name), strings.Join(outside, ", "))
 		}
 		v.report(site, "%s", msg)
+		v.server(rankOptions, server)
 		v.atDecl(site, in, "input %s is declared here with options the value provided for it is not in: %s",
 			strconv.Quote(name), strings.Join(outside, ", "))
 	}
@@ -309,11 +349,13 @@ func (v *values) ruleOptions(name string, in *model.Input, value any, src ValueS
 	if len(outside) == 0 {
 		return
 	}
+	server := msg
 	if msg == "" {
 		msg = fmt.Sprintf("%s gives input %s a value outside the options of its rule %d: %s",
 			src.Name, strconv.Quote(name), n, strings.Join(outside, ", "))
 	}
 	v.report(site, "%s", msg)
+	v.server(rankOptions, server)
 	if at := rulePos(rule); at != site {
 		v.diags.Addf("inc.inputs", at, "rule %d of input %s matched, and the value provided for it is not among its options: %s",
 			n, strconv.Quote(name), strings.Join(outside, ", "))
@@ -324,6 +366,7 @@ func (v *values) checkRegex(name string, in *model.Input, value any, src ValueSo
 	if !matchesRegex(v.target, in, value) {
 		v.report(site, "%s gives input %s a value that does not match its regex %s",
 			src.Name, strconv.Quote(name), strconv.Quote(in.Regex))
+		v.server(rankRegex, "`"+name+"` input: provided value does not match required RegEx pattern")
 		v.atDecl(site, in, "input %s is declared here with a regex the value provided for it does not match: %s",
 			strconv.Quote(name), strconv.Quote(in.Regex))
 	}
@@ -344,6 +387,7 @@ func (v *values) declaredDefault(name string, in *model.Input) {
 		return
 	}
 	v.report(declPos(in), "`%s` input: default value does not match required RegEx pattern", name)
+	v.server(rankDefaultRegex, "`"+name+"` input: default value does not match required RegEx pattern")
 }
 
 func matchesRegex(target gitlabver.Target, in *model.Input, value any) bool {
@@ -376,11 +420,10 @@ func (v *values) unknown(src ValueSource, declared map[string]bool) {
 	if len(names) == 1 {
 		at = v.posOf(src, names[0], nil)
 	}
-	e := errs.Newf("inc.inputs", at, "%s passes %s, which the file does not declare", src.Name, quoted(names))
+	v.diags.Addf("inc.inputs", at, "%s passes %s, which the file does not declare", src.Name, quoted(names))
 	if src.Name != SourceTemplateInputs {
-		e = e.WithHint("GitLab refuses the pipeline: unknown input arguments: " + strings.Join(names, ", "))
+		v.extra = append(v.extra, serverFinding{diag: v.diags.Len() - 1, text: "unknown input arguments: " + strings.Join(names, ", ")})
 	}
-	v.diags.Add(e)
 }
 
 func declaredNames(spec *model.Spec) map[string]bool {
@@ -425,6 +468,13 @@ func declPos(in *model.Input) errs.Position {
 
 func (v *values) report(pos errs.Position, format string, args ...any) {
 	v.diags.Addf("inc.inputs", pos, format, args...)
+}
+
+func (v *values) server(rank int, text string) {
+	if text == "" {
+		return
+	}
+	v.findings = append(v.findings, serverFinding{diag: v.diags.Len() - 1, input: v.input, rank: rank, text: text})
 }
 
 func (v *values) atDecl(site errs.Position, in *model.Input, format string, args ...any) {

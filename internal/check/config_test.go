@@ -61,6 +61,7 @@ func TestConfigChecksAreTheirCatalogRows(t *testing.T) {
 		check.CfgVersion:            nil,
 		check.CfgJobs:               nil,
 		check.CfgSpec:               nil,
+		check.CfgInputrefs:          nil,
 		check.CfgInterp:             nil,
 		check.CfgDuplicatepipelines: nil,
 
@@ -679,6 +680,20 @@ func TestConfigChecksGateOnTheCatalogSeverity(t *testing.T) {
 			name: "cfg.interp fails at Block on its own finding and gates nothing", reached: 3, invalid: 1,
 			codes: []string{"cfg.interp"},
 			want:  map[check.ID]string{check.CfgInterp: fail, check.CfgSpec: pass, check.CfgYaml: pass},
+		},
+		{
+			name: "a clean run to phase 3 passes cfg.inputrefs", reached: 3,
+			want: map[check.ID]string{check.CfgInputrefs: pass, check.CfgSpec: pass, check.CfgInterp: pass},
+		},
+		{
+			name: "cfg.inputrefs fails at Warn on its findings and gates nothing", reached: 3, invalid: 0,
+			codes: []string{"cfg.inputrefs", "cfg.inputrefs"},
+			want:  map[check.ID]string{check.CfgInputrefs: fail, check.CfgSpec: pass, check.CfgInterp: pass, check.CfgYaml: pass},
+		},
+		{
+			name: "cfg.inputrefs is not_applicable before phase 3", reached: 1, invalid: 1,
+			codes: []string{"cfg.yaml"},
+			want:  map[check.ID]string{check.CfgYaml: fail, check.CfgInputrefs: notApp},
 		},
 		{
 			name: "cfg.spec and cfg.interp are not_applicable before phase 3", reached: 1, invalid: 1,

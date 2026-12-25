@@ -26,6 +26,7 @@ func TestSeverityOfAndNoteSeverity(t *testing.T) {
 		{code: "cfg.bom", of: verdict{"warn", true}, note: verdict{"warn", true}, why: "SPEC §5.4 row: Warn"},
 		{code: "cfg.stages", of: verdict{"block", true}, note: verdict{"info", true}, why: "SPEC §5.4 row is Block; a note of the check passes it and is Info"},
 		{code: "cfg.spec", of: verdict{"block", true}, note: verdict{"warn", true}, why: "SPEC §5.4 row is Block; a note of the check warns"},
+		{code: "cfg.inputrefs", of: verdict{"warn", true}, note: verdict{"warn", true}, why: "SPEC §5.4 row: Warn, no notes column"},
 		{code: "cfg.schema", of: verdict{"block", true}, note: verdict{"warn", true}, why: "SPEC §5.4 row is Block; a note of the check warns"},
 		{code: "inc.remote", of: verdict{"block", true}, note: verdict{"warn", true}, why: "SPEC §5.6 row is Block; a note of the check warns"},
 	}

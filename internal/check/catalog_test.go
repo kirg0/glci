@@ -49,6 +49,7 @@ var implementedChecks = []check.ID{
 	check.CfgVersion,
 	check.CfgJobs,
 	check.CfgSpec,
+	check.CfgInputrefs,
 	check.CfgInterp,
 	check.IncLocal,
 	check.IncRemote,

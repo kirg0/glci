@@ -178,6 +178,8 @@ func (p *includeProject) failed(err error, body []byte, unknown resolve.ProjectF
 		return &resolve.ProjectError{Failure: resolve.ProjectTokenInvalid}
 	case status == http.StatusNotFound:
 		return &resolve.ProjectError{Failure: notFound(body, unknown)}
+	case status == http.StatusBadRequest && emptyRef(body):
+		return &resolve.ProjectError{Failure: resolve.ProjectRefMissing}
 	case status == http.StatusUnauthorized, status == http.StatusForbidden:
 		return &resolve.ProjectError{Failure: resolve.ProjectNotFound}
 	default:
@@ -213,6 +215,14 @@ func notFound(body []byte, unknown resolve.ProjectFailure) resolve.ProjectFailur
 	default:
 		return unknown
 	}
+}
+
+func emptyRef(body []byte) bool {
+	var answer struct {
+		Error string `json:"error"`
+	}
+
+	return json.Unmarshal(body, &answer) == nil && answer.Error == "ref is empty"
 }
 
 func httpStatus(err error) (int, bool) {

@@ -129,11 +129,38 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 		return
 	}
 	if yamlutil.EmptySource(got.Body) {
-		f.diags.Add(errs.New("inc.component", d.Pos, componentText(shown, "content not found")))
+		f.diags.Add(errs.New("inc.component", d.Pos,
+			"include: component "+strconv.Quote(shown)+": the component file "+req.File+" is empty").
+			WithHint(refusal("Gitlab::Ci::Config::External::Processor::IncludeError")))
+
+		return
+	}
+	if declaresSpecInclude(req.File, got.Body) {
+		f.diags.Add(errs.New("inc.component", d.Pos,
+			"Component `"+shown+"` cannot use `spec:include`. This keyword is not supported in components"))
 
 		return
 	}
 	f.attach(ctx, caller, mask(req.name()), got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
+}
+
+// External::File::Component, v18.11.9-ee: spec.key?(:include) on the YAML as written, so include: null counts
+func declaresSpecInclude(file string, body []byte) bool {
+	parsed, diags := yamlutil.Parse(file, body)
+	if !diags.IsEmpty() || parsed == nil || parsed.Specs == nil {
+		return false
+	}
+	entries, isMapping := yamlutil.Mapping(file, parsed.Specs.Node)
+	if !isMapping {
+		return false
+	}
+	for _, entry := range entries {
+		if entry.Key == "include" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (f *fetcher) componentBody(ctx context.Context, d Directive, rule IncludeRule, req ProjectRequest, name, what string, env ConfigVariables) (ProjectRequest, ProjectAnswer, bool) {
@@ -215,9 +242,7 @@ func (f *fetcher) componentFailed(d Directive, what string, route Route, err err
 			f.storeClosed(FormComponent)
 		}
 		f.skipped(d.Pos, what, failure.Error(), "include: component "+strconv.Quote(shown)+" is not fetched: "+failure.Error()+"; the pipeline is resolved without it")
-	case ProjectNotFound:
-		f.diags.Add(errs.New("inc.component", d.Pos, componentText(shown, "project does not exist or you don't have sufficient permissions")))
-	case ProjectRefMissing, ProjectFileMissing:
+	case ProjectNotFound, ProjectRefMissing, ProjectFileMissing:
 		f.diags.Add(errs.New("inc.component", d.Pos, componentText(shown, "content not found")))
 	default:
 		f.diags.Add(errs.New("inc.component", d.Pos, mask("component "+strconv.Quote(shown)+" is not fetched: "+failure.Error())))

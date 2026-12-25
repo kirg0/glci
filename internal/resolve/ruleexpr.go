@@ -97,13 +97,6 @@ const (
 	exprEvalFails
 )
 
-func tokensDiag(addr string, at errs.Position, hint string) errs.Error {
-	text := fmt.Sprintf("%s %s has more than %d tokens; GitLab refuses an expression of %d tokens or more with %s",
-		addr, ifKey, rules.MaxTokens-1, rules.MaxTokens, textInvalidExpression)
-
-	return errs.New(checkLimits, at, text).WithHint(hint)
-}
-
 const textTooManyEntries = "has too many entries (maximum %d)"
 
 func rulePaths(file string, value yamlutil.Node, limit int, simple bool) (string, yamlutil.Node, bool) {
@@ -127,9 +120,8 @@ func rulePaths(file string, value yamlutil.Node, limit int, simple bool) (string
 	return "", nil, false
 }
 
-// The joined text is derived, not measured (oracle-open)
 func pathsDiag(loc, clause, attr string, at errs.Position, limit int) errs.Error {
-	return errs.New(checkLimits, at, entryText(locate(loc, clause), attr, fmt.Sprintf(textTooManyEntries, limit)))
+	return errs.New(checkRules, at, entryText(locate(loc, clause), attr, fmt.Sprintf(textTooManyEntries, limit)))
 }
 
 func pathsClause(k *schema.Key) bool {
@@ -188,7 +180,7 @@ type includeRule struct {
 }
 
 // Phase 3a, not 8: phase 3d merges every document without its include:
-func (f *fetcher) includeRules(file string, entries []yamlutil.Entry, notes *errs.List) ([]includeRule, bool, *errs.Error) {
+func (f *fetcher) includeRules(file string, entries []yamlutil.Entry) ([]includeRule, bool, *errs.Error) {
 	e, written := writes(entries, rulesKey)
 	if !written || isNull(e.Value) {
 		return nil, false, nil
@@ -219,7 +211,7 @@ func (f *fetcher) includeRules(file string, entries []yamlutil.Entry, notes *err
 		case len(fields) == 0:
 			return nil, true, ruleDefect(errs.New(checkRules, position(at), serverText(includeRuleLoc, textBlank)))
 		}
-		if d := f.includeRule(file, fields, seqKey, notes); d != nil {
+		if d := f.includeRule(file, fields, seqKey); d != nil {
 			return nil, true, d
 		}
 		list = append(list, includeRule{Rule: ruleOf(fields, at, fileOf), fields: fields})
@@ -233,7 +225,7 @@ func ruleDefect(d errs.Error) *errs.Error {
 }
 
 // Rule#validations, v18.11.9-ee: unknown keys, if, when; the errors of exists: and changes: follow the rule's own
-func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *schema.Key, notes *errs.List) *errs.Error {
+func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *schema.Key) *errs.Error {
 	var unknown []string
 	var unknownAt yamlutil.Pos
 	for _, field := range fields {
@@ -259,7 +251,7 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 		case exprInvalid, exprEvalFails:
 			return ruleDefect(expressionDiag(includeRuleLoc, at, verdict, hint))
 		case exprTooManyTokens:
-			notes.Add(tokensDiag(includeRuleLoc, at, hint))
+			return ruleDefect(expressionDiag(includeRuleLoc, at, exprInvalid, hint))
 		case exprValid:
 		}
 	}
@@ -283,7 +275,7 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 		simple := field.Key == changesKey
 		limit := f.target.RulePathsLimit()
 		if attr, list, over := rulePaths(file, field.Value, limit, simple); over {
-			notes.Add(pathsDiag(includeRuleLoc, field.Key, attr, position(yamlutil.NodePos(file, list)), limit))
+			return ruleDefect(pathsDiag(includeRuleLoc, field.Key, attr, position(yamlutil.NodePos(file, list)), limit))
 		}
 	}
 
@@ -336,13 +328,9 @@ func includeWhen(field yamlutil.Entry, when *schema.Key) *errs.Error {
 }
 
 func (f *fetcher) admitted(file string, entries []yamlutil.Entry, env ConfigVariables) bool {
-	var notes errs.List
-	list, written, defect := f.includeRules(file, entries, &notes)
-	if !f.trigger || f.parent >= 0 {
-		f.warns.Append(notes)
-		if defect != nil {
-			f.diags.Add(*defect)
-		}
+	list, written, defect := f.includeRules(file, entries)
+	if defect != nil && (!f.trigger || f.parent >= 0) {
+		f.diags.Add(*defect)
 	}
 	if defect != nil {
 		f.halted, f.refused = true, true
@@ -431,7 +419,7 @@ func (t *typer) expression(entry yamlutil.Entry, loc string) {
 	case exprInvalid, exprEvalFails:
 		t.diags.Add(expressionDiag(addr, at, verdict, hint))
 	case exprTooManyTokens:
-		t.warns.Add(tokensDiag(addr, at, hint))
+		t.diags.Add(expressionDiag(addr, at, exprInvalid, hint))
 	case exprValid:
 	}
 }
@@ -443,5 +431,5 @@ func (t *typer) paths(entry yamlutil.Entry, k *schema.Key, loc string) {
 	if !over {
 		return
 	}
-	t.warns.Add(pathsDiag(loc, entry.Key, attr, position(t.files.NodePos(t.file, list)), limit))
+	t.diags.Add(pathsDiag(loc, entry.Key, attr, position(t.files.NodePos(t.file, list)), limit))
 }

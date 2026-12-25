@@ -60,6 +60,7 @@ func configRows() []configCheck {
 		{id: CfgYaml, deps: []ID{CfgFile}, phase: 1, pass: "the YAML syntax is valid"},
 		{id: CfgDupes, deps: []ID{CfgYaml}, phase: 1, pass: "no mapping holds a duplicate key"},
 		{id: CfgSpec, phase: 3, pass: "every spec:inputs declaration is valid", notes: StatusWarn},
+		{id: CfgInputrefs, phase: 3, pass: "every rule of an input reads only inputs declared above it, and no rules form a cycle"},
 		{id: CfgInterp, phase: 3, pass: "every $[[ ]] names a declared input and calls a known function with the right arguments"},
 		{id: IncLocal, phase: 3, pass: "every include:local file exists inside the repository, has a YAML extension and content, and every glob matches a file"},
 		{id: IncRemote, phase: 3, pass: "every include:remote URL has a YAML extension and answers with content over valid TLS", notes: StatusWarn, idle: remoteIdle, fetches: true},
@@ -89,7 +90,7 @@ func configRows() []configCheck {
 		{id: CfgDuration, phase: 8, pass: "every timeout, delayed start_in and expire_in is a duration within its limit"},
 		{id: CfgCachekey, phase: 8, pass: "every cache:key is a name with no slash, not . or .., or exactly one list of one or two files"},
 		{id: CfgVarname, phase: 8, pass: "every variable key is a string or an integer"},
-		{id: CfgLimits, phase: 8, pass: "the paths of rules and the tokens of rules:if stay within GitLab's limits"},
+		{id: CfgLimits, phase: 8, pass: "the expansion of parallel:matrix and needs stays within glci's protective ceiling"},
 		{id: CfgJobs, phase: 8, pass: "the configuration holds at least one visible job"},
 		{id: CfgVersion, phase: 1, pass: "a target GitLab version was given"},
 	}

@@ -20,9 +20,6 @@ var valuesOutOfReach = map[string]string{
 	"include_rules_when_on_failure": "include:rules: does not reach phase 8, as in include_rules_when; " +
 		"the row also holds the fact that on_failure is not a value an include's rule takes, " +
 		"held against phase 3 by TestIncludeRefusesARuleWhenOutsideItsList",
-	"spec_inputs_type": "the header is validated by phase 3b, which answers a type it does not know in its own words " +
-		"(internal/resolve/spec.go) and, unlike ci/lint, says a second sentence about the input left without a value. " +
-		"Comparing the two texts here would freeze a disagreement that is phase 3b's to settle",
 }
 
 var ruleWhenCases = map[string]bool{
@@ -78,9 +75,12 @@ func TestValuesAgainstTheOracle(t *testing.T) {
 			if ruleWhenCases[tc.name] {
 				wantCode = "cfg.rules"
 			}
+			if tc.name == "spec_inputs_type" {
+				wantCode = "cfg.spec"
+			}
 			for i, e := range st.Diag.Errs {
 				if e.Code != wantCode {
-					t.Errorf("errors[%d] %q has code %q, want %s (SPEC §5.4): a value outside a closed list is cfg.schema (ADR-0136), except the when: of a rule, which is cfg.rules", i, e.Msg, e.Code, wantCode)
+					t.Errorf("errors[%d] %q has code %q, want %s (SPEC §5.4): a value outside a closed list is cfg.schema (ADR-0136), except the when: of a rule, which is cfg.rules, and the type of an input, which is cfg.spec", i, e.Msg, e.Code, wantCode)
 				}
 				if e.Pos.File != rootFile || e.Pos.Line == 0 {
 					t.Errorf("errors[%d] %q is positioned at %q, want a line of %s", i, e.Msg, e.Pos.String(), rootFile)

@@ -32,8 +32,9 @@ Configuration
   OK    cfg.script                every job has exactly one of script, run or trigger
   OK    cfg.rules                 every rules:if expression parses and every rule's when is allowed in its context
   OK    cfg.spec                  every spec:inputs declaration is valid
+  OK    cfg.inputrefs             every rule of an input reads only inputs declared above it, and no rules form a cycle
   OK    cfg.interp                every $[[ ]] names a declared input and calls a known function with the right arguments
-  OK    cfg.limits                the paths of rules and the tokens of rules:if stay within GitLab's limits
+  OK    cfg.limits                the expansion of parallel:matrix and needs stays within glci's protective ceiling
   OK    cfg.deprecated            no deprecated keyword is used
   OK    cfg.duplicatepipelines    the configuration has workflow:rules, or no job's last rule is a lone when other than never
   OK    cfg.version               a target GitLab version was given
@@ -47,7 +48,7 @@ Runnable
   OK    job.needs.excluded        no job needs a job excluded by rules in this profile
   OK    pipe.empty                the pipeline is created with 5 jobs
 
-  OK 28, WARN 1, SKIP 5
+  OK 29, WARN 1, SKIP 5
 
 Profile mr
 Runnable

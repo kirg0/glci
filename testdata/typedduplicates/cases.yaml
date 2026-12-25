@@ -465,16 +465,14 @@
         - when: always
   errors: [cfg.inherit]
 
-- name: an error of an earlier phase silences the warning, a rule of an input that is not declared
-  source: glci-only cfg.spec refusal, a rule of an input names an undeclared input
+- name: an error of an earlier phase silences the warning, an input of an unknown type
+  source: 'the header of an included file is refused as in testdata/typed/values/spec_inputs_type'
   files:
     comp.yml: |
       spec:
         inputs:
           a:
-            rules:
-              - if: '$[[ inputs.zz ]] == "x"'
-                default: q
+            type: bogus
       ---
       job:
         script:

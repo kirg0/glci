@@ -12,7 +12,10 @@ import (
 	"github.com/kirg0/glci/internal/rules"
 )
 
-const limitsCode = "cfg.limits"
+const (
+	limitsCode = "cfg.limits"
+	rulesCode  = "cfg.rules"
+)
 
 const tooManyTokens = "Too many tokens!"
 
@@ -93,10 +96,6 @@ func ruleTokensSites() []ruleTokensSite {
 				src := "include:\n  - local: inc.yml\n    rules:\n      - if: '" + cond + "'\nbuild:\n  script: [make]\n"
 				root := repo(t, map[string]string{"inc.yml": "test:\n  script: [make test]\n"})
 				res, diags := run(t, root, src)
-				if res.Refused {
-					t.Errorf("phase 3 halted the run on %v; a cfg.limits warning stops nothing", diagMessages(diags))
-				}
-
 				return diags, res.Warnings
 			},
 		},
@@ -116,11 +115,11 @@ func ruleTokensSites() []ruleTokensSite {
 	}
 }
 
-func TestRuleIfTokenLimitIsCfgLimits(t *testing.T) {
+func TestRuleIfTokenLimitIsABlockOfCfgRules(t *testing.T) {
 	t.Parallel()
 
-	if spec, ok := check.Find(check.ID(limitsCode)); !ok || spec.Severity != check.SeverityWarn {
-		t.Fatalf("%s is not a Warn check of the catalog (SPEC §5.4)", limitsCode)
+	if spec, ok := check.Find(check.ID(rulesCode)); !ok || spec.Severity != check.SeverityBlock {
+		t.Fatalf("%s is not a Block check of the catalog (SPEC §5.4)", rulesCode)
 	}
 
 	for _, site := range ruleTokensSites() {
@@ -141,24 +140,24 @@ func TestRuleIfTokenLimitIsCfgLimits(t *testing.T) {
 				t.Parallel()
 
 				diags, warns := site.run(t, tokenExpr(t, rules.MaxTokens))
-				if !diags.IsEmpty() {
-					t.Errorf("errors = %v, want none: the token limit is a cfg.limits warning, not cfg.rules (SPEC §5.4)", diagMessages(diags))
+				if got := codeOnly(warns, limitsCode); len(got) != 0 {
+					t.Errorf("warnings = %v, want no cfg.limits: the token limit is the server's refusal, a Block of cfg.rules", diagMessages(warns))
 				}
-				if warns.Len() != 1 {
-					t.Fatalf("warnings = %v, want one cfg.limits about the if:", diagMessages(warns))
+				if diags.Len() != 1 {
+					t.Fatalf("errors = %v, want one cfg.rules about the if:", diagMessages(diags))
 				}
-				w := warns.Errs[0]
-				if w.Code != limitsCode {
-					t.Errorf("code = %q, want %s", w.Code, limitsCode)
+				e := diags.Errs[0]
+				if e.Code != rulesCode {
+					t.Errorf("code = %q, want %s", e.Code, rulesCode)
 				}
-				if w.Pos.Line != site.line {
-					t.Errorf("positioned at %s, want line %d - the if: value", w.Pos.String(), site.line)
+				if e.Pos.Line != site.line {
+					t.Errorf("positioned at %s, want line %d - the if: value", e.Pos.String(), site.line)
 				}
-				if !strings.Contains(w.Hint, tooManyTokens) {
-					t.Errorf("hint = %q, want the lexer's %q", w.Hint, tooManyTokens)
+				if !strings.Contains(e.Hint, tooManyTokens) {
+					t.Errorf("hint = %q, want the lexer's %q", e.Hint, tooManyTokens)
 				}
-				if !strings.HasPrefix(w.Msg, site.loc+" if ") {
-					t.Errorf("message = %q, want it located at %q, the rule cfg.rules names", w.Msg, site.loc)
+				if want := site.loc + " if invalid expression syntax"; !strings.HasSuffix(e.Msg, want) {
+					t.Errorf("message = %q, want it to end with the server's %q", e.Msg, want)
 				}
 			})
 		})
@@ -182,7 +181,7 @@ func includeRuleLimitLoc(t *testing.T) string {
 	return derived
 }
 
-func TestIncludeRulePathsLimit(t *testing.T) {
+func TestIncludeRulePathsLimitIsABlockOfCfgRules(t *testing.T) {
 	t.Parallel()
 
 	loc := includeRuleLimitLoc(t)
@@ -236,22 +235,19 @@ func TestIncludeRulePathsLimit(t *testing.T) {
 			root := repo(t, map[string]string{"inc.yml": "test:\n  script: [make test]\n"})
 
 			res, diags := run(t, root, src)
-			if !diags.IsEmpty() {
-				t.Errorf("errors = %v, want none: the paths limit is a warning", diagMessages(diags))
+			if got := codeOnly(res.Warnings, limitsCode); len(got) != 0 {
+				t.Errorf("warnings = %v, want no cfg.limits: the paths limit is the server's refusal", diagMessages(res.Warnings))
 			}
-			if res.Refused {
-				t.Error("phase 3 halted the run; a cfg.limits warning stops nothing")
-			}
-			got := codeOnly(res.Warnings, limitsCode)
 			if tt.want == "" {
-				if len(got) != 0 {
-					t.Errorf("warnings = %v, want no cfg.limits", diagMessages(res.Warnings))
+				if !diags.IsEmpty() {
+					t.Errorf("errors = %v, want none", diagMessages(diags))
 				}
 
 				return
 			}
-			if len(got) != 1 {
-				t.Fatalf("warnings = %v, want one cfg.limits about the list", diagMessages(res.Warnings))
+			got := codeOnly(diags, rulesCode)
+			if len(got) != 1 || diags.Len() != 1 {
+				t.Fatalf("errors = %v, want one cfg.rules about the list", diagMessages(diags))
 			}
 			if got[0].Msg != tt.want {
 				t.Errorf("message = %q, want %q (derived, oracle-open)", got[0].Msg, tt.want)
@@ -263,7 +259,7 @@ func TestIncludeRulePathsLimit(t *testing.T) {
 	}
 }
 
-func TestIncludeRulePathsLimitInAnIncludedFile(t *testing.T) {
+func TestIncludeRulePathsLimitInAnIncludedFileIsABlockOfCfgRules(t *testing.T) {
 	t.Parallel()
 
 	items := make([]string, 51)
@@ -278,12 +274,12 @@ func TestIncludeRulePathsLimitInAnIncludedFile(t *testing.T) {
 	})
 
 	res, diags := run(t, root, "include:\n  - local: inc.yml\nbuild:\n  script: [make]\n")
-	if !diags.IsEmpty() {
-		t.Errorf("errors = %v, want none", diagMessages(diags))
+	if got := codeOnly(res.Warnings, limitsCode); len(got) != 0 {
+		t.Errorf("warnings = %v, want no cfg.limits", diagMessages(res.Warnings))
 	}
-	got := codeOnly(res.Warnings, limitsCode)
+	got := codeOnly(diags, rulesCode)
 	if len(got) != 1 {
-		t.Fatalf("warnings = %v, want one cfg.limits in inc.yml", diagMessages(res.Warnings))
+		t.Fatalf("errors = %v, want one cfg.rules in inc.yml", diagMessages(diags))
 	}
 	if !strings.HasSuffix(got[0].Pos.File, "inc.yml") || got[0].Pos.Line != 5 {
 		t.Errorf("positioned at %s, want inc.yml:5 - the list in the file that wrote it", got[0].Pos.String())

@@ -43,6 +43,7 @@ const (
 	CfgScript             ID = "cfg.script"
 	CfgRules              ID = "cfg.rules"
 	CfgSpec               ID = "cfg.spec"
+	CfgInputrefs          ID = "cfg.inputrefs"
 	CfgInterp             ID = "cfg.interp"
 	CfgLimits             ID = "cfg.limits"
 	CfgDeprecated         ID = "cfg.deprecated"

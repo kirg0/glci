@@ -310,6 +310,8 @@ Where glci knowingly behaves differently from GitLab:
   this fixed order, GitLab in the order they are written. The results differ only when a
   `variables` expression raises an error.
 - glci accepts any scalar as the `description` of an input; GitLab rejects `1.5` and `true`.
+- GitLab reads an element of an array input with an index, as in `$[[ inputs.a[0] ]]`. glci does not;
+  it refuses six or more indices and reports five or fewer as an unknown interpolation.
 - On GitLab 17.11 and 18.0 the check of a string input against its `regex` may differ from 18.11:
   the coercion of the value and the handling of an empty string changed in that range. glci applies
   the 18.11 behaviour on every version.

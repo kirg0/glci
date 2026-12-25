@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,15 +17,10 @@ import (
 var unmappedProjectAnswers = map[string]struct {
 	tail int
 	why  string
-}{
-	"400 ref is empty": {
-		tail: 505,
-		why:  "files/raw with an empty ref answers 400 and the client takes any 4xx but 401, 403 and 404 for a transport failure",
-	},
-}
+}{}
 
 // Ratchet: changes with unmappedProjectAnswers in one diff; growth moves the border
-const unmappedProjectAnswersRatchet = 1
+const unmappedProjectAnswersRatchet = 0
 
 func TestProjectClientKnowsTheInstanceAnswers(t *testing.T) {
 	t.Parallel()
@@ -72,7 +68,8 @@ func TestProjectClientKnowsTheInstanceAnswers(t *testing.T) {
 			}
 			checked++
 			key := strconv.Itoa(a.Status) + " " + text
-			if a.Status == 404 && notFound(a.Body, resolve.ProjectTransport) != resolve.ProjectTransport {
+			failure := &resolve.RemoteError{Failure: resolve.RemoteHTTPStatus, Status: a.Status}
+			if pe, ok := errors.AsType[*resolve.ProjectError]((&includeProject{}).failed(failure, a.Body, resolve.ProjectTransport)); ok && pe.Failure != resolve.ProjectTransport {
 				continue
 			}
 			seen[key] = true
@@ -97,4 +94,20 @@ func TestProjectClientKnowsTheInstanceAnswers(t *testing.T) {
 		t.Errorf("unmappedProjectAnswers lists answers the files do not hold, or the client now maps them (-files +listed):\n%s", diff)
 	}
 	t.Logf("%d 4xx answers in %d files, %d unmapped", checked, len(files), len(seen))
+}
+
+func TestProjectClientMapsAnEmptyRefAnswerToAMissingRef(t *testing.T) {
+	t.Parallel()
+
+	failure := &resolve.RemoteError{Failure: resolve.RemoteHTTPStatus, Status: 400}
+	err := (&includeProject{}).failed(failure, []byte(`{"error":"ref is empty"}`), resolve.ProjectTransport)
+	pe, ok := errors.AsType[*resolve.ProjectError](err)
+	if !ok || pe.Failure != resolve.ProjectRefMissing {
+		t.Errorf("400 ref is empty = %#v, want a ProjectError of ProjectRefMissing", err)
+	}
+
+	other := (&includeProject{}).failed(failure, []byte(`{"error":"zzz"}`), resolve.ProjectTransport)
+	if pe, ok := errors.AsType[*resolve.ProjectError](other); !ok || pe.Failure != resolve.ProjectTransport {
+		t.Errorf("a 400 with another text = %#v, want a ProjectError of ProjectTransport: only the empty ref is mapped", other)
+	}
 }

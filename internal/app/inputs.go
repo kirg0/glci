@@ -40,6 +40,28 @@ func inputSources(root string, opts LintOptions, loaded config.Result) ([]resolv
 	return []resolve.ValueSource{askedInputs(opts), flag, file, templateInputs(loaded)}, diags, errors.Join(failed...)
 }
 
+// Ci::Pipeline::INPUTS_LIMIT, v18.11.9-ee: checked before the configuration is read, declared or not
+const pipelineInputsLimit = 20
+
+func tooManyInputs(sources []resolve.ValueSource) (errs.Error, bool) {
+	names := map[string]bool{}
+	for _, src := range sources {
+		if src.Name != resolve.SourceInputFlag && src.Name != resolve.SourceInputFile {
+			continue
+		}
+		for name := range src.Values {
+			names[name] = true
+		}
+	}
+	if len(names) <= pipelineInputsLimit {
+		return errs.Error{}, false
+	}
+
+	return errs.Newf("inc.inputs", errs.Position{}, "%d inputs are passed to the pipeline; GitLab takes at most %d",
+		len(names), pipelineInputsLimit).
+		WithHint("GitLab refuses the pipeline: There cannot be more than 20 inputs"), true
+}
+
 func askedInputs(opts LintOptions) resolve.ValueSource {
 	src := resolve.ValueSource{Name: resolve.SourceInputAsked, Values: make(map[string]any, len(opts.AskedInputs))}
 	for name, value := range opts.AskedInputs {

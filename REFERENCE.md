@@ -571,10 +571,11 @@ E, jobs of a profile.
 | `cfg.jobs` | B | block | the configuration holds at least one visible job |
 | `cfg.jobname` | B | block | every visible job is named by a non-blank string of at most 255 characters |
 | `cfg.script` | B | block | every job has exactly one of `script`, `trigger` or `run` |
-| `cfg.rules` | B | block | every `rules:if` expression parses and its `when` is allowed there |
-| `cfg.spec` | B | block | `spec:inputs` are declared correctly: type, default, options and regex |
+| `cfg.rules` | B | block | every `rules:if` expression parses and its `when` is allowed there; `rules:if` tokens and `rules:exists` and `rules:changes` paths stay within GitLab's limits |
+| `cfg.spec` | B | block | the `spec:` header and the `spec:inputs` declarations are valid: type, default, options, regex and rules, in GitLab's wording |
+| `cfg.inputrefs` | B | warn | an input rule reads an undeclared input or one declared below it, or the rules of inputs form a cycle; GitLab accepts such a configuration |
 | `cfg.interp` | B | block | every `$[[ inputs.NAME ]]` names a declared input and every function is known |
-| `cfg.limits` | B | warn | the configuration stays within the instance limits of the target version |
+| `cfg.limits` | B | warn | the expansion of `parallel:matrix` and `needs` stays within glci's protective ceiling |
 | `cfg.deprecated` | B | info | `only`/`except` and other deprecated keywords are reported |
 | `cfg.duplicatepipelines` | B | warn | without `workflow:rules`, no job's last rule is a lone `when` other than `never` (GitLab's duplicate pipelines warning) |
 | `cfg.unreachable` | B | warn | jobs unreachable under every profile of the set are reported (`glci matrix`) |

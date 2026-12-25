@@ -1394,19 +1394,19 @@
   errors:
     - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "is available since GitLab 18.11, target version is 18.10"}
 
-# Too many tokens! (MAX_TOKENS 100) is an ExpressionError on the server, but
-# SPEC §5.4 counts tokens under cfg.limits (Warn): phase 8 says it as a
-# cfg.limits warning and nothing under cfg.rules (the lead's D4). 26
-# comparisons joined by && are 26*3+25 = 103 tokens.
-- name: an if of more than a hundred tokens is cfg.limits and not cfg.rules
+# Too many tokens! (MAX_TOKENS 100) is an ExpressionError on the server, which
+# refuses the rule as an invalid expression: a Block of cfg.rules with the
+# server's text, the lexer's sentence in the hint. 26 comparisons joined by &&
+# are 26*3+25 = 103 tokens.
+- name: an if of more than a hundred tokens is a block of cfg.rules
   src: |
     build:
       script: [make]
       rules:
         - if: '$A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x" && $A == "x"'
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 4, hint_has: "Too many tokens!"}
+  errors:
+    - {code: cfg.rules, line: 4, msg: "jobs:build:rules:rule if invalid expression syntax", hint_has: "Too many tokens!"}
 
 - name: a broken if in workflow rules is cfg.rules
   src: |
@@ -1441,10 +1441,10 @@
   warnings:
     - {code: cfg.schema, line: 4, msg: "jobs:build config contains unknown keys: zeta"}
 
-# --- cfg.limits: the paths of a rule (SPEC §5.4, §9.9) ---
+# --- the paths of a rule (SPEC §5.4, §9.9) ---
 #
 # GitLab v18.11.0-ee, lib/gitlab/ci/config/entry/rules/rule/exists.rb and
-# changes.rb (the fact-checker of the cfg.limits checkbox): the array form of
+# changes.rb (the fact-checker of the paths-limit checkbox): the array form of
 # rules:changes and of rules:exists, and changes:paths and exists:paths, hold
 # at most 50 paths; compare_to is not counted; a single string of exists: is
 # one path. The rule of an include: entry - trigger:include here, the same
@@ -1452,8 +1452,8 @@
 # form of exists:, and has it on exists:paths and on both forms of changes:.
 # workflow:rules has the limit of a job rule.
 #
-# Every finding is a cfg.limits warning, in TypedResult.Warnings and never
-# among the errors, one per list, at the list itself - the value of changes:
+# Every finding is a Block of cfg.rules, in the errors and never among the
+# warnings, one per list, at the list itself - the value of changes:
 # or exists:, or of their paths: - which is why every list stands on the line
 # after its key. The texts are NOT the oracle's: the sentence is the length
 # validator's ("has too many entries (maximum 50)"), the location before it is
@@ -1470,7 +1470,7 @@
             [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
   jobs: [build]
 
-- name: a changes array of 51 paths is cfg.limits at the list
+- name: a changes array of 51 paths is cfg.rules at the list
   src: |
     build:
       script: [make]
@@ -1478,8 +1478,8 @@
         - changes:
             [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
 
 - name: changes paths of 50 with compare_to is within the limit
   src: |
@@ -1492,7 +1492,7 @@
             compare_to: refs/heads/main
   jobs: [build]
 
-- name: changes paths of 51 is one cfg.limits at the paths list
+- name: changes paths of 51 is one cfg.rules at the paths list
   src: |
     build:
       script: [make]
@@ -1502,8 +1502,8 @@
               [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
             compare_to: refs/heads/main
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 6, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 6, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
 
 - name: an exists array of 50 paths is within the limit
   src: |
@@ -1514,7 +1514,7 @@
             [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
   jobs: [build]
 
-- name: an exists array of 51 paths is cfg.limits at the list
+- name: an exists array of 51 paths is cfg.rules at the list
   src: |
     build:
       script: [make]
@@ -1522,8 +1522,8 @@
         - exists:
             [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:exists config has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 5, msg: "jobs:build:rules:rule:exists config has too many entries (maximum 50)"}
 
 - name: exists paths of 50 is within the limit
   src: |
@@ -1535,7 +1535,7 @@
               [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50]
   jobs: [build]
 
-- name: exists paths of 51 is one cfg.limits at the paths list
+- name: exists paths of 51 is one cfg.rules at the paths list
   src: |
     build:
       script: [make]
@@ -1544,8 +1544,8 @@
             paths:
               [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 6, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 6, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
 
 - name: a single string of exists is one path
   src: |
@@ -1555,7 +1555,7 @@
         - exists: Dockerfile
   jobs: [build]
 
-- name: every list over the limit is its own cfg.limits in the order written
+- name: every list over the limit is its own cfg.rules in the order written
   src: |
     build:
       script: [make]
@@ -1571,10 +1571,10 @@
             paths:
               [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
-    - {code: cfg.limits, line: 8, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
-    - {code: cfg.limits, line: 13, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 5, msg: "jobs:build:rules:rule:changes config has too many entries (maximum 50)"}
+    - {code: cfg.rules, line: 8, msg: "jobs:build:rules:rule:exists paths has too many entries (maximum 50)"}
+    - {code: cfg.rules, line: 13, msg: "jobs:build:rules:rule:changes paths has too many entries (maximum 50)"}
 
 - name: a list over the limit in a hidden job is not counted
   src: |
@@ -1599,7 +1599,7 @@
       script: [make]
   jobs: [build]
 
-- name: workflow rules over the limit are cfg.limits like a job rule
+- name: workflow rules over the limit are cfg.rules like a job rule
   src: |
     workflow:
       rules:
@@ -1611,9 +1611,9 @@
     build:
       script: [make]
   jobs: [build]
-  warnings:
-    - {code: cfg.limits, line: 4, msg: "workflow:rules:rule:exists config has too many entries (maximum 50)"}
-    - {code: cfg.limits, line: 7, msg: "workflow:rules:rule:changes paths has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 4, msg: "workflow:rules:rule:exists config has too many entries (maximum 50)"}
+    - {code: cfg.rules, line: 7, msg: "workflow:rules:rule:changes paths has too many entries (maximum 50)"}
 
 - name: the exists array of a rule of trigger include has no limit
   src: |
@@ -1640,10 +1640,10 @@
               - changes:
                   paths:
                     [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
-  warnings:
-    - {code: cfg.limits, line: 8, msg: "jobs:build:trigger:include:include:rules:rule:exists paths has too many entries (maximum 50)"}
-    - {code: cfg.limits, line: 10, msg: "jobs:build:trigger:include:include:rules:rule:changes config has too many entries (maximum 50)"}
-    - {code: cfg.limits, line: 13, msg: "jobs:build:trigger:include:include:rules:rule:changes paths has too many entries (maximum 50)"}
+  errors:
+    - {code: cfg.rules, line: 8, msg: "jobs:build:trigger:include:include:rules:rule:exists paths has too many entries (maximum 50)"}
+    - {code: cfg.rules, line: 10, msg: "jobs:build:trigger:include:include:rules:rule:changes config has too many entries (maximum 50)"}
+    - {code: cfg.rules, line: 13, msg: "jobs:build:trigger:include:include:rules:rule:changes paths has too many entries (maximum 50)"}
 
 # --- value forms the server refuses (oracle gitlab-ce 18.11.9) ---
 

@@ -1,6 +1,7 @@
 package resolve_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -446,5 +447,96 @@ func TestInterpolateReportsEveryBlockItCouldNotEvaluate(t *testing.T) {
 	}
 	if got := body.String(); !strings.Contains(got, "$[[ inputs.one ]]") {
 		t.Errorf("Interpolate = %q, want a block it could not evaluate left as it was written", got)
+	}
+}
+
+func TestInterpolateRefusesWhatTheServerRefusesInTheLimits(t *testing.T) {
+	t.Parallel()
+
+	blocks := func(n int) string {
+		var b strings.Builder
+		b.WriteString("job:\n  script:\n")
+		for i := 1; i <= n; i++ {
+			fmt.Fprintf(&b, "    - echo $[[ inputs.a | truncate(0,%d) ]]\n", i)
+		}
+
+		return b.String()
+	}
+	nested := []any{[]any{[]any{[]any{[]any{"x"}}}}}
+
+	tests := []struct {
+		name    string
+		src     string
+		values  map[string]any
+		version string
+		want    string
+	}{
+		{
+			name:   "a block of one part",
+			src:    "job:\n  script:\n    - echo $[[ inputs ]]\n",
+			values: map[string]any{"a": "x"},
+			want:   "invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]",
+		},
+		{
+			name:   "six array indices",
+			src:    "job:\n  script:\n    - echo $[[ inputs.a[0][0][0][0][0][0] ]]\n",
+			values: map[string]any{"a": nested},
+			want:   "too many array indices in `inputs.a[0][0][0][0][0][0]` (maximum depth: 5)",
+		},
+		{
+			name:   "10001 distinct blocks",
+			src:    blocks(10001),
+			values: map[string]any{"a": "x"},
+			want:   "too many interpolation blocks",
+		},
+		{
+			name:    "split in the middle of a chain",
+			src:     "job:\n  tags: $[[ inputs.a | split(',') | truncate(0,1) ]]\n",
+			values:  map[string]any{"a": "x,y"},
+			version: "19.2",
+			want:    "split() must be the last function in a chain (it returns an array, not a string)",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, diags := interpolate(t, tt.src, tt.values, tt.version)
+			got := messages(diags)
+			if len(got) != 1 || got[0] != tt.want {
+				t.Fatalf("Interpolate = %v, want exactly [%q]", got, tt.want)
+			}
+			if code := diags.Errs[0].Code; code != "cfg.interp" {
+				t.Errorf("the diagnostic is %q, want cfg.interp", code)
+			}
+		})
+	}
+
+	t.Log("an array index below the sixth is not read: the server answers it, glci says unknown interpolation (tail 637)")
+	t.Run("control: five array indices stay below the limit", func(t *testing.T) {
+		t.Parallel()
+
+		_, diags := interpolate(t, "job:\n  script:\n    - echo $[[ inputs.a[0][0][0][0][0] ]]\n", map[string]any{"a": nested}, "")
+		want := "unknown interpolation provided: `a[0][0][0][0][0]` in `inputs.a[0][0][0][0][0]`"
+		if got := messages(diags); len(got) != 1 || got[0] != want {
+			t.Errorf("Interpolate = %v, want exactly [%q]: not the six-index refusal", got, want)
+		}
+	})
+
+	accepted := []struct {
+		name   string
+		src    string
+		values map[string]any
+	}{
+		{"10000 distinct blocks", blocks(10000), map[string]any{"a": "x"}},
+	}
+	for _, tt := range accepted {
+		t.Run("control: "+tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, diags := interpolate(t, tt.src, tt.values, ""); !diags.IsEmpty() {
+				t.Errorf("Interpolate = %v, want no diagnostics", messages(diags))
+			}
+		})
 	}
 }

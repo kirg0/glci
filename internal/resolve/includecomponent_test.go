@@ -217,7 +217,7 @@ func TestIncludeComponentReportsEveryFailure(t *testing.T) {
 		err  error
 		msg  string
 	}{
-		{"a project that does not exist", &resolve.ProjectError{Failure: resolve.ProjectNotFound}, prefix + "project does not exist or you don't have sufficient permissions"},
+		{"a project that does not exist", &resolve.ProjectError{Failure: resolve.ProjectNotFound}, prefix + "content not found"},
 		{"a ref that does not exist", &resolve.ProjectError{Failure: resolve.ProjectRefMissing}, prefix + "content not found"},
 		{"no file in either form", errNoFile, prefix + "content not found"},
 	}
@@ -308,30 +308,19 @@ func TestIncludeComponentInputsReachTheSpecHeaderOfTheFile(t *testing.T) {
 
 	const body = "spec:\n  inputs:\n    stage:\n      options: [test, build]\n---\na:\n  stage: $[[ inputs.stage ]]\n"
 	port := projectOf(t, map[resolve.ProjectRequest]projectAnswer{projectReq("g/p", "1.0.0", "templates/scan.yml"): {body: body, sha: zzzSHA}})
-	src := "include:\n  - component: " + zzzFQDN + "/g/p/scan@1.0.0\n    inputs:\n      stage: deploy\n"
+	src := "include:\n  - component: " + zzzFQDN + "/g/p/scan@1.0.0\n    inputs:\n      stage: build\n"
 
 	res, diags := runWith(t, repo(t, nil), rootFile, src, includeOptions{Project: port, FQDN: zzzFQDN})
 
-	if got := messages(diags); len(got) != 2 {
-		t.Fatalf("phase 3 = %v, want the value and the declaration named once each", got)
+	if !diags.IsEmpty() {
+		t.Fatalf("phase 3 = %v, want no diagnostics: build is among the options", messages(diags))
 	}
 	if len(res.Files) != 1 {
 		t.Fatalf("fetched %v, want one file", names(res))
 	}
-	file := res.Files[0]
-	read, diags := resolve.Spec(file.Specs, resolve.SpecOptions{Target: target(t, "")})
-	if !diags.IsEmpty() {
-		t.Fatalf("reading the header = %v, want a header it accepts", messages(diags))
+	if diff := cmp.Diff(map[string]any{"stage": "build"}, resolve.IncludeInputs(res.Files[0]).Values); diff != "" {
+		t.Errorf("the inputs the file received (-want +got):\n%s", diff)
 	}
-	_, diags = resolve.Values(read.Spec, resolve.ValuesOptions{
-		Target:  target(t, ""),
-		Sources: []resolve.ValueSource{resolve.IncludeInputs(file)},
-		At:      file.IncludedAt,
-	})
-	wantValues(t, diags, []string{
-		"`stage` input: `deploy` cannot be used because it is not in the list of allowed options",
-		`input "stage" is declared here with options the value provided for it is not in: deploy`,
-	})
 }
 
 func TestIncludeComponentRefusesWithoutAskingThePort(t *testing.T) {
@@ -398,7 +387,7 @@ func TestIncludeComponentRefusesADotSegmentBeforeAskingThePort(t *testing.T) {
 	}
 }
 
-func TestIncludeComponentReadsAnEmptyBodyAsNoContent(t *testing.T) {
+func TestIncludeComponentRefusesAnEmptyBodyWithTheClassOfTheServerError(t *testing.T) {
 	t.Parallel()
 
 	const address = zzzFQDN + "/g/p/scan@1.0.0"
@@ -412,8 +401,60 @@ func TestIncludeComponentReadsAnEmptyBodyAsNoContent(t *testing.T) {
 		t.Fatalf("phase 3 = %v, want exactly one diagnostic", diags)
 	}
 	got := diags.Errs[0]
-	if want := "Component '" + address + "' - content not found"; got.Code != "inc.component" || got.Msg != want {
-		t.Errorf("diagnostic = %q %q, want inc.component %q", got.Code, got.Msg, want)
+	if got.Code != "inc.component" {
+		t.Errorf("code = %q, want inc.component", got.Code)
+	}
+	if prefix := `include: component "` + address + `": the component file `; !strings.HasPrefix(got.Msg, prefix) || !strings.HasSuffix(got.Msg, " is empty") {
+		t.Errorf("message = %q, want it to be %q<file> is empty", got.Msg, prefix)
+	}
+	if want := "GitLab refuses the pipeline: Gitlab::Ci::Config::External::Processor::IncludeError"; got.Hint != want {
+		t.Errorf("hint = %q, want %q", got.Hint, want)
+	}
+}
+
+func TestIncludeComponentRefusesSpecIncludeInTheBody(t *testing.T) {
+	t.Parallel()
+
+	const address = zzzFQDN + "/g/p/scan@1.0.0"
+	const tail = "---\nzzz_job:\n  script: [echo zzz]\n"
+	tests := []struct {
+		name    string
+		body    string
+		refused bool
+	}{
+		{"a list of files", "spec:\n  include: [other.yml]\n" + tail, true},
+		{"a null value", "spec:\n  include:\n" + tail, true},
+		{"an explicit null", "spec:\n  include: null\n" + tail, true},
+		{"inputs without include", "spec:\n  inputs:\n    zzz:\n      default: x\n" + tail, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			port := projectOf(t, map[resolve.ProjectRequest]projectAnswer{
+				projectReq("g/p", "1.0.0", "templates/scan.yml"): {body: tt.body, sha: zzzSHA},
+			})
+
+			_, diags := runWith(t, repo(t, nil), rootFile, componentSrc(address), includeOptions{Project: port, FQDN: zzzFQDN})
+
+			if !tt.refused {
+				if !diags.IsEmpty() {
+					t.Errorf("phase 3 = %v, want no diagnostics: a header without spec:include is accepted", diags)
+				}
+
+				return
+			}
+			if diags.Len() != 1 {
+				t.Fatalf("phase 3 = %v, want exactly one diagnostic", diags)
+			}
+			got := diags.Errs[0]
+			if got.Code != "inc.component" {
+				t.Errorf("code = %q, want inc.component", got.Code)
+			}
+			if want := "Component `" + address + "` cannot use `spec:include`. This keyword is not supported in components"; got.Msg != want {
+				t.Errorf("message = %q\nwant      %q", got.Msg, want)
+			}
+		})
 	}
 }
 

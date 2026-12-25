@@ -320,6 +320,9 @@ func resolveRun(
 	res.withheld, res.withheldByRefusal = st.Withheld, st.WithheldByRefusal
 	res.Reached = reached.last
 	res.missing, res.inputSpec = st.MissingInputs, st.Spec
+	if refused, over := tooManyInputs(sources); over {
+		res.Diags.Errs = append([]errs.Error{refused}, res.Diags.Errs...)
+	}
 	res.Diags.Append(st.Diag)
 	res.Warnings.Append(st.Warnings)
 	if st.Typed != nil {

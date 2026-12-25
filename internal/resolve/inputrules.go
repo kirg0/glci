@@ -85,13 +85,16 @@ func (v *values) ruleDefault(name string, in *model.Input, rule *model.InputRule
 	if !isType(v.target, in.Type, rule.Default) {
 		v.report(at, "the default of rule %d of input %s is not %s",
 			n, strconv.Quote(name), article(in.Type))
+		v.server(rankDefaultType, "`"+name+"` input: default value is not "+article(in.Type))
 	}
 	if rule.Options != nil && !slices.Contains(optionTypes(v.target), in.Type) {
 		v.report(at, "%s", typeTakesNoOptions(name, v.target))
+		v.server(rankDefaultOptions, typeTakesNoOptions(name, v.target))
 	}
 	if !matchesRegex(v.target, in, rule.Default) {
 		v.report(at, "the default of rule %d of input %s does not match its regex %s",
 			n, strconv.Quote(name), strconv.Quote(in.Regex))
+		v.server(rankDefaultRegex, "`"+name+"` input: default value does not match required RegEx pattern")
 	}
 }
 

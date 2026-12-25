@@ -8,8 +8,26 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `cfg.inputrefs` (warn): a rule of a `spec:inputs` input reads an input that is not declared
+  or is declared below it, or the rules of inputs form a cycle. GitLab accepts such a
+  configuration, so these three messages are warnings.
+
 ### Changed
 
+- The three messages about input rules (undeclared input, input declared below, cycle) are
+  warnings under `cfg.inputrefs`; they were errors under `cfg.spec`.
+- The limits on `rules:if` tokens and on `rules:exists` and `rules:changes` paths are errors
+  under `cfg.rules` with GitLab's text, not warnings under `cfg.limits`.
+- Errors in the `spec:` header and in input declarations use GitLab's text. When the header of
+  a file has an error, the values passed to that file are not checked, as on the server.
+- Interpolation limits (`$[[ inputs ]]` alone, more than five array indices, more than 10 000
+  distinct blocks) give GitLab's text under `cfg.interp`.
+- More than 20 inputs passed to a pipeline are refused with `There cannot be more than 20
+  inputs`.
+- `spec:include` in the body of a component is refused.
+- A component whose project does not exist, or whose body is empty, is refused with GitLab's text.
 - New refusals, with GitLab's text: `stage: ""` (a stage with an empty name), `tags` with 50 or more entries in a job or in `default:`, a bad `cache:key` in the deprecated root `cache:`, `allow_failure` that is neither a mapping nor a boolean, `publish` outside a pages job, and a `resource_group` that is not a string.
 - `start_in: null` under `when: delayed` is now a duration error on `start_in`, not an error on `when`.
 - An `include:` entry without a location key gives one error, in GitLab's text, and the resolve stops.

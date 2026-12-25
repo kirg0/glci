@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
@@ -40,38 +41,65 @@ func Spec(h *yamlutil.SpecHeader, opts SpecOptions) (SpecResult, errs.List) {
 	}
 	d := &decls{file: h.Position.File, target: opts.Target}
 	spec := d.read(h)
+	if d.headerFailed {
+		carryLine(&d.diags, d.header)
+	}
 
-	return SpecResult{Spec: spec, Warnings: d.warns}, d.diags
+	return SpecResult{Spec: spec, Warnings: d.warns, HeaderFailed: d.headerFailed, findings: d.inputs}, d.diags
 }
 
 type SpecResult struct {
 	Spec     *model.Spec
 	Warnings errs.List
+	// The server stops at the header: it checks no value of the file and interpolates nothing in it
+	HeaderFailed bool
+	findings     []serverFinding
 }
 
 type decls struct {
-	file   string
-	target gitlabver.Target
-	diags  errs.List
-	warns  errs.List
+	file         string
+	target       gitlabver.Target
+	diags        errs.List
+	warns        errs.List
+	headerFailed bool
+	header       []serverFinding
+	inputs       []serverFinding
+	input        int
 }
 
+func specKeys() []string {
+	return []string{"inputs", "include", "component", "description"}
+}
+
+const descriptionLimit = 256
+
 func (d *decls) read(h *yamlutil.SpecHeader) *model.Spec {
+	d.rootKeys(h.Root)
 	if isNull(h.Node) {
 		return nil
 	}
 
 	entries, ok := yamlutil.Mapping(d.file, h.Node)
 	if !ok {
-		d.report(yamlutil.NodePos(d.file, h.Node), "spec: is not a mapping of keys")
+		d.serverHeader(yamlutil.NodePos(d.file, h.Node), "header:spec config should be a hash", 1)
 
 		return nil
 	}
 
 	var inputs yamlutil.Entry
+	var unknown []yamlutil.Entry
 	for _, entry := range entries {
-		if entry.Key == "inputs" {
+		switch {
+		case !slices.Contains(specKeys(), entry.Key):
+			unknown = append(unknown, entry)
+		case entry.Key == "inputs":
 			inputs = entry
+		}
+	}
+	d.unknownKeys("header:spec", unknown)
+	for _, entry := range entries {
+		if entry.Key == "description" {
+			d.specDescription(entry)
 		}
 	}
 	if inputs.Key == "" || isNull(inputs.Value) {
@@ -80,22 +108,67 @@ func (d *decls) read(h *yamlutil.SpecHeader) *model.Spec {
 
 	declared, ok := yamlutil.Mapping(d.file, inputs.Value)
 	if !ok {
-		d.report(inputs.Pos, "spec:inputs is not a mapping of input names")
+		d.serverHeader(inputs.Pos, "header:spec:inputs config should be a hash", 1)
 
 		return nil
 	}
 
 	spec := &model.Spec{Inputs: make(map[string]*model.Input, len(declared))}
 	for _, entry := range declared {
+		if name, refused := refusedKey(entry, "input"); refused {
+			d.serverHeader(entry.Pos, "header:spec:inputs:"+name+" key must be an alphanumeric string", 1)
+
+			continue
+		}
+		d.input = len(spec.Order)
 		spec.Order = append(spec.Order, entry.Key)
-		spec.Inputs[entry.Key] = d.input(entry)
+		spec.Inputs[entry.Key] = d.declaration(entry)
 	}
 	d.references(spec)
 
 	return spec
 }
 
-func (d *decls) input(entry yamlutil.Entry) *model.Input {
+func (d *decls) rootKeys(root yamlutil.Node) {
+	entries, ok := yamlutil.Mapping(d.file, root)
+	if !ok {
+		return
+	}
+	var unknown []yamlutil.Entry
+	for _, entry := range entries {
+		if entry.Key != specKey {
+			unknown = append(unknown, entry)
+		}
+	}
+	d.unknownKeys("header", unknown)
+}
+
+const specKey = "spec"
+
+func (d *decls) unknownKeys(loc string, unknown []yamlutil.Entry) {
+	if len(unknown) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(unknown))
+	for _, entry := range unknown {
+		keys = append(keys, entry.Key)
+	}
+	d.serverHeader(unknown[0].Pos, loc+" config contains unknown keys: "+strings.Join(keys, ", "), 1)
+}
+
+// As laxly typed as the description of an input: any scalar is a string
+func (d *decls) specDescription(entry yamlutil.Entry) {
+	text, isScalar := yamlutil.Scalar(entry.Value)
+	switch {
+	case !isScalar:
+		d.serverHeader(entry.Pos, "header:spec config description should be a string", 1)
+	case utf8.RuneCountInString(text) > descriptionLimit:
+		d.serverHeader(entry.Pos, fmt.Sprintf("header:spec config description is too long (maximum is %d characters)",
+			descriptionLimit), 1)
+	}
+}
+
+func (d *decls) declaration(entry yamlutil.Entry) *model.Input {
 	in := &model.Input{
 		Type: model.InputTypeString,
 		Pos:  model.At(entry.Pos.File, entry.Pos.Line, entry.Pos.Col),
@@ -106,21 +179,22 @@ func (d *decls) input(entry yamlutil.Entry) *model.Input {
 	}
 	keys, ok := yamlutil.Mapping(d.file, entry.Value)
 	if !ok {
-		d.report(entry.Pos, "input %s is not a mapping of keys", strconv.Quote(entry.Key))
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+entry.Key+" config should be a hash", 2)
 
 		return in
 	}
 
 	held := make(map[string]yamlutil.Entry, len(keys))
+	var unknown []yamlutil.Entry
 	for _, key := range keys {
 		if !slices.Contains(declKeys(), key.Key) {
-			d.report(key.Pos, "input %s does not take a key %s; a declaration takes %s",
-				strconv.Quote(entry.Key), strconv.Quote(key.Key), list(declKeys()))
+			unknown = append(unknown, key)
 
 			continue
 		}
 		held[key.Key] = key
 	}
+	d.unknownKeys("header:spec:inputs:"+entry.Key, unknown)
 
 	in.Type = d.declType(entry.Key, held)
 	d.description(entry.Key, held, in)
@@ -141,15 +215,18 @@ func (d *decls) declType(name string, held map[string]yamlutil.Entry) model.Inpu
 	text, isScalar := yamlutil.Scalar(entry.Value)
 	declared := model.InputType(text)
 	if !isScalar || !declared.Valid() {
-		d.report(entry.Pos, "input %s declares an unknown type, %s; the types are %s",
-			strconv.Quote(name), source(entry.Value, text), list(typeNames()))
+		shown := text
+		if !isScalar {
+			shown = source(entry.Value, text)
+		}
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+name+" input type unknown value: "+shown, 1)
 
 		return model.InputTypeString
 	}
 
 	if declared == model.InputTypeArray {
 		if gate := d.target.Require(gitlabver.FeatInputsArray); gate != nil {
-			d.report(entry.Pos, "input %s: %s", strconv.Quote(name), gate)
+			d.ownHeader(entry.Pos, "input %s: %s", strconv.Quote(name), gate)
 		}
 	}
 
@@ -165,7 +242,7 @@ func (d *decls) description(name string, held map[string]yamlutil.Entry, in *mod
 
 	text, isScalar := yamlutil.Scalar(entry.Value)
 	if !isScalar {
-		d.report(entry.Pos, "the description of input %s is not a scalar", strconv.Quote(name))
+		d.ownHeader(entry.Pos, "the description of input %s is not a scalar", strconv.Quote(name))
 
 		return
 	}
@@ -179,7 +256,8 @@ func (d *decls) regex(name string, held map[string]yamlutil.Entry, in *model.Inp
 	}
 
 	if in.Type != model.InputTypeString {
-		d.report(entry.Pos, "`%s` input: RegEx validation can only be used with string inputs", name)
+		d.inputFinding(errs.Newf("cfg.spec", position(entry.Pos),
+			"`%s` input: RegEx validation can only be used with string inputs", name), rankDefaultRegex)
 	}
 
 	value, decoded := yamlutil.Value(entry.Value)
@@ -204,8 +282,8 @@ func (d *decls) regex(name string, held map[string]yamlutil.Entry, in *model.Inp
 
 	pattern, err := regexp.Compile(text)
 	if err != nil {
-		d.report(entry.Pos, "the regex of input %s does not compile: %s",
-			strconv.Quote(name), compileReason(err))
+		d.inputFinding(errs.Newf("cfg.spec", position(entry.Pos), "`%s` input: invalid regular expression", name).
+			WithHint("the regex does not compile: "+compileReason(err)), rankDefaultRegex)
 
 		return
 	}
@@ -261,27 +339,31 @@ func (d *decls) options(name string, held map[string]yamlutil.Entry, in *model.I
 
 	items, isSequence := yamlutil.Sequence(entry.Value)
 	if !isSequence {
-		d.report(entry.Pos, "header:spec:inputs:%s input options should be an array", name)
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+name+" input options should be an array", 1)
 
 		return
 	}
 
 	if !slices.Contains(optionTypes(d.target), in.Type) {
-		d.report(entry.Pos, "%s", typeTakesNoOptions(name, d.target))
+		d.inputFinding(errs.New("cfg.spec", position(entry.Pos), typeTakesNoOptions(name, d.target)), rankDefaultOptions)
 	}
 	if len(items) > optionsLimit {
-		d.report(entry.Pos, "input %s declares %d options; GitLab takes at most %d",
-			strconv.Quote(name), len(items), optionsLimit)
+		d.serverHeader(entry.Pos, fmt.Sprintf("header:spec:inputs:%s config cannot define more than %d options",
+			name, optionsLimit), 1)
 	}
 
 	in.Options = make([]any, 0, len(items))
-	for _, item := range items {
+	nullAt := -1
+	for i, item := range items {
 		value, decoded := yamlutil.Value(item)
-		if decoded && value == nil {
-			d.report(yamlutil.NodePos(d.file, item),
-				"the options of input %s hold a null value", strconv.Quote(name))
+		if decoded && value == nil && nullAt < 0 {
+			nullAt = i
 		}
 		in.Options = append(in.Options, value)
+	}
+	if nullAt >= 0 {
+		d.serverHeader(yamlutil.NodePos(d.file, items[nullAt]),
+			"header:spec:inputs:"+name+" config options array cannot contain null values", 1)
 	}
 }
 
@@ -299,8 +381,8 @@ func (d *decls) defaultValue(name string, held map[string]yamlutil.Entry, in *mo
 	}
 
 	if !isType(d.target, in.Type, value) {
-		d.report(entry.Pos, "the default of input %s is not %s",
-			strconv.Quote(name), article(in.Type))
+		d.inputFinding(errs.Newf("cfg.spec", position(entry.Pos), "`%s` input: default value is not %s",
+			name, article(in.Type)), rankDefaultType)
 	}
 	if in.Options == nil || !slices.Contains(optionTypes(d.target), in.Type) {
 		return
@@ -308,7 +390,7 @@ func (d *decls) defaultValue(name string, held map[string]yamlutil.Entry, in *mo
 	msg, outside := outsideOptions(in.Type, name, value, in.Options)
 	switch {
 	case msg != "":
-		d.report(entry.Pos, "%s", msg)
+		d.inputFinding(errs.New("cfg.spec", position(entry.Pos), msg), rankDefaultOptions)
 	case len(outside) > 0:
 		d.report(entry.Pos, "the default of input %s is not among its options: %s",
 			strconv.Quote(name), strings.Join(outside, ", "))
@@ -322,55 +404,62 @@ func (d *decls) rules(name string, held map[string]yamlutil.Entry, in *model.Inp
 	}
 
 	if _, also := held["options"]; also {
-		d.report(entry.Pos, "header:spec:inputs:%s config these keys cannot be used together: options, rules", name)
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+name+" config these keys cannot be used together: options, rules", 1)
 	}
 	if _, also := held["default"]; also {
-		d.report(entry.Pos, "header:spec:inputs:%s config these keys cannot be used together: default, rules", name)
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+name+" config these keys cannot be used together: default, rules", 1)
 	}
 	if gate := d.target.Require(gitlabver.FeatInputsRules); gate != nil {
-		d.report(entry.Pos, "input %s: %s", strconv.Quote(name), gate)
+		d.ownHeader(entry.Pos, "input %s: %s", strconv.Quote(name), gate)
 	}
 
 	items, isSequence := yamlutil.Sequence(entry.Value)
 	if !isSequence {
-		d.report(entry.Pos, "the rules of input %s are not a sequence", strconv.Quote(name))
+		d.serverHeader(entry.Pos, "header:spec:inputs:"+name+":rules config should be an array", 1)
 
 		return
 	}
 
 	in.Rules = make([]model.InputRule, 0, len(items))
-	for i, item := range items {
-		in.Rules = append(in.Rules, d.rule(name, i+1, item, in))
+	for _, item := range items {
+		in.Rules = append(in.Rules, d.rule(name, item))
 	}
 }
 
-func (d *decls) rule(name string, n int, node yamlutil.Node, in *model.Input) model.InputRule {
+func (d *decls) rule(name string, node yamlutil.Node) model.InputRule {
 	at := yamlutil.NodePos(d.file, node)
 	rule := model.InputRule{Pos: model.At(at.File, at.Line, at.Col)}
 
 	keys, ok := yamlutil.Mapping(d.file, node)
 	if !ok {
-		d.report(at, "rule %d of input %s is not a mapping of keys", n, strconv.Quote(name))
+		d.ruleHeader(at, name, "config should be a hash")
 
 		return rule
 	}
 	if len(keys) == 0 {
-		d.report(at, "`%s` input: can't be blank", name)
+		d.ruleHeader(at, name, "config can't be blank")
 
 		return rule
 	}
 
 	faulty := false
 	held := make(map[string]yamlutil.Entry, len(keys))
+	var unknown []string
+	var unknownAt yamlutil.Pos
 	for _, key := range keys {
 		if !slices.Contains(ruleKeys(), key.Key) {
-			d.report(key.Pos, "rule %d of input %s does not take a key %s; a rule takes %s",
-				n, strconv.Quote(name), strconv.Quote(key.Key), list(ruleKeys()))
-			faulty = true
+			if unknown == nil {
+				unknownAt = key.Pos
+			}
+			unknown = append(unknown, key.Key)
 
 			continue
 		}
 		held[key.Key] = key
+	}
+	if unknown != nil {
+		d.ruleHeader(unknownAt, name, "config contains unknown keys: "+strings.Join(unknown, ", "))
+		faulty = true
 	}
 
 	if condition, has := held["if"]; has {
@@ -378,14 +467,15 @@ func (d *decls) rule(name string, n int, node yamlutil.Node, in *model.Input) mo
 		if isScalar {
 			rule.If = text
 		}
-		addr := "`" + name + "` input:"
 		at := position(yamlutil.NodePos(d.file, condition.Value))
 		switch hint, verdict := expressionDefect(condition.Value, d.target); verdict {
-		case exprInvalid, exprEvalFails:
-			d.diags.Add(expressionDiag(addr, at, verdict, hint))
-			faulty = true
-		case exprTooManyTokens:
-			d.warns.Add(tokensDiag(addr, at, hint))
+		case exprInvalid, exprEvalFails, exprTooManyTokens:
+			if verdict == exprTooManyTokens {
+				verdict = exprInvalid
+			}
+			e := expressionDiag(ruleLoc(name), at, verdict, hint)
+			e.Msg = ruleText(e.Msg)
+			d.headerDiag(e)
 			faulty = true
 		case exprValid:
 		}
@@ -408,15 +498,15 @@ func (d *decls) rule(name string, n int, node yamlutil.Node, in *model.Input) mo
 
 	hasOptions := len(rule.Options) > 0
 	if !hasDefault {
-		d.report(at, "`%s` input: rule must define 'options' with at least one value and a 'default'", name)
+		d.ruleHeader(at, name, "rule must define 'options' with at least one value and a 'default'")
 	}
 	if hasOptions && len(rule.Options) > optionsLimit {
-		d.report(held["options"].Pos, "`%s` input: cannot define more than %d options", name, optionsLimit)
+		d.ruleHeader(held["options"].Pos, name, fmt.Sprintf("cannot define more than %d options", optionsLimit))
 	}
 	if hasOptions && hasDefault && !slices.ContainsFunc(rule.Options, func(option any) bool {
 		return rawEqual(option, rule.Default)
 	}) {
-		d.report(value.Pos, "`%s` input: default '%s' must be one of the options", name, toS(rule.Default))
+		d.ruleHeader(value.Pos, name, "default '"+toS(rule.Default)+"' must be one of the options")
 	}
 
 	return rule
@@ -430,7 +520,7 @@ func (d *decls) ruleOptions(name string, held map[string]yamlutil.Entry) ([]any,
 
 	items, isSequence := yamlutil.Sequence(entry.Value)
 	if !isSequence {
-		d.report(entry.Pos, "`%s` input: options should be an array", name)
+		d.ruleHeader(entry.Pos, name, "options should be an array")
 
 		return nil, false
 	}
@@ -444,30 +534,107 @@ func (d *decls) ruleOptions(name string, held map[string]yamlutil.Entry) ([]any,
 	return options, true
 }
 
+func ruleLoc(name string) string {
+	return "header:spec:inputs:" + name + ":rules:rule"
+}
+
+// Rules#errors, v18.11.9-ee: the address is cut at the last word of the name, so my-input becomes my-`input`
+func ruleText(text string) string {
+	rewrite := regexp.MustCompile(`(?:header:spec:inputs:)?(\w+):rules:rule (?:base |config )?(.+)`)
+
+	return rewrite.ReplaceAllString(strings.ToLower(text), "`${1}` input: ${2}")
+}
+
+func (d *decls) ruleHeader(pos yamlutil.Pos, name, rest string) {
+	d.headerDiag(errs.New("cfg.spec", position(pos), ruleText(ruleLoc(name)+" "+rest)))
+}
+
+// "#{location} #{error}".downcase, v18.11.9-ee
+func (d *decls) serverHeader(pos yamlutil.Pos, text string, copies int) {
+	e := errs.New("cfg.spec", position(pos), strings.ToLower(text))
+	d.headerDiag(e)
+	for range copies - 1 {
+		d.header = append(d.header, serverFinding{diag: d.diags.Len() - 1, text: e.Msg})
+	}
+}
+
+func (d *decls) ownHeader(pos yamlutil.Pos, format string, args ...any) {
+	d.headerDiag(errs.Newf("cfg.spec", position(pos), format, args...))
+}
+
+func (d *decls) headerDiag(e errs.Error) {
+	d.diags.Add(e)
+	d.headerFailed = true
+	d.header = append(d.header, serverFinding{diag: d.diags.Len() - 1, text: e.Msg})
+}
+
+func (d *decls) inputFinding(e errs.Error, rank int) {
+	d.diags.Add(e)
+	d.inputs = append(d.inputs, serverFinding{diag: d.diags.Len() - 1, input: d.input, rank: rank, text: e.Msg})
+}
+
 func (d *decls) references(spec *model.Spec) {
 	edges := make(map[string][]string, len(spec.Order))
+	type below struct {
+		at       yamlutil.Pos
+		n        int
+		from, to string
+	}
+	var downward []below
 
-	for _, name := range spec.Order {
+	for i, name := range spec.Order {
 		in := spec.Inputs[name]
 		if in == nil {
 			continue
 		}
-		for i, rule := range in.Rules {
+		for r, rule := range in.Rules {
 			for _, ref := range d.namedInputs(rule.If) {
 				if _, declared := spec.Inputs[ref]; !declared {
-					d.report(yamlPos(rule.Pos), "rule %d of input %s references an undefined input %s",
-						i+1, strconv.Quote(name), strconv.Quote(ref))
+					d.refWarn(yamlPos(rule.Pos), "rule %d of input %s references an undefined input %s",
+						r+1, strconv.Quote(name), strconv.Quote(ref))
 
 					continue
 				}
 				if !slices.Contains(edges[name], ref) {
 					edges[name] = append(edges[name], ref)
 				}
+				if slices.Index(spec.Order, ref) > i {
+					downward = append(downward, below{at: yamlPos(rule.Pos), n: r + 1, from: name, to: ref})
+				}
 			}
 		}
 	}
 
+	for _, b := range downward {
+		if reaches(edges, b.to, b.from) {
+			continue
+		}
+		d.refWarn(b.at, "rule %d of input %s reads input %s, which is declared below it: GitLab evaluates the inputs "+
+			"in declaration order, so the rule sees %s only when a value is passed for it",
+			b.n, strconv.Quote(b.from), strconv.Quote(b.to), strconv.Quote(b.to))
+	}
+
 	d.cycles(spec, edges)
+}
+
+func reaches(edges map[string][]string, from, to string) bool {
+	seen := map[string]bool{from: true}
+	queue := []string{from}
+	for len(queue) > 0 {
+		name := queue[0]
+		queue = queue[1:]
+		if name == to {
+			return true
+		}
+		for _, next := range edges[name] {
+			if !seen[next] {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+
+	return false
 }
 
 func (d *decls) cycles(spec *model.Spec, edges map[string][]string) {
@@ -491,7 +658,7 @@ func (d *decls) cycles(spec *model.Spec, edges map[string][]string) {
 				if in := spec.Inputs[next]; in != nil {
 					at = in.Pos
 				}
-				d.report(yamlPos(at), "the rules of input %s form a cycle: %s",
+				d.refWarn(yamlPos(at), "the rules of input %s form a cycle: %s",
 					strconv.Quote(next), cycleText(stack, next))
 			case unseen:
 				walk(next)
@@ -559,6 +726,10 @@ func (d *decls) report(pos yamlutil.Pos, format string, args ...any) {
 
 func (d *decls) warn(pos yamlutil.Pos, format string, args ...any) {
 	d.warns.Addf("cfg.spec", position(pos), format, args...)
+}
+
+func (d *decls) refWarn(pos yamlutil.Pos, format string, args ...any) {
+	d.warns.Addf("cfg.inputrefs", position(pos), format, args...)
 }
 
 func isType(target gitlabver.Target, t model.InputType, value any) bool {
@@ -742,8 +913,13 @@ func outsideOptions(t model.InputType, name string, value any, options []any) (s
 }
 
 func typeTakesNoOptions(name string, target gitlabver.Target) string {
-	return fmt.Sprintf("`%s` input: Options can only be used with %s inputs",
-		name, list(names(optionTypes(target))))
+	types := names(optionTypes(target))
+	joined := list(types)
+	if len(types) > 2 {
+		joined = strings.Join(types[:len(types)-1], ", ") + ", and " + types[len(types)-1]
+	}
+
+	return fmt.Sprintf("`%s` input: Options can only be used with %s inputs", name, joined)
 }
 
 func kindOf(value any) string {
@@ -798,10 +974,6 @@ func optionTypes(t gitlabver.Target) []model.InputType {
 	}
 
 	return out
-}
-
-func typeNames() []string {
-	return names(model.InputTypes())
 }
 
 func names(types []model.InputType) []string {

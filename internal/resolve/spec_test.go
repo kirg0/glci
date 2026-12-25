@@ -72,22 +72,60 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "spec: that is not a mapping",
 			src:  "spec: 5\n",
-			want: []string{"spec: is not a mapping of keys"},
+			want: []string{"header:spec config should be a hash"},
+		},
+		{
+			name: "spec: that is a sequence",
+			src:  "spec: [a]\n",
+			want: []string{"header:spec config should be a hash"},
 		},
 		{
 			name: "inputs: that is not a mapping",
 			src:  "spec:\n  inputs: [stage]\n",
-			want: []string{"spec:inputs is not a mapping of input names"},
+			want: []string{"header:spec:inputs config should be a hash"},
 		},
 		{
 			name: "a declaration that is not a mapping",
 			src:  "spec:\n  inputs:\n    stage: test\n",
-			want: []string{`input "stage" is not a mapping of keys`},
+			want: []string{"header:spec:inputs:stage config should be a hash"},
 		},
 		{
 			name: "a key that is not one of the six",
 			src:  "spec:\n  inputs:\n    stage:\n      required: true\n",
-			want: []string{`input "stage" does not take a key "required"`},
+			want: []string{"header:spec:inputs:stage config contains unknown keys: required"},
+		},
+		{
+			name: "two keys that are not one of the six",
+			src:  "spec:\n  inputs:\n    stage:\n      foo: 1\n      bar: 2\n",
+			want: []string{"header:spec:inputs:stage config contains unknown keys: foo, bar"},
+		},
+		{
+			name: "a root key of the header that is not spec",
+			src:  "foo: 1\nspec:\n  inputs:\n    stage:\n",
+			want: []string{"header config contains unknown keys: foo"},
+		},
+		{
+			name: "a key of spec that is none of the four",
+			src:  "spec:\n  foo: 1\n  inputs:\n    stage:\n",
+			want: []string{"header:spec config contains unknown keys: foo"},
+		},
+		{
+			name: "the four keys of spec",
+			src:  "spec:\n  description: text\n  inputs:\n    stage:\n  include: [a.yml]\n  component: [x]\n",
+		},
+		{
+			name: "a description of 257 characters",
+			src:  "spec:\n  description: " + strings.Repeat("a", 257) + "\n  inputs:\n    stage:\n",
+			want: []string{"header:spec config description is too long (maximum is 256 characters)"},
+		},
+		{
+			name: "a description of 256 characters",
+			src:  "spec:\n  description: " + strings.Repeat("a", 256) + "\n  inputs:\n    stage:\n",
+		},
+		{
+			name: "a description that is a sequence",
+			src:  "spec:\n  description: [a]\n  inputs:\n    stage:\n",
+			want: []string{"header:spec config description should be a string"},
 		},
 		{
 			name: "rules: is a key of a declaration",
@@ -96,12 +134,12 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "a type GitLab has no class for",
 			src:  "spec:\n  inputs:\n    stage:\n      type: strng\n",
-			want: []string{`input "stage" declares an unknown type, "strng"; the types are string, number, boolean and array`},
+			want: []string{"header:spec:inputs:stage input type unknown value: strng"},
 		},
 		{
 			name: "a type that is not even a scalar",
 			src:  "spec:\n  inputs:\n    stage:\n      type: [string]\n",
-			want: []string{`input "stage" declares an unknown type, a sequence`},
+			want: []string{"header:spec:inputs:stage input type unknown value"},
 		},
 		{
 			name:    "type: array below the release that has it",
@@ -118,6 +156,21 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 			name: "options on a boolean input",
 			src:  "spec:\n  inputs:\n    verbose:\n      type: boolean\n      options: [true, false]\n",
 			want: []string{"`verbose` input: Options can only be used with"},
+		},
+		{
+			name:    "options on a boolean input from 19.0",
+			src:     "spec:\n  inputs:\n    verbose:\n      type: boolean\n      options: [true, false]\n",
+			version: "19.0",
+			want:    []string{"`verbose` input: Options can only be used with string, number, and array inputs"},
+		},
+		{
+			name: "51 options",
+			src:  "spec:\n  inputs:\n    a:\n      options: [" + strings.TrimSuffix(strings.Repeat("o, ", 51), ", ") + "]\n",
+			want: []string{"header:spec:inputs:a config cannot define more than 50 options"},
+		},
+		{
+			name: "50 options",
+			src:  "spec:\n  inputs:\n    a:\n      options: [" + strings.TrimSuffix(strings.Repeat("o, ", 50), ", ") + "]\n",
 		},
 		{
 			name:    "options on an array input below 19.0",
@@ -138,7 +191,7 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "options that hold a null",
 			src:  "spec:\n  inputs:\n    level:\n      options: [low, ~, high]\n",
-			want: []string{`the options of input "level" hold a null value`},
+			want: []string{"header:spec:inputs:level config options array cannot contain null values"},
 		},
 		{
 			name: "options null next to a default",
@@ -151,7 +204,7 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "a default that is not a number",
 			src:  "spec:\n  inputs:\n    count:\n      type: number\n      default: five\n",
-			want: []string{`the default of input "count" is not a number`},
+			want: []string{"`count` input: default value is not a number"},
 		},
 		{
 			name: "a number written as a string",
@@ -160,18 +213,18 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "a default that is not a boolean",
 			src:  "spec:\n  inputs:\n    verbose:\n      type: boolean\n      default: yes please\n",
-			want: []string{`the default of input "verbose" is not a boolean`},
+			want: []string{"`verbose` input: default value is not a boolean"},
 		},
 		{
 			name: "a default that is not an array",
 			src:  "spec:\n  inputs:\n    steps:\n      type: array\n      default: one\n",
-			want: []string{`the default of input "steps" is not an array`},
+			want: []string{"`steps` input: default value is not an array"},
 		},
 		{
 			name: "a default of the wrong type and outside the options",
 			src:  "spec:\n  inputs:\n    count:\n      type: number\n      options: [1, 2]\n      default: five\n",
 			want: []string{
-				`the default of input "count" is not a number`,
+				"`count` input: default value is not a number",
 				"`count` input: `five` cannot be used because it is not in the list of the allowed options",
 			},
 		},
@@ -221,22 +274,22 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 		{
 			name: "a regex that does not parse at all",
 			src:  "spec:\n  inputs:\n    level:\n      regex: '[unclosed'\n",
-			want: []string{`the regex of input "level" does not compile: missing closing ]: "[unclosed"`},
+			want: []string{"`level` input: invalid regular expression"},
 		},
 		{
 			name: "a lookbehind, which RE2 does not have",
 			src:  "spec:\n  inputs:\n    level:\n      regex: '(?<=v)\\d+'\n",
-			want: []string{`the regex of input "level" does not compile: invalid named capture`},
+			want: []string{"`level` input: invalid regular expression"},
 		},
 		{
 			name: "a backreference, which RE2 does not have",
 			src:  "spec:\n  inputs:\n    level:\n      regex: '(a)\\1'\n",
-			want: []string{`the regex of input "level" does not compile: invalid escape sequence`},
+			want: []string{"`level` input: invalid regular expression"},
 		},
 		{
 			name: `a \Z, which RE2 does not have`,
 			src:  "spec:\n  inputs:\n    level:\n      regex: '\\A(low|high)\\Z'\n",
-			want: []string{`the regex of input "level" does not compile: invalid escape sequence`},
+			want: []string{"`level` input: invalid regular expression"},
 		},
 		{
 			name: "a regex on a number input",
@@ -254,13 +307,23 @@ func TestSpecReportsEveryDeclarationGitLabRefuses(t *testing.T) {
 			src:  "spec:\n  inputs:\n    level:\n      default: verylowest\n      regex: (low|high)\n",
 		},
 		{
+			name: "a null input name",
+			src:  "spec:\n  inputs:\n    ~:\n      default: x\n",
+			want: []string{"header:spec:inputs:input key must be an alphanumeric string"},
+		},
+		{
+			name:    "options on an array input at 19.0 with the default among them",
+			src:     "spec:\n  inputs:\n    tags:\n      type: array\n      options: [docker, shell]\n      default: [docker]\n",
+			version: "19.0",
+		},
+		{
 			name: "three inputs, three mistakes, one report",
 			src: "spec:\n  inputs:\n    stage:\n      type: strng\n" +
 				"    count:\n      type: number\n      default: five\n" +
 				"    verbose:\n      type: boolean\n      options: [true]\n",
 			want: []string{
-				`input "stage" declares an unknown type, "strng"`,
-				`the default of input "count" is not a number`,
+				"header:spec:inputs:stage input type unknown value: strng",
+				"`count` input: default value is not a number",
 				"`verbose` input: Options can only be used with",
 			},
 		},
@@ -523,18 +586,18 @@ func TestSpecReadsTheRulesOfAnInput(t *testing.T) {
 		{
 			name: "rules that are not a sequence",
 			src:  "spec:\n  inputs:\n    stage:\n      rules:\n        if: $CI\n",
-			want: []string{`the rules of input "stage" are not a sequence`},
+			want: []string{"header:spec:inputs:stage:rules config should be an array"},
 		},
 		{
 			name: "a rule that is not a mapping",
 			src:  "spec:\n  inputs:\n    stage:\n      rules:\n        - test\n",
-			want: []string{`rule 1 of input "stage" is not a mapping of keys`},
+			want: []string{"`stage` input: should be a hash"},
 		},
 		{
 			name: "a key a rule does not take",
 			src: "spec:\n  inputs:\n    stage:\n      rules:\n        - if: $CI\n          default: test\n" +
 				"        - default: prod\n          when: always\n",
-			want: []string{`rule 2 of input "stage" does not take a key "when"; a rule takes `},
+			want: []string{"`stage` input: contains unknown keys: when"},
 		},
 		{
 			name: "the options of a rule that are not a sequence",
@@ -568,24 +631,6 @@ func TestSpecReadsTheRulesOfAnInput(t *testing.T) {
 			want: []string{"header:spec:inputs:stage config these keys cannot be used together: default, rules"},
 		},
 		{
-			// Stricter than GitLab on purpose, the oracle accepts it: ADR-0112
-			name: "a rule that reads an input nobody declared",
-			src:  "spec:\n  inputs:\n    stage:\n      rules:\n        - if: '$[[ inputs.missing ]] == \"y\"'\n          default: test\n",
-			want: []string{`rule 1 of input "stage" references an undefined input "missing"`},
-		},
-		{
-			// Stricter than GitLab on purpose, the oracle accepts it: ADR-0112
-			name: "two inputs whose rules read each other",
-			src: "spec:\n  inputs:\n    a:\n      rules:\n        - if: '$[[ inputs.b ]] == \"y\"'\n          default: x\n" +
-				"    b:\n      rules:\n        - if: '$[[ inputs.a ]] == \"y\"'\n          default: y\n",
-			want: []string{`the rules of input "a" form a cycle: "a" -> "b" -> "a"`},
-		},
-		{
-			name: "an input whose rule reads itself",
-			src:  "spec:\n  inputs:\n    a:\n      rules:\n        - if: '$[[ inputs.a ]] == \"y\"'\n          default: x\n",
-			want: []string{`the rules of input "a" form a cycle: "a" -> "a"`},
-		},
-		{
 			name: "an input named only inside a string literal is no reference",
 			src: "spec:\n  inputs:\n    a:\n      default: x\n    b:\n      rules:\n" +
 				"        - if: '$[[ inputs.a ]] == \"$[[ inputs.typo ]]\"'\n          default: y\n",
@@ -599,7 +644,7 @@ func TestSpecReadsTheRulesOfAnInput(t *testing.T) {
 			name: "an undeclared input outside any literal is still reported",
 			src: "spec:\n  inputs:\n    b:\n      rules:\n" +
 				"        - if: '$[[ inputs.typo ]] == \"x\"'\n          default: y\n",
-			want: []string{`rule 1 of input "b" references an undefined input "typo"`},
+			want: nil,
 		},
 		{
 			name: "rules with a default and no options",
@@ -655,7 +700,7 @@ func TestSpecPlacesARuleDiagnosticAtTheRule(t *testing.T) {
 			t.Fatalf("phase 3b reported %v, want one diagnostic about the second rule: its unknown key, and not its missing default", messages(diags))
 		}
 		e := diags.Errs[0]
-		if !strings.Contains(e.Msg, `does not take a key "when"`) || e.Pos != errs.At("ci.yml", 7, 11) {
+		if !strings.Contains(e.Msg, "contains unknown keys: when") || e.Pos != errs.At("ci.yml", 7, 11) {
 			t.Errorf("phase 3b reported %q at %s, want the key when: at ci.yml:7:11", e.Msg, e.Pos)
 		}
 	})
@@ -685,7 +730,7 @@ func TestSpecSkipsTheCustomChecksOfARuleWithAnErrorOfItsOwn(t *testing.T) {
 		code  string
 		frags []string
 	}
-	unknownWhen := finding{"cfg.spec", []string{`"stage"`, `does not take a key "when"`}}
+	unknownWhen := finding{"cfg.spec", []string{"`stage` input: contains unknown keys: when"}}
 
 	const head = "spec:\n  inputs:\n    m:\n      default: v\n    a:\n"
 
@@ -929,4 +974,203 @@ func positions(list errs.List) []string {
 	}
 
 	return out
+}
+
+func TestSpecWarnsWithCfgInputrefsAboutWhatTheServerAccepts(t *testing.T) {
+	t.Parallel()
+
+	const below = "which is declared below it: GitLab evaluates the inputs in declaration order, so the rule sees %s only when a value is passed for it"
+	tests := []struct {
+		name string
+		src  string
+		want []string
+		why  string
+	}{
+		{
+			name: "a rule that reads an input nobody declared",
+			src:  "spec:\n  inputs:\n    stage:\n      rules:\n        - if: '$[[ inputs.missing ]] == \"y\"'\n          default: test\n",
+			want: []string{`rule 1 of input stage references an undefined input missing`},
+			why:  "ADR-0112 text, now a Warn: the server reads the missing input as nil",
+		},
+		{
+			name: "an undeclared input in the second rule",
+			src: "spec:\n  inputs:\n    stage:\n      rules:\n        - if: $CI\n          default: test\n" +
+				"        - if: '$[[ inputs.typo ]] == \"x\"'\n          default: prod\n",
+			want: []string{`rule 2 of input stage references an undefined input typo`},
+			why:  "the number is the rule's own",
+		},
+		{
+			name: "a rule that reads an input declared below it",
+			src: "spec:\n  inputs:\n    a:\n      rules:\n        - if: '$[[ inputs.b ]] == \"y\"'\n          default: x\n" +
+				"    b:\n      default: y\n",
+			want: []string{"rule 1 of input a reads input b, " + fmt.Sprintf(below, "b")},
+			why:  "ADR-0443: a forward reference that is no cycle",
+		},
+		{
+			name: "a rule that reads an input declared above it",
+			src: "spec:\n  inputs:\n    b:\n      default: y\n" +
+				"    a:\n      rules:\n        - if: '$[[ inputs.b ]] == \"y\"'\n          default: x\n",
+			why: "control: the declaration order the server evaluates in",
+		},
+		{
+			name: "two inputs whose rules read each other",
+			src: "spec:\n  inputs:\n    a:\n      rules:\n        - if: '$[[ inputs.b ]] == \"y\"'\n          default: x\n" +
+				"    b:\n      rules:\n        - if: '$[[ inputs.a ]] == \"y\"'\n          default: y\n",
+			want: []string{`the rules of input a form a cycle: a -> b -> a`},
+			why:  "the forward reference lies on the cycle and is not printed apart",
+		},
+		{
+			name: "an input whose rule reads itself",
+			src:  "spec:\n  inputs:\n    a:\n      rules:\n        - if: '$[[ inputs.a ]] == \"y\"'\n          default: x\n",
+			want: []string{`the rules of input a form a cycle: a -> a`},
+			why:  "a self-reference is a cycle, not a forward reference",
+		},
+		{
+			name: "a forward reference next to a cycle elsewhere",
+			src: "spec:\n  inputs:\n    c:\n      rules:\n        - if: '$[[ inputs.d ]] == \"y\"'\n          default: x\n" +
+				"    d:\n      default: y\n" +
+				"    a:\n      rules:\n        - if: '$[[ inputs.a ]] == \"y\"'\n          default: x\n",
+			want: []string{
+				"rule 1 of input c reads input d, " + fmt.Sprintf(below, "d"),
+				`the rules of input a form a cycle: a -> a`,
+			},
+			why: "the suppression is per cycle, not per file",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			read, diags := readSpec(t, tt.src, "")
+			if !diags.IsEmpty() {
+				t.Fatalf("phase 3b blocked with %v, want only warnings: %s", messages(diags), tt.why)
+			}
+			var got []string
+			for _, w := range read.Warnings.Errs {
+				if w.Code != "cfg.inputrefs" {
+					continue
+				}
+				got = append(got, strings.ReplaceAll(w.Msg, `"`, ""))
+				if w.Pos.File != "ci.yml" || w.Pos.Line == 0 {
+					t.Errorf("warning %q is placed at %s, want a line of ci.yml", w.Msg, w.Pos)
+				}
+			}
+			if len(got) != len(tt.want) {
+				t.Fatalf("cfg.inputrefs warnings = %q, want %q (%s)", got, tt.want, tt.why)
+			}
+			for i := range tt.want {
+				if got[i] != tt.want[i] {
+					t.Errorf("warning %d = %q\nwant %q (%s)", i, got[i], tt.want[i], tt.why)
+				}
+			}
+			if again, _ := readSpec(t, tt.src, ""); strings.Join(messages(again.Warnings), "\n") != strings.Join(messages(read.Warnings), "\n") {
+				t.Errorf("a second read gives %q, want the same warnings in the same order", messages(again.Warnings))
+			}
+		})
+	}
+}
+
+func TestSpecKeepsTheCompileDetailOfARegexInTheHint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		pattern string
+		detail  string
+	}{
+		{"an unclosed bracket", `[unclosed`, `missing closing ]: "[unclosed"`},
+		{"a lookbehind", `(?<=v)\d+`, "invalid named capture"},
+		{"a backreference", `(a)\1`, "invalid escape sequence"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, diags := specOf(t, "spec:\n  inputs:\n    level:\n      regex: '"+tt.pattern+"'\n", "")
+			if diags.Len() != 1 {
+				t.Fatalf("phase 3b reported %v, want one diagnostic", messages(diags))
+			}
+			got := diags.Errs[0]
+			if got.Msg != "`level` input: invalid regular expression" {
+				t.Errorf("message = %q, want the server's text", got.Msg)
+			}
+			if !strings.Contains(got.Hint, tt.detail) {
+				t.Errorf("hint = %q, want the compile detail %q", got.Hint, tt.detail)
+			}
+		})
+	}
+}
+
+func TestSpecRefusesARuleIfAsTheServerDoes(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		input  string
+		cond   string
+		want   string
+		hasHnt string
+	}{
+		{name: "a broken expression", input: "a", cond: "$A ==", want: "`a` input: if invalid expression syntax"},
+		{name: "an input name with a dash", input: "my-input", cond: "$A ==", want: "header:spec:inputs:my-`input` input: if invalid expression syntax"},
+		{name: "100 tokens", input: "a", cond: tokenExpr(t, 100), want: "`a` input: if invalid expression syntax", hasHnt: tooManyTokens},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			src := "spec:\n  inputs:\n    " + tt.input + ":\n      rules:\n        - if: '" + tt.cond + "'\n          default: x\n"
+			read, diags := readSpec(t, src, "")
+
+			if diags.Len() != 1 {
+				t.Fatalf("phase 3b reported %v, want one diagnostic", messages(diags))
+			}
+			got := diags.Errs[0]
+			if got.Msg != tt.want {
+				t.Errorf("message = %q\nwant %q", got.Msg, tt.want)
+			}
+			if got.Code != "cfg.rules" {
+				t.Errorf("code = %q, want cfg.rules: an if of a rule is read under cfg.rules", got.Code)
+			}
+			if !strings.Contains(got.Hint, tt.hasHnt) {
+				t.Errorf("hint = %q, want it to hold %q", got.Hint, tt.hasHnt)
+			}
+			if line := strings.Count(strings.SplitN(src, "- if:", 2)[0], "\n") + 1; got.Pos.Line != line {
+				t.Errorf("positioned at %s, want line %d, the rule", got.Pos, line)
+			}
+			if limits := codeOnly(read.Warnings, limitsCode); len(limits) != 0 {
+				t.Errorf("warnings = %v, want no cfg.limits", messages(read.Warnings))
+			}
+		})
+	}
+}
+
+func TestValuesMatchAnUnanchoredRegexAnywhereInTheValue(t *testing.T) {
+	t.Parallel()
+
+	t.Log("expectation from GitLab 18.11 source, Ci::Inputs::Builder regex check: the pattern is matched, not anchored (tail 378)")
+
+	tests := []struct {
+		name    string
+		pattern string
+		match   bool
+	}{
+		{name: "an unanchored pattern finds a digit inside", pattern: "[0-9]", match: true},
+		{name: "an anchored pattern refuses the same value", pattern: "^[0-9]$"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			src := "spec:\n  inputs:\n    x:\n      regex: '" + tt.pattern + "'\n"
+			_, diags := settle(t, src, carried(resolve.SourceInputFlag, map[string]any{"x": "x5y"}))
+			if tt.match {
+				wantValues(t, diags, nil)
+
+				return
+			}
+			wantValues(t, diags, []string{`gives input "x" a value that does not match its regex "` + tt.pattern + `"`})
+		})
+	}
 }

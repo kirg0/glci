@@ -658,11 +658,7 @@ func TestStrategyInputsOfTheFormReachTheSubstitute(t *testing.T) {
 	t.Parallel()
 
 	const body = "spec:\n  inputs:\n    stage:\n      options: [test, build]\n---\na:\n  stage: $[[ inputs.stage ]]\n"
-	src := "include:\n  - component: " + zzzFQDN + "/g/p/scan@1.0.0\n    inputs:\n      stage: deploy\n"
-	want := []string{
-		"`stage` input: `deploy` cannot be used because it is not in the list of allowed options",
-		`input "stage" is declared here with options the value provided for it is not in: deploy`,
-	}
+	src := "include:\n  - component: " + zzzFQDN + "/g/p/scan@1.0.0\n    inputs:\n      stage: build\n"
 	tests := []struct {
 		name string
 		rule resolve.IncludeRule
@@ -680,22 +676,17 @@ func TestStrategyInputsOfTheFormReachTheSubstitute(t *testing.T) {
 				return resolve.ProjectAnswer{Body: []byte(body), SHA: zzzSHA}, nil
 			})
 
-			res, _ := runWith(t, repo(t, tt.root), rootFile, src, includeOptions{Project: port, FQDN: zzzFQDN, Rules: []resolve.IncludeRule{tt.rule}})
+			res, diags := runWith(t, repo(t, tt.root), rootFile, src, includeOptions{Project: port, FQDN: zzzFQDN, Rules: []resolve.IncludeRule{tt.rule}})
 
+			if !diags.IsEmpty() {
+				t.Fatalf("phase 3 = %v, want no diagnostics: build is among the options", messages(diags))
+			}
 			if len(res.Files) != 1 {
 				t.Fatalf("fetched %v, want one file", names(res))
 			}
-			file := res.Files[0]
-			read, diags := resolve.Spec(file.Specs, resolve.SpecOptions{Target: target(t, "")})
-			if !diags.IsEmpty() {
-				t.Fatalf("reading the header = %v, want a header it accepts", messages(diags))
+			if diff := cmp.Diff(map[string]any{"stage": "build"}, resolve.IncludeInputs(res.Files[0]).Values); diff != "" {
+				t.Errorf("the inputs the substitute received (-want +got):\n%s", diff)
 			}
-			_, diags = resolve.Values(read.Spec, resolve.ValuesOptions{
-				Target:  target(t, ""),
-				Sources: []resolve.ValueSource{resolve.IncludeInputs(file)},
-				At:      file.IncludedAt,
-			})
-			wantValues(t, diags, want)
 		})
 	}
 }

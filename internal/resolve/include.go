@@ -251,13 +251,17 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 		f.template = &templateRoot{file: st.File, sources: sources}
 	} else {
 		rootSources, _ := splitAsked(sources)
+		before := f.diags.Len()
 		if st.Specs == nil {
 			f.rootWithoutSpec(st.File, rootSources)
 		}
 		spec, body, _ = f.inputs(st.File, body, st.Specs, rootSources, errs.Position{}, env)
+		f.refused = f.diags.Len() != before
 	}
 
-	f.walk(ctx, st.File, body, env)
+	if !f.refused {
+		f.walk(ctx, st.File, body, env)
+	}
 	if f.template != nil {
 		spec = f.template.spec
 		st.MissingInputs = f.template.missing
@@ -717,6 +721,7 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 		site:       site,
 	}
 	templated := f.template != nil && caller == f.template.file
+	before := f.diags.Len()
 	if parsed.Specs == nil {
 		f.inputsWithoutSpec(inc)
 		if templated {
@@ -730,7 +735,13 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 	spec, incBody, missing := f.inputs(name, body, parsed.Specs, sources, at, env)
 	inc.Body = incBody
 	if templated {
-		f.template.spec, f.template.missing, f.template.included = spec, missing, true
+		f.template.spec, f.template.missing = spec, missing
+	}
+	if f.diags.Len() != before {
+		return
+	}
+	if templated {
+		f.template.included = true
 	}
 
 	self := f.current
@@ -750,11 +761,19 @@ func (f *fetcher) inputs(file string, body yamlutil.Node, specs *yamlutil.SpecHe
 		return nil, body, MissingInputs{}
 	}
 
-	declared, diags := Spec(specs, SpecOptions{Target: f.target})
-	f.diags.Append(diags)
+	declared, specDiags := Spec(specs, SpecOptions{Target: f.target})
 	f.warns.Append(declared.Warnings)
+	if declared.HeaderFailed {
+		f.diags.Append(specDiags)
+
+		return declared.Spec, body, MissingInputs{}
+	}
 
 	values, diags := Values(declared.Spec, ValuesOptions{Target: f.target, Sources: sources, At: at})
+	if len(declared.findings) > 0 {
+		specDiags, diags = joinLine(specDiags, diags, declared.findings, values)
+	}
+	f.diags.Append(specDiags)
 	f.diags.Append(diags)
 	f.warns.Append(values.Warnings)
 

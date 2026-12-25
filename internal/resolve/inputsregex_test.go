@@ -151,7 +151,7 @@ func TestSpecGatesADefaultOfAnyTypeForAStringInputByTarget(t *testing.T) {
 		version string
 		want    []string
 	}{
-		{name: "below the border", version: "17.10", want: []string{`the default of input "s" is not a string`}},
+		{name: "below the border", version: "17.10", want: []string{"`s` input: default value is not a string"}},
 		{name: "at the border", version: "17.11"},
 	}
 

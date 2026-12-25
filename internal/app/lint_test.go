@@ -151,7 +151,7 @@ func TestLintReportsAMissingFileAsAnEnvironmentError(t *testing.T) {
 func TestLintCarriesTheSpecHeader(t *testing.T) {
 	t.Parallel()
 
-	file := write(t, "component.yml", "spec:\n  inputs:\n    stage:\n    image:\n---\nbuild:\n  script: [make]\n")
+	file := write(t, "component.yml", "spec:\n  inputs:\n    stage:\n      default: test\n    image:\n      default: alpine\n---\nbuild:\n  script: [make]\n")
 
 	res, err := app.Lint(context.Background(), app.LintOptions{File: file}, emitter(&recorder{}))
 	if err != nil {

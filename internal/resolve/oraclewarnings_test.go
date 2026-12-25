@@ -12,7 +12,7 @@ import (
 func oracleWarnings(l errs.List) []string {
 	var out []string
 	for _, e := range l.Errs {
-		if e.Code == "cfg.stages" || e.Code == "cfg.accepted" {
+		if e.Code == "cfg.stages" || e.Code == "cfg.accepted" || e.Code == "cfg.inputrefs" {
 			continue
 		}
 		out = append(out, e.Msg)
@@ -27,6 +27,7 @@ func TestOracleWarningsDropsOnlyGlciOwnIDs(t *testing.T) {
 	l := errs.List{Errs: []errs.Error{
 		{Code: "cfg.stages", Msg: "a"},
 		{Code: "cfg.accepted", Msg: "b"},
+		{Code: "cfg.inputrefs", Msg: "e"},
 		{Code: "zzz.warn", Msg: "c"},
 		{Code: "cfg.unknown_key", Msg: "d"},
 	}}

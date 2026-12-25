@@ -604,8 +604,8 @@ func TestAsTemplateReportsAMissingInputAsWithoutIt(t *testing.T) {
 		}
 		rest = append(rest, f)
 	}
-	if jobs != 1 {
-		t.Errorf("control: %d cfg.jobs findings, want 1, the file has hidden jobs only:\n%s", jobs, control.stderr)
+	if jobs != 0 {
+		t.Errorf("control: %d cfg.jobs findings, want none: an input error of the root ends the resolve after phase 3, before the jobs are read:\n%s", jobs, control.stderr)
 	}
 	if diff := cmp.Diff(want, rest); diff != "" {
 		t.Errorf("control: the findings besides cfg.jobs (-want +got) differ from the ones under the mode:\n%s", diff)

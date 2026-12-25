@@ -17,6 +17,12 @@ import (
 
 const maxFunctions = 3
 
+// Template::MAX_BLOCKS and Access::MAX_INDICES, v18.11.9-ee
+const (
+	maxBlocks  = 10_000
+	maxIndices = 5
+)
+
 type InterpOptions struct {
 	Values    map[string]any
 	Target    gitlabver.Target
@@ -32,6 +38,11 @@ type InterpResult struct {
 
 func Interpolate(file string, body yamlutil.Node, opts InterpOptions) (InterpResult, errs.List) {
 	i := &interp{file: file, values: opts.Values, target: opts.Target, vars: opts.Variables.once()}
+	if at, over := tooManyBlocks(file, body); over {
+		i.report(at, "too many interpolation blocks")
+
+		return InterpResult{Body: body}, i.diags
+	}
 	out := yamlutil.MapScalars(file, body, i.scalar)
 
 	return InterpResult{Body: out, Warnings: i.warns, Variables: slices.Sorted(maps.Keys(i.reads))}, i.diags
@@ -60,6 +71,29 @@ func (i *interp) read(name string) {
 // BLOCK_REGEXP transcribed, not improved: "$[[ a ]]" and a block broken across lines stay text, ADR-0116
 func blockPattern() *regexp.Regexp {
 	return regexp.MustCompile(`\$\[\[\s*(\S.*?\S)\s*\]\]`)
+}
+
+func tooManyBlocks(file string, body yamlutil.Node) (yamlutil.Pos, bool) {
+	seen := make(map[string]bool)
+	var at yamlutil.Pos
+	over := false
+	yamlutil.MapScalars(file, body, func(text string, pos yamlutil.Pos, _ bool) (any, bool) {
+		if over {
+			return nil, false
+		}
+		for _, m := range blockPattern().FindAllStringIndex(text, -1) {
+			seen[text[m[0]:m[1]]] = true
+			if len(seen) > maxBlocks {
+				at, over = pos, true
+
+				break
+			}
+		}
+
+		return nil, false
+	})
+
+	return at, over
 }
 
 func (i *interp) scalar(text string, pos yamlutil.Pos, key bool) (any, bool) {
@@ -124,8 +158,23 @@ func (i *interp) eval(data string, pos yamlutil.Pos) (any, bool) {
 }
 
 func (i *interp) access(path string, pos yamlutil.Pos) (any, bool) {
+	segments := strings.Split(path, ".")
+	if len(segments) < 2 {
+		i.report(pos, "invalid pattern used for interpolation. valid pattern is $[[ inputs.input ]]")
+
+		return nil, false
+	}
+	indices := regexp.MustCompile(`\[\d+\]`)
+	for _, segment := range segments {
+		if len(indices.FindAllStringIndex(segment, -1)) > maxIndices {
+			i.report(pos, "too many array indices in `%s` (maximum depth: %d)", path, maxIndices)
+
+			return nil, false
+		}
+	}
+
 	var current any = map[string]any{"inputs": i.values}
-	for _, segment := range strings.Split(path, ".") {
+	for _, segment := range segments {
 		holder, isMap := current.(map[string]any)
 		if !isMap {
 			i.unknown(pos, segment, path)
@@ -161,7 +210,7 @@ func (i *interp) apply(call string, value any, pos yamlutil.Pos, last bool) (any
 			return nil, false
 		}
 		if fn.returnsList && !last {
-			i.report(pos, "error in `%s` function: %s() must be the last function in a chain (it returns an array, not a string)", fn.name, fn.name)
+			i.report(pos, "%s() must be the last function in a chain (it returns an array, not a string)", fn.name)
 
 			return nil, false
 		}

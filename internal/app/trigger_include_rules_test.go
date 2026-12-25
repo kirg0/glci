@@ -36,7 +36,7 @@ func TestTriggerIncludeRulesAreReadLikeIncludeRules(t *testing.T) {
 		{name: "a bad if", rules: `[{if: "$A =="}]`, has: "jobs:child:trigger:include:include:rules:rule if invalid expression syntax"},
 		{name: "exists with an unknown key", rules: "[{exists: {foo: 1}}]"},
 		{name: "exists with a ref and no project", rules: "[{exists: {paths: [a], ref: x}}]"},
-		{name: "an if of 100 tokens", rules: `[{if: '` + strings.Join(tokens, " || ") + `'}]`},
+		{name: "an if of 100 tokens", rules: `[{if: '` + strings.Join(tokens, " || ") + `'}]`, has: "jobs:child:trigger:include:include:rules:rule if invalid expression syntax"},
 	}
 
 	lint := func(t *testing.T, files map[string]string) app.LintResult {
@@ -75,14 +75,14 @@ func TestTriggerIncludeRulesAreReadLikeIncludeRules(t *testing.T) {
 			}
 
 			if len(viaInclude.Diags.Errs) == 0 {
+				if tc.has != "" {
+					t.Errorf("include: says nothing, want a diagnostic like %q", tc.has)
+				}
 				if len(viaTrigger.Diags.Errs) != 0 {
 					t.Errorf("trigger:include diagnostics = %v, include: says none", viaTrigger.Diags.Errs)
 				}
 				if got, want := len(limitsOf(viaTrigger.Warnings.Errs)), len(limitsOf(viaInclude.Warnings.Errs)); got != want {
 					t.Errorf("trigger:include cfg.limits warnings = %d, include: has %d", got, want)
-				}
-				if tc.name == "an if of 100 tokens" && len(limitsOf(viaTrigger.Warnings.Errs)) != 1 {
-					t.Errorf("warnings = %v, want exactly one cfg.limits", viaTrigger.Warnings.Errs)
 				}
 
 				return

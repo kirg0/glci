@@ -213,6 +213,7 @@ type ParseResult struct {
 type SpecHeader struct {
 	Node     Node
 	Position Pos
+	Root     Node
 }
 
 func Parse(file string, src []byte) (*ParseResult, errs.List) {
@@ -403,7 +404,7 @@ func parseSpecHeader(file string, bodyNode ast.Node) *SpecHeader {
 		return nil
 	}
 
-	return &SpecHeader{Node: entry.Value, Position: entry.Pos}
+	return &SpecHeader{Node: entry.Value, Position: entry.Pos, Root: bodyNode}
 }
 
 func normalize(src []byte) []byte {
