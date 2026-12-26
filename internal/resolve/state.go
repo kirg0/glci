@@ -48,6 +48,9 @@ type State struct {
 	Withheld          []string
 	WithheldByRefusal []string
 
+	// Texts of the warnings a command gives once, however many States it resolves
+	Noted map[string]bool
+
 	halted  bool
 	aliases *yamlutil.AliasBudget
 	inputs  *yamlutil.InputBudget
@@ -80,6 +83,14 @@ func (st *State) Halt() {
 
 func (st *State) Halted() bool {
 	return st.halted
+}
+
+func (st *State) noted() map[string]bool {
+	if st.Noted == nil {
+		st.Noted = map[string]bool{}
+	}
+
+	return st.Noted
 }
 
 func (st *State) aliasBudget() *yamlutil.AliasBudget {

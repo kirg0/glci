@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/fsguard"
@@ -29,10 +30,18 @@ type runVariables struct {
 	serverURL          string
 	serverVersion      string
 	downstream         *downstreamVars
+
+	secrets func() ([]vars.Var, error)
+	notes   *errs.List
+	scan    *nameScan
 }
 
 func newRunVariables(ctx context.Context, root string, opts LintOptions, localDefaultBranch string) *runVariables {
-	return &runVariables{ctx: ctx, root: root, opts: opts, localDefaultBranch: localDefaultBranch}
+	if opts.noted == nil {
+		opts.noted = map[string]bool{}
+	}
+
+	return &runVariables{ctx: ctx, root: root, opts: opts, localDefaultBranch: localDefaultBranch, notes: &errs.List{}, scan: &nameScan{}}
 }
 
 func (r *runVariables) server(gitlab config.GitLab) {
@@ -77,18 +86,104 @@ func (r *runVariables) exists() *rules.Exists {
 }
 
 func (r *runVariables) mask(text string) string {
-	return r.collection().Mask(text)
+	return r.maskWith(nil)(text)
 }
 
 func (r *runVariables) maskWith(extra []vars.Var) func(string) string {
 	return func(text string) string {
-		return vars.MaskIn(text, append(r.collection().Vars(), extra...))
+		return vars.MaskIn(text, slices.Concat(r.collection().Vars(), r.opts.Vars, extra))
 	}
+}
+
+// The collection as a phase reads it: only then does a store that cannot be read concern the result
+func (r *runVariables) resolving() vars.Collection {
+	if _, err := r.stored(); err != nil && !r.opts.storeReported && r.ctx.Err() == nil {
+		r.notes.Add(errs.New(string(check.SecStore), errs.Position{},
+			config.SecretsFileName+" cannot be read, so rules and include see its secrets as undefined: "+err.Error()))
+	}
+
+	return r.collection()
+}
+
+func (r *runVariables) noteReads(names []string) {
+	if len(names) == 0 {
+		return
+	}
+	c := r.resolving()
+	predef, _ := vars.ConfigPredefined(r.facts())
+	seen := map[string]bool{}
+	for queue := slices.Clone(names); len(queue) > 0; queue = queue[1:] {
+		name := queue[0]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		v, ok := c.Lookup(name)
+		switch {
+		case !ok:
+		case v.Level == vars.LevelPredefined:
+			p, _ := predef.Lookup(name)
+			r.notes.Append(p.Warnings)
+			if r.downstream != nil {
+				r.notes.Append(r.downstream.guesses[name])
+			}
+		case v.Level <= vars.LevelSaved && !v.Raw && !v.Withheld:
+			for _, ref := range vars.Refs(v.Value, vars.SideGitLab) {
+				queue = append(queue, ref.Name)
+			}
+		}
+	}
+}
+
+// Profiles forked from one resolve share the scan: it reads phases 1-8 only, and costs more than a fork
+type nameScan struct {
+	done  bool
+	names []string
+}
+
+func (r *runVariables) namedIn(st *resolve.State) []string {
+	if r.scan.done {
+		return r.scan.names
+	}
+	names := slices.Clone(st.IncludeReads.Variables)
+	for _, u := range vars.Scan(st.Typed, vars.ScanOptions{IfNames: ifNames(st.Target)}) {
+		names = append(names, u.Name)
+	}
+	slices.Sort(names)
+	r.scan.names, r.scan.done = slices.Compact(names), true
+
+	return r.scan.names
+}
+
+func (r *runVariables) takeNotes() errs.List {
+	var out errs.List
+	for _, e := range r.notes.Errs {
+		if !r.opts.noted[e.Msg] {
+			r.opts.noted[e.Msg] = true
+			out.Add(e)
+		}
+	}
+	*r.notes = errs.List{}
+
+	return out
+}
+
+func (r *runVariables) stored() ([]vars.Var, error) {
+	if r.secrets == nil {
+		return nil, nil
+	}
+
+	return r.secrets()
 }
 
 func (r *runVariables) collection() vars.Collection {
 	predef, _ := vars.ConfigPredefined(r.facts())
 	store := vars.NewStore()
+	for _, v := range r.opts.Vars {
+		if fromFormSecret(v) {
+			store.MaskOnly(v)
+		}
+	}
 	predef.Put(store)
 	if r.opts.HostEnv {
 		for _, v := range vars.HostEnv(r.opts.Environ) {
@@ -96,6 +191,10 @@ func (r *runVariables) collection() vars.Collection {
 		}
 	}
 	for _, v := range r.saved {
+		store.Set(v)
+	}
+	secrets, _ := r.stored()
+	for _, v := range secrets {
 		store.Set(v)
 	}
 	if r.downstream != nil {
@@ -109,7 +208,7 @@ func (r *runVariables) collection() vars.Collection {
 	for _, v := range r.files {
 		store.Set(v)
 	}
-	for _, v := range r.opts.Vars {
+	for _, v := range withoutFormSecrets(r.opts.Vars) {
 		store.Set(v)
 	}
 

@@ -95,10 +95,12 @@ type Var struct {
 	Raw    bool
 	Masked bool
 	File   bool
-	Level  Level
-	Source Source
-	Origin string
-	Pos    errs.Position
+	// Value is MaskText in place of a secret that is not read here
+	Withheld bool
+	Level    Level
+	Source   Source
+	Origin   string
+	Pos      errs.Position
 }
 
 type layer struct {
@@ -108,7 +110,8 @@ type layer struct {
 }
 
 type Store struct {
-	layers [levelCount]layer
+	layers   [levelCount]layer
+	maskOnly []Var
 }
 
 func NewStore() *Store {
@@ -121,6 +124,11 @@ func NewStore() *Store {
 
 func (s *Store) at(l Level) *layer {
 	return &s.layers[int(l)-1]
+}
+
+// MaskOnly gives a collection values to hide in a text and to read nowhere else
+func (s *Store) MaskOnly(defs ...Var) {
+	s.maskOnly = append(s.maskOnly, defs...)
 }
 
 func (s *Store) Set(v Var) {
@@ -227,7 +235,7 @@ func (s *Store) Names() []string {
 }
 
 func (s *Store) Raw() Collection {
-	c := Collection{vars: map[string]Var{}, below: map[string][]Var{}}
+	c := Collection{vars: map[string]Var{}, below: map[string][]Var{}, maskOnly: slices.Clone(s.maskOnly)}
 	for i := len(s.layers) - 1; i >= 0; i-- {
 		for _, n := range s.layers[i].order {
 			v, ok := s.Lookup(n)
@@ -252,6 +260,7 @@ func (s *Store) Raw() Collection {
 }
 
 func (s *Store) SetCollection(c Collection) {
+	s.MaskOnly(c.maskOnly...)
 	for _, r := range c.removed {
 		s.Unset(r.level, r.name, r.reason)
 	}
@@ -275,7 +284,8 @@ type Collection struct {
 	// Definitions under the winner, from the strongest, one per slot: a self-reference expands the next one down
 	below map[string][]Var
 	// Unsets carried to a store built on the collection: a lower level of that store must stay hidden
-	removed []removal
+	removed  []removal
+	maskOnly []Var
 }
 
 func NewCollection(defs []Var) Collection {

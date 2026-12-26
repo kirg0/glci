@@ -360,6 +360,14 @@ Where glci knowingly behaves differently from GitLab:
   case, and in a complete clone neither does glci.
 - The text of a YAML syntax error is glci's own, while GitLab prints that of its parser. For a job
   with both a `~:` and a `"":` key, glci names the unknown key once and GitLab names it twice.
+- A secret kept in `.glci/secrets.enc` and declared in `.glci/config.yml`, or typed into the form of
+  `check` or `run`, takes no part in resolving the pipeline by its value. In `rules`, `workflow:rules` and
+  `include:rules` it is a defined, non-empty variable whose value is `[MASKED]`, even if the secret is
+  empty: `$S`, `$S == null` and `$S != ""` work, but a comparison with a string, a pattern or another
+  variable sees `[MASKED]` and glci warns about it. An `include` whose address names such a secret is
+  refused unless an include strategy (`skip`, `pinned`, `local_file` or `mirror`) keeps the address off
+  the network. GitLab uses the value in both places. Pass `--var S=VALUE` to use it in glci too. The
+  jobs of `glci run` get the real value.
 - When an `include:remote` fails on TLS, glci reports Go's TLS error and GitLab prints OpenSSL's.
 - glci retries a proxy `CONNECT` failure of an `include:remote`. What GitLab answers to it is not measured.
 

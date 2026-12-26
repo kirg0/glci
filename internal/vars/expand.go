@@ -356,7 +356,7 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 }
 
 func (c Collection) expanded(out map[string]string, onCycle map[string]bool) Collection {
-	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...)}
+	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), maskOnly: c.maskOnly}
 	for _, n := range c.order {
 		v := c.vars[n]
 		if !onCycle[n] {
@@ -482,7 +482,7 @@ func (c Collection) cycleError(cycles [][]string) errs.Error {
 }
 
 func (c Collection) clone() Collection {
-	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), below: c.below}
+	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), below: c.below, maskOnly: c.maskOnly}
 	for _, n := range c.order {
 		res.vars[n] = c.vars[n]
 	}

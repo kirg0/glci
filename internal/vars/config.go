@@ -23,5 +23,6 @@ func (s *Store) Config() Collection {
 			*c.at(l) = *s.at(l)
 		}
 	}
+	c.MaskOnly(s.maskOnly...)
 	return c.Raw()
 }

@@ -112,6 +112,7 @@ func (r CompositionRun) Compositions() []baseline.Entry {
 func Compositions(ctx context.Context, command string, opts LintOptions, patterns []string, everyProfile bool, em *events.Emitter) CompositionRun {
 	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
 	defer opts.session.wipe()
+	opts.noted = map[string]bool{}
 	var names []string
 	if everyProfile {
 		names = declaredSet(ctx, opts)

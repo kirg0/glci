@@ -398,6 +398,11 @@ func (f *fetcher) admitted(file string, entries []yamlutil.Entry, env ConfigVari
 
 	d, err := rules.Decide(decisive, ruleContext(c, expanded, f.target, changes, func() *rules.Exists { return exists }))
 	f.noteDecision(file, list, d, env)
+	f.warns.Append(ruleComparisons(c, d, func(rule int) errs.Position {
+		field, _ := writes(list[rule].fields, ifKey)
+
+		return position(yamlutil.NodePos(file, field.Value))
+	}, f.target, f.noted))
 	if err != nil {
 		at := list[d.Evaluations[len(d.Evaluations)-1].Index].fields[0].Pos
 		f.diags.Add(errs.New(checkRules, position(at), c.Mask(includeRuleError(err))))

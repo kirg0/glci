@@ -352,6 +352,10 @@ type includeSession struct {
 	projects includeProjects
 	routes   includeRoutes
 	ports    includePorts
+
+	namesRead bool
+	names     []string
+	namesErr  error
 }
 
 type includePorts struct {
@@ -392,6 +396,22 @@ func (s *includeSession) build(root string, loaded config.Result, limit int64, c
 	}
 
 	return s.ports
+}
+
+func (s *includeSession) secretNames(ctx context.Context, root string) ([]string, error) {
+	if s.namesRead {
+		return s.names, s.namesErr
+	}
+	s.namesRead = true
+	f, _, _, err := readSnapshot(ctx, root)
+	switch {
+	case err != nil && !errors.Is(err, config.ErrSecretsSerial):
+		s.namesErr = err
+	case f != nil:
+		s.names = f.Names()
+	}
+
+	return s.names, s.namesErr
 }
 
 func (s *includeSession) wipe() {

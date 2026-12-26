@@ -205,7 +205,7 @@ func pipeRulesError(job string, list []model.Rule, jobAt errs.Position, err erro
 			return jobAt
 		}
 
-		return errs.At(list[i].Pos.File, list[i].Pos.Line, list[i].Pos.Col)
+		return writtenAt(list[i].Pos)
 	}
 
 	if pe, isPolicy := errors.AsType[*rules.PolicyError](err); isPolicy {
@@ -283,6 +283,7 @@ func (p jobRulesPhase) byRules(
 	ctx := ruleContext(raw, expanded, st.Target, p.opts.Changes, p.opts.Exists)
 	ctx.Conditions = conditions
 	d, err := rules.Decide(rj.Rules, ctx)
+	st.Warnings.Append(ruleComparisons(raw, d, func(rule int) errs.Position { return writtenAt(rj.Rules[rule].Pos) }, st.Target, st.noted()))
 	rj.Decision = d
 	rj.EffectiveWhen = model.WhenNever
 	rj.Env = env
@@ -326,6 +327,8 @@ func (p jobRulesPhase) byPolicy(rj *model.ResolvedJob, env model.Variables, fact
 	}
 
 	d, err := rules.DecidePolicy(rj.Only, rj.Except, ctx)
+	st.Warnings.Append(policyComparisons(raw, rj.Only, d.Only, err, jobPos(rj.Job), st.Target, st.noted()))
+	st.Warnings.Append(policyComparisons(raw, rj.Except, d.Except, err, jobPos(rj.Job), st.Target, st.noted()))
 	rj.Policy = &d
 	rj.Env = env
 	if err != nil {

@@ -52,9 +52,12 @@
       OVERRIDDEN=from-file
   args: [--var-file, ci.env, --var, FROM_FLAG=flag-value, --var, OVERRIDDEN=from-flag]
   code: 0
-  stderr: ""
-  warnings: 0
-  errors: []
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+  warnings: 1
+  errors:
+    - {code: "", at: ""}
   lines:
     - 'CI  true  predefined (constant)'
     - 'CI_COMMIT_SHA  ""  predefined (unknown): --no-git was given, so git was not asked'
@@ -96,9 +99,12 @@
   args: [--source, container_registry_push]
   code: 0
   stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
     glci: the presence of predefined variables is not measured for source "container_registry_push": the push column of SPEC §11.4 stands in, so which of them are defined is approximate
-  warnings: 1
+  warnings: 2
   errors:
+    - {code: "", at: ""}
     - {code: "", at: ""}
   lines:
     - 'CI_PIPELINE_SOURCE  container_registry_push  predefined (profile)'
@@ -122,9 +128,12 @@
   files: {}
   args: [--source, trigger]
   code: 0
-  stderr: ""
-  warnings: 0
-  errors: []
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+  warnings: 1
+  errors:
+    - {code: "", at: ""}
   lines:
     - 'CI_PIPELINE_SOURCE  trigger  predefined (profile)'
     - 'CI_TRIGGER_SHORT_TOKEN  [MASKED]  predefined (unknown): the profile does not set it'

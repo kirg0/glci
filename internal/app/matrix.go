@@ -287,6 +287,8 @@ func profileRun(ctx context.Context, command string, st *resolve.State, lint *Li
 
 	diags := errs.List{Errs: slices.Clone(st.Diag.Errs[diagsFrom:])}
 	warnings := errs.List{Errs: slices.Clone(st.Warnings.Errs[warningsFrom:])}
+	lint.variables.noteReads(lint.variables.namedIn(st))
+	warnings.Append(lint.variables.takeNotes())
 	lint.Diags.Append(diags)
 	lint.Warnings.Append(warnings)
 	lint.Pipeline = st.Typed

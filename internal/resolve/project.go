@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -144,6 +145,7 @@ type projectSite struct {
 	project string
 	sha     string
 	route   Route
+	secret  string
 }
 
 func (s *projectSite) key() string {
@@ -159,13 +161,14 @@ func WithProject(p Project) IncludeOption {
 }
 
 func (f *fetcher) projectFiles(d Directive, env ConfigVariables) []Directive {
-	var ref, rawRef string
+	var ref, rawRef, refSecret string
 	var files []yamlutil.Node
 	for _, e := range d.entries {
 		switch e.Key {
 		case "ref":
 			if text, isScalar := yamlutil.Scalar(e.Value); isScalar {
-				ref, rawRef = f.expandValue(text, position(e.Pos), env), text
+				ref, refSecret = f.expandValue(text, position(e.Pos), env)
+				rawRef = text
 			}
 		case "file":
 			if items, isSeq := yamlutil.Sequence(e.Value); isSeq {
@@ -176,7 +179,7 @@ func (f *fetcher) projectFiles(d Directive, env ConfigVariables) []Directive {
 		}
 	}
 
-	rawProject := d.raw
+	rawProject, address := d.raw, cmp.Or(d.secret, refSecret)
 	out := make([]Directive, 0, len(files))
 	for _, n := range files {
 		v, _ := yamlutil.Value(n)
@@ -191,7 +194,8 @@ func (f *fetcher) projectFiles(d Directive, env ConfigVariables) []Directive {
 
 			continue
 		}
-		d.ref, d.file = ref, strings.TrimLeft(f.expandValue(text, d.Pos, env), "/")
+		target, secret := f.expandValue(text, d.Pos, env)
+		d.ref, d.file, d.secret = ref, strings.TrimLeft(target, "/"), cmp.Or(address, secret)
 		d.raw = ProjectRequest{Project: rawProject, Ref: rawRef, File: strings.TrimLeft(text, "/")}.name()
 		out = append(out, d)
 	}
@@ -206,7 +210,7 @@ func isSequence(n yamlutil.Node) bool {
 }
 
 func (d Directive) projectRequest() ProjectRequest {
-	return ProjectRequest{Project: strings.ToLower(d.Target), Ref: d.ref, File: d.file}
+	return ProjectRequest{Project: d.projectPath(d.Target), Ref: d.ref, File: d.file}
 }
 
 func (r ProjectRequest) name() string {
@@ -224,7 +228,7 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 	project, file, shown := mask(req.Project), mask(req.File), mask(req.name())
 	what := "project file " + strconv.Quote(shown)
 	rule, route, ok := f.strategy(d, FormProject, req.name(), shown, what, env)
-	if !ok {
+	if !ok || f.addressWithheld(d, FormProject, rule, shown, what) {
 		return
 	}
 	if f.project == nil && !rule.Strategy.copied() {
@@ -233,7 +237,7 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 
 		return
 	}
-	if !hasYAMLExtension(req.File) {
+	if !d.hides(req.File) && !hasYAMLExtension(req.File) {
 		f.diags.Add(errs.New("inc.project", d.Pos,
 			"file "+strconv.Quote(file)+" of project "+strconv.Quote(project)+" does not have a .yml or .yaml extension").
 			WithHint(refusal(projectServerText(projectTextExtension, "", "", env.get().MaskAsServer(req.File)))))
@@ -260,13 +264,13 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 
 		return
 	}
-	f.attach(ctx, caller, shown, strings.TrimLeft(req.File, "/"), got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
+	f.attach(ctx, caller, shown, strings.TrimLeft(req.File, "/"), got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested(), secret: d.secret})
 }
 
 func (f *fetcher) projectBody(ctx context.Context, d Directive, rule IncludeRule, req ProjectRequest, what string, env ConfigVariables) (ProjectAnswer, bool) {
 	if rule.Strategy.copied() {
 		src, ok := f.copyOf(d, FormProject, rule, what)
-		source := func() ([]byte, error) { return f.projectSource(ctx, req) }
+		source := d.source(func() ([]byte, error) { return f.projectSource(ctx, req) })
 		if ok {
 			f.confirmPinned(d, rule, what, src, env, source)
 		}
@@ -292,6 +296,11 @@ func (f *fetcher) fetchProjectLocal(ctx context.Context, caller string, d Direct
 	mask := env.get().Mask
 	path := strings.TrimLeft(d.Target, "/")
 	shown, project := mask(path), mask(site.project)
+	if secret := cmp.Or(d.secret, site.secret); secret != "" {
+		f.refuseWithheld(FormLocal, d, secret, "local file "+strconv.Quote(shown)+" of project "+strconv.Quote(project))
+
+		return
+	}
 	if !hasYAMLExtension(d.Target) {
 		f.diags.Add(errs.New("inc.local", d.Pos,
 			"local file "+strconv.Quote(shown)+" of project "+strconv.Quote(project)+" does not have a .yml or .yaml extension").

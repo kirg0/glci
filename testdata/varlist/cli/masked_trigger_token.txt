@@ -166,5 +166,7 @@ GITLAB_USER_LOGIN                              ""                               
 GITLAB_USER_NAME                               ""                                        predefined (unknown): the profile does not set it
 KUBECONFIG                                     <not defined>                             profile default: not defined in a trigger pipeline while rules are evaluated (SPEC §11.4)
 TRIGGER_PAYLOAD                                ""                                        predefined (unknown): the profile does not set it
-glci: success, variables 167
+glci: success, variables 167, warnings 1
 == stderr
+glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+hint: set default_branch in .glci/local.yml

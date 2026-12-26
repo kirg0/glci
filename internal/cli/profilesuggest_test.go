@@ -37,6 +37,7 @@ type suggestCase struct {
 	Summary    string          `yaml:"summary"`
 	ErrorsAt   []suggestDiagAt `yaml:"errors_at"`
 	WarningsAt []suggestDiagAt `yaml:"warnings_at"`
+	Guessed    []string        `yaml:"guessed"`
 }
 
 type suggestDiagAt struct {
@@ -189,6 +190,13 @@ func checkSuggestPlain(t *testing.T, row suggestCase, got cliRun) {
 
 	diags := slices.Concat(row.ErrorsAt, row.WarningsAt)
 	lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
+	for _, guess := range row.Guessed {
+		i := slices.Index(lines, "glci: "+guess)
+		if i < 0 || i+1 >= len(lines) || lines[i+1] != "hint: set default_branch in .glci/local.yml" {
+			t.Fatalf("plain: stderr lacks %q with its hint\n%s", guess, got.stderr)
+		}
+		lines = slices.Delete(lines, i, i+2)
+	}
 	if want := len(diags) + len(row.Uncovered) + 1; len(lines) != want {
 		t.Fatalf("plain: stderr holds %d lines, want %d: one per diagnostic, one per uncovered goal, the summary\n%s\nthe row is for: %s", len(lines), want, got.stderr, row.Why)
 	}
@@ -330,7 +338,7 @@ func checkSuggestStream(t *testing.T, row suggestCase, dir string, files map[str
 		status = "failed"
 	}
 	wantFinished := []string{fmt.Sprintf(`{"status":%q,"exit_code":%d,"duration_ms":0,"counters":{"branches_covered":%d,"branches_total":%d,"errors":%d,"profiles":%d,"warnings":%d}}`,
-		status, *row.Code, *row.Covered, *row.Total, len(row.ErrorsAt), *row.Profiles, len(row.WarningsAt))}
+		status, *row.Code, *row.Covered, *row.Total, len(row.ErrorsAt), *row.Profiles, len(row.WarningsAt)+len(row.Guessed))}
 	if diff := cmp.Diff(wantFinished, finished); diff != "" {
 		t.Errorf("json: pipeline_finished (-want +got):\n%s", diff)
 	}
@@ -348,10 +356,12 @@ func checkSuggestErrors(t *testing.T, row suggestCase, files map[string][]byte, 
 		}
 	}
 	var got []suggestDiagAt
+	var guessed []string
 	for _, l := range lines {
 		var d struct {
-			Code string `json:"code"`
-			Pos  *struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+			Pos     *struct {
 				File string `json:"file"`
 				Line int    `json:"line"`
 				Col  int    `json:"col"`
@@ -359,6 +369,11 @@ func checkSuggestErrors(t *testing.T, row suggestCase, files map[string][]byte, 
 		}
 		if err := json.Unmarshal(l.Data, &d); err != nil {
 			t.Fatalf("error event: %v: %s", err, l.Data)
+		}
+		if d.Pos == nil && slices.Contains(row.Guessed, d.Message) {
+			guessed = append(guessed, d.Message)
+
+			continue
 		}
 		if d.Pos == nil {
 			t.Errorf("error event carries no pos: %s", l.Data)
@@ -373,6 +388,10 @@ func checkSuggestErrors(t *testing.T, row suggestCase, files map[string][]byte, 
 			}
 		}
 		got = append(got, suggestDiagAt{Code: d.Code, File: d.Pos.File, At: at})
+	}
+
+	if diff := cmp.Diff(row.Guessed, guessed, cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("json: warnings of guessed values (-row +stream):\n%s", diff)
 	}
 
 	byText := func(a, b suggestDiagAt) int {

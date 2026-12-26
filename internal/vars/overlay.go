@@ -266,7 +266,7 @@ func (o *Overlay) laid(effective, sunk []string, declared map[string]Var) Collec
 		shadowed[n] = true
 	}
 
-	c := Collection{vars: maps.Clone(o.base.vars), order: make([]string, 0, len(o.base.order)+len(effective)), below: maps.Clone(o.base.below)}
+	c := Collection{vars: maps.Clone(o.base.vars), order: make([]string, 0, len(o.base.order)+len(effective)), below: maps.Clone(o.base.below), maskOnly: o.base.maskOnly}
 	placed := false
 	for _, n := range o.base.order {
 		if !placed && o.base.vars[n].Level < o.level {
@@ -350,7 +350,7 @@ func (o *Overlay) expand(raw Collection, effective []string) (Collection, bool) 
 		return Collection{}, false
 	}
 
-	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...)}
+	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...), maskOnly: raw.maskOnly}
 	for n := range affected {
 		v, ok := raw.vars[n]
 		if !ok {

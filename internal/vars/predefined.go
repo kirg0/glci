@@ -68,12 +68,13 @@ func (s Source) String() string {
 }
 
 type Predef struct {
-	Name    string
-	Value   string
-	Defined bool
-	Masked  bool
-	Source  Source
-	Reason  string
+	Name     string
+	Value    string
+	Defined  bool
+	Masked   bool
+	Source   Source
+	Reason   string
+	Warnings errs.List
 }
 
 type Def struct {
@@ -438,6 +439,8 @@ type synth struct {
 	built  map[string]Predef
 	busy   map[string]bool
 	list   errs.List
+	// Guesses met so far by the name being built
+	guesses errs.List
 }
 
 func newSynth(f Facts) *synth {
@@ -450,6 +453,7 @@ func newSynth(f Facts) *synth {
 
 func (s *synth) get(name string) Predef {
 	if p, ok := s.built[name]; ok {
+		s.guessed(p.Warnings)
 		return p
 	}
 	d, ok := s.defs[name]
@@ -457,12 +461,29 @@ func (s *synth) get(name string) Predef {
 		return Predef{Name: name, Reason: "not a predefined variable"}
 	}
 	s.busy[name] = true
+	outer := s.guesses
+	s.guesses = errs.List{}
 	p := d.build(s)
+	p.Warnings, s.guesses = s.guesses, outer
+	s.guessed(p.Warnings)
 	s.busy[name] = false
 	p.Name = name
 	p.Masked = maskedName(name)
 	s.built[name] = p
 	return p
+}
+
+func (s *synth) guessed(list errs.List) {
+	for _, e := range list.Errs {
+		if !slices.ContainsFunc(s.guesses.Errs, func(g errs.Error) bool { return g.Msg == e.Msg }) {
+			s.guesses.Add(e)
+		}
+	}
+}
+
+func (s *synth) warn(e errs.Error) {
+	s.list.Add(e)
+	s.guesses.Add(e)
 }
 
 func (s *synth) derived(name string) Predef {
@@ -688,8 +709,8 @@ func (s *synth) beforeSHA() Predef {
 	if before.OK() {
 		return fromGit(before)
 	}
-	if !s.isTag() && s.f.Git.Shallow.Incomplete == gitctx.FlagYes {
-		s.list.Add(errs.New("", errs.Position{},
+	if !s.isTag() && s.f.Git.Shallow.Has(gitctx.ShallowDepth) {
+		s.warn(errs.New("", errs.Position{},
 			"CI_COMMIT_BEFORE_SHA is forty zeros because the clone is shallow, GitLab takes it from the push event and may give a real sha").
 			WithHint("fetch more history (git fetch --deepen) for rules that compare CI_COMMIT_BEFORE_SHA to match GitLab"))
 	}
@@ -706,7 +727,7 @@ func (s *synth) defaultBranch() Predef {
 	if p, ok := s.ask(defaultBranchVar, "git does not know refs/remotes/origin/HEAD"); ok {
 		return p
 	}
-	s.list.Add(errs.New("", errs.Position{}, "CI_DEFAULT_BRANCH could not be determined, assuming main").
+	s.warn(errs.New("", errs.Position{}, "CI_DEFAULT_BRANCH could not be determined, assuming main").
 		WithHint("set default_branch in .glci/local.yml"))
 	return Predef{Value: fallbackMain, Defined: true, Source: SourceDefault,
 		Reason: "git, local.yml and the user gave no default branch"}

@@ -5,8 +5,9 @@
   covered: 13
   total: 14
   uncovered: ['job "deploy" rule 1']
-  summary: "glci: success, profiles 9, warnings 1, branches 13/14"
+  summary: "glci: success, profiles 9, warnings 2, branches 13/14"
   errors_at: []
+  guessed: ["CI_DEFAULT_BRANCH could not be determined, assuming main"]
   warnings_at:
     - {code: cfg.deprecated, file: .gitlab-ci.yml, at: "only: [main]"}
 

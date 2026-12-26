@@ -58,9 +58,10 @@ func newIncludeRoutes(parts includeRouteParts) includeRoutes {
 			r.remote[i] = parts.cache.remote(r.headerRemote(parts, key, inc, "", parts.guard))
 		case config.StrategyMirror:
 			mirror := r.headerRemote(parts, key, inc, inc.URL, nil)
-			r.remote[i] = parts.cache.remote(mirror)
-			r.project[i] = parts.cache.project(mirrorProject{mirror}, parts.instance)
-			r.template[i] = parts.cache.template(mirrorTemplate{mirror}, parts.templates)
+			cache := parts.cache.mirrored(inc.URL)
+			r.remote[i] = cache.remote(mirror)
+			r.project[i] = cache.project(mirrorProject{mirror}, parts.instance)
+			r.template[i] = cache.template(mirrorTemplate{mirror}, parts.templates)
 		case config.StrategyProxy:
 			r.proxied(parts, i, inc)
 		case config.StrategyGitLabAPI:

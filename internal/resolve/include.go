@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -53,6 +54,7 @@ type Directive struct {
 	ref       string
 	file      string
 	raw       string
+	secret    string
 }
 
 type File struct {
@@ -243,6 +245,7 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 		interpolated: st.inputBudget(),
 		parent:       -1,
 		current:      -1,
+		noted:        st.noted(),
 	}
 
 	env := p.variables.Collection.once()
@@ -335,6 +338,7 @@ type fetcher struct {
 	warns         errs.List
 	reads         map[string]bool
 	commit        bool
+	noted         map[string]bool
 }
 
 type location struct {
@@ -526,6 +530,9 @@ func (f *fetcher) dropEntryDiags() {
 }
 
 func (f *fetcher) formRefusal(d Directive, env ConfigVariables) *errs.Error {
+	if d.hides(d.Target) {
+		return nil
+	}
 	var e errs.Error
 	shown, server := func() string { return env.get().Mask(d.Target) }, func() string { return env.get().MaskAsServer(d.Target) }
 	switch {
@@ -603,13 +610,15 @@ func (f *fetcher) expand(d Directive, env ConfigVariables) []Directive {
 		if f.included(name) {
 			continue
 		}
+		target, secret := f.expandValue(name, d.Pos, env)
 		out = append(out, Directive{
 			Form:      FormLocal,
-			Target:    f.expandValue(name, d.Pos, env),
+			Target:    target,
 			Pos:       d.Pos,
 			Inputs:    d.Inputs,
 			InputsPos: d.InputsPos,
 			raw:       d.Target,
+			secret:    secret,
 		})
 	}
 
@@ -618,6 +627,11 @@ func (f *fetcher) expand(d Directive, env ConfigVariables) []Directive {
 
 func (f *fetcher) fetch(ctx context.Context, caller string, d Directive, env ConfigVariables) {
 	shown, server := func() string { return env.get().Mask(d.Target) }, func() string { return env.get().MaskAsServer(d.Target) }
+	if d.secret != "" {
+		f.refuseWithheld(FormLocal, d, d.secret, "local file "+strconv.Quote(shown()))
+
+		return
+	}
 	if !hasYAMLExtension(d.Target) {
 		f.diags.Add(errs.New("inc.local", d.Pos,
 			"local file "+strconv.Quote(shown())+" does not have a .yml or .yaml extension").
@@ -1105,9 +1119,10 @@ func (f *fetcher) expandVariables(ds []Directive, env ConfigVariables) []Directi
 		d.raw = d.Target
 		// The Normalizer expands a string include, the variables expander once more
 		if d.short {
-			d.Target = f.expandValue(d.Target, d.Pos, env)
+			d.Target, d.secret = f.expandValue(d.Target, d.Pos, env)
 		}
-		d.Target = f.expandValue(d.Target, d.Pos, env)
+		target, secret := f.expandValue(d.Target, d.Pos, env)
+		d.Target, d.secret = target, cmp.Or(d.secret, secret)
 		if d.unmatched() {
 			f.noSubkey(d, env)
 
@@ -1248,14 +1263,15 @@ func jsonText(v any) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-func (f *fetcher) expandValue(text string, pos errs.Position, env ConfigVariables) string {
-	if len(vars.Refs(text, vars.SideInclude)) == 0 {
-		return text
+func (f *fetcher) expandValue(text string, pos errs.Position, env ConfigVariables) (expanded, secret string) {
+	refs := vars.Refs(text, vars.SideInclude)
+	if len(refs) == 0 {
+		return text, ""
 	}
 	out, _, diags := vars.Expand(text, vars.SideInclude, f.lookup(env), vars.Options{Strict: f.strict, Pos: pos})
 	f.diags.Append(diags)
 
-	return out
+	return out, withheldRef(refs, env.get())
 }
 
 func (f *fetcher) ruleChanges() *rules.Changes {

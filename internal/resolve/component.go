@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/vars"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
 
@@ -81,7 +82,7 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 	shown := mask(d.Target)
 	what := "component " + strconv.Quote(shown)
 	rule, route, ok := f.strategy(d, FormComponent, d.Target, shown, what, env)
-	if !ok {
+	if !ok || f.addressWithheld(d, FormComponent, rule, shown, what) {
 		return
 	}
 	switch {
@@ -95,6 +96,10 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 		return
 	}
 	addr, ok := parseComponent(d.Target, f.fqdn)
+	if !ok && d.hides(d.Target) {
+		_, ref, _ := strings.Cut(d.Target, "@")
+		addr, ok = componentAddress{project: vars.MaskText, name: vars.MaskText, ref: ref}, true
+	}
 	if !ok {
 		f.diags.Add(errs.New("inc.component", d.Pos, componentText(shown, "the component path is not supported")))
 
@@ -111,13 +116,13 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 
 		return
 	}
-	if addr.ref == "" {
+	if addr.ref == "" && d.secret == "" {
 		f.diags.Add(errs.New("inc.component", d.Pos, componentText(shown, "content not found")))
 
 		return
 	}
 
-	req := ProjectRequest{Project: strings.ToLower(addr.project), Ref: addr.ref, Route: route}
+	req := ProjectRequest{Project: d.projectPath(addr.project), Ref: addr.ref, Route: route}
 	if f.componentDotSegments(d, req, addr.name, shown) {
 		return
 	}
@@ -141,7 +146,7 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 
 		return
 	}
-	f.attach(ctx, caller, mask(req.name()), d.Target, got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
+	f.attach(ctx, caller, mask(req.name()), d.Target, got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested(), secret: d.secret})
 }
 
 // External::File::Component, v18.11.9-ee: spec.key?(:include) on the YAML as written, so include: null counts
@@ -167,7 +172,7 @@ func (f *fetcher) componentBody(ctx context.Context, d Directive, rule IncludeRu
 	if rule.Strategy.copied() {
 		req.File = componentFiles(name)[0]
 		src, ok := f.copyOf(d, FormComponent, rule, what)
-		source := func() ([]byte, error) { return f.componentSource(ctx, req, name) }
+		source := d.source(func() ([]byte, error) { return f.componentSource(ctx, req, name) })
 		if ok {
 			f.confirmPinned(d, rule, what, src, env, source)
 		}

@@ -175,5 +175,7 @@ PADDED                                         " padded "                       
 REFERS                                         $GREETING-x                               global (.gitlab-ci.yml)
 TRIGGER_PAYLOAD                                <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 TWO_LINES                                      "first\nsecond"                           global (.gitlab-ci.yml)
-glci: success, variables 176
+glci: success, variables 176, warnings 1
 == stderr
+glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+hint: set default_branch in .glci/local.yml

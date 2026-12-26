@@ -28,7 +28,12 @@ func ListVariables(ctx context.Context, opts LintOptions, em *events.Emitter) (V
 		return res, errors.New("vars: phase 8 never ran, so there are no pipeline variables to list")
 	}
 
-	predef, _ := vars.ConfigPredefined(lint.variables.facts())
+	predef, guesses := vars.ConfigPredefined(lint.variables.facts())
+	lint.variables.notes.Append(guesses)
+	lint.variables.resolving()
+	notes := lint.variables.takeNotes()
+	res.Warnings.Append(notes)
+	emitWarnings(em, notes)
 	if note, ok := presenceNote(predef); ok {
 		res.Warnings.Add(note)
 		emitWarning(em, note)
@@ -68,11 +73,15 @@ func listedVariables(lint LintResult, predef vars.Result) []events.VariableListe
 	for _, v := range lint.saved {
 		store.Set(v)
 	}
+	secrets, _ := r.stored()
+	for _, v := range secrets {
+		store.Set(v)
+	}
 	r.opts.setOn(store)
 	for _, v := range r.files {
 		store.Set(v)
 	}
-	for _, v := range r.opts.Vars {
+	for _, v := range withoutFormSecrets(r.opts.Vars) {
 		store.Set(v)
 	}
 

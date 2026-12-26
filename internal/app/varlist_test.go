@@ -372,15 +372,15 @@ func TestListVariablesSaysWhenThePresenceOfItsSourceIsNotMeasured(t *testing.T) 
 				}
 			}
 
-			var want []string
+			want := []string{"CI_DEFAULT_BRANCH could not be determined, assuming main"}
 			if tt.note != "" {
-				want = []string{tt.note}
+				want = append(want, tt.note)
 			}
 			if diff := cmp.Diff(want, notes); diff != "" {
 				t.Errorf("error events without a code (-want +got):\n%s", diff)
 			}
 			if got := res.Warnings.Len(); got != len(want) {
-				t.Errorf("warnings = %d, want %d: the note is counted as a warning (ADR-0228 D3)", got, len(want))
+				t.Errorf("warnings = %d, want %d: the note and the predefined guess are counted as warnings (ADR-0228 D3)", got, len(want))
 			}
 			if firstListed < 0 {
 				t.Error("no variable_listed at all")

@@ -60,7 +60,7 @@ func (p workflowPhase) Run(_ context.Context, st *State) errs.List {
 	var diags errs.List
 	if wf.Rules != nil {
 		res.Evaluated = true
-		diags.Append(p.decide(res, wf.Rules, env, st.Target))
+		diags.Append(p.decide(res, wf.Rules, env, st))
 	}
 	if !res.Created {
 		return diags
@@ -88,12 +88,13 @@ func noCompareTo(d *model.RuleDecision, rule int, reason string) {
 	}
 }
 
-func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.WorkflowRule, env *workflowEnv, target gitlabver.Target) errs.List {
+func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.WorkflowRule, env *workflowEnv, st *State) errs.List {
 	raw, expanded := env.ifCollections()
-	ctx := ruleContext(raw, func() vars.Collection { return expanded }, target, p.opts.Changes, p.opts.Exists)
+	ctx := ruleContext(raw, func() vars.Collection { return expanded }, st.Target, p.opts.Changes, p.opts.Exists)
 
 	list := decisionRules(wfRules)
 	d, err := rules.Decide(list, ctx)
+	st.Warnings.Append(ruleComparisons(raw, d, func(rule int) errs.Position { return writtenAt(list[rule].Pos) }, st.Target, st.noted()))
 	re, isRule := errors.AsType[*rules.RuleError](err)
 	if cte, ok := errors.AsType[*rules.CompareToError](err); ok && isRule && !cte.Null {
 		err = nil
@@ -120,6 +121,10 @@ func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.Workflo
 	}
 
 	return diags
+}
+
+func writtenAt(p model.Position) errs.Position {
+	return errs.At(p.File, p.Line, p.Col)
 }
 
 func ruleTarget(target gitlabver.Target) gitlabver.Target {

@@ -122,7 +122,7 @@ func TestProfilesSuggestMaxLimitsTheProfiles(t *testing.T) {
 			if err := json.Unmarshal([]byte(got.finished), &gotFinished); err != nil {
 				t.Fatalf("pipeline_finished is not JSON: %v", err)
 			}
-			wantCounters := map[string]int{"branches_covered": len(covered), "branches_total": len(all), "errors": 0, "profiles": tt.max, "warnings": 1}
+			wantCounters := map[string]int{"branches_covered": len(covered), "branches_total": len(all), "errors": 0, "profiles": tt.max, "warnings": 2}
 			if diff := cmp.Diff(wantCounters, gotFinished.Counters); diff != "" {
 				t.Errorf("pipeline_finished counters (-want +got):\n%s\nwhy: %s", diff, tt.why)
 			}

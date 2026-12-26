@@ -134,6 +134,42 @@ func vaultVars(v *secrets.Vault) []vars.Var {
 	return out
 }
 
+// The store stays closed for these: its names are readable without the password
+func secretPlaceholders(names []string, cfg config.Config) []vars.Var {
+	var out []vars.Var
+	for _, name := range declaredSecrets(cfg) {
+		if !slices.Contains(names, name) {
+			continue
+		}
+		out = append(out, vars.Var{
+			Name:     name,
+			Value:    vars.MaskText,
+			Masked:   true,
+			Withheld: true,
+			Level:    vars.LevelSecret,
+			Source:   vars.SourceSecrets,
+			Origin:   config.SecretsFileName,
+		})
+	}
+
+	return out
+}
+
+func fromFormSecret(v vars.Var) bool {
+	return v.Source == vars.SourceAsked && v.Masked
+}
+
+func withoutFormSecrets(list []vars.Var) []vars.Var {
+	out := slices.Clone(list)
+	for i, v := range out {
+		if fromFormSecret(v) {
+			out[i].Value, out[i].Withheld = vars.MaskText, true
+		}
+	}
+
+	return out
+}
+
 // The format is checked before the password is asked: a file that does not parse needs none
 func openSecretsFor(ctx context.Context, root string, declared []string, password func(root string) (check.SecretsState, error)) (check.SecretsState, error) {
 	st := check.SecretsState{Declared: declared}

@@ -16,6 +16,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const (
@@ -36,6 +37,7 @@ type includeCache struct {
 	refresh   bool
 	offline   bool
 	refreshed map[string]refreshedInclude
+	mirror    string
 }
 
 type refreshedInclude struct {
@@ -79,7 +81,22 @@ type includeCacheHop struct {
 	Host   string `json:"host"`
 }
 
+// Two addresses that differ only in a withheld secret read the same: the URL of the mirror tells them apart
+func (c *includeCache) mirrored(url string) *includeCache {
+	m := *c
+	m.mirror = url
+
+	return &m
+}
+
+func withheldPart(part string) bool {
+	return strings.Contains(strings.ToLower(part), strings.ToLower(vars.MaskText))
+}
+
 func (c *includeCache) entryPath(key []string) string {
+	if c.mirror != "" && slices.ContainsFunc(key, withheldPart) {
+		key = slices.Concat(key, []string{"mirror", c.mirror})
+	}
 	raw, _ := json.Marshal(key)
 	sum := sha256.Sum256(raw)
 

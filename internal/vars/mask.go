@@ -9,20 +9,24 @@ import (
 const MaskText = "[MASKED]"
 
 func (c Collection) Mask(text string) string {
-	return MaskIn(text, c.Vars())
+	return MaskIn(text, c.masking())
 }
 
 // The form of Gitlab::Ci::MaskSecret, for a server text glci repeats: [MASKED] and an x per byte past eight, an x per byte below
 func (c Collection) MaskAsServer(text string) string {
-	for _, v := range secretsIn(c.Vars()) {
+	for _, v := range secretsIn(c.masking()) {
 		text = strings.ReplaceAll(text, v.Value, serverMask(v.Value))
 	}
 
 	return text
 }
 
+func (c Collection) masking() []Var {
+	return append(c.Vars(), c.maskOnly...)
+}
+
 func (c Collection) HasSecrets() bool {
-	return len(secretsIn(c.Vars())) > 0
+	return len(secretsIn(c.masking())) > 0
 }
 
 func serverMask(value string) string {

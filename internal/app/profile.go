@@ -29,14 +29,14 @@ func profilePhases(v *runVariables) []resolve.Phase {
 
 	return []resolve.Phase{
 		resolve.NewWorkflowPhase(resolve.WorkflowOptions{
-			Variables: v.collection,
+			Variables: v.resolving,
 			Strict:    v.opts.StrictVars,
 			Changes:   changes,
 			Exists:    exists,
 		}),
 		resolve.NewMatrixPhase(),
 		resolve.NewJobRulesPhase(resolve.JobRulesOptions{
-			Variables: v.collection,
+			Variables: v.resolving,
 			Changes:   changes,
 			Exists:    exists,
 		}),

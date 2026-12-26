@@ -68,6 +68,11 @@ type LintOptions struct {
 	childConfigs   bool
 	baseRefPeers   []ProfileInput
 	baseRefChecked bool
+
+	// Texts of the warnings given once for the whole command
+	noted map[string]bool
+	// The command runs sec.store, which reports an unreadable store itself
+	storeReported bool
 }
 
 type LintResult struct {
@@ -226,6 +231,7 @@ func resolveRun(
 	variables := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
 	variables.server(loaded.Config.GitLab)
 	variables.saved = res.saved
+	st.Noted = variables.opts.noted
 	res.mask = variables.mask
 	res.variables = variables
 
@@ -262,6 +268,11 @@ func resolveRun(
 	if session == nil {
 		session = newIncludeSession(envSecretSource(ctx, opts.Environ))
 		defer session.wipe()
+	}
+	variables.secrets = func() ([]vars.Var, error) {
+		names, err := session.secretNames(ctx, root)
+
+		return secretPlaceholders(names, loaded.Config), err
 	}
 	limit := target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes
 	ports := session.build(root, loaded, limit, includeCacheFor(root, opts, loaded.Config.Checks, limit), opts.Offline, opts.Dialer, opts.Lookup, opts.own, opts.Project)
@@ -313,6 +324,11 @@ func resolveRun(
 	}
 
 	pipe.Run(ctx, st)
+	if runsPast(stopAfter, resolve.PhaseTyped) {
+		variables.noteReads(variables.namedIn(st))
+	} else {
+		variables.noteReads(st.IncludeReads.Variables)
+	}
 
 	res.skipped = st.Skipped
 	res.unfetched = st.Unfetched
@@ -325,6 +341,7 @@ func resolveRun(
 	}
 	res.Diags.Append(st.Diag)
 	res.Warnings.Append(st.Warnings)
+	res.Warnings.Append(variables.takeNotes())
 	if st.Typed != nil {
 		res.Pipeline = st.Typed
 		res.Pipeline.Spec = st.Spec

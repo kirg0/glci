@@ -37,6 +37,9 @@ func ResolveProfiles(ctx context.Context, command string, opts LintOptions, prof
 	if opts.childShown == nil {
 		opts.childShown = map[string]bool{}
 	}
+	if opts.noted == nil {
+		opts.noted = map[string]bool{}
+	}
 
 	peers := opts
 	peers.baseRefPeers = profiles[1:]
@@ -105,6 +108,7 @@ func (r LintResult) variablesFor(opts LintOptions, p ProfileInput) *runVariables
 	v := newRunVariables(r.variables.ctx, r.root, base, r.loaded.Local.DefaultBranch)
 	git := r.variables.gitContext()
 	v.files, v.saved, v.git = r.variables.files, r.variables.saved, &git
+	v.secrets = r.variables.secrets
 	v.serverURL, v.serverVersion = r.variables.serverURL, r.variables.serverVersion
 
 	return v
@@ -154,6 +158,7 @@ func (p ProfileResult) forked(v *runVariables) ProfileResult {
 	res.Diags = errs.List{Errs: slices.Clone(p.Result.Diags.Errs)}
 	// Masked with the first profile's values: Mask stays out of the record on purpose
 	res.Warnings = errs.List{Errs: slices.Clone(p.Result.Warnings.Errs)}
+	v.scan = p.Result.variables.scan
 	res.variables, res.mask = v, v.mask
 
 	return ProfileResult{Profile: v.opts.ProfileInput, State: st, Result: res}

@@ -109,6 +109,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	}
 	written := saveStrategies(opts, flags.Strategies)
 	opts.pinnedSources = !cmd.offline
+	opts.storeReported = cmd.secrets != nil
 	lint, err := resolveRun(ctx, cmd.name, opts, em, append(hookChain{snap, jobs, comp}, cmd.hooks...), resolve.PhaseGraph)
 	flags.Strategies.noteRead(lint.loaded)
 	res := CheckResult{ListResult: ListResult{LintResult: lint}, FailOn: FailOnFor(lint.checks, flags), Mask: lint.mask, Asked: flags.Prompt}

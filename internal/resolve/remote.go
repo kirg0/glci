@@ -196,7 +196,7 @@ func (f *fetcher) fetchRemote(ctx context.Context, caller string, d Directive, e
 	shown := env.get().Mask(d.Target)
 	what := "remote file " + strconv.Quote(shown)
 	rule, route, ok := f.strategy(d, FormRemote, d.Target, shown, what, env)
-	if !ok {
+	if !ok || f.addressWithheld(d, FormRemote, rule, shown, what) {
 		return
 	}
 	if f.remote == nil && !rule.Strategy.copied() {
@@ -231,7 +231,7 @@ func (f *fetcher) fetchRemote(ctx context.Context, caller string, d Directive, e
 func (f *fetcher) remoteBody(ctx context.Context, d Directive, rule IncludeRule, route Route, shown, what string, env ConfigVariables) ([]byte, bool) {
 	if rule.Strategy.copied() {
 		src, ok := f.copyOf(d, FormRemote, rule, what)
-		source := func() ([]byte, error) { return f.remoteSource(ctx, d, route) }
+		source := d.source(func() ([]byte, error) { return f.remoteSource(ctx, d, route) })
 		if ok {
 			f.confirmPinned(d, rule, what, src, env, source)
 		}

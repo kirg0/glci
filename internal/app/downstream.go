@@ -25,6 +25,7 @@ const sourceParentPipeline = "parent_pipeline"
 
 type downstreamVars struct {
 	carried []vars.Var
+	guesses map[string]errs.List
 	// Forwarded YAML variables first: the parent's pipeline variables override them
 	pipeline []vars.Var
 }
@@ -216,9 +217,14 @@ func (d *downstream) child(v *runVariables, st *resolve.State, b bridge, depth i
 	prefix := "jobs:" + b.key + ":trigger:include: "
 	cv := v.downstreamFor(b)
 
-	cs := &resolve.State{File: file, Prov: provenance.NewBuilder(), Target: d.target}
+	cs := &resolve.State{File: file, Prov: provenance.NewBuilder(), Target: d.target, Noted: st.Noted}
 	cs.SetBody(yamlutil.MappingNode([]yamlutil.Entry{{Key: "include", Pos: at, Value: yamlutil.DeepCopy(node)}}, at))
 	d.run(cs, d.configPhases(cv), resolve.PhaseTyped)
+	if configOnly {
+		cv.noteReads(cs.IncludeReads.Variables)
+	} else {
+		cv.noteReads(cv.namedIn(cs))
+	}
 	diags.Append(lifted(prefix, position(at), cs.Diag))
 	warnings.Append(lifted(prefix, position(at), cs.Warnings))
 	if !cs.Diag.IsEmpty() || cs.Halted() || cs.Typed == nil {
@@ -354,7 +360,8 @@ func (r *runVariables) downstreamFor(b bridge) *runVariables {
 	child := *r
 	git := r.gitContext()
 	child.git = &git
-	d := &downstreamVars{carried: r.carriedVars()}
+	d := &downstreamVars{}
+	d.carried, d.guesses = r.carriedVars()
 	fw := b.trigger.Forward
 	if fw == nil || fw.YamlVariables == nil || *fw.YamlVariables {
 		d.pipeline = append(d.pipeline, yamlForwarded(b)...)
@@ -363,18 +370,21 @@ func (r *runVariables) downstreamFor(b bridge) *runVariables {
 		d.pipeline = append(d.pipeline, r.pipelineVars()...)
 	}
 	child.downstream = d
+	child.scan = &nameScan{}
 
 	return &child
 }
 
-func (r *runVariables) carriedVars() []vars.Var {
+func (r *runVariables) carriedVars() ([]vars.Var, map[string]errs.List) {
 	if r.downstream != nil {
-		return r.downstream.carried
+		return r.downstream.carried, r.downstream.guesses
 	}
 	predef, _ := vars.ConfigPredefined(r.facts())
 	var out []vars.Var
+	guesses := map[string]errs.List{}
 	for _, p := range predef.Vars {
-		if !p.Defined || !strings.HasPrefix(p.Name, "CI_MERGE_REQUEST_") {
+		unset := slices.ContainsFunc(r.opts.Unset, func(v vars.Var) bool { return v.Name == p.Name })
+		if !p.Defined || unset || !strings.HasPrefix(p.Name, "CI_MERGE_REQUEST_") {
 			continue
 		}
 		out = append(out, vars.Var{
@@ -386,9 +396,10 @@ func (r *runVariables) carriedVars() []vars.Var {
 			Source: p.Source,
 			Origin: p.Source.String(),
 		})
+		guesses[p.Name] = p.Warnings
 	}
 
-	return out
+	return out, guesses
 }
 
 func (r *runVariables) pipelineVars() []vars.Var {
@@ -396,7 +407,7 @@ func (r *runVariables) pipelineVars() []vars.Var {
 		return r.downstream.pipeline
 	}
 
-	return slices.Concat(r.opts.Variables, r.files, r.opts.Vars)
+	return slices.Concat(r.opts.Variables, r.files, withoutFormSecrets(r.opts.Vars))
 }
 
 func yamlForwarded(b bridge) []vars.Var {

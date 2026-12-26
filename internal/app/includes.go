@@ -134,7 +134,7 @@ func includes(ctx context.Context, command string, opts LintOptions, em *events.
 	}
 	mask := func(s string) string { return s }
 	if res.variables != nil {
-		mask = res.variables.collection().Mask
+		mask = res.mask
 	}
 	out.Entries = make([]IncludeEntry, len(snap.nodes))
 	for i, n := range snap.nodes {

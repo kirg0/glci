@@ -75,7 +75,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 	shown := env.get().Mask(d.Target)
 	what := "template " + strconv.Quote(shown)
 	rule, route, ok := f.strategy(d, FormTemplate, d.Target, shown, what, env)
-	if !ok {
+	if !ok || f.addressWithheld(d, FormTemplate, rule, shown, what) {
 		return
 	}
 	if f.templates == nil && !rule.Strategy.copied() {
@@ -83,7 +83,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 
 		return
 	}
-	if !f.templateLocation(d, shown, env) {
+	if !d.hides(d.Target) && !f.templateLocation(d, shown, env) {
 		return
 	}
 	if shown != d.Target {
@@ -116,7 +116,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 func (f *fetcher) templateBody(ctx context.Context, d Directive, rule IncludeRule, req TemplateRequest, shown, what string, env ConfigVariables) ([]byte, bool) {
 	if rule.Strategy.copied() {
 		src, ok := f.copyOf(d, FormTemplate, rule, what)
-		source := func() ([]byte, error) { return f.templateSource(ctx, req) }
+		source := d.source(func() ([]byte, error) { return f.templateSource(ctx, req) })
 		if ok {
 			f.confirmPinned(d, rule, what, src, env, source)
 		}

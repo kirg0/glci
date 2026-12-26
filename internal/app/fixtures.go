@@ -71,6 +71,7 @@ func HasConfiguredFixtures(ctx context.Context, opts LintOptions) bool {
 func CheckFixtures(ctx context.Context, opts LintOptions, flags CheckFlags, patterns []string, term secrets.Terminal, em *events.Emitter) CheckSuite {
 	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
 	defer opts.session.wipe()
+	opts.noted = map[string]bool{}
 	plan := planSections(ctx, "check", opts, patterns, em)
 	suite := CheckSuite{Diags: plan.diags, Warnings: plan.warnings, Err: plan.err, failOn: FailOnFor(plan.checks, flags), asked: flags.Prompt}
 

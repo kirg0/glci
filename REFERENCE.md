@@ -240,7 +240,8 @@ From the highest to the lowest:
 1. `--var`
 2. `--var-file`, the last file wins
 3. variables of the profile, or of the fixture
-4. secrets from `.glci/secrets.enc`
+4. secrets from `.glci/secrets.enc` declared in `.glci/config.yml`. `rules`, `include` and `glci vars` see that
+   the secret is defined, but not its value ([README.md](README.md#known-differences)); jobs get the value
 5. `variables.<name>.default` of `.glci/config.yml`
 6. `reports:dotenv` of the jobs a job depends on
 7. `variables:` of the matching `rules:` entry

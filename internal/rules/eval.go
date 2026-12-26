@@ -118,6 +118,51 @@ func Eval(n *Node, env Env) (any, error) {
 	return nil, &ParseError{Offset: tok.Offset, Msg: msgUnprocessable + string(rubyType(tok.Kind)), Class: ClassParse}
 }
 
+// ComparedVariables names the variables whose value, not only its presence, decides a comparison of the expression
+func ComparedVariables(n *Node) []string {
+	if n == nil {
+		return nil
+	}
+	var out []string
+	add := func(names []string) {
+		for _, name := range names {
+			if !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+	}
+	switch n.Token.Kind {
+	case KindEquals, KindNotEquals, KindMatches, KindNotMatches:
+		if !presenceOperand(n.Right) {
+			add(resultVariables(n.Left))
+		}
+		if !presenceOperand(n.Left) {
+			add(resultVariables(n.Right))
+		}
+	default:
+	}
+	for _, child := range []*Node{n.Operand, n.Left, n.Right} {
+		add(ComparedVariables(child))
+	}
+	return out
+}
+
+func presenceOperand(n *Node) bool {
+	return n.Token.Kind == KindNull || (n.Token.Kind == KindString && n.Token.Value == "")
+}
+
+// && and || give one of their operands, not a boolean
+func resultVariables(n *Node) []string {
+	switch n.Token.Kind {
+	case KindVariable:
+		return []string{n.Token.Value}
+	case KindAnd, KindOr:
+		return append(resultVariables(n.Left), resultVariables(n.Right)...)
+	default:
+		return nil
+	}
+}
+
 func evalBoth(n *Node, env Env) (left, right any, err error) {
 	left, err = Eval(n.Left, env)
 	if err != nil {
