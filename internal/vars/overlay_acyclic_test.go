@@ -115,7 +115,7 @@ func TestOverlayAcyclicAgreesWithExpandAll(t *testing.T) {
 				declared = append(declared, l.declared())
 			}
 
-			raw, _ := o.Over(declared...)
+			raw, _ := o.Over(nil, declared...)
 			_, list := raw.ExpandAll(vars.Options{})
 			if got := list.IsEmpty(); got != tc.want {
 				t.Fatalf("ExpandAll reports no error = %v, want %v\nwhy: %s\nerrors: %v", got, tc.want, tc.why, list)

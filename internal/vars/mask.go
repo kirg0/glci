@@ -21,7 +21,10 @@ func (c Collection) MaskAsServer(text string) string {
 	return text
 }
 
+// A fact of a job is no secret, and every condition of a rule masks: laying the facts here would cost each job a store
 func (c Collection) masking() []Var {
+	c.under = nil
+
 	return append(c.Vars(), c.maskOnly...)
 }
 

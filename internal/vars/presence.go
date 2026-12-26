@@ -210,8 +210,7 @@ func Matrix() []Row {
 		{"CI_REGISTRY_IMAGE", "jjjjj"},
 		{"CI_REGISTRY_PASSWORD", "jjjjj"},
 		{"CI_REGISTRY_USER", "jjjjj"},
-		// y is oracle-open: whether rules see release:description is not measured
-		{"CI_RELEASE_DESCRIPTION", "yyyyy"},
+		{"CI_RELEASE_DESCRIPTION", "ncnnn"},
 		{"CI_REPOSITORY_URL", "jjjjj"},
 		{"CI_RUNNER_DESCRIPTION", "jjjjj"},
 		{"CI_RUNNER_EXECUTABLE_ARCH", "jjjjj"},

@@ -27,7 +27,7 @@ type jobLogs struct {
 	opened map[*model.ResolvedJob]bool
 }
 
-func newJobLogs(repo string, pipeline int, jobs []model.ResolvedJob, ids map[*model.ResolvedJob]int) *jobLogs {
+func newJobLogs(repo string, pipeline int, jobs []model.ResolvedJob, numbers map[*model.ResolvedJob]int) *jobLogs {
 	names := make([]string, len(jobs))
 	for i := range jobs {
 		names[i] = jobLogName(jobs[i].Name)
@@ -41,7 +41,7 @@ func newJobLogs(repo string, pipeline int, jobs []model.ResolvedJob, ids map[*mo
 		changed := false
 		for i, n := range names {
 			if count[strings.ToLower(n)] > 1 && !suffixed[i] {
-				names[i] = n + "-" + strconv.Itoa(ids[&jobs[i]])
+				names[i] = n + "-" + strconv.Itoa(numbers[&jobs[i]])
 				suffixed[i] = true
 				changed = true
 			}

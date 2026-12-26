@@ -102,7 +102,7 @@ func TestOtherWritersKeepTheRuntime(t *testing.T) {
 	if err := f.Save(t.Context(), map[string]config.StateRecord{specKey: specRecord}); err != nil {
 		t.Fatalf("Save = %v", err)
 	}
-	if _, err := f.NextPipeline(t.Context()); err != nil {
+	if _, err := f.NextPipeline(t.Context(), 1); err != nil {
 		t.Fatalf("NextPipeline = %v", err)
 	}
 	if err := f.Save(t.Context(), map[string]config.StateRecord{}); err != nil {

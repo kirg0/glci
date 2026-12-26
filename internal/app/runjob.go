@@ -87,14 +87,16 @@ func newJobRunContext(ctx context.Context, res CheckResult, opts LintOptions, fl
 		return jobRunContext{}, errors.New("the checks never ran, so there is no runtime to run the jobs on")
 	}
 	facts := res.variables.facts()
+	firstID := 1
 	if rf.PipelineID > 0 {
 		facts.PipelineFlag = rf.PipelineID
 	} else {
-		counter, err := config.StateFile{Paths: CachePathsFor(res.root, opts.Environ)}.NextPipeline(ctx)
+		counter, err := config.StateFile{Paths: CachePathsFor(res.root, opts.Environ)}.NextPipeline(ctx, len(jobs))
 		if err != nil {
 			return jobRunContext{}, fmt.Errorf("cannot take CI_PIPELINE_ID from the counter of state.json: %w", err)
 		}
 		facts.PipelineID, facts.PipelineIID = int(counter.ID), int(counter.IID)
+		firstID = int(counter.FirstJob)
 	}
 	facts.Now = time.Now()
 	predef, _ := vars.Synthesize(facts, vars.MomentJob)
@@ -120,8 +122,10 @@ func newJobRunContext(ctx context.Context, res CheckResult, opts LintOptions, fl
 		output = &syncWriter{w: rf.Output}
 	}
 	ids := make(map[*model.ResolvedJob]int, len(jobs))
+	numbers := make(map[*model.ResolvedJob]int, len(jobs))
 	for i := range jobs {
-		ids[&jobs[i]] = i + 1
+		ids[&jobs[i]] = firstID + i
+		numbers[&jobs[i]] = i + 1
 	}
 
 	return jobRunContext{
@@ -139,7 +143,7 @@ func newJobRunContext(ctx context.Context, res CheckResult, opts LintOptions, fl
 		output:     output,
 		tables:     newJobTables(res, opts, facts),
 		ids:        ids,
-		logs:       newJobLogs(res.root, pipeline, jobs, ids),
+		logs:       newJobLogs(res.root, pipeline, jobs, numbers),
 		warn:       warn,
 		events:     em,
 		git:        gitctx.CLI{},
@@ -150,6 +154,16 @@ func newJobRunContext(ctx context.Context, res CheckResult, opts LintOptions, fl
 		noCache:     flags.NoCache,
 		noArtifacts: flags.NoArtifacts,
 	}, nil
+}
+
+func (rc jobRunContext) indexOf(rj *model.ResolvedJob) int {
+	for i := range rc.jobs {
+		if &rc.jobs[i] == rj {
+			return i
+		}
+	}
+
+	return -1
 }
 
 type syncWriter struct {
@@ -273,11 +287,12 @@ type jobVariables struct {
 }
 
 func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVariables, errs.List) {
-	store := t.store(rj, id, started, t.environment(rj, id, started))
-	expanded, list := store.Raw().RunnerVariables()
+	facts := t.jobFacts(rj, t.environment(rj))
+	facts.Job.ID, facts.Job.StartedAt = id, started
+	expanded, list := t.store(rj, facts, vars.MomentJob).Raw().RunnerVariables()
 	defs := expanded.Vars()
 	for i, v := range defs {
-		if v.Name == "CI_ENVIRONMENT_URL" && v.Level == vars.LevelPredefined {
+		if v.Level == vars.LevelPredefined && (v.Name == "CI_ENVIRONMENT_URL" || v.Name == "CI_JOB_IMAGE") {
 			defs[i].Raw = false
 		}
 	}
@@ -336,35 +351,58 @@ func nonPublicPredefined(name string) bool {
 	}
 }
 
-// No environment: GitLab adds its variables only for an environment already persisted, and locally none is
+// GitLab saves the environment of a job before it expands resource_group, and only these three come from the saved one
 func (t jobTables) resourceGroup(rj *model.ResolvedJob) string {
 	if rj.Job == nil || rj.ResourceGroup == "" {
 		return ""
 	}
-	store := t.store(rj, 0, time.Time{}, vars.Environment{})
-	for _, name := range []string{"CI_JOB_ID", "CI_JOB_URL", "CI_JOB_STARTED_AT", "CI_JOB_STARTED_AT_SLUG"} {
-		store.Unset(vars.LevelPredefined, name, "the job is not persisted yet when GitLab expands resource_group")
+	saved, _ := vars.Synthesize(t.jobFacts(rj, t.environment(rj)), vars.MomentJob)
+	var over []vars.Var
+	for _, name := range []string{"CI_ENVIRONMENT_NAME", "CI_ENVIRONMENT_SLUG", "CI_ENVIRONMENT_ID"} {
+		if p, _ := saved.Lookup(name); p.Defined {
+			over = append(over, vars.Var{Name: name, Value: p.Value, Raw: true, Level: vars.LevelCLI, Source: p.Source})
+		}
 	}
-	c, _ := store.Expanded(vars.Options{})
-	name, _, _ := c.Expand(rj.ResourceGroup, vars.SideGitLab, vars.Options{})
 
-	return name
+	return t.expandName(rj, rj.ResourceGroup, over)
 }
 
-func (t jobTables) store(rj *model.ResolvedJob, id int, started time.Time, env vars.Environment) *vars.Store {
+// The server expands both names while it creates the pipeline, before the job has an id or a runner
+func (t jobTables) expandName(rj *model.ResolvedJob, name string, over []vars.Var) string {
+	store := t.store(rj, t.jobFacts(rj, vars.Environment{}), vars.MomentRules)
+	for _, v := range over {
+		store.Set(v)
+	}
+	c, _ := store.Expanded(vars.Options{})
+	expanded, _, _ := c.Expand(name, vars.SideGitLab, vars.Options{})
+
+	return expanded
+}
+
+func (t jobTables) jobFacts(rj *model.ResolvedJob, env vars.Environment) vars.Facts {
 	f := t.facts
 	f.Job = &vars.Job{
-		ID:          id,
 		Name:        rj.Name,
 		Stage:       rj.Stage,
-		StartedAt:   started,
 		NodeTotal:   rj.Total,
+		Manual:      rj.EffectiveWhen == model.WhenManual || rj.EffectiveWhen == model.WhenDelayed,
 		Environment: env,
 	}
 	if rj.Total > 0 {
 		f.Job.NodeIndex = rj.Instance
 	}
-	predef, _ := vars.Synthesize(f, vars.MomentJob)
+	if rj.Image != nil {
+		f.Job.Image = rj.Image.Name
+	}
+	if timeout, stated := jobTimeout(rj); stated {
+		f.Job.Timeout = timeout
+	}
+
+	return f
+}
+
+func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Moment) *vars.Store {
+	predef, _ := vars.Synthesize(facts, moment)
 
 	store := vars.NewStore()
 	predef.Put(store)
@@ -393,15 +431,21 @@ func (t jobTables) store(rj *model.ResolvedJob, id int, started time.Time, env v
 	return store
 }
 
-func (t jobTables) environment(rj *model.ResolvedJob, id int, started time.Time) vars.Environment {
+func (t jobTables) environment(rj *model.ResolvedJob) vars.Environment {
 	e := rj.Environment
 	if e == nil || e.Name == "" {
 		return vars.Environment{}
 	}
-	c, _ := t.store(rj, id, started, vars.Environment{}).Expanded(vars.Options{})
-	name, _, _ := c.Expand(e.Name, vars.SideGitLab, vars.Options{})
 
-	return vars.Environment{Name: name, URL: e.URL, Tier: e.DeploymentTier, Action: e.Action}
+	return vars.Environment{Name: t.expandName(rj, e.Name, nil), URL: e.URL, Tier: e.DeploymentTier, Action: e.Action}
+}
+
+func jobTimeout(rj *model.ResolvedJob) (timeout time.Duration, stated bool) {
+	if rj.Timeout > 0 {
+		return rj.Timeout, true
+	}
+
+	return defaultJobTimeout, false
 }
 
 func jobValue(c vars.Collection, name string) string {
@@ -504,10 +548,7 @@ func (rc jobRunContext) plan(rj *model.ResolvedJob, started time.Time) (jobPlan,
 		p.warnings = append(p.warnings, cacheWarnings...)
 	}
 
-	p.timeout = rj.Timeout
-	if p.timeout <= 0 {
-		p.timeout = defaultJobTimeout
-	}
+	p.timeout, _ = jobTimeout(rj)
 	after, err := exec.AfterScriptTimeout(jobValue(v.values, "RUNNER_AFTER_SCRIPT_TIMEOUT"), p.timeout)
 	if err != nil {
 		p.warnings = append(p.warnings, err.Error())

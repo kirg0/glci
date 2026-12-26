@@ -13,9 +13,9 @@ import (
 
 // Ratchets: a row moving between groups is a decision, changed in the same diff as the table
 const (
-	wantEnvRows          = 146
-	wantEnvFirstRows     = 76
-	wantProfileFirstRows = 67
+	wantEnvRows          = 147
+	wantEnvFirstRows     = 75
+	wantProfileFirstRows = 69
 	wantDeclaredRefRows  = 3
 )
 
@@ -46,7 +46,6 @@ var modelledJobRows = []string{
 	"CI_JOB_URL",
 	"CI_NODE_INDEX",
 	"CI_NODE_TOTAL",
-	"CI_RELEASE_DESCRIPTION",
 }
 
 var ciSources = []string{

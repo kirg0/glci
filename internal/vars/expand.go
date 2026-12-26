@@ -250,6 +250,7 @@ type expandMode struct {
 }
 
 func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List) {
+	c = c.settled()
 	const (
 		unvisited = iota
 		visiting

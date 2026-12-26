@@ -80,7 +80,7 @@ func (rc jobRunContext) dotenvOf(rj *model.ResolvedJob) ([]vars.Var, error) {
 	if rc.noArtifacts {
 		return nil, nil
 	}
-	sources := artifactSources(rc.graph, rc.jobs, rc.ids[rj]-1)
+	sources := artifactSources(rc.graph, rc.jobs, rc.indexOf(rj))
 	if len(sources) == 0 {
 		return nil, nil
 	}

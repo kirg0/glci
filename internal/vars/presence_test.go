@@ -44,6 +44,10 @@ func TestFilterAllowsTheConditionalCells(t *testing.T) {
 		{"kubernetes agent off at job start", "CI_KUBERNETES_ACTIVE", "schedule", vars.MomentJob, false, false},
 		{"KUBECONFIG without the prefix is a row too", "KUBECONFIG", "api", vars.MomentRules, true, true},
 
+		{"tag with a stated release description", "CI_RELEASE_DESCRIPTION", "tag", vars.MomentRules, true, true},
+		{"tag without one", "CI_RELEASE_DESCRIPTION", "tag", vars.MomentJob, false, false},
+		{"release description outside a tag", "CI_RELEASE_DESCRIPTION", "push", vars.MomentJob, true, false},
+
 		{"merge request with labels", "CI_MERGE_REQUEST_LABELS", "merge_request_event", vars.MomentRules, true, true},
 		{"merge request without labels", "CI_MERGE_REQUEST_LABELS", "merge_request_event", vars.MomentRules, false, false},
 		{"labels outside a merge request", "CI_MERGE_REQUEST_LABELS", "push", vars.MomentRules, true, false},
@@ -52,6 +56,9 @@ func TestFilterAllowsTheConditionalCells(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			f := vars.NewFilter(tt.source, false, tt.moment)
+			if tt.source == "tag" {
+				f = vars.NewFilter("push", true, tt.moment)
+			}
 			if !f.Listed(tt.variable) {
 				t.Fatalf("%s has no row in the matrix", tt.variable)
 			}

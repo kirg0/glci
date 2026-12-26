@@ -72,9 +72,22 @@ type Predef struct {
 	Value    string
 	Defined  bool
 	Masked   bool
+	Expand   bool
 	Source   Source
 	Reason   string
 	Warnings errs.List
+}
+
+func (p Predef) variable() Var {
+	return Var{
+		Name:   p.Name,
+		Value:  p.Value,
+		Raw:    !p.Expand,
+		Masked: p.Masked,
+		Level:  LevelPredefined,
+		Source: p.Source,
+		Origin: p.Source.String(),
+	}
 }
 
 type Def struct {
@@ -91,6 +104,9 @@ const (
 	localRunner   = "local"
 
 	environmentPrefix = "CI_ENVIRONMENT_"
+
+	releaseDescription = "CI_RELEASE_DESCRIPTION"
+	defaultConfigPath  = ".gitlab-ci.yml"
 )
 
 func Table() []Def {
@@ -191,23 +207,17 @@ func Table() []Def {
 		{"CI_SERVER_TLS_KEY_FILE", "the runner's TLS files for the server: none locally", func(s *synth) Predef { return s.runnerTLS("CI_SERVER_TLS_KEY_FILE") }},
 
 		{"CI_JOB_GROUP_NAME", "the job name without the suffix of parallel", func(s *synth) Predef { return s.job("CI_JOB_GROUP_NAME", jobGroupName) }},
-		{"CI_JOB_IMAGE", "the image of the job", (*synth).jobImage},
-		{"CI_JOB_MANUAL", `"true" under when: manual or delayed: the profile`, func(s *synth) Predef {
-			return s.jobKey("CI_JOB_MANUAL", "the job context does not say the job is manual")
-		}},
+		{"CI_JOB_IMAGE", "image: of the job, as written", (*synth).jobImage},
+		{"CI_JOB_MANUAL", `profile, else "true" under when: manual or delayed`, (*synth).jobManual},
 		{"CI_JOB_STARTED_AT_SLUG", "CI_JOB_STARTED_AT, slugged", (*synth).jobStartedAtSlug},
 		{"CI_JOB_STATUS", `"running" while the script runs`, func(s *synth) Predef { return s.job("CI_JOB_STATUS", func(*Job) string { return "running" }) }},
-		{"CI_JOB_TIMEOUT", "the timeout of the job, one hour by default", (*synth).jobTimeout},
+		{"CI_JOB_TIMEOUT", "timeout: of the job, else one hour, the default of a project", (*synth).jobTimeout},
 		{"CI_JOB_URL", "CI_PROJECT_URL + /-/jobs/ + CI_JOB_ID", (*synth).jobURL},
-		{"CI_RELEASE_DESCRIPTION", "release:description of the job: the profile", func(s *synth) Predef {
-			return s.jobKey("CI_RELEASE_DESCRIPTION", "the job context carries no release:")
-		}},
+		{releaseDescription, "profile, environment: the description of the release of the tag", (*synth).releaseDescription},
 		{"CI_ENVIRONMENT_ACTION", "environment:action of the job, start by default", (*synth).environmentAction},
 		{"CI_ENVIRONMENT_ID", "environment:name of the job, a stable id synthesised from it", (*synth).environmentID},
 
-		{"CI_CONFIG_PATH", "the path of the configuration, .gitlab-ci.yml by default", func(s *synth) Predef {
-			return s.envOr("CI_CONFIG_PATH", Predef{Value: ".gitlab-ci.yml", Defined: true, Source: SourceDefault})
-		}},
+		{"CI_CONFIG_PATH", "profile, environment, --file, .gitlab-ci.yml", (*synth).configPath},
 		{"CI_PIPELINE_NAME", "workflow:name: the profile", func(s *synth) Predef {
 			return s.stated("CI_PIPELINE_NAME", Predef{Source: SourceProfile, Reason: "workflow:name is not given to the synthesis"})
 		}},
@@ -241,9 +251,7 @@ func Table() []Def {
 		{"GITLAB_USER_NAME", "profile: the user who started the pipeline", func(s *synth) Predef { return s.stated("GITLAB_USER_NAME", unknown("the profile does not set it")) }},
 
 		{"CI_COMMIT_MESSAGE_IS_TRUNCATED", `"true" when CI_COMMIT_MESSAGE is longer than 100000 bytes, else "false"`, (*synth).commitMessageTruncated},
-		{"CI_COMMIT_TAG_MESSAGE", "profile: the message of an annotated tag", func(s *synth) Predef {
-			return s.stated("CI_COMMIT_TAG_MESSAGE", unknown("the message of the tag is not read from git and the profile does not set it"))
-		}},
+		{"CI_COMMIT_TAG_MESSAGE", "profile, environment, git for-each-ref: the message of the annotated tag CI_COMMIT_TAG", (*synth).tagMessage},
 		{"CI_COMMIT_USER_LOGIN", "profile: a login of the instance", func(s *synth) Predef {
 			return s.stated("CI_COMMIT_USER_LOGIN", unknown("the profile does not set it"))
 		}},
@@ -382,27 +390,21 @@ func (r Result) Lookup(name string) (Predef, bool) {
 
 func (r Result) Put(s *Store) {
 	for _, p := range r.Vars {
-		if !p.Defined {
-			continue
+		if p.Defined {
+			s.Set(p.variable())
 		}
-		s.Set(Var{
-			Name:   p.Name,
-			Value:  p.Value,
-			Raw:    true,
-			Masked: p.Masked,
-			Level:  LevelPredefined,
-			Source: p.Source,
-			Origin: p.Source.String(),
-		})
 	}
 }
 
 func Synthesize(f Facts, moment Moment) (Result, errs.List) {
 	s := newSynth(f)
+	s.moment = moment
 	filter := NewFilter(s.source(), s.isTag(), moment)
 	res := Result{Column: filter.Column(), Measured: filter.Measured(), InsideCI: s.ciMode}
 	for _, d := range Table() {
-		if !filter.Allows(d.Name, s.provides(d.Name)) {
+		// The row of the release says itself why a tag pipeline has none
+		provided := d.Name == releaseDescription || s.provides(d.Name)
+		if !filter.Allows(d.Name, provided) {
 			res.Vars = append(res.Vars, Predef{
 				Name:   d.Name,
 				Source: SourceProfile,
@@ -434,6 +436,7 @@ func absentReason(f Filter, moment Moment) string {
 
 type synth struct {
 	f      Facts
+	moment Moment
 	ciMode bool
 	defs   map[string]Def
 	built  map[string]Predef
@@ -1040,29 +1043,13 @@ func (s *synth) environmentURL() Predef {
 func (s *synth) environmentTier() Predef {
 	p := s.environment("CI_ENVIRONMENT_TIER", func(e Environment) string { return e.Tier })
 	if p.Source == SourceJob && p.Defined && p.Value == "" {
+		if s.moment == MomentRules {
+			return Predef{Source: SourceJob, Reason: "rules are evaluated before GitLab saves the environment the tier comes from"}
+		}
 		p.Value = EnvironmentTier(s.f.Job.Environment.Name)
 		p.Source = SourceDerived
 	}
 	return p
-}
-
-// EnvironmentPredefined gives the CI_ENVIRONMENT_* variables the presence matrix defines at the moment, for a job
-// whose environment name is already expanded; the url stays as written
-func EnvironmentPredefined(e Environment, moment Moment) Result {
-	s := newSynth(Facts{Job: &Job{Environment: e}})
-	filter := NewFilter("", false, moment)
-	res := Result{Column: filter.Column(), Measured: filter.Measured()}
-	for _, d := range Table() {
-		if !strings.HasPrefix(d.Name, environmentPrefix) || !filter.Allows(d.Name, s.provides(d.Name)) {
-			continue
-		}
-		p := s.get(d.Name)
-		if moment == MomentRules && p.Source == SourceDerived {
-			p = Predef{Name: d.Name, Source: SourceJob, Reason: "rules are evaluated before GitLab saves the environment the tier comes from"}
-		}
-		res.Vars = append(res.Vars, p)
-	}
-	return res
 }
 
 func (s *synth) mergeRequest(name string) Predef {
@@ -1187,11 +1174,44 @@ func (s *synth) stated(name string, otherwise Predef) Predef {
 	return otherwise
 }
 
-func (s *synth) jobKey(name, why string) Predef {
-	if s.f.Job == nil {
-		return Predef{Source: SourceJob, Reason: "no job: pipeline-level rules see no job variables"}
+func (s *synth) statedForTag(name string, otherwise func() Predef) Predef {
+	if v, ok := s.f.Profile.Variables[name]; ok {
+		return Predef{Value: v, Defined: true, Source: SourceProfile}
 	}
-	return s.jobStated(name, Predef{Source: SourceProfile, Reason: why})
+	if p, ok := s.refEnv(name); ok {
+		return p
+	}
+	return otherwise()
+}
+
+func (s *synth) releaseDescription() Predef {
+	return s.statedForTag(releaseDescription, func() Predef {
+		return Predef{Source: SourceProfile, Reason: "the releases of the project are not read, the profile sets it"}
+	})
+}
+
+func (s *synth) tagMessage() Predef {
+	p := s.statedForTag("CI_COMMIT_TAG_MESSAGE", func() Predef {
+		tag := s.get("CI_COMMIT_TAG").Value
+		if tag == "" || s.f.TagMessage == nil {
+			return unknown("the message of the tag is not read from git and the profile does not set it")
+		}
+		return fromGit(s.f.TagMessage(tag))
+	})
+	p.Expand = true
+	return p
+}
+
+func (s *synth) configPath() Predef {
+	path := Predef{Value: s.f.ConfigPath, Defined: true, Source: SourceFlag}
+	switch s.f.ConfigPath {
+	case defaultConfigPath:
+		path.Source = SourceDefault
+	case "":
+		path = Predef{Value: defaultConfigPath, Defined: true, Source: SourceDefault,
+			Reason: "no file of the project is named as the configuration, " + defaultConfigPath + " is its default"}
+	}
+	return s.stated("CI_CONFIG_PATH", path)
 }
 
 func (s *synth) jobStated(name string, otherwise Predef) Predef {
@@ -1201,12 +1221,26 @@ func (s *synth) jobStated(name string, otherwise Predef) Predef {
 	return otherwise
 }
 
-func (s *synth) jobImage() Predef {
-	p := s.job("CI_JOB_IMAGE", func(*Job) string { return "" })
-	if p.Source == SourceJob && p.Defined {
-		return s.jobStated("CI_JOB_IMAGE", unknown("the job context carries no image"))
+func (s *synth) jobManual() Predef {
+	p := s.job("CI_JOB_MANUAL", func(*Job) string { return "true" })
+	if !p.Defined {
+		return p
 	}
-	return p
+	if !s.f.Job.Manual {
+		p = Predef{Source: SourceJob, Reason: "the job is neither manual nor delayed"}
+	}
+	return s.jobStated("CI_JOB_MANUAL", p)
+}
+
+func (s *synth) jobImage() Predef {
+	p := s.job("CI_JOB_IMAGE", func(j *Job) string { return j.Image })
+	if !p.Defined {
+		return p
+	}
+	if p.Value == "" {
+		p = Predef{Source: SourceJob, Reason: "the job names no image"}
+	}
+	return s.jobStated("CI_JOB_IMAGE", p)
 }
 
 func (s *synth) jobStartedAtSlug() Predef {
@@ -1218,10 +1252,9 @@ func (s *synth) jobStartedAtSlug() Predef {
 }
 
 func (s *synth) jobTimeout() Predef {
-	p := s.job("CI_JOB_TIMEOUT", func(*Job) string { return "3600" })
-	if p.Source == SourceJob && p.Defined {
-		p.Source = SourceDefault
-		p.Reason = "the job context carries no timeout, one hour is assumed"
+	p := s.job("CI_JOB_TIMEOUT", func(j *Job) string { return strconv.FormatInt(int64(j.Timeout/time.Second), 10) })
+	if p.Defined && s.f.Job.Timeout == 0 {
+		return Predef{Value: "3600", Defined: true, Source: SourceDefault, Reason: "the project timeout is not known, one hour is its default"}
 	}
 	return p
 }

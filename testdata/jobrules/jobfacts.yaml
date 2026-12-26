@@ -1,0 +1,215 @@
+# Table of phase 11: what rules: and only: see of the facts of a job.
+# Read by TestJobRulesJobFacts in internal/resolve/jobfacts_test.go.
+
+- name: name, slug, stage and group name
+  source: "rules see the name of the job, its slug, stage and group name"
+  src: |
+    stages: [check]
+    build job:
+      stage: check
+      script: [make]
+      rules:
+        - if: '$CI_JOB_NAME == "build job" && $CI_JOB_NAME_SLUG == "build-job" && $CI_JOB_STAGE == "check" && $CI_JOB_GROUP_NAME == "build job"'
+    other:
+      stage: check
+      script: [make]
+      rules:
+        - if: '$CI_JOB_NAME == "build job"'
+  want:
+    jobs:
+      - {name: build job, path: rules, included: true, when: on_success, index: 0}
+      - {name: other, path: rules, included: false, when: never, index: -1}
+
+- name: id, image, timeout and release description are not rules facts
+  source: "rules do not see the id, image, timeout or release description of a job"
+  src: |
+    build:
+      image: alpine
+      timeout: 1h
+      release: {tag_name: v1, description: zzz}
+      script: [make]
+      rules:
+        - if: '$CI_JOB_ID || $CI_JOB_IMAGE || $CI_JOB_TIMEOUT || $CI_RELEASE_DESCRIPTION'
+          when: never
+        - if: '$CI_JOB_NAME'
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 1}
+
+- name: only variables sees the job name
+  source: "only:variables reads the facts rules see"
+  src: |
+    yes-job:
+      script: [make]
+      only:
+        variables: ['$CI_JOB_NAME == "yes-job"']
+    no-job:
+      script: [make]
+      only:
+        variables: ['$CI_JOB_NAME == "yes-job"']
+  want:
+    jobs:
+      - {name: yes-job, path: policy, included: true, when: on_success, policy: {default_only: false, included: true}}
+      - {name: no-job, path: policy, included: false, when: on_success, policy: {default_only: false, included: false}}
+
+- name: every parallel instance has its own name and index
+  source: "each parallel instance has its own name, index and total"
+  src: |
+    build:
+      parallel: 3
+      script: [make]
+      rules:
+        - if: '$CI_JOB_NAME == "build 2/3" && $CI_NODE_INDEX == "2" && $CI_NODE_TOTAL == "3"'
+  want:
+    jobs:
+      - {name: build 1/3, path: rules, included: false, when: never, index: -1}
+      - {name: build 2/3, path: rules, included: true, when: on_success, index: 0}
+      - {name: build 3/3, path: rules, included: false, when: never, index: -1}
+
+- name: a matrix instance is named by its values
+  source: "a matrix instance is named by its values and grouped by the job"
+  src: |
+    test:
+      parallel:
+        matrix:
+          - LANG: [ruby, go]
+            VERSION: ["3.2"]
+      script: [make]
+      rules:
+        - if: '$CI_JOB_NAME == "test: [ruby, 3.2]" && $CI_JOB_GROUP_NAME == "test" && $CI_NODE_INDEX == "1" && $CI_NODE_TOTAL == "2"'
+  want:
+    jobs:
+      - {name: "test: [ruby, 3.2]", path: rules, included: true, when: on_success, index: 0}
+      - {name: "test: [go, 3.2]", path: rules, included: false, when: never, index: -1}
+
+# rules:if reads a value as written; the expansion with the facts is read by changes: paths
+- name: variables of the job outrank the fact and may refer to it
+  source: "variables: of the job outrank a predefined fact and may refer to it"
+  oracle_open: not measured on the instance
+  changes:
+    source: push
+    changed: [x-selfref/a.go, mine/a.go, is-referred/a.go]
+  src: |
+    selfref:
+      variables:
+        CI_JOB_NAME: "x-$CI_JOB_NAME"
+      script: [make]
+      rules:
+        - changes: ["$CI_JOB_NAME/**"]
+    replaced:
+      variables:
+        CI_JOB_STAGE: mine
+      script: [make]
+      rules:
+        - if: '$CI_JOB_STAGE == "mine"'
+          changes: ["$CI_JOB_STAGE/**"]
+    referred:
+      variables:
+        MINE: "is-$CI_JOB_NAME"
+      script: [make]
+      rules:
+        - changes: ["$MINE/**"]
+  want:
+    jobs:
+      - {name: selfref, path: rules, included: true, when: on_success, index: 0}
+      - {name: replaced, path: rules, included: true, when: on_success, index: 0}
+      - {name: referred, path: rules, included: true, when: on_success, index: 0}
+
+- name: a global variable referring to the job name is expanded per job
+  source: "a global value referring to a job fact differs per job"
+  oracle_open: not measured on the instance
+  changes:
+    source: push
+    changed: [g-one/a.go]
+  src: |
+    variables:
+      GLOB: "g-$CI_JOB_NAME"
+    one:
+      script: [make]
+      rules:
+        - changes: ["$GLOB/**"]
+    two:
+      script: [make]
+      rules:
+        - changes: ["$GLOB/**"]
+  want:
+    jobs:
+      - {name: one, path: rules, included: true, when: on_success, index: 0}
+      - {name: two, path: rules, included: false, when: never, index: -1}
+
+- name: a level above the job outranks the fact
+  source: "any stated level outranks a predefined fact"
+  vars:
+    - {name: CI_JOB_NAME, value: stated}
+  src: |
+    one:
+      script: [make]
+      rules:
+        - if: '$CI_JOB_NAME == "stated"'
+  want:
+    jobs:
+      - {name: one, path: rules, included: true, when: on_success, index: 0}
+
+- name: manual is not yet known while the rule that makes the job manual is chosen
+  source: "rules see CI_JOB_MANUAL from the job's own when:, not from the rule that matches"
+  src: |
+    by-rule:
+      when: on_success
+      script: [make]
+      rules:
+        - if: $CI_JOB_MANUAL
+        - when: manual
+    by-key:
+      when: manual
+      script: [make]
+      rules:
+        - if: '$CI_JOB_MANUAL == "true"'
+    delayed:
+      when: delayed
+      start_in: 1 minute
+      script: [make]
+      only:
+        variables: ['$CI_JOB_MANUAL == "true"']
+    plain:
+      script: [make]
+      rules:
+        - if: $CI_JOB_MANUAL
+  want:
+    jobs:
+      - {name: by-rule, path: rules, included: true, when: manual, index: 1}
+      - {name: by-key, path: rules, included: true, when: manual, index: 0}
+      - {name: delayed, path: policy, included: true, when: delayed, policy: {default_only: false, included: true}}
+      - {name: plain, path: rules, included: false, when: never, index: -1}
+
+- name: changes paths take the job name
+  source: "changes: paths are expanded with the facts of the job"
+  oracle_open: not measured on the instance
+  changes:
+    source: push
+    changed: [src/build/a.go]
+  src: |
+    build:
+      script: [make]
+      rules:
+        - changes: ["src/$CI_JOB_NAME/**"]
+    docs:
+      script: [make]
+      rules:
+        - changes: ["src/$CI_JOB_NAME/**"]
+  want:
+    jobs:
+      - {name: build, path: rules, included: true, when: on_success, index: 0}
+      - {name: docs, path: rules, included: false, when: never, index: -1}
+
+- name: the environment name is expanded with the facts of the job
+  source: "environment:name is expanded with the facts of the job"
+  src: |
+    deploy:
+      script: [make]
+      environment: {name: "review/$CI_JOB_NAME-$CI_JOB_STAGE"}
+      stage: deploy
+      rules:
+        - if: '$CI_ENVIRONMENT_NAME == "review/deploy-deploy"'
+  want:
+    jobs:
+      - {name: deploy, path: rules, included: true, when: on_success, index: 0}

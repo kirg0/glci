@@ -280,6 +280,8 @@ func (r *runVariables) facts() vars.Facts {
 		Local:         vars.Local{DefaultBranch: r.localDefaultBranch},
 		ServerURL:     r.serverURL,
 		ServerVersion: r.serverVersion,
+		ConfigPath:    r.configPath,
+		TagMessage:    r.tagMessage,
 	}
 }
 

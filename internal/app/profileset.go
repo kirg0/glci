@@ -110,6 +110,7 @@ func (r LintResult) variablesFor(opts LintOptions, p ProfileInput) *runVariables
 	v.files, v.saved, v.git = r.variables.files, r.variables.saved, &git
 	v.secrets = r.variables.secrets
 	v.serverURL, v.serverVersion = r.variables.serverURL, r.variables.serverVersion
+	v.configPath, v.tags = r.variables.configPath, r.variables.tags
 
 	return v
 }

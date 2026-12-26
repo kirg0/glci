@@ -230,6 +230,7 @@ func resolveRun(
 
 	variables := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
 	variables.server(loaded.Config.GitLab)
+	variables.configPath = configPathFact(root, opts.File, res.asTemplate)
 	variables.saved = res.saved
 	st.Noted = variables.opts.noted
 	res.mask = variables.mask
@@ -468,6 +469,19 @@ func templatePath(root, file string) string {
 	rel, err := filepath.Rel(root, abs)
 	if err != nil {
 		return filepath.ToSlash(abs)
+	}
+
+	return filepath.ToSlash(rel)
+}
+
+// Empty is GitLab's default path: a template or a file outside root is the configuration of no project
+func configPathFact(root, file string, asTemplate bool) string {
+	if file == "" || asTemplate {
+		return ""
+	}
+	rel, err := filepath.Rel(root, configPath(root, file))
+	if err != nil || !filepath.IsLocal(rel) {
+		return ""
 	}
 
 	return filepath.ToSlash(rel)

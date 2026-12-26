@@ -389,6 +389,7 @@ func TestRunResourceGroupNameExpandsPerJob(t *testing.T) {
 	const different = "stages: [one]\na:\n  stage: one\n  variables: {TARGET: eu}\n  resource_group: zzz-$TARGET\n  script: [x]\nb:\n  stage: one\n  variables: {TARGET: us}\n  resource_group: zzz-$TARGET\n  script: [x]\n"
 	const jobID = "stages: [one]\na:\n  stage: one\n  resource_group: x-$CI_JOB_ID\n  script: [x]\nb:\n  stage: one\n  resource_group: x-$CI_JOB_ID\n  script: [x]\n"
 	const pipelineID = "stages: [one]\na:\n  stage: one\n  resource_group: $CI_PIPELINE_ID\n  script: [x]\nb:\n  stage: one\n  resource_group: $CI_PIPELINE_ID\n  script: [x]\n"
+	const nodeIndex = "stages: [one]\na:\n  stage: one\n  parallel: 2\n  resource_group: x-$CI_NODE_INDEX\n  script: [x]\n"
 	const undefined = "stages: [one]\na:\n  stage: one\n  resource_group: $ZZZ_UNDEFINED\n  script: [x]\nb:\n  stage: one\n  resource_group: $ZZZ_UNDEFINED\n  script: [x]\n"
 
 	tests := []struct {
@@ -396,6 +397,7 @@ func TestRunResourceGroupNameExpandsPerJob(t *testing.T) {
 		src  string
 		peak int
 		why  string
+		jobs []string
 	}{
 		{name: "same name from the stage", src: same, peak: 1, why: "both names expand to zzz-one"},
 		{name: "same name from a job variable", src: sameByVariable, peak: 1, why: "both names expand to zzz-eu"},
@@ -403,6 +405,7 @@ func TestRunResourceGroupNameExpandsPerJob(t *testing.T) {
 		{name: "undefined variable takes no lock", src: undefined, peak: 2, why: "an empty name is no group"},
 		{name: "job id is absent so names coincide", src: jobID, peak: 1, why: "both names expand to x-"},
 		{name: "pipeline id alone takes no lock", src: pipelineID, peak: 2, why: "the name expands to empty"},
+		{name: "parallel instances take their own group", src: nodeIndex, peak: 2, jobs: []string{"a 1/2", "a 2/2"}, why: "x-1 and x-2"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -429,7 +432,11 @@ func TestRunResourceGroupNameExpandsPerJob(t *testing.T) {
 			if _, _, err := runApp(t, runInput{files: files, rf: app.RunFlags{Concurrency: 2}}, f); err != nil {
 				t.Fatalf("err = %v", err)
 			}
-			if diff := cmp.Diff([]string{"a", "b"}, slices.Sorted(slices.Values(f.calls()))); diff != "" {
+			want := tc.jobs
+			if want == nil {
+				want = []string{"a", "b"}
+			}
+			if diff := cmp.Diff(want, slices.Sorted(slices.Values(f.calls()))); diff != "" {
 				t.Errorf("jobs run (-want +got):\n%s", diff)
 			}
 			if got := f.peakInFlight(); got != tc.peak {

@@ -23,6 +23,8 @@ type Facts struct {
 	ServerVersion           string
 	Registry, RegistryImage string
 	ProjectDir              string
+	ConfigPath              string
+	TagMessage              func(tag string) gitctx.Value
 	PipelineID, PipelineIID int
 	PipelineFlag            int
 	Now                     time.Time
@@ -50,6 +52,9 @@ type Job struct {
 	StartedAt   time.Time
 	NodeIndex   int
 	NodeTotal   int
+	Manual      bool
+	Image       string
+	Timeout     time.Duration
 	Environment Environment
 }
 

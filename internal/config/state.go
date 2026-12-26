@@ -215,6 +215,7 @@ const (
 	stateKeyVersion   = "version"
 	stateKeyResources = "resources"
 	stateKeyPipelines = "pipelines"
+	stateKeyJobs      = "jobs"
 )
 
 func decodeState(data []byte) (top map[string]json.RawMessage, records map[string]StateRecord) {

@@ -1,6 +1,7 @@
 package vars_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -107,9 +108,12 @@ func ovSnap(c vars.Collection, names []string) ovSnapshot {
 	return ovSnapshot{Vars: c.Vars(), Removed: removed}
 }
 
-func storeAnswer(base vars.Collection, level vars.Level, layers []ovLayer) (raw, expanded vars.Collection) {
+func storeAnswer(base vars.Collection, level vars.Level, facts []vars.Var, layers []ovLayer) (raw, expanded vars.Collection) {
 	s := vars.NewStore()
 	s.SetCollection(base)
+	for _, v := range facts {
+		s.Set(v)
+	}
 	for _, l := range layers {
 		d := l.declared()
 		s.SetDeclared(level, d.Block, d.Origin)
@@ -277,13 +281,34 @@ func overlayRows() []overlayRow {
 func checkOverlay(t *testing.T, row overlayRow, o *vars.Overlay, base vars.Collection, round string) {
 	t.Helper()
 
+	checkOverlayWithFacts(t, row, o, base, nil, nil, round)
+}
+
+func checkOverlayWithFacts(t *testing.T, row overlayRow, o *vars.Overlay, base vars.Collection, facts *vars.JobFacts, want []vars.Var, round string) {
+	t.Helper()
+
 	declared := make([]vars.Declared, 0, len(row.layers))
 	for _, l := range row.layers {
 		declared = append(declared, l.declared())
 	}
 	names := row.names()
-	wantRaw, wantExpanded := storeAnswer(base, row.level, row.layers)
-	raw, expanded := o.Over(declared...)
+	for _, v := range want {
+		names = append(names, v.Name)
+	}
+	wantRaw, wantExpanded := storeAnswer(base, row.level, want, row.layers)
+	raw, expanded := o.Over(facts, declared...)
+	for _, n := range names {
+		wantValue, wantOK := wantRaw.Value(n)
+		value, ok := raw.Value(n)
+		if value != wantValue || ok != wantOK {
+			t.Errorf("%s: raw.Value(%s) = %q, %v, want %q, %v\nwhy: %s", round, n, value, ok, wantValue, wantOK, row.why)
+		}
+		wantValue, wantOK = wantExpanded.Value(n)
+		value, ok = expanded().Value(n)
+		if value != wantValue || ok != wantOK {
+			t.Errorf("%s: expanded.Value(%s) = %q, %v, want %q, %v\nwhy: %s", round, n, value, ok, wantValue, wantOK, row.why)
+		}
+	}
 
 	if diff := cmp.Diff(ovSnap(wantRaw, names), ovSnap(raw, names)); diff != "" {
 		t.Errorf("%s: raw (-store +overlay):\n%s\nwhy: %s", round, diff, row.why)
@@ -316,5 +341,138 @@ func TestOverlayAnswersAsAFreshStore(t *testing.T) {
 				t.Errorf("the base collection changed under the overlay (-before +after):\n%s\nwhy: %s", diff, row.why)
 			}
 		})
+	}
+}
+
+func factVars(t *testing.T, job vars.Job) []vars.Var {
+	t.Helper()
+
+	res, _ := synth(t, vars.Facts{Job: &job}, vars.MomentRules)
+	store := vars.NewStore()
+	res.Put(store)
+	var out []vars.Var
+	for _, v := range store.Raw().Vars() {
+		for _, prefix := range []string{"CI_JOB_", "CI_NODE_", "CI_ENVIRONMENT_"} {
+			if strings.HasPrefix(v.Name, prefix) {
+				out = append(out, v)
+			}
+		}
+	}
+
+	return out
+}
+
+func overlayFactRows() []overlayRow {
+	g, j := vars.LevelGlobal, vars.LevelJob
+	job := func(entries ...ovEntry) []ovLayer { return []ovLayer{{origin: "job", entries: entries}} }
+
+	return []overlayRow{
+		{name: "a fact and nothing else", level: j, base: []vars.Var{ovVar(g, "G", "g")},
+			why: "the fact is read with no layer"},
+		{name: "a global refers to a fact", level: j,
+			base: []vars.Var{ovVar(g, "X", "$CI_JOB_NAME"), ovVar(g, "R", "$X-r"), ovVar(g, "S", "${CI_JOB_NAME_SLUG}/$CI_NODE_TOTAL")},
+			why:  "names that refer to a fact are expanded again for the job"},
+		{name: "a job variable refers to itself", level: j, base: []vars.Var{ovVar(g, "G", "g")},
+			layers: job(ovEntry{name: "CI_JOB_NAME", value: "x-$CI_JOB_NAME"}),
+			why:    "the fact stands in the definition stack"},
+		{name: "a global refers to itself", level: j, base: []vars.Var{ovVar(g, "CI_JOB_STAGE", "g-$CI_JOB_STAGE")},
+			why: "the same from a lower level"},
+		{name: "a global outranks the fact", level: j, base: []vars.Var{ovVar(g, "CI_JOB_NAME", "g"), ovVar(g, "R", "$CI_JOB_NAME")},
+			why: "any level above predefined wins"},
+		{name: "a job variable outranks the fact and the base reads it", level: j, base: []vars.Var{ovVar(g, "R", "$CI_JOB_NAME")},
+			layers: job(ovEntry{name: "CI_JOB_NAME", value: "job"}), why: "a stated level wins"},
+		{name: "the command line outranks the fact", level: j, base: []vars.Var{ovVar(vars.LevelCLI, "CI_JOB_NAME", "cli")},
+			layers: job(ovEntry{name: "CI_JOB_NAME", value: "job"}, ovEntry{name: "N", value: "$CI_JOB_NAME"}), why: "a stated level wins"},
+		{name: "the profile unsets a fact", level: j, base: []vars.Var{ovVar(g, "R", "[$CI_JOB_NAME]")},
+			unsets: []ovUnset{{level: vars.LevelProfile, name: "CI_JOB_NAME", reason: "profile unset"}},
+			layers: job(ovEntry{name: "N", value: "[$CI_JOB_NAME]"}), why: "unset of the profile removes the fact"},
+		{name: "a layer refers to facts", level: j, base: []vars.Var{ovVar(g, "G", "g")},
+			layers: job(ovEntry{name: "N", value: "$CI_JOB_STAGE-$CI_NODE_TOTAL-$G"}), why: "a stated level wins"},
+		{name: "a raw value keeps the reference to a fact", level: j,
+			base:   []vars.Var{{Name: "R", Value: "$CI_JOB_NAME", Raw: true, Level: g, Source: vars.SourceDeclared, Origin: "base"}},
+			layers: job(ovEntry{name: "N", value: "$CI_JOB_NAME", raw: true}), why: "a stated level wins"},
+		{name: "a cycle beside a fact", level: j,
+			base: []vars.Var{ovVar(g, "A", "$B"), ovVar(g, "B", "$A-$CI_JOB_NAME"), ovVar(g, "C", "$CI_JOB_NAME")},
+			why:  "facts add no edge to the graph of cycles"},
+		{name: "the base holds the name of a fact at the predefined level", level: j,
+			base: []vars.Var{ovVar(vars.LevelPredefined, "CI_JOB_NAME", "stale"), ovVar(g, "R", "$CI_JOB_NAME")},
+			why:  "the name is contested: a fresh store answers the fact, not the stale base value"},
+		{name: "the base unsets the name of a fact at the predefined level", level: j,
+			base:   []vars.Var{ovVar(vars.LevelPredefined, "CI_JOB_NAME", "stale"), ovVar(g, "R", "$CI_JOB_NAME")},
+			unsets: []ovUnset{{level: vars.LevelPredefined, name: "CI_JOB_NAME", reason: "not stated"}},
+			why:    "the name is contested: the fact lifts a removal of its own level"},
+		{name: "a global refers to the environment", level: j, base: []vars.Var{ovVar(g, "E", "$CI_ENVIRONMENT_NAME")},
+			why: "the environment is read on the first reference"},
+	}
+}
+
+func TestOverlayWithJobFactsAnswersAsAFreshStore(t *testing.T) {
+	t.Parallel()
+
+	environment := vars.Environment{Name: "review/x"}
+	jobs := []vars.Job{
+		{Name: "build", Stage: "test", Environment: environment},
+		{Name: "other 2/3", Stage: "deploy", NodeIndex: 2, NodeTotal: 3, Manual: true},
+	}
+	table := vars.NewJobFactTable()
+	of := func(job vars.Job) *vars.JobFacts {
+		env := job.Environment
+		job.Environment = vars.Environment{}
+		if env.Name == "" {
+			return table.Of(job, nil)
+		}
+
+		return table.Of(job, func() vars.Environment { return env })
+	}
+
+	for _, row := range append(overlayFactRows(), overlayRows()...) {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := row.baseCollection()
+			before := ovSnap(base, row.names())
+			o := vars.NewOverlay(base, row.level)
+
+			for i, round := range []string{"first job", "another job", "the first job again"} {
+				job := jobs[i%2]
+				checkOverlayWithFacts(t, row, o, base, of(job), factVars(t, job), round)
+			}
+
+			if diff := cmp.Diff(before, ovSnap(base, row.names())); diff != "" {
+				t.Errorf("the base collection changed under the overlay (-before +after):\n%s\nwhy: %s", diff, row.why)
+			}
+		})
+	}
+}
+
+func TestJobFactsAskForTheEnvironmentOnlyWhenRead(t *testing.T) {
+	t.Parallel()
+
+	s := vars.NewStore()
+	s.Set(ovVar(vars.LevelGlobal, "G", "$CI_JOB_NAME"))
+	o := vars.NewOverlay(s.Raw(), vars.LevelJob)
+	asked := 0
+	facts := vars.NewJobFactTable().Of(vars.Job{Name: "build", Stage: "test"}, func() vars.Environment {
+		asked++
+		return vars.Environment{Name: "review/x"}
+	})
+
+	raw, expanded := o.Over(facts)
+	if v, _ := expanded().Value("G"); v != "build" {
+		t.Errorf("G = %q, want build", v)
+	}
+	if v, _ := raw.Value("CI_JOB_NAME"); v != "build" {
+		t.Errorf("CI_JOB_NAME = %q, want build", v)
+	}
+	if asked != 0 {
+		t.Errorf("the environment was asked for %d times with no reference to it", asked)
+	}
+	for range 2 {
+		if v, _ := raw.Value("CI_ENVIRONMENT_NAME"); v != "review/x" {
+			t.Errorf("CI_ENVIRONMENT_NAME = %q, want review/x", v)
+		}
+	}
+	if asked != 1 {
+		t.Errorf("the environment was asked for %d times, want once", asked)
 	}
 }

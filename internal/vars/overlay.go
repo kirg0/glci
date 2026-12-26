@@ -12,8 +12,9 @@ type Declared struct {
 	Origin string
 }
 
-// Overlay gives what a fresh store on the collection, given the declared blocks at its level, answers from Raw and
-// from Expanded: the base is laid and expanded once, and only what the blocks reach is expanded again
+// Overlay gives what a fresh store on the collection, given the facts of a job at the predefined level and the declared
+// blocks at its own, answers from Raw and from Expanded: the base is laid and expanded once, only what the blocks and
+// the facts reach is expanded again, and a fact is built when it is read
 type Overlay struct {
 	source   Collection
 	level    Level
@@ -23,6 +24,8 @@ type Overlay struct {
 	rawBelow bool
 	users    map[string][]string
 	removed  map[string]Level
+	// Names of a job the base itself holds or removes at the predefined level, where a store lets the fact win
+	contested []string
 }
 
 func NewOverlay(c Collection, level Level) *Overlay {
@@ -40,12 +43,18 @@ func NewOverlay(c Collection, level Level) *Overlay {
 			if at > 0 && !v.Raw {
 				o.rawBelow = false
 			}
+			if v.Level == LevelPredefined && describesJob(n) {
+				o.contested = append(o.contested, n)
+			}
 		}
 	}
 	o.removed = make(map[string]Level, len(o.base.removed))
 	for _, r := range o.base.removed {
 		if r.level == level {
 			o.fast = false
+		}
+		if r.level == LevelPredefined && describesJob(r.name) {
+			o.contested = append(o.contested, r.name)
 		}
 		o.removed[r.name] = r.level
 	}
@@ -77,26 +86,51 @@ func NewOverlay(c Collection, level Level) *Overlay {
 }
 
 // The expansion is left to the caller to ask for: a rule without changes: or exists: never reads it
-func (o *Overlay) Over(layers ...Declared) (raw Collection, expanded func() Collection) {
-	if !o.fast {
-		return o.slow(layers)
+func (o *Overlay) Over(facts *JobFacts, layers ...Declared) (raw Collection, expanded func() Collection) {
+	if !o.fast || slices.ContainsFunc(o.contested, facts.holds) {
+		return o.slow(facts, layers)
 	}
 
+	raw = o.base
 	effective, sunk, declared := o.effective(layers)
-	if len(effective) == 0 && len(sunk) == 0 {
-		return o.base, func() Collection { return o.expanded }
+	if len(effective) > 0 || len(sunk) > 0 {
+		raw = o.laid(effective, sunk, declared)
 	}
-
-	raw = o.laid(effective, sunk, declared)
+	if facts != nil {
+		raw.under = &underlay{facts: facts, hidden: o.removed}
+	}
 
 	return raw, once(func() Collection {
-		if out, ok := o.expand(raw, append(slices.Clip(effective), sunk...)); ok {
+		changed := append(slices.Clip(effective), sunk...)
+		changed = append(changed, o.factsRead(facts)...)
+		if len(changed) == 0 {
+			out := o.expanded
+			out.under = raw.under.flattened()
+
+			return out
+		}
+		if out, ok := o.expand(raw, changed); ok {
 			return out
 		}
 		out, _ := raw.ExpandAll(Options{})
 
 		return out
 	})
+}
+
+// The base was expanded without the facts: a value that refers to one is expanded again
+func (o *Overlay) factsRead(facts *JobFacts) []string {
+	if facts == nil {
+		return nil
+	}
+	var out []string
+	for _, n := range facts.table.names {
+		if len(o.users[n]) > 0 {
+			out = append(out, n)
+		}
+	}
+
+	return out
 }
 
 // A cycle through the layer passes through a definition the layer adds, and every name on it reaches that
@@ -229,9 +263,12 @@ func (o *Overlay) affected(effective []string) map[string]bool {
 	return affected
 }
 
-func (o *Overlay) slow(layers []Declared) (Collection, func() Collection) {
+func (o *Overlay) slow(facts *JobFacts, layers []Declared) (Collection, func() Collection) {
 	s := NewStore()
 	s.SetCollection(o.source)
+	for _, v := range facts.defined() {
+		s.Set(v)
+	}
 	for _, d := range layers {
 		s.SetDeclared(o.level, d.Block, d.Origin)
 	}
@@ -317,7 +354,7 @@ func (o *Overlay) expand(raw Collection, effective []string) (Collection, bool) 
 	visit = func(name string) (string, bool) {
 		v, ok := raw.vars[name]
 		if !ok {
-			return "", false
+			return raw.Value(name)
 		}
 		if !affected[name] {
 			return o.expanded.vars[name].Value, true
@@ -350,7 +387,7 @@ func (o *Overlay) expand(raw Collection, effective []string) (Collection, bool) 
 		return Collection{}, false
 	}
 
-	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...), maskOnly: raw.maskOnly}
+	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...), maskOnly: raw.maskOnly, under: raw.under.flattened()}
 	for n := range affected {
 		v, ok := raw.vars[n]
 		if !ok {

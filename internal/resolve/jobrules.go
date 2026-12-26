@@ -82,37 +82,45 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 
 		return overlay
 	}
-	environments := map[vars.Environment]*vars.Overlay{}
-	jobLayer := func(job, matrix model.Variables, env *model.Environment) (vars.Collection, func() vars.Collection) {
+	facts := vars.NewJobFactTable()
+	jobLayer := func(rj *model.ResolvedJob) (vars.Collection, func() vars.Collection) {
 		layers := []vars.Declared{
-			{Block: job, Origin: originJobVariables},
-			{Block: matrix, Origin: originMatrixVariables},
+			{Block: rj.Variables, Origin: originJobVariables},
+			{Block: rj.Matrix, Origin: originMatrixVariables},
 		}
-		raw, expanded := jobOverlay().Over(layers...)
-		if env == nil || env.Name == "" {
-			return raw, expanded
+		job := vars.Job{
+			Name:      rj.Name,
+			Stage:     rj.Stage,
+			NodeIndex: rj.Instance,
+			NodeTotal: rj.Total,
+			Manual:    rj.When == model.WhenManual || rj.When == model.WhenDelayed,
+		}
+		var environment func() vars.Environment
+		if env := rj.Environment; env != nil && env.Name != "" {
+			environment = func() vars.Environment {
+				_, expanded := jobOverlay().Over(facts.Of(job, nil), layers...)
+				name, _, _ := expanded().Expand(env.Name, vars.SideGitLab, vars.Options{})
+
+				return vars.Environment{Name: name, URL: env.URL, Tier: env.DeploymentTier, Action: env.Action}
+			}
 		}
 
-		name, _, _ := expanded().Expand(env.Name, vars.SideGitLab, vars.Options{})
-		key := vars.Environment{Name: name, URL: env.URL, Tier: env.DeploymentTier, Action: env.Action}
-		o, ok := environments[key]
-		if !ok {
-			o = vars.NewOverlay(withEnvironment(collection.get(), key), vars.LevelJob)
-			environments[key] = o
-		}
-
-		return o.Over(layers...)
+		return jobOverlay().Over(facts.Of(job, environment), layers...)
 	}
-	acyclic := func(env model.Variables) bool {
-		return jobOverlay().Acyclic(
-			vars.Declared{Block: env, Origin: originJobVariables},
-			vars.Declared{Block: model.Variables{}, Origin: originMatrixVariables},
-		)
+	cycles := func(env model.Variables) errs.List {
+		layer := vars.Declared{Block: env, Origin: originJobVariables}
+		if jobOverlay().Acyclic(layer) {
+			return errs.List{}
+		}
+		raw, _ := jobOverlay().Over(nil, layer)
+		_, list := raw.ExpandAll(vars.Options{})
+
+		return list
 	}
 	run := jobRun{
 		collection:    collection,
 		layer:         jobLayer,
-		acyclic:       acyclic,
+		cycles:        cycles,
 		conditions:    rules.NewConditions(ruleTarget(st.Target)),
 		workflowRules: pipe.Workflow != nil && pipe.Workflow.HasRules,
 	}
@@ -128,27 +136,13 @@ func (p jobRulesPhase) Run(_ context.Context, st *State) errs.List {
 	return diags
 }
 
-func withEnvironment(c vars.Collection, env vars.Environment) vars.Collection {
-	s := vars.NewStore()
-	s.SetCollection(c)
-	vars.EnvironmentPredefined(env, vars.MomentRules).Put(s)
-
-	return s.Raw()
-}
-
 func circularVariables(rj *model.ResolvedJob, run jobRun) errs.List {
 	var diags errs.List
 	if !rj.Included || rj.Err != nil {
 		return diags
 	}
 	// Seed::Build looks for a cycle in yaml_variables, which rules:variables are not merged into
-	env := matrixEnv(rj.Variables, rj.Matrix)
-	if run.acyclic(env) {
-		return diags
-	}
-	raw, _ := run.layer(env, model.Variables{}, nil)
-	_, cycles := raw.ExpandAll(vars.Options{})
-	for _, e := range cycles.Errs {
+	for _, e := range run.cycles(matrixEnv(rj.Variables, rj.Matrix)).Errs {
 		diags.Add(errs.New(checkVarExpand, jobPos(rj.Job), rj.Name+": "+e.Msg))
 	}
 
@@ -157,8 +151,8 @@ func circularVariables(rj *model.ResolvedJob, run jobRun) errs.List {
 
 type jobRun struct {
 	collection    ConfigVariables
-	layer         func(job, matrix model.Variables, env *model.Environment) (vars.Collection, func() vars.Collection)
-	acyclic       func(model.Variables) bool
+	layer         func(*model.ResolvedJob) (vars.Collection, func() vars.Collection)
+	cycles        func(model.Variables) errs.List
 	conditions    *rules.Conditions
 	workflowRules bool
 }
@@ -175,7 +169,7 @@ func (p jobRulesPhase) resolve(rj *model.ResolvedJob, run jobRun, st *State) err
 	rj.Env = model.Variables{}
 	rj.Err = nil
 
-	raw, expanded := run.layer(job.Variables, rj.Matrix, job.Environment)
+	raw, expanded := run.layer(rj)
 	env := matrixEnv(job.Variables, rj.Matrix)
 
 	if job.Rules != nil {

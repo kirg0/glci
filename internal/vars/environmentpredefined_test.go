@@ -1,6 +1,7 @@
 package vars_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -121,13 +122,20 @@ func TestEnvironmentPredefinedByMoment(t *testing.T) {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := vars.EnvironmentPredefined(row.env, row.moment)
+			got, _ := synth(t, vars.Facts{Profile: vars.Profile{Source: "push", Ref: "main"}, Job: &vars.Job{Name: "a", Environment: row.env}}, row.moment)
 			var have []envVar
 			for _, p := range got.Vars {
-				have = append(have, envVar{p.Name, p.Value, p.Defined})
+				if !slices.ContainsFunc(row.want, func(w envVar) bool { return w.Name == p.Name }) {
+					continue
+				}
+				value := p.Value
+				if !p.Defined {
+					value = ""
+				}
+				have = append(have, envVar{p.Name, value, p.Defined})
 			}
 			if diff := cmp.Diff(row.want, have); diff != "" {
-				t.Errorf("EnvironmentPredefined (-want +got), why: %s\n%s", row.why, diff)
+				t.Errorf("CI_ENVIRONMENT_* (-want +got), why: %s\n%s", row.why, diff)
 			}
 		})
 	}

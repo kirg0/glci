@@ -21,6 +21,7 @@ func VarsInputFor(ctx context.Context, root string, opts LintOptions, loaded con
 func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded config.Result, flags CheckFlags, stored []vars.Var) (*check.VarsInput, errs.List) {
 	r := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
 	r.server(loaded.Config.GitLab)
+	r.configPath = configPathFact(root, opts.File, asTemplateOf(opts, loaded.Config.Template))
 	diags, _ := r.readFiles()
 	predef, _ := vars.ConfigPredefined(r.facts())
 

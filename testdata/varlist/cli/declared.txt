@@ -126,7 +126,7 @@ CI_REGISTRY                                    <not defined>                    
 CI_REGISTRY_IMAGE                              <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 CI_REGISTRY_PASSWORD                           <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 CI_REGISTRY_USER                               <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
-CI_RELEASE_DESCRIPTION                         <not defined>                             job: no job: pipeline-level rules see no job variables
+CI_RELEASE_DESCRIPTION                         <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 CI_REPOSITORY_URL                              <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 CI_RUNNER_DESCRIPTION                          <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
 CI_RUNNER_EXECUTABLE_ARCH                      <not defined>                             profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)

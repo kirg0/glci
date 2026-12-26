@@ -260,6 +260,7 @@ func (s *Store) Raw() Collection {
 }
 
 func (s *Store) SetCollection(c Collection) {
+	c = c.settled()
 	s.MaskOnly(c.maskOnly...)
 	for _, r := range c.removed {
 		s.Unset(r.level, r.name, r.reason)
@@ -286,6 +287,7 @@ type Collection struct {
 	// Unsets carried to a store built on the collection: a lower level of that store must stay hidden
 	removed  []removal
 	maskOnly []Var
+	under    *underlay
 }
 
 func NewCollection(defs []Var) Collection {
@@ -300,12 +302,14 @@ func NewCollection(defs []Var) Collection {
 }
 
 func (c Collection) Lookup(name string) (Var, bool) {
-	v, ok := c.vars[name]
-	return v, ok
+	if v, ok := c.vars[name]; ok {
+		return v, true
+	}
+	return c.under.lookup(name)
 }
 
 func (c Collection) Value(name string) (string, bool) {
-	v, ok := c.vars[name]
+	v, ok := c.Lookup(name)
 	return v.Value, ok
 }
 
@@ -331,7 +335,7 @@ func (d Definedness) String() string {
 }
 
 func (c Collection) Definedness(name string) Definedness {
-	v, ok := c.vars[name]
+	v, ok := c.Lookup(name)
 	switch {
 	case !ok:
 		return NotDefined
@@ -343,6 +347,7 @@ func (c Collection) Definedness(name string) Definedness {
 }
 
 func (c Collection) Vars() []Var {
+	c = c.settled()
 	out := make([]Var, 0, len(c.order))
 	for _, n := range c.order {
 		out = append(out, c.vars[n])
@@ -351,5 +356,5 @@ func (c Collection) Vars() []Var {
 }
 
 func (c Collection) Len() int {
-	return len(c.order)
+	return len(c.settled().order)
 }

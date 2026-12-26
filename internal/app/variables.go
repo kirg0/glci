@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
@@ -29,11 +30,31 @@ type runVariables struct {
 	localDefaultBranch string
 	serverURL          string
 	serverVersion      string
+	configPath         string
 	downstream         *downstreamVars
 
 	secrets func() ([]vars.Var, error)
 	notes   *errs.List
 	scan    *nameScan
+	tags    *tagMessages
+}
+
+// The jobs of a run read the facts at once
+type tagMessages struct {
+	mu   sync.Mutex
+	read map[string]gitctx.Value
+}
+
+func (r *runVariables) tagMessage(tag string) gitctx.Value {
+	r.tags.mu.Lock()
+	defer r.tags.mu.Unlock()
+	if v, ok := r.tags.read[tag]; ok {
+		return v
+	}
+	v := gitctx.Reader{Root: r.root, NoGit: r.opts.NoGit}.TagMessage(r.ctx, tag)
+	r.tags.read[tag] = v
+
+	return v
 }
 
 func newRunVariables(ctx context.Context, root string, opts LintOptions, localDefaultBranch string) *runVariables {
@@ -41,7 +62,15 @@ func newRunVariables(ctx context.Context, root string, opts LintOptions, localDe
 		opts.noted = map[string]bool{}
 	}
 
-	return &runVariables{ctx: ctx, root: root, opts: opts, localDefaultBranch: localDefaultBranch, notes: &errs.List{}, scan: &nameScan{}}
+	return &runVariables{
+		ctx:                ctx,
+		root:               root,
+		opts:               opts,
+		localDefaultBranch: localDefaultBranch,
+		notes:              &errs.List{},
+		scan:               &nameScan{},
+		tags:               &tagMessages{read: map[string]gitctx.Value{}},
+	}
 }
 
 func (r *runVariables) server(gitlab config.GitLab) {

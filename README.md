@@ -306,6 +306,9 @@ Where glci knowingly behaves differently from GitLab:
 
 - Inside GitLab CI, glci takes the predefined variables from the environment, but only the
   names it knows as predefined. Any other `CI_*` name stays undefined.
+- glci does not read the releases of the project, so `CI_RELEASE_DESCRIPTION` is defined only in a
+  tag pipeline whose profile sets it, or whose environment does inside GitLab CI. A value from the
+  environment is not cut to 1024 characters, and `variables:` of a job override it.
 - For `only` and `except`, glci evaluates `refs`, `variables`, `changes` and `kubernetes` in
   this fixed order, GitLab in the order they are written. The results differ only when a
   `variables` expression raises an error.
