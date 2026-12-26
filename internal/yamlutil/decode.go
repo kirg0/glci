@@ -94,13 +94,13 @@ func decode(file string, src []byte, out any, loaded bool) (*Decoded, error) {
 		return nil, err
 	}
 	if loaded {
-		body, _, _ = resolveScalars(body, false)
+		body, _ = resolveScalars(body, false)
 	}
 	d := &Decoded{keys: make(map[string]Pos), values: make(map[Pos]string)}
 	if body == nil {
 		return d, nil
 	}
-	body, d.Dupes = collapseDupesInOwnSlot(file, body)
+	body, d.Dupes = collapseDupes(file, body, collapseInOwnSlot)
 	d.index(file, "", body)
 	body, err = d.retype(file, body, reflect.TypeOf(out))
 	if err != nil {

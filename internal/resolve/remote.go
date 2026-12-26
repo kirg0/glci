@@ -225,7 +225,7 @@ func (f *fetcher) fetchRemote(ctx context.Context, caller string, d Directive, e
 
 		return
 	}
-	f.attach(ctx, caller, shown, src, d, env, nil)
+	f.attach(ctx, caller, shown, d.Target, src, d, env, nil)
 }
 
 func (f *fetcher) remoteBody(ctx context.Context, d Directive, rule IncludeRule, route Route, shown, what string, env ConfigVariables) ([]byte, bool) {

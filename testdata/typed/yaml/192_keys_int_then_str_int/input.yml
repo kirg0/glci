@@ -1,0 +1,5 @@
+test:
+  script: [echo]
+.h:
+  1: y
+  !!str 1: x

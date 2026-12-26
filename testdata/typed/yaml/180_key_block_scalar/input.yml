@@ -1,0 +1,6 @@
+test:
+  script: [echo]
+.h:
+  ? |
+    abc
+  : v

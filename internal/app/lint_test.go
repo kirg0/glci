@@ -280,7 +280,7 @@ func TestLintReportsInputFileDiagnosticsWhereThePhaseChainHadThem(t *testing.T) 
 		},
 		{
 			name:   "a phase 2 diagnostic stops the run before the input-file diagnostic",
-			config: "job:\n  <<: hello\n  script:\n    - echo\n",
+			config: "job:\n  <<: *none\n  script:\n    - echo\n",
 			want:   []string{"cfg.yaml"},
 		},
 		{

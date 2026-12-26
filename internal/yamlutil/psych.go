@@ -10,19 +10,38 @@ import (
 var (
 	trueLiteral  = regexp.MustCompile(`(?i)^(yes|true|on)$`)
 	falseLiteral = regexp.MustCompile(`(?i)^(no|false|off)$`)
+
+	psychSymbolDouble = regexp.MustCompile(`^:"(.*)"`)
+	psychSymbolSingle = regexp.MustCompile(`^:'(.*)'`)
 )
 
 type psychReader struct {
 	asWritten bool
-	refused   *token.Token
-	class     string
+	tags      tagRules
+	anchors   map[string]anchored
+	refused   *refusal
+	keyBytes  int
 }
 
-func resolveScalars(n ast.Node, asWritten bool) (ast.Node, *token.Token, string) {
-	r := psychReader{asWritten: asWritten}
+// One long scalar and many short aliases to it as keys: every copy names itself in paths and messages
+const aliasKeyBudget = 8 << 20
+
+type anchored struct {
+	node  ast.Node
+	onKey bool
+}
+
+func resolveScalars(n ast.Node, asWritten bool) (ast.Node, *refusal) {
+	r := psychReader{asWritten: asWritten, tags: psychTags(), anchors: map[string]anchored{}}
 	out := r.node(n)
 
-	return out, r.refused, r.class
+	return out, r.refused
+}
+
+func (r *psychReader) refuse(why refusal) {
+	if r.refused == nil {
+		r.refused = &why
+	}
 }
 
 func (r *psychReader) node(n ast.Node) ast.Node {
@@ -47,20 +66,24 @@ func (r *psychReader) node(n ast.Node) ast.Node {
 		return v
 	case *ast.AnchorNode:
 		v.Value = r.node(v.Value)
+		r.anchors[anchorName(v)] = anchored{node: v.Value}
 
 		return v
-	case *ast.TagNode:
-		if _, isScalar := v.Value.(ast.ScalarNode); !isScalar {
-			v.Value = r.node(v.Value)
+	case *ast.AliasNode:
+		// Phase 2 sees no anchor of a key: the key is its scalar by then
+		if target, known := r.anchors[aliasName(v)]; known && target.onKey {
+			return scalarAt(target.node, v.GetToken())
 		}
 
 		return v
+	case *ast.TagNode:
+		return r.tagged(v)
 	default:
-		return r.scalar(n)
+		return r.scalar(n, n.GetToken())
 	}
 }
 
-func (r *psychReader) scalar(n ast.Node) ast.Node {
+func (r *psychReader) scalar(n ast.Node, at *token.Token) ast.Node {
 	if b, ok := psychBool(n); ok {
 		return b
 	}
@@ -71,8 +94,8 @@ func (r *psychReader) scalar(n ast.Node) ast.Node {
 		return null
 	}
 	out, class := psychNumber(n)
-	if class != "" && r.refused == nil {
-		r.refused, r.class = n.GetToken(), class
+	if class != "" {
+		r.refuse(classRefusal(at, class))
 	}
 
 	return out
@@ -82,18 +105,170 @@ func (r *psychReader) entry(entry *ast.MappingValueNode) {
 	if entry == nil {
 		return
 	}
-	if explicit, ok := entry.Key.(*ast.MappingKeyNode); ok {
-		if inner, isKey := explicit.Value.(ast.MapKeyNode); isKey {
-			entry.Key = inner
-		}
-	}
-	if key, isKey := r.scalar(entry.Key).(ast.MapKeyNode); isKey {
+	read, isText := r.key(entry.Key)
+	if key, isKey := r.keyOf(read, isText).(ast.MapKeyNode); isKey {
 		entry.Key = key
 	}
-	if null, isNull := entry.Key.(*ast.NullNode); isNull && null.Token != nil && !r.asWritten {
-		entry.Key = ast.Null(restate(null.Token, token.NullType, ""))
-	}
 	entry.Value = r.node(entry.Value)
+}
+
+// The scalar as a value would read it, and whether !!str keeps a << from merging
+func (r *psychReader) key(n ast.Node) (ast.Node, bool) {
+	switch v := n.(type) {
+	case *ast.MappingKeyNode:
+		return r.key(v.Value)
+	case *ast.AnchorNode:
+		out, isText := r.key(v.Value)
+		r.anchors[anchorName(v)] = anchored{node: out, onKey: true}
+
+		return out, isText
+	case *ast.AliasNode:
+		return r.aliasKey(v), false
+	case *ast.TagNode:
+		if r.asWritten {
+			return v, false
+		}
+
+		out, isText := r.tagged(v), tagOf(v) == strTag
+		if anchor, isAnchor := out.(*ast.AnchorNode); isAnchor {
+			out = anchor.Value
+			r.anchors[anchorName(anchor)] = anchored{node: out, onKey: true}
+		}
+
+		return out, isText
+	case *ast.LiteralNode:
+		return quotedNode(sourceText(v), v.GetToken()), false
+	case *ast.MergeKeyNode:
+		return plainNode(mergeKey, v.GetToken()), false
+	default:
+		return r.scalar(n, n.GetToken()), false
+	}
+}
+
+func (r *psychReader) aliasKey(alias *ast.AliasNode) ast.Node {
+	name := aliasName(alias)
+	target, known := r.anchors[name]
+	if !known {
+		r.refuse(refusal{at: alias.GetToken(), text: UndefinedAlias + name})
+
+		return alias
+	}
+	out := unwrap(target.node)
+	if _, isScalar := out.(ast.ScalarNode); !isScalar {
+		r.refuse(refusal{at: alias.GetToken(), text: textCollectionKey})
+
+		return alias
+	}
+	r.keyBytes += len(sourceText(out))
+	if r.keyBytes > aliasKeyBudget {
+		r.refuse(refusal{at: alias.GetToken(), text: "aliases copy too much text into mapping keys"})
+
+		return alias
+	}
+	if block, isBlock := out.(*ast.LiteralNode); isBlock {
+		return quotedNode(sourceText(block), alias.GetToken())
+	}
+
+	return scalarAt(out, alias.GetToken())
+}
+
+func (r *psychReader) keyOf(n ast.Node, isText bool) ast.Node {
+	switch v := n.(type) {
+	case *ast.StringNode:
+		if v.Value == mergeKey && !isText {
+			return ast.MergeKey(retoken(v.Token, token.MergeKeyType, mergeKey, v.Token))
+		}
+		if name, isSymbol := symbolName(v); isSymbol && !r.asWritten {
+			return &ast.StringNode{BaseNode: &ast.BaseNode{}, Token: v.Token, Value: name}
+		}
+	case *ast.NullNode:
+		if v.Token != nil && !r.asWritten {
+			return ast.Null(restate(v.Token, token.NullType, ""))
+		}
+	}
+
+	return n
+}
+
+func symbolName(s *ast.StringNode) (string, bool) {
+	if !symbolLike(s) {
+		return "", false
+	}
+	text := s.Token.Value
+	for _, quoted := range []*regexp.Regexp{psychSymbolDouble, psychSymbolSingle} {
+		if m := quoted.FindStringSubmatch(text); m != nil {
+			text = m[1]
+			if text == "" || text[0] != ':' {
+				return text, true
+			}
+
+			break
+		}
+	}
+
+	return text[1:], true
+}
+
+func sourceText(n ast.Node) string {
+	switch v := n.(type) {
+	case *ast.StringNode:
+		return v.Value
+	case *ast.LiteralNode:
+		if v.Value == nil {
+			return ""
+		}
+
+		return v.Value.Value
+	}
+	if tk := n.GetToken(); tk != nil && tk.Type != token.ImplicitNullType {
+		return tk.Value
+	}
+
+	return ""
+}
+
+func plainNode(text string, at *token.Token) *ast.StringNode {
+	return &ast.StringNode{BaseNode: &ast.BaseNode{}, Token: retoken(at, token.StringType, text, at), Value: text}
+}
+
+func quotedNode(text string, at *token.Token) *ast.StringNode {
+	return &ast.StringNode{BaseNode: &ast.BaseNode{}, Token: retoken(at, token.DoubleQuoteType, text, at), Value: text}
+}
+
+func scalarAt(n ast.Node, at *token.Token) ast.Node {
+	base := &ast.BaseNode{}
+	move := func(tk *token.Token) *token.Token { return retoken(tk, tk.Type, tk.Value, at) }
+	switch v := n.(type) {
+	case *ast.StringNode:
+		return &ast.StringNode{BaseNode: base, Token: move(v.Token), Value: v.Value}
+	case *ast.BoolNode:
+		return &ast.BoolNode{BaseNode: base, Token: move(v.Token), Value: v.Value}
+	case *ast.NullNode:
+		return &ast.NullNode{BaseNode: base, Token: move(v.Token)}
+	case *ast.IntegerNode:
+		return &ast.IntegerNode{BaseNode: base, Token: move(v.Token), Value: v.Value}
+	case *ast.FloatNode:
+		return &ast.FloatNode{BaseNode: base, Token: move(v.Token), Precision: v.Precision, Value: v.Value}
+	case *ast.InfinityNode:
+		return &ast.InfinityNode{BaseNode: base, Token: move(v.Token), Value: v.Value}
+	case *ast.NanNode:
+		return &ast.NanNode{BaseNode: base, Token: move(v.Token)}
+	default:
+		return n
+	}
+}
+
+// Not token.New: it scans the text again, and one long scalar may have many aliases
+func retoken(tk *token.Token, typ token.Type, text string, at *token.Token) *token.Token {
+	out := *tk
+	out.Type, out.Value = typ, text
+	out.Prev, out.Next = nil, nil
+	if at.Position != nil {
+		pos := *at.Position
+		out.Position = &pos
+	}
+
+	return &out
 }
 
 func psychNullOf(n ast.Node) (*ast.NullNode, bool) {

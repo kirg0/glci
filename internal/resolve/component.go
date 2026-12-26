@@ -141,7 +141,7 @@ func (f *fetcher) fetchComponent(ctx context.Context, caller string, d Directive
 
 		return
 	}
-	f.attach(ctx, caller, mask(req.name()), got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
+	f.attach(ctx, caller, mask(req.name()), d.Target, got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
 }
 
 // External::File::Component, v18.11.9-ee: spec.key?(:include) on the YAML as written, so include: null counts

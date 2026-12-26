@@ -653,7 +653,7 @@ func (f *fetcher) fetch(ctx context.Context, caller string, d Directive, env Con
 	if !f.hasContent(name, src, d.Pos, env) {
 		return
 	}
-	f.attach(ctx, caller, name, src, d, env, nil)
+	f.attach(ctx, caller, name, strings.TrimLeft(name, "/"), src, d, env, nil)
 }
 
 func localMissingText(shown string) string {
@@ -677,22 +677,25 @@ func dotSegment(target string) bool {
 	return false
 }
 
-func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d Directive, env ConfigVariables, site *projectSite) {
+func (f *fetcher) attach(ctx context.Context, caller, name, place string, src []byte, d Directive, env ConfigVariables, site *projectSite) {
 	limits := f.target.Limits.WithDefaults()
 	if refusal, over := oversizedSource(name, src, limits); over {
 		f.diags.Add(refusal)
 
 		return
 	}
+	location := func() string { return env.get().MaskAsServer(place) }
 	parsed, diags := parseFile(name, src)
 	f.warns.Append(parsed.Warnings)
 	if !diags.IsEmpty() {
+		hintPlace(diags, location, parsed.refusedAsServer)
 		f.diags.Append(diags)
 
 		return
 	}
 
 	body, diags := ExpandAnchors(name, parsed.Body, f.aliases)
+	hintPlace(diags, location, false)
 	exhausted := f.aliases.Exhausted()
 	if exhausted {
 		f.halted, f.refused = true, true
@@ -703,7 +706,7 @@ func (f *fetcher) attach(ctx context.Context, caller, name string, src []byte, d
 
 		return
 	}
-	if !f.attachable(name, body, d, env) {
+	if !f.attachable(name, location, body, d, env) {
 		return
 	}
 	if !f.hasDocuments(name, body, d.Pos, env) {
@@ -809,7 +812,26 @@ func (f *fetcher) givenWithoutSpec(src ValueSource, at errs.Position, file strin
 		WithHint("GitLab refuses the pipeline: Given inputs not defined in the `spec` section of the included configuration file"))
 }
 
-func (f *fetcher) attachable(name string, body yamlutil.Node, d Directive, env ConfigVariables) bool {
+// The server names the file it could not load, a nested one by its own location; the text of glci itself gets no such line
+func hintPlace(diags errs.List, place func() string, asServer bool) {
+	for i, d := range diags.Errs {
+		text, hinted := strings.CutPrefix(d.Hint, refusal(""))
+		switch {
+		case hinted:
+		case asServer:
+			text = d.Msg
+		default:
+			continue
+		}
+		diags.Errs[i] = d.WithHint(refusal(placed(place(), text)))
+	}
+}
+
+func placed(place, text string) string {
+	return "`" + place + "`: " + text
+}
+
+func (f *fetcher) attachable(name string, place func() string, body yamlutil.Node, d Directive, env ConfigVariables) bool {
 	if body == nil {
 		return true
 	}
@@ -818,7 +840,7 @@ func (f *fetcher) attachable(name string, body yamlutil.Node, d Directive, env C
 	}
 	f.diags.Add(errs.New(formCode(d.Form), position(yamlutil.NodePos(name, body)),
 		"included file "+strconv.Quote(env.get().Mask(name))+" is not a mapping of keys").
-		WithHint(refusal("Invalid configuration format")))
+		WithHint(refusal(placed(place(), "Invalid configuration format"))))
 
 	return false
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"math/big"
 	"slices"
 	"strconv"
 
@@ -53,6 +54,8 @@ func ValueNode(value any, at Pos) Node {
 		return numberNode(strconv.FormatInt(v, 10), pos)
 	case uint64:
 		return numberNode(strconv.FormatUint(v, 10), pos)
+	case *big.Int:
+		return bigNode(v, at)
 	case float64:
 		if math.IsInf(v, 0) || math.IsNaN(v) {
 			return StringNode(strconv.FormatFloat(v, 'g', -1, 64), at)

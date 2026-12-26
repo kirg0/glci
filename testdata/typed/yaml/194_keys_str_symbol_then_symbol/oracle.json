@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "194_keys_str_symbol_then_symbol",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  !!str :a: y\n  :a: x\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  \":a\": \"y\"\n  a: x\n",
+    "includes": []
+  }
+}

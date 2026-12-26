@@ -1,0 +1,4 @@
+variables:
+  A: !!binary /w==
+test:
+  script: [echo]

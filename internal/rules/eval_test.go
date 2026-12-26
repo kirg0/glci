@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"os"
 	"slices"
 	"strconv"
@@ -138,6 +139,9 @@ func typedNumbers(v any) any {
 		if i, err := strconv.Atoi(x.String()); err == nil {
 			return i
 		}
+		if i, ok := new(big.Int).SetString(x.String(), 10); ok {
+			return i
+		}
 		f, err := x.Float64()
 		if err != nil {
 			panic(fmt.Sprintf("json.Number %q is not a number", x))
@@ -171,6 +175,8 @@ func inspect(v any) string {
 		return strconv.FormatBool(x)
 	case int:
 		return strconv.Itoa(x)
+	case *big.Int:
+		return x.String()
 	case float64:
 		s := strconv.FormatFloat(x, 'g', -1, 64)
 		if !strings.ContainsAny(s, ".eEn") {

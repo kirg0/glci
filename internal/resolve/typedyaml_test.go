@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math/big"
 	"slices"
 	"testing"
 
@@ -36,6 +37,9 @@ func resolveYAMLCase(t *testing.T, src []byte) (*resolve.State, []string) {
 	}
 	snap := &seamSnapshot{at: resolve.PhaseReference}
 	mustPipeline(t, resolve.PipelineOptions{Phases: realPhases(), Hooks: []resolve.Hook{snap}}).Run(context.Background(), st)
+	if snap.err != nil && !st.Diag.IsEmpty() {
+		return st, nil
+	}
 	if snap.err != nil {
 		return st, []string{"render: " + snap.err.Error()}
 	}
@@ -78,7 +82,7 @@ func appendTypedLines(lines []string, path string, value any) []string {
 		}
 
 		return lines
-	case int64, uint64:
+	case int64, uint64, *big.Int:
 		return append(lines, fmt.Sprintf("%s = int %d", path, typed))
 	default:
 		return append(lines, fmt.Sprintf("%s = %T %v", path, typed, typed))
@@ -118,8 +122,16 @@ func TestYAMLAgainstTheOracle(t *testing.T) {
 			st, merged := resolveYAMLCase(t, tc.input)
 			got := serverTexts(st.Diag)
 			if tc.oracle.Status == 500 {
-				if st.Diag.IsEmpty() {
+				div, diverges := knownYAMLDivergences[tc.name]
+				switch {
+				case !diverges && st.Diag.IsEmpty():
 					t.Error("the server answered 500 and glci says nothing: a 500 is a blocking diagnostic of glci (tail 600)")
+				case diverges && !st.Diag.IsEmpty():
+					t.Errorf("glci refuses what the server answers with 500: drop the divergence of tail %d", div.tail)
+				case diverges:
+					if diff := cmp.Diff(div.merged, merged, cmpopts.EquateEmpty()); diff != "" {
+						t.Errorf("the snapshot is no longer what the divergence of tail %d pins (-pinned +glci):\n%s", div.tail, diff)
+					}
 				}
 
 				return

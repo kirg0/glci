@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"math"
+	"math/big"
 	"time"
 
 	"github.com/kirg0/glci/internal/model"
@@ -229,11 +230,13 @@ func intOf(n yamlutil.Node) (int, bool) {
 	case int64:
 		return int(v), true
 	case uint64:
-		if v > math.MaxInt64 {
-			return 0, false
+		return int(min(v, math.MaxInt64)), true
+	case *big.Int:
+		if v.Sign() < 0 {
+			return math.MinInt, true
 		}
 
-		return int(v), true
+		return math.MaxInt, true
 	case float64:
 		if v != math.Trunc(v) || math.Abs(v) > 1<<53 {
 			return 0, false

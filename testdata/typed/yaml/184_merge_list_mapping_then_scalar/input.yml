@@ -1,0 +1,5 @@
+.b: &b {x: y}
+.h:
+  <<: [*b, v]
+test:
+  script: [echo]

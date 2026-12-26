@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "178_tag_empty_reference_before_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  a: !reference\n  b: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "!reference [] is not valid"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

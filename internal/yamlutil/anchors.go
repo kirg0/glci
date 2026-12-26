@@ -1,6 +1,8 @@
 package yamlutil
 
 import (
+	"slices"
+
 	"github.com/goccy/go-yaml/ast"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -10,6 +12,10 @@ const (
 	anchorDepthLimit = 100
 	anchorNodeBudget = 500_000
 )
+
+const UndefinedAlias = "undefined anchor alias *"
+
+const mergeKey = "<<"
 
 type AliasBudget struct {
 	left      int
@@ -61,7 +67,7 @@ func (e *expander) expand(node Node, depth int) Node {
 		target, found := e.anchors[name]
 		if !found {
 			e.diags.Add(errs.New("cfg.yaml", e.pos(node),
-				"undefined anchor alias *"+name))
+				UndefinedAlias+name))
 			return node
 		}
 		return copyNode(target, func() bool { return e.charge(v) })
@@ -103,7 +109,12 @@ func (e *expander) expandMapping(m *ast.MappingNode, depth int) Node {
 			continue
 		}
 		if isMergeKey(entry.Key) {
-			for _, merged := range e.mergeSources(entry, depth) {
+			sources, merges := e.mergeSources(entry, depth)
+			if !merges {
+				out.put(entry)
+				continue
+			}
+			for _, merged := range sources {
 				out.put(merged)
 			}
 			continue
@@ -124,7 +135,9 @@ type merger struct {
 func (mg *merger) put(entry *ast.MappingValueNode) {
 	key := keyText(entry.Key)
 	if at, seen := mg.byKey[key]; seen {
-		mg.order[at] = entry
+		if !keepsKey(mg.order[at].Key, entry.Key) {
+			mg.order[at] = entry
+		}
 		return
 	}
 	if mg.byKey == nil {
@@ -138,40 +151,33 @@ func (mg *merger) entries() []*ast.MappingValueNode {
 	return mg.order
 }
 
-func (e *expander) mergeSources(entry *ast.MappingValueNode, depth int) []*ast.MappingValueNode {
-	var sources []Node
-	switch v := entry.Value.(type) {
-	case *ast.SequenceNode:
-		sources = append(sources, v.Values...)
-	case *ast.AliasNode, *ast.AnchorNode, *ast.MappingNode:
-		sources = append(sources, v)
-	default:
-		e.diags.Add(errs.New("cfg.yaml", e.pos(entry.Value),
-			"merge key << takes an alias or a sequence of aliases"))
-		return nil
-	}
-
-	// Expanded in document order; only the writes below run right to left (Psych reverse_each)
-	expanded := make([]Node, 0, len(sources))
-	for _, src := range sources {
-		expanded = append(expanded, e.expand(src, depth+1))
+// Psych's revive_hash: a value that is not a mapping, an alias to a list included, leaves << an ordinary key
+func (e *expander) mergeSources(entry *ast.MappingValueNode, depth int) ([]*ast.MappingValueNode, bool) {
+	value := e.expand(entry.Value, depth+1)
+	sources := []Node{value}
+	if list, isList := unwrap(entry.Value).(*ast.SequenceNode); isList {
+		sources = list.Values
 	}
 
 	group := &merger{}
-	for i := len(expanded) - 1; i >= 0; i-- {
-		mapping, ok := expanded[i].(*ast.MappingNode)
-		if !ok {
-			if _, unresolved := expanded[i].(*ast.AliasNode); !unresolved {
-				e.diags.Add(errs.New("cfg.yaml", e.pos(sources[i]),
-					"merge key << source is not a mapping"))
-			}
+	// Right to left: Psych merges a list by reverse_each
+	for _, source := range slices.Backward(sources) {
+		if _, unresolved := source.(*ast.AliasNode); unresolved {
 			continue
 		}
-		for _, value := range mapping.Values {
-			group.put(value)
+		mapping, isMapping := source.(*ast.MappingNode)
+		if !isMapping {
+			entry.Value = value
+			entry.Key = &ast.StringNode{BaseNode: &ast.BaseNode{}, Token: entry.Key.GetToken(), Value: mergeKey}
+
+			return nil, false
+		}
+		for _, merged := range mapping.Values {
+			group.put(merged)
 		}
 	}
-	return group.entries()
+
+	return group.entries(), true
 }
 
 func (e *expander) pos(node Node) errs.Position {
@@ -203,12 +209,7 @@ func aliasName(n *ast.AliasNode) string {
 }
 
 func isMergeKey(key ast.MapKeyNode) bool {
-	if k, ok := key.(interface{ IsMergeKey() bool }); ok && k.IsMergeKey() {
-		return true
-	}
-	s, ok := key.(*ast.StringNode)
-
-	return ok && s.Value == "<<"
+	return key != nil && key.IsMergeKey()
 }
 
 func (e *expander) charge(alias *ast.AliasNode) bool {

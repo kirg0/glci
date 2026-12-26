@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "170_tag_value_binary_garbage",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: !!binary \"@@@\"\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: ''\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

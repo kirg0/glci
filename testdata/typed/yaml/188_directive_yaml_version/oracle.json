@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "188_directive_yaml_version",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "%YAML 1.1\n---\nvariables:\n  A: 010\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): did not find expected \u003cdocument start\u003e at line 1 column 1"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

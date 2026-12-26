@@ -1,19 +1,15 @@
 package yamlutil
 
 import (
+	"math/big"
 	"strings"
 
 	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/token"
 )
 
 // One object slot of Ruby 3.3: ObjectSpace.memsize_of reports no String, Array or Hash below it
 const RubySlotBytes = 40
-
-const (
-	referenceTag = "!reference"
-	binaryTag    = "!!binary"
-	coreTag      = "!!"
-)
 
 func OversizedDocument(file string, src []byte, limit int64) (int, Pos, bool) {
 	for _, p := range splitPieces(normalize(src)) {
@@ -92,11 +88,12 @@ func (m *measure) node(n Node, depth int) {
 	case *ast.AnchorNode:
 		m.node(v.Value, depth)
 	case *ast.TagNode:
-		switch name := tagName(v); {
-		case name == referenceTag, name == binaryTag:
+		if tagName(v) == referenceTag {
 			m.size.Bytes += RubySlotBytes
-		case strings.HasPrefix(name, coreTag):
-			m.node(v.Value, depth)
+		}
+	case *ast.IntegerNode:
+		if big, isBig := v.Value.(*big.Int); isBig {
+			m.size.Bytes += max(RubySlotBytes, int64(big.BitLen()/8))
 		}
 	case *ast.StringNode:
 		if !symbolLike(v) {
@@ -139,7 +136,6 @@ func keyBytes(text string) int64 {
 }
 
 func symbolLike(s *ast.StringNode) bool {
-	text, _, plain := plainText(s)
-
-	return plain && psychSymbol.MatchString(text)
+	return s.Token != nil && s.Token.Type == token.StringType &&
+		psychSymbol.MatchString(s.Token.Value) && !strings.Contains(s.Token.Value, "\n")
 }

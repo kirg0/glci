@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"regexp"
 	"slices"
 	"strconv"
@@ -364,10 +365,10 @@ func toS(value any) string {
 		return v
 	case bool:
 		return strconv.FormatBool(v)
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case uint64:
-		return strconv.FormatUint(v, 10)
+	case int64, uint64, *big.Int:
+		text, _ := yamlutil.IntegerText(v)
+
+		return text
 	case float64:
 		return formatNumber(v)
 	case []any:

@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"math/big"
 	"slices"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -258,7 +259,7 @@ func (t *typer) environment(entry yamlutil.Entry, here string) bool {
 		return true
 	case map[string]any:
 		switch v[nameAttr].(type) {
-		case bool, int, int64, uint64, float64:
+		case bool, int, int64, uint64, *big.Int, float64:
 			t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textEnvironmentName)))
 
 			return false

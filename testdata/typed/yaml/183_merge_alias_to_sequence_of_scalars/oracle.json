@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "183_merge_alias_to_sequence_of_scalars",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".s: &s [a, b]\n.h:\n  <<: *s\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".s\":\n- a\n- b\n\".h\":\n  !!str '\u003c\u003c':\n  - a\n  - b\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

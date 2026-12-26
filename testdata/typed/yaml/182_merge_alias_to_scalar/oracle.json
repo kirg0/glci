@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "182_merge_alias_to_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".s: &s v\n.h:\n  <<: *s\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".s\": v\n\".h\":\n  !!str '\u003c\u003c': v\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

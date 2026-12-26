@@ -700,7 +700,7 @@ Checked against the module proxy on 2026-07-30; Go 1.26.3.
 | Module | Version | Role | Isolated in | Exit cost |
 |---|---|---|---|---|
 | `github.com/spf13/cobra` (+`pflag`) | v1.10.2 | 17 commands, flags, completion and man page generation **as a build target** | `internal/cli` | medium; no alternative with the same coverage |
-| `github.com/goccy/go-yaml` | v1.19.2, patched copy in `third_party/go-yaml` through `replace` | phase 1: tree, custom tags, anchors, **positions with the file name**, document stream | `internal/yamlutil` | 1 day, same facade; the copy changes only `parseMap` (notes below), and `go install …@version` fails until upstream ships the fix and the `replace` goes |
+| `github.com/goccy/go-yaml` | v1.19.2, patched copy in `third_party/go-yaml` through `replace` | phase 1: tree, custom tags, anchors, **positions with the file name**, document stream | `internal/yamlutil` | 1 day, same facade; the copy changes its parser and scanner (notes below), and `go install …@version` fails until upstream ships the fix and the `replace` goes |
 | `golang.org/x/crypto` | v0.54.0 | `argon2` (Argon2id), `chacha20poly1305.NewX` | `internal/secrets/crypto.go` | no replacement, and none needed |
 | `golang.org/x/term` | v0.45.0 | master password input without echo, terminal size, terminal check on the command's writer | `secrets/prompt.go`, `tui`, `cli` | low |
 | `golang.org/x/sys` | v0.47.0 | `windows.CreateFile`, security descriptors, `GetNamedSecurityInfo`/`SetNamedSecurityInfo`, `GetTokenUser`: owner-only permissions on `secrets.enc` on Windows; `unix.Statfs` / `windows.GetDiskFreeSpaceEx`: free space on the volume (`env.disk`); `GetConsoleMode`/`SetConsoleMode`: console VT mode | `internal/config/perms_windows.go`, `internal/config/freespace_*.go`, `internal/cli/vt_windows.go` (already transitive through `x/term`) | medium; raw advapi32 calls through `syscall`, like `kdfmem_windows.go` |
@@ -733,7 +733,11 @@ Notes on the table rows, and on one row that is no longer there:
   configuration, the root file and all its includes together. Upstream `parseMap` called itself
   once per sibling key, so a mapping cost quadratic time and a stack as deep as its key count;
   the patched copy walks the siblings in a loop, and 200 000 keys parse in under half a second
-  instead of about 20 seconds.
+  instead of about 20 seconds. The copy also changes how properties and keys are parsed
+  (`parser.go`, `token.go`, `context.go`, `node.go` and `scanner/scanner.go`): a tag with no value
+  stands on an empty node, a core tag is taken over a node of any kind, more than one tag and one
+  anchor on a node is refused to bound recursion, an anchor before `<<` belongs to that key, and a
+  block mapping goes on after an entry whose key is an alias. `NOTICE` lists the same changes.
 - **The table no longer has a glob library for `include:local`, and size was not the reason; for
   artifacts it came back** (`doublestar/v4` v4.10.4, only in `fsguard`: Runner expands
   `artifacts:paths` with it too). `doublestar/v4` used to be listed here as a dependency of

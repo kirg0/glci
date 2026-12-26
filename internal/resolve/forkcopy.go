@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"math/big"
 	"reflect"
 	"slices"
 
@@ -68,7 +69,7 @@ func (c *typedCopy) any(v any) any {
 	switch x := v.(type) {
 	case nil:
 		return nil
-	case string, bool, int, int64, uint64, float64:
+	case string, bool, int, int64, uint64, *big.Int, float64:
 		return x
 	case []any:
 		return each(x, c.any)

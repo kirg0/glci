@@ -2,6 +2,7 @@ package yamlutil
 
 import (
 	"fmt"
+	"math/big"
 	"strconv"
 
 	"github.com/goccy/go-yaml/ast"
@@ -103,6 +104,8 @@ func nodeOf(value any, at Pos) Node {
 		return numberNode(strconv.FormatInt(v, 10), pos)
 	case uint64:
 		return numberNode(strconv.FormatUint(v, 10), pos)
+	case *big.Int:
+		return bigNode(v, at)
 	case float64:
 		return numberNode(formatFloat(v), pos)
 	case []any:
@@ -132,6 +135,10 @@ func numberNode(text string, pos *token.Position) Node {
 	}
 
 	return ast.Integer(tk)
+}
+
+func bigNode(v *big.Int, at Pos) Node {
+	return integerNode(syntheticToken(v.String(), at.origin()), v)
 }
 
 func formatFloat(v float64) string {

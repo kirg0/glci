@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math/big"
 	"reflect"
 	"regexp"
 	"regexp/syntax"
@@ -784,6 +785,9 @@ func jsonNumbers(value any) any {
 			if u, err := strconv.ParseUint(text, 10, 64); err == nil {
 				return u
 			}
+			if i, ok := new(big.Int).SetString(text, 10); ok {
+				return i
+			}
 		}
 		f, _ := v.Float64()
 
@@ -813,6 +817,10 @@ func number(value any) (float64, bool) {
 		return float64(v), true
 	case uint64:
 		return float64(v), true
+	case *big.Int:
+		f, _ := new(big.Float).SetInt(v).Float64()
+
+		return f, true
 	case float64:
 		return v, true
 	default:
@@ -943,10 +951,10 @@ func render(value any) string {
 		return v
 	case bool:
 		return strconv.FormatBool(v)
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case uint64:
-		return strconv.FormatUint(v, 10)
+	case int64, uint64, *big.Int:
+		text, _ := yamlutil.IntegerText(v)
+
+		return text
 	case float64:
 		return yamlutil.RubyFloat(v)
 	case nil:

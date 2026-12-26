@@ -1011,6 +1011,9 @@ func (s *Scanner) scanMapDelim(ctx *Context) (bool, error) {
 		if tk.Indicator == token.QuotedScalarIndicator {
 			s.lastDelimColumn = tk.Position.Column
 		}
+		if n := len(ctx.tokens); n > 1 && ctx.tokens[n-2].Type == token.AliasType {
+			s.lastDelimColumn = ctx.tokens[n-2].Position.Column
+		}
 	}
 	ctx.addToken(token.MappingValue(s.pos()))
 	s.progressColumn(ctx, 1)

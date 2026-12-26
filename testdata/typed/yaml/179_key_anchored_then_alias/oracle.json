@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "179_key_anchored_then_alias",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  &k NAME: v\n  B: *k\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  NAME: v\n  B: NAME\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

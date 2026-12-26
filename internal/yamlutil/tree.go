@@ -8,26 +8,32 @@ import (
 	"github.com/goccy/go-yaml/token"
 )
 
-func collapseDupes(file string, n ast.Node) (ast.Node, []Diag) {
-	return (&collapser{file: file}).run(n)
-}
+type collapseMode int
 
-// A winner moved to the first slot renders onto its neighbour's line ("A: zB: y") for an unmarshaler
-func collapseDupesInOwnSlot(file string, n ast.Node) (ast.Node, []Diag) {
-	return (&collapser{file: file, ownSlot: true}).run(n)
-}
+const (
+	collapseLast collapseMode = iota
+	collapseAsLoaded
+	// A winner moved to the first slot renders onto its neighbour's line ("A: zB: y") for an unmarshaler
+	collapseInOwnSlot
+)
 
-type collapser struct {
-	file    string
-	dupes   []Diag
-	ownSlot bool
-}
-
-func (c *collapser) run(n ast.Node) (ast.Node, []Diag) {
+func collapseDupes(file string, n ast.Node, mode collapseMode) (ast.Node, []Diag) {
+	c := &collapser{file: file, mode: mode}
 	out := c.node(n, "")
 	slices.SortFunc(c.dupes, byPosition)
 
 	return out, c.dupes
+}
+
+type collapser struct {
+	file  string
+	dupes []Diag
+	mode  collapseMode
+}
+
+// Hash#deep_dup moves a key that is not a String to the end before the keys become strings, so its value is the last written
+func keepsKey(old, late ast.MapKeyNode) bool {
+	return keyKind(old) != KeyString && keyKind(late) == KeyString
 }
 
 func (c *collapser) node(n ast.Node, path string) ast.Node {
@@ -77,13 +83,21 @@ func (c *collapser) entries(entries []*ast.MappingValueNode, path string) []*ast
 
 			continue
 		}
+		loser, winner := kept[at].Key, entry.Key
+		stays := c.mode == collapseAsLoaded && keepsKey(loser, winner)
+		if stays {
+			loser, winner = winner, loser
+		}
 		c.dupes = append(c.dupes, Diag{
-			Pos:  tokenPos(c.file, kept[at].Key.GetToken()),
+			Pos:  tokenPos(c.file, loser.GetToken()),
 			Path: join(path, name),
 			Msg: fmt.Sprintf("duplicate key %q is dropped, the one at %s wins",
-				name, tokenPos(c.file, entry.Key.GetToken())),
+				name, tokenPos(c.file, winner.GetToken())),
 		})
-		if !c.ownSlot {
+		if stays {
+			continue
+		}
+		if c.mode != collapseInOwnSlot {
 			kept[at] = entry
 
 			continue

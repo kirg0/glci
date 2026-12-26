@@ -36,20 +36,8 @@ func psychStyles() []psychStyle {
 		{name: "plain", spell: func(text string) string { return text }, resolved: true, inKeyPosition: true},
 		{name: "double_quoted", spell: strconv.Quote, inKeyPosition: true},
 		{name: "single_quoted", spell: func(text string) string { return "'" + text + "'" }, inKeyPosition: true},
-		{name: "str_tag", spell: func(text string) string { return "!!str " + text }},
+		{name: "str_tag", spell: func(text string) string { return "!!str " + text }, inKeyPosition: true},
 	}
-}
-
-func skipReason(style psychStyle, tc psychCase) string {
-	if style.name != "str_tag" || (!strings.EqualFold(tc.text, "true") && !strings.EqualFold(tc.text, "false")) {
-		return ""
-	}
-
-	return "the YAML library drops an explicit tag: !!str true is read as the boolean true, " +
-		"!!str 1 as the number and !!str null as the absent value. That is a defect of the facade, " +
-		"older than the resolution of YAML 1.1 literals and not about booleans; asserting the " +
-		"library's answer here would freeze it as a rule. The tagged no/off/yes/on rows, which are " +
-		"what this style was added for, are not skipped"
 }
 
 func TestPsychResolvesPlainBooleanLiterals(t *testing.T) {
@@ -61,7 +49,6 @@ func TestPsychResolvesPlainBooleanLiterals(t *testing.T) {
 
 			for _, style := range psychStyles() {
 				spelled := style.spell(tc.text)
-				skip := skipReason(style, tc)
 
 				want := any(tc.text)
 				if style.resolved && tc.isBool {
@@ -70,10 +57,6 @@ func TestPsychResolvesPlainBooleanLiterals(t *testing.T) {
 
 				t.Run(style.name+"/value_of_a_key", func(t *testing.T) {
 					t.Parallel()
-
-					if skip != "" {
-						t.Skip(skip)
-					}
 
 					src := fmt.Sprintf("job:\n  k: %s\n", spelled)
 					got := decodedValue(t, nodeAt(t, parseOK(t, psychFile, src).Body, "job", "k"))
@@ -84,10 +67,6 @@ func TestPsychResolvesPlainBooleanLiterals(t *testing.T) {
 
 				t.Run(style.name+"/item_of_a_sequence", func(t *testing.T) {
 					t.Parallel()
-
-					if skip != "" {
-						t.Skip(skip)
-					}
 
 					src := fmt.Sprintf("job:\n  s:\n    - %s\n", spelled)
 					items, isSequence := yamlutil.Sequence(nodeAt(t, parseOK(t, psychFile, src).Body, "job", "s"))
@@ -105,10 +84,6 @@ func TestPsychResolvesPlainBooleanLiterals(t *testing.T) {
 
 				t.Run(style.name+"/key_of_a_mapping", func(t *testing.T) {
 					t.Parallel()
-
-					if skip != "" {
-						t.Skip(skip)
-					}
 
 					wantKey := tc.text
 					if style.resolved && tc.isBool {

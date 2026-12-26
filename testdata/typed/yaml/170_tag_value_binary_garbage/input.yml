@@ -1,0 +1,4 @@
+variables:
+  A: !!binary "@@@"
+test:
+  script: [echo]

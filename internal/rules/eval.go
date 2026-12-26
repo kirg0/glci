@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"math"
+	"math/big"
 	"regexp"
 	"slices"
 	"strconv"
@@ -297,23 +298,20 @@ func rubyEqual(left, right any) bool {
 
 type number struct {
 	isFloat bool
-	i       int64
-	u       uint64
-	big     bool
+	i       *big.Int
 	f       float64
 }
 
 func toNumber(v any) (number, bool) {
 	switch x := v.(type) {
 	case int:
-		return number{i: int64(x)}, true
+		return number{i: big.NewInt(int64(x))}, true
 	case int64:
-		return number{i: x}, true
+		return number{i: big.NewInt(x)}, true
 	case uint64:
-		if x > math.MaxInt64 {
-			return number{u: x, big: true}, true
-		}
-		return number{i: int64(x)}, true
+		return number{i: new(big.Int).SetUint64(x)}, true
+	case *big.Int:
+		return number{i: x}, true
 	case float64:
 		return number{isFloat: true, f: x}, true
 	}
@@ -328,23 +326,16 @@ func (a number) equal(b number) bool {
 		return b.equalFloat(a.f)
 	case b.isFloat:
 		return a.equalFloat(b.f)
-	case a.big || b.big:
-		return a.big && b.big && a.u == b.u
 	}
-	return a.i == b.i
+	return a.i.Cmp(b.i) == 0
 }
 
 func (a number) equalFloat(f float64) bool {
 	if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) {
 		return false
 	}
-	if a.big {
-		return f >= 1<<63 && f < 1<<64 && uint64(f) == a.u
-	}
-	if f < -(1<<63) || f >= 1<<63 {
-		return false
-	}
-	return int64(f) == a.i
+	whole, _ := big.NewFloat(f).Int(nil)
+	return whole.Cmp(a.i) == 0
 }
 
 func rubyKind(v any) string {
@@ -409,11 +400,8 @@ func rubyInspect(v any) string {
 }
 
 func (a number) rubyString() string {
-	switch {
-	case a.big:
-		return strconv.FormatUint(a.u, 10)
-	case !a.isFloat:
-		return strconv.FormatInt(a.i, 10)
+	if !a.isFloat {
+		return a.i.String()
 	}
 	return yamlutil.RubyFloat(a.f)
 }

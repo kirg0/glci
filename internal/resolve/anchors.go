@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/yamlutil"
@@ -25,5 +26,16 @@ func (anchorsPhase) Run(_ context.Context, st *State) errs.List {
 }
 
 func ExpandAnchors(file string, node yamlutil.Node, budget *yamlutil.AliasBudget) (yamlutil.Node, errs.List) {
-	return yamlutil.ExpandAnchors(file, node, budget)
+	out, diags := yamlutil.ExpandAnchors(file, node, budget)
+	hintUndefinedAlias(diags)
+
+	return out, diags
+}
+
+func hintUndefinedAlias(diags errs.List) {
+	for i, d := range diags.Errs {
+		if name, undefined := strings.CutPrefix(d.Msg, yamlutil.UndefinedAlias); undefined {
+			diags.Errs[i] = d.WithHint(refusal("An alias referenced an unknown anchor: " + name))
+		}
+	}
 }

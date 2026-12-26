@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"slices"
 	"strconv"
 
@@ -206,10 +207,10 @@ func scalar(value any) string {
 		return strconv.Quote(typed)
 	case bool:
 		return strconv.Quote(strconv.FormatBool(typed))
-	case int64:
-		return strconv.Quote(strconv.FormatInt(typed, 10))
-	case uint64:
-		return strconv.Quote(strconv.FormatUint(typed, 10))
+	case int64, uint64, *big.Int:
+		text, _ := yamlutil.IntegerText(typed)
+
+		return strconv.Quote(text)
 	case float64:
 		return strconv.Quote(strconv.FormatFloat(typed, 'g', -1, 64))
 	default:

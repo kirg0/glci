@@ -345,9 +345,11 @@ Where glci knowingly behaves differently from GitLab:
   document that GitLab refuses with "The parsed YAML is too big". For
   `ci_max_total_yaml_size_bytes` it counts every included file as 40 bytes, the least GitLab
   counts for one file, so a list of short files or templates can pass in glci and fail in GitLab.
-- glci refuses a sequence or a mapping used as a mapping key (`? [a, b]`) as a YAML syntax error.
-  GitLab reads such a key and usually refuses the configuration later, with another message; in a
-  hidden job it accepts it.
+- glci refuses a sequence or a mapping used as a mapping key (`? [a, b]`), also through an alias, as
+  a YAML syntax error. GitLab reads such a key and usually refuses the configuration later, with
+  another message; in a hidden job it accepts it.
+- The text of a YAML syntax error is glci's own, while GitLab prints that of its parser. For a job
+  with both a `~:` and a `"":` key, glci names the unknown key once and GitLab names it twice.
 - When an `include:remote` fails on TLS, glci reports Go's TLS error and GitLab prints OpenSSL's.
 - glci retries a proxy `CONNECT` failure of an `include:remote`. What GitLab answers to it is not measured.
 

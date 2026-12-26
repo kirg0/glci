@@ -199,6 +199,9 @@ func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
 		ctx.goNext()
 		return node, nil
 	case TokenGroupAnchorName:
+		if err := p.validateProperties(ctx); err != nil {
+			return nil, err
+		}
 		anchor, err := p.parseAnchorName(ctx.withGroup(tk.Group))
 		if err != nil {
 			return nil, err
@@ -242,6 +245,9 @@ func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
 	case token.CommentType:
 		return p.parseComment(ctx)
 	case token.TagType:
+		if err := p.validateProperties(ctx); err != nil {
+			return nil, err
+		}
 		return p.parseTag(ctx)
 	case token.MappingStartType:
 		return p.parseFlowMap(ctx.withFlow(true))
@@ -779,7 +785,7 @@ func (p *parser) parseMapValue(ctx *context, key ast.MapKeyNode, colonTk *Token)
 		// next
 		group := &TokenGroup{
 			Type:   TokenGroupAnchor,
-			Tokens: []*Token{tk, ctx.createImplicitNullToken(tk)},
+			Tokens: []*Token{tk, createImplicitNullToken(tk)},
 		}
 		anchor, err := p.parseAnchor(ctx.withGroup(group), group)
 		if err != nil {
@@ -816,7 +822,7 @@ func (p *parser) parseMapValue(ctx *context, key ast.MapKeyNode, colonTk *Token)
 		// next
 		group := &TokenGroup{
 			Type:   TokenGroupAnchor,
-			Tokens: []*Token{tk, ctx.createImplicitNullToken(tk)},
+			Tokens: []*Token{tk, createImplicitNullToken(tk)},
 		}
 		anchor, err := p.parseAnchor(ctx.withGroup(group), group)
 		if err != nil {
@@ -826,7 +832,15 @@ func (p *parser) parseMapValue(ctx *context, key ast.MapKeyNode, colonTk *Token)
 		return anchor, nil
 	}
 
-	value, err := p.parseToken(ctx, ctx.currentToken())
+	value, err := p.parseEmptyTaggedValue(ctx, keyCol, false)
+	if err != nil {
+		return nil, err
+	}
+	if value != nil {
+		return value, nil
+	}
+
+	value, err = p.parseToken(ctx, ctx.currentToken())
 	if err != nil {
 		return nil, err
 	}
@@ -985,7 +999,7 @@ func (p *parser) parseTag(ctx *context) (*ast.TagNode, error) {
 	comment := p.parseHeadComment(ctx)
 
 	var tagValue ast.Node
-	if p.secondaryTagDirective != nil {
+	if p.secondaryTagDirective != nil && !ctx.isTokenNotFound() {
 		value, err := newStringNode(ctx, ctx.currentToken())
 		if err != nil {
 			return nil, err
@@ -1006,38 +1020,79 @@ func (p *parser) parseTag(ctx *context) (*ast.TagNode, error) {
 	return node, nil
 }
 
+// validateProperties bounds the recursion of parseToken on a run of tags and anchors:
+// a node takes one tag and one anchor.
+func (p *parser) validateProperties(ctx *context) error {
+	ref := ctx.tokenRef
+	tags := 0
+	for n, tk := range ref.tokens[ref.idx:min(ref.idx+3, ref.size)] {
+		switch tk.GroupType() {
+		case TokenGroupAnchorName, TokenGroupAnchor:
+		case TokenGroupNone, TokenGroupScalarTag:
+			if tk.Type() != token.TagType {
+				return nil
+			}
+			tags++
+		default:
+			return nil
+		}
+		if n == 2 || tags == 2 {
+			return errors.ErrSyntax("a node takes one tag and one anchor", tk.RawToken())
+		}
+	}
+	return nil
+}
+
 func (p *parser) parseTagValue(ctx *context, tagRawTk *token.Token, tk *Token) (ast.Node, error) {
 	if tk == nil {
-		return newNullNode(ctx, ctx.createImplicitNullToken(&Token{Token: tagRawTk}))
-	}
-	switch token.ReservedTagKeyword(tagRawTk.Value) {
-	case token.MappingTag, token.SetTag:
-		if !p.isMapToken(tk) {
-			return nil, errors.ErrSyntax("could not find map", tk.RawToken())
-		}
-		if tk.Type() == token.MappingStartType {
-			return p.parseFlowMap(ctx.withFlow(true))
-		}
-		return p.parseMap(ctx)
-	case token.IntegerTag, token.FloatTag, token.StringTag, token.BinaryTag, token.TimestampTag, token.BooleanTag, token.NullTag:
-		if tk.GroupType() == TokenGroupLiteral || tk.GroupType() == TokenGroupFolded {
-			return p.parseLiteral(ctx.withGroup(tk.Group))
-		} else if tk.Type() == token.CollectEntryType || tk.Type() == token.MappingValueType {
-			return newTagDefaultScalarValueNode(ctx, tagRawTk)
-		}
-		scalar, err := p.parseScalarValue(ctx, tk)
-		if err != nil {
-			return nil, err
-		}
-		ctx.goNext()
-		return scalar, nil
-	case token.SequenceTag, token.OrderedMapTag:
-		if tk.Type() == token.SequenceStartType {
-			return p.parseFlowSequence(ctx.withFlow(true))
-		}
-		return p.parseSequence(ctx)
+		return newNullNode(ctx, createImplicitNullToken(&Token{Token: tagRawTk}))
 	}
 	return p.parseToken(ctx, tk)
+}
+
+// parseEmptyTaggedValue parses the tags and the anchor at the cursor when no value follows them,
+// so that the next entry of the enclosing block is not taken for their value.
+func (p *parser) parseEmptyTaggedValue(ctx *context, col int, inSequence bool) (ast.Node, error) {
+	if ctx.isFlow {
+		return nil, nil
+	}
+	ref := ctx.tokenRef
+	var (
+		props  []*Token
+		tagged bool
+	)
+	for _, tk := range ref.tokens[ref.idx:ref.size] {
+		isTag := tk.Group == nil && tk.Type() == token.TagType
+		if !isTag && tk.GroupType() != TokenGroupAnchorName {
+			break
+		}
+		if len(props) != 0 && tk.Line() != props[0].Line() && tk.Column() <= col {
+			break
+		}
+		tagged = tagged || isTag
+		props = append(props, tk)
+	}
+	if !tagged {
+		return nil, nil
+	}
+	last := props[len(props)-1]
+	for _, next := range ref.tokens[ref.idx+len(props) : ref.size] {
+		if next.Type() == token.CommentType {
+			continue
+		}
+		if next.Line() == last.Line() || next.Column() > col {
+			return nil, nil
+		}
+		if !inSequence && next.Column() == col && next.Type() == token.SequenceEntryType {
+			return nil, nil
+		}
+		break
+	}
+	for range props {
+		ctx.goNext()
+	}
+	group := &TokenGroup{Tokens: append(props, createImplicitNullToken(last))}
+	return p.parseToken(ctx.withGroup(group), group.First())
 }
 
 func (p *parser) parseFlowSequence(ctx *context) (*ast.SequenceNode, error) {
@@ -1178,7 +1233,7 @@ func (p *parser) parseSequenceValue(ctx *context, seqTk *Token) (ast.Node, error
 		// -
 		group := &TokenGroup{
 			Type:   TokenGroupAnchor,
-			Tokens: []*Token{tk, ctx.createImplicitNullToken(tk)},
+			Tokens: []*Token{tk, createImplicitNullToken(tk)},
 		}
 		anchor, err := p.parseAnchor(ctx.withGroup(group), group)
 		if err != nil {
@@ -1215,7 +1270,7 @@ func (p *parser) parseSequenceValue(ctx *context, seqTk *Token) (ast.Node, error
 		// next
 		group := &TokenGroup{
 			Type:   TokenGroupAnchor,
-			Tokens: []*Token{tk, ctx.createImplicitNullToken(tk)},
+			Tokens: []*Token{tk, createImplicitNullToken(tk)},
 		}
 		anchor, err := p.parseAnchor(ctx.withGroup(group), group)
 		if err != nil {
@@ -1225,7 +1280,15 @@ func (p *parser) parseSequenceValue(ctx *context, seqTk *Token) (ast.Node, error
 		return anchor, nil
 	}
 
-	value, err := p.parseToken(ctx, ctx.currentToken())
+	value, err := p.parseEmptyTaggedValue(ctx, seqCol, true)
+	if err != nil {
+		return nil, err
+	}
+	if value != nil {
+		return value, nil
+	}
+
+	value, err = p.parseToken(ctx, ctx.currentToken())
 	if err != nil {
 		return nil, err
 	}

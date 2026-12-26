@@ -1,0 +1,5 @@
+variables:
+  &k NAME: v
+  B: *k
+test:
+  script: [echo]

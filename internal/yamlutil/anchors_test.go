@@ -182,14 +182,14 @@ func TestExpandAnchorsMergeKey(t *testing.T) {
 			skip: []string{"<<", "*b"},
 		},
 		{
-			name:    "merge source is not a mapping",
-			src:     "a: &a hello\njob:\n  <<: *a\n",
-			wantMsg: 1,
+			name: "merge source is not a mapping",
+			src:  "a: &a hello\njob:\n  <<: *a\n",
+			want: []string{"<<: hello"},
 		},
 		{
-			name:    "merge value is a scalar",
-			src:     "job:\n  <<: hello\n",
-			wantMsg: 1,
+			name: "merge value is a scalar",
+			src:  "job:\n  <<: hello\n",
+			want: []string{"<<: hello"},
 		},
 	}
 

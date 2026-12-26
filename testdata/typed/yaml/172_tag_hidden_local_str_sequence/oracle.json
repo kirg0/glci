@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "172_tag_hidden_local_str_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  k: !str [a]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  k:\n  - a\n",
+    "includes": []
+  }
+}

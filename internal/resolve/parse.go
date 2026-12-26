@@ -36,29 +36,40 @@ type ParseResult struct {
 	Body     yamlutil.Node
 	Specs    *yamlutil.SpecHeader
 	Warnings errs.List
+
+	refusedAsServer bool
 }
 
 func Parse(file string, src []byte) (*ParseResult, errs.List) {
-	res, err := yamlutil.Parse(file, src)
-	if !err.IsEmpty() {
-		return nil, err
+	res, _, diags := parseSource(file, src)
+
+	return res, diags
+}
+
+func parseSource(file string, src []byte) (res *ParseResult, asServer bool, diags errs.List) {
+	parsed, syntax := yamlutil.Parse(file, src)
+	if !syntax.IsEmpty() {
+		return nil, false, syntax
 	}
-	if !res.Refused.IsEmpty() {
-		return nil, res.Refused
+	if !parsed.Refused.IsEmpty() {
+		hintUndefinedAlias(parsed.Refused)
+
+		return nil, parsed.RefusedAsServer, parsed.Refused
 	}
+
 	return &ParseResult{
-		File:     res.File,
-		Body:     res.Body,
-		Specs:    res.Specs,
-		Warnings: res.Warnings,
-	}, errs.List{}
+		File:     parsed.File,
+		Body:     parsed.Body,
+		Specs:    parsed.Specs,
+		Warnings: parsed.Warnings,
+	}, false, errs.List{}
 }
 
 func parseFile(file string, src []byte) (*ParseResult, errs.List) {
 	notes := yamlutil.EncodingNotes(file, src)
-	res, diags := Parse(file, src)
+	res, asServer, diags := parseSource(file, src)
 	if res == nil {
-		return &ParseResult{File: file, Warnings: notes}, diags
+		return &ParseResult{File: file, Warnings: notes, refusedAsServer: asServer}, diags
 	}
 	notes.Append(res.Warnings)
 	res.Warnings = notes

@@ -1536,3 +1536,52 @@ cases:
     expr: 'true == /ab/'
     truthful: false
     source: equals.rb (true == anything but true is false); no probe of its own
+
+  - name: bignum_eq_itself
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551616', b: '18446744073709551616'}
+    truthful: true
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: bignum_ne_neighbour
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551616', b: '18446744073709551617'}
+    truthful: false
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: bignum_eq_exact_float
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551616', b: '1.8446744073709552e19'}
+    truthful: true
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: bignum_neighbour_ne_float
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551617', b: '1.8446744073709552e19'}
+    truthful: false
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: negative_bignum_ne_positive
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '-18446744073709551616', b: '18446744073709551616'}
+    truthful: false
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: uint64_max_ne_minus_one
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551615', b: '-1'}
+    truthful: false
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: bignum_ne_its_text
+    expr: '$[[ inputs.a ]] == $[[ inputs.b ]]'
+    inputs: {a: '18446744073709551616', b: '"18446744073709551616"'}
+    truthful: false
+    source: equals.rb (Ruby Integer#== is exact at any size); no probe of its own
+
+  - name: bignum_alone_is_present
+    expr: '$[[ inputs.a ]]'
+    inputs: {a: '18446744073709551616'}
+    truthful: true
+    value: '18446744073709551616'
+    source: statement.rb (an Integer is present); no probe of its own

@@ -1,0 +1,4 @@
+variables:
+  A: !!binary "YW J j"
+test:
+  script: [echo]

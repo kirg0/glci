@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "184_merge_list_mapping_then_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: &b {x: y}\n.h:\n  <<: [*b, v]\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  x: \"y\"\n\".h\":\n  !!str '\u003c\u003c':\n  - x: \"y\"\n  - v\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

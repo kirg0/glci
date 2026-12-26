@@ -321,7 +321,7 @@ func createAnchorAndAliasTokenGroups(tokens []*Token) ([]*Token, error) {
 			if tk.Line() == valueTk.Line() && valueTk.Type() == token.SequenceEntryType {
 				return nil, errors.ErrSyntax("sequence entries are not allowed after anchor on the same line", valueTk.RawToken())
 			}
-			if tk.Line() == valueTk.Line() && isScalarType(valueTk) {
+			if tk.Line() == valueTk.Line() && (isScalarType(valueTk) || valueTk.Type() == token.MergeKeyType) {
 				ret = append(ret, &Token{
 					Group: &TokenGroup{
 						Type:   TokenGroupAnchor,
@@ -355,89 +355,40 @@ func createScalarTagTokenGroups(tokens []*Token) ([]*Token, error) {
 	ret := make([]*Token, 0, len(tokens))
 	for i := 0; i < len(tokens); i++ {
 		tk := tokens[i]
-		if tk.Type() != token.TagType {
+		if tk.Type() != token.TagType || len(tokens) <= i+1 {
 			ret = append(ret, tk)
 			continue
 		}
-		tag := tk.RawToken()
-		if strings.HasPrefix(tag.Value, "!!") {
-			// secondary tag.
-			switch token.ReservedTagKeyword(tag.Value) {
-			case token.IntegerTag, token.FloatTag, token.StringTag, token.BinaryTag, token.TimestampTag, token.BooleanTag, token.NullTag:
-				if len(tokens) <= i+1 {
-					ret = append(ret, tk)
-					continue
-				}
-				if tk.Line() != tokens[i+1].Line() {
-					ret = append(ret, tk)
-					continue
-				}
-				if tokens[i+1].GroupType() == TokenGroupAnchorName {
-					ret = append(ret, tk)
-					continue
-				}
-				if isScalarType(tokens[i+1]) {
-					ret = append(ret, &Token{
-						Group: &TokenGroup{
-							Type:   TokenGroupScalarTag,
-							Tokens: []*Token{tk, tokens[i+1]},
-						},
-					})
-					i++
-				} else {
-					ret = append(ret, tk)
-				}
-			case token.MergeTag:
-				if len(tokens) <= i+1 {
-					ret = append(ret, tk)
-					continue
-				}
-				if tk.Line() != tokens[i+1].Line() {
-					ret = append(ret, tk)
-					continue
-				}
-				if tokens[i+1].GroupType() == TokenGroupAnchorName {
-					ret = append(ret, tk)
-					continue
-				}
-				if tokens[i+1].Type() != token.MergeKeyType {
-					return nil, errors.ErrSyntax("could not find merge key", tokens[i+1].RawToken())
-				}
-				ret = append(ret, &Token{
-					Group: &TokenGroup{
-						Type:   TokenGroupScalarTag,
-						Tokens: []*Token{tk, tokens[i+1]},
-					},
-				})
-				i++
-			default:
-				ret = append(ret, tk)
-			}
-		} else {
-			if len(tokens) <= i+1 {
-				ret = append(ret, tk)
-				continue
-			}
-			if tk.Line() != tokens[i+1].Line() {
-				ret = append(ret, tk)
-				continue
-			}
-			if tokens[i+1].GroupType() == TokenGroupAnchorName {
-				ret = append(ret, tk)
-				continue
-			}
-			if isFlowType(tokens[i+1]) {
-				ret = append(ret, tk)
-				continue
-			}
+		valueTk := tokens[i+1]
+		if isEndOfTaggedValue(valueTk) {
+			// The tag stands on an empty node: `[!foo, a]`, `{a: !foo}` or `!foo : a`.
 			ret = append(ret, &Token{
 				Group: &TokenGroup{
 					Type:   TokenGroupScalarTag,
-					Tokens: []*Token{tk, tokens[i+1]},
+					Tokens: []*Token{tk, createImplicitNullToken(tk)},
 				},
 			})
-			i++
+			continue
 		}
+		if tk.Line() != valueTk.Line() || valueTk.GroupType() == TokenGroupAnchorName {
+			ret = append(ret, tk)
+			continue
+		}
+		grouped := !isFlowType(valueTk)
+		if strings.HasPrefix(tk.RawToken().Value, "!!") {
+			grouped = isScalarType(valueTk) || valueTk.Type() == token.MergeKeyType
+		}
+		if !grouped {
+			ret = append(ret, tk)
+			continue
+		}
+		ret = append(ret, &Token{
+			Group: &TokenGroup{
+				Type:   TokenGroupScalarTag,
+				Tokens: []*Token{tk, valueTk},
+			},
+		})
+		i++
 	}
 	return ret, nil
 }
@@ -743,4 +694,12 @@ func isFlowType(tk *Token) bool {
 		typ == token.MappingEndType ||
 		typ == token.SequenceStartType ||
 		typ == token.SequenceEntryType
+}
+
+func isEndOfTaggedValue(tk *Token) bool {
+	typ := tk.Type()
+	return typ == token.CollectEntryType ||
+		typ == token.MappingValueType ||
+		typ == token.MappingEndType ||
+		typ == token.SequenceEndType
 }

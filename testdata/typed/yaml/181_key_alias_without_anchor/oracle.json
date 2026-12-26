@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "181_key_alias_without_anchor",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  *none : x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "An alias referenced an unknown anchor: none"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

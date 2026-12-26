@@ -1,7 +1,9 @@
 package yamlutil
 
 import (
+	"errors"
 	"math"
+	"math/big"
 	"regexp"
 	"strconv"
 	"strings"
@@ -33,8 +35,6 @@ const (
 	classTime = "Time"
 )
 
-const textDisallowedClass = "Tried to load unspecified class: "
-
 func psychNumber(n ast.Node) (ast.Node, string) {
 	text, tk, plain := plainText(n)
 	if !plain || text == "" || strings.Contains(text, "\n") {
@@ -60,17 +60,17 @@ func psychNumber(n ast.Node) (ast.Node, string) {
 		}
 	case psychBase60Float.MatchString(text):
 		if f, ok := base60Float(text); ok {
-			return floatNode(tk, f), ""
+			return doubleNode(tk, f), ""
 		}
 	case psychFloat.MatchString(text) && !psychLoneDot.MatchString(text):
 		digits := strings.NewReplacer(",", "", "_", "").Replace(text)
 		digits = psychDotBeforeExponent.ReplaceAllString(digits, "$1")
-		if f, err := strconv.ParseFloat(digits, 64); err == nil {
-			return floatNode(tk, f), ""
+		if f, err := strconv.ParseFloat(digits, 64); err == nil || errors.Is(err, strconv.ErrRange) {
+			return doubleNode(tk, f), ""
 		}
 	case psychInteger.MatchString(text):
-		if node, ok := parseInteger(tk, text); ok {
-			return node, ""
+		if i, ok := parseInteger(text); ok {
+			return integerNode(tk, i), ""
 		}
 	default:
 		switch n.(type) {
@@ -121,40 +121,34 @@ func infinityNode(tk *token.Token, f float64) *ast.InfinityNode {
 	return &ast.InfinityNode{BaseNode: &ast.BaseNode{}, Token: restate(tk, token.InfinityType, RubyFloat(f)), Value: f}
 }
 
-func integerNode(tk *token.Token, i int64) *ast.IntegerNode {
-	if i >= 0 {
-		return unsignedNode(tk, uint64(i))
+func integerNode(tk *token.Token, i *big.Int) *ast.IntegerNode {
+	var value any = i
+	switch {
+	case i.IsUint64():
+		value = i.Uint64()
+	case i.IsInt64():
+		value = i.Int64()
 	}
+	text, _ := IntegerText(value)
 
-	return &ast.IntegerNode{BaseNode: &ast.BaseNode{}, Token: restate(tk, token.IntegerType, strconv.FormatInt(i, 10)), Value: i}
+	return &ast.IntegerNode{BaseNode: &ast.BaseNode{}, Token: restate(tk, token.IntegerType, text), Value: value}
 }
 
-func unsignedNode(tk *token.Token, u uint64) *ast.IntegerNode {
-	return &ast.IntegerNode{BaseNode: &ast.BaseNode{}, Token: restate(tk, token.IntegerType, strconv.FormatUint(u, 10)), Value: u}
+func parseInteger(text string) (*big.Int, bool) {
+	return new(big.Int).SetString(strings.NewReplacer(",", "", "_", "").Replace(text), 0)
 }
 
-// Past 64 bits (a Ruby Bignum) the scalar stays as the library read it: tail 220
-func parseInteger(tk *token.Token, text string) (ast.Node, bool) {
-	digits := strings.NewReplacer(",", "", "_", "").Replace(text)
-	if i, err := strconv.ParseInt(digits, 0, 64); err == nil {
-		return integerNode(tk, i), true
-	}
-	u, err := strconv.ParseUint(strings.TrimPrefix(digits, "+"), 0, 64)
-	if err != nil {
-		return nil, false
-	}
-
-	return unsignedNode(tk, u), true
-}
-
-func base60Int(text string) (int64, bool) {
-	var sum int64
+func base60Int(text string) (*big.Int, bool) {
+	sum, sixty := new(big.Int), big.NewInt(60)
 	for e, part := range strings.Split(text, ":") {
-		n, err := strconv.ParseInt(strings.ReplaceAll(part, "_", ""), 10, 64)
-		if err != nil {
-			return 0, false
+		n, ok := new(big.Int).SetString(strings.ReplaceAll(part, "_", ""), 10)
+		if !ok {
+			return nil, false
 		}
-		sum += n * int64(math.Pow(60, math.Abs(float64(e-2))))
+		for range max(e-2, 2-e) {
+			n.Mul(n, sixty)
+		}
+		sum.Add(sum, n)
 	}
 
 	return sum, true

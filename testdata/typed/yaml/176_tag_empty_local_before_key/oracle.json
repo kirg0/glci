@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "176_tag_empty_local_before_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  a: !foo\n  b: 1\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  a:\n  b: 1\n",
+    "includes": []
+  }
+}

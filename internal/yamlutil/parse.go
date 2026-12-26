@@ -75,10 +75,10 @@ func parsePiece(p piece, asWritten bool) (*ast.File, *refusal, error) {
 		if doc == nil {
 			continue
 		}
-		body, at, class := resolveScalars(doc.Body, asWritten)
+		body, why := resolveScalars(doc.Body, asWritten)
 		doc.Body = body
-		if loaded && at != nil {
-			refused = &refusal{at: at, class: class}
+		if loaded {
+			refused = why
 		}
 		loaded = false
 	}
@@ -168,11 +168,6 @@ func enterColumn(columns []int, col int) []int {
 	return columns
 }
 
-type refusal struct {
-	at    *token.Token
-	class string
-}
-
 // ASCII whitespace only: a no-break space is not blank (SPEC §23 item 19)
 func blank(n Node) bool {
 	if n == nil {
@@ -203,11 +198,12 @@ func blank(n Node) bool {
 type Node = ast.Node
 
 type ParseResult struct {
-	File     string
-	Body     ast.Node
-	Specs    *SpecHeader
-	Warnings errs.List
-	Refused  errs.List
+	File            string
+	Body            ast.Node
+	Specs           *SpecHeader
+	Warnings        errs.List
+	Refused         errs.List
+	RefusedAsServer bool
 }
 
 type SpecHeader struct {
@@ -263,8 +259,8 @@ func parse(file string, src []byte, asWritten bool) (*ParseResult, errs.List) {
 
 	r := &ParseResult{File: file}
 	if firstRefusal != nil {
-		r.Refused.Add(errs.New("cfg.yaml", position(tokenPos(file, firstRefusal.at)),
-			textDisallowedClass+firstRefusal.class))
+		r.Refused.Add(errs.New("cfg.yaml", position(tokenPos(file, firstRefusal.at)), firstRefusal.text))
+		r.RefusedAsServer = firstRefusal.server
 	}
 	if len(docs) == 0 {
 		if !EmptySource(raw) {
@@ -276,7 +272,11 @@ func parse(file string, src []byte, asWritten bool) (*ParseResult, errs.List) {
 
 	var found []errs.Error
 
-	head, dupes := collapseDupes(file, docs[0].Body)
+	mode := collapseAsLoaded
+	if asWritten {
+		mode = collapseLast
+	}
+	head, dupes := collapseDupes(file, docs[0].Body, mode)
 	docs[0].Body = head
 	found = append(found, dupeErrors(dupes)...)
 
@@ -287,7 +287,7 @@ func parse(file string, src []byte, asWritten bool) (*ParseResult, errs.List) {
 	}
 
 	if body != 0 {
-		collapsed, bodyDupes := collapseDupes(file, docs[body].Body)
+		collapsed, bodyDupes := collapseDupes(file, docs[body].Body, mode)
 		docs[body].Body = collapsed
 		found = append(found, dupeErrors(bodyDupes)...)
 	}

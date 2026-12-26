@@ -3,6 +3,7 @@ package resolve
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"slices"
 	"strings"
 
@@ -147,7 +148,7 @@ func kindOfValue(v any) string {
 		return "a sequence"
 	case map[string]any:
 		return "a mapping"
-	case int, int64, uint64, float64:
+	case int, int64, uint64, *big.Int, float64:
 		return "a number"
 	default:
 		return "not a string"

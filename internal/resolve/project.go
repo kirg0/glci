@@ -260,7 +260,7 @@ func (f *fetcher) fetchProject(ctx context.Context, caller string, d Directive, 
 
 		return
 	}
-	f.attach(ctx, caller, shown, got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
+	f.attach(ctx, caller, shown, strings.TrimLeft(req.File, "/"), got.Body, d, env, &projectSite{project: req.Project, sha: got.SHA, route: route.nested()})
 }
 
 func (f *fetcher) projectBody(ctx context.Context, d Directive, rule IncludeRule, req ProjectRequest, what string, env ConfigVariables) (ProjectAnswer, bool) {
@@ -331,7 +331,7 @@ func (f *fetcher) fetchProjectLocal(ctx context.Context, caller string, d Direct
 
 		return
 	}
-	f.attach(ctx, caller, mask(req.name()), got.Body, d, env, site)
+	f.attach(ctx, caller, mask(req.name()), strings.TrimLeft(path, "/"), got.Body, d, env, site)
 }
 
 // The API path is built from these values: a . or .. segment would name another endpoint. Gitaly does not resolve

@@ -110,7 +110,7 @@ func (f *fetcher) fetchTemplate(ctx context.Context, caller string, d Directive,
 
 		return
 	}
-	f.attach(ctx, caller, shown, src, d, env, nil)
+	f.attach(ctx, caller, shown, d.Target, src, d, env, nil)
 }
 
 func (f *fetcher) templateBody(ctx context.Context, d Directive, rule IncludeRule, req TemplateRequest, shown, what string, env ConfigVariables) ([]byte, bool) {

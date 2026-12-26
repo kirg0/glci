@@ -1,14 +1,22 @@
 package yamlutil
 
 import (
+	"encoding/base64"
 	"fmt"
+	"math/big"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/token"
 )
 
-const renderIndent = 2
+const (
+	renderIndent = 2
+	binaryTag    = "!binary"
+)
 
 func Render(n Node) ([]byte, error) {
 	value, err := renderNode("", n)
@@ -16,15 +24,57 @@ func Render(n Node) ([]byte, error) {
 		return nil, err
 	}
 
-	out, err := yaml.MarshalWithOptions(value,
+	out, err := yaml.ValueToNode(value,
 		yaml.Indent(renderIndent),
 		yaml.UseLiteralStyleIfMultiline(true),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("cannot encode the tree: %w", err)
 	}
+	quoteKeys(out, value)
 
-	return out, nil
+	return []byte(out.String() + newline), nil
+}
+
+// The encoder takes a MapItem key as a plain string only, so a key Psych would not read as text is quoted in the encoded tree
+func quoteKeys(encoded ast.Node, value any) {
+	switch v := value.(type) {
+	case yaml.MapSlice:
+		m, isMapping := encoded.(*ast.MappingNode)
+		if !isMapping {
+			return
+		}
+		for i, item := range v {
+			entry := m.Values[i]
+			if key, isString := item.Key.(string); isString {
+				entry.Key = printedKey(key, entry.Key)
+			}
+			quoteKeys(entry.Value, item.Value)
+		}
+	case []any:
+		if list, isSequence := encoded.(*ast.SequenceNode); isSequence {
+			for i, item := range v {
+				quoteKeys(list.Values[i], item)
+			}
+		}
+	}
+}
+
+func printedKey(key string, encoded ast.MapKeyNode) ast.MapKeyNode {
+	at := encoded.GetToken()
+	tagged := func(tag, text string) ast.MapKeyNode {
+		return &ast.TagNode{BaseNode: &ast.BaseNode{}, Start: retoken(at, token.TagType, tag, at), Value: quotedNode(text, at)}
+	}
+	switch {
+	case !utf8.ValidString(key):
+		return tagged(binaryTag, base64.StdEncoding.EncodeToString([]byte(key)))
+	case key == mergeKey:
+		return tagged(strTag, key)
+	case !psychReadsAsText(key), strings.Contains(key, newline):
+		return quotedNode(key, at)
+	default:
+		return encoded
+	}
 }
 
 func renderNode(path string, n Node) (any, error) {
@@ -39,7 +89,7 @@ func renderNode(path string, n Node) (any, error) {
 			return "", nil
 		}
 
-		return v.Value.Value, nil
+		return psychText(v.Value.Value), nil
 	case *ast.StringNode:
 		return psychText(v.Value), nil
 	case *ast.MappingNode, *ast.MappingValueNode:
@@ -53,7 +103,12 @@ func renderNode(path string, n Node) (any, error) {
 	case *ast.TagNode:
 		return nil, fmt.Errorf("%s: tag %s survived phase 5", where(path), tagName(v))
 	case ast.ScalarNode:
-		return v.GetValue(), nil
+		value := v.GetValue()
+		if big, isBig := value.(*big.Int); isBig {
+			return rawScalar(big.String()), nil
+		}
+
+		return value, nil
 	default:
 		return nil, fmt.Errorf("%s: cannot render a node of type %T", where(path), n)
 	}
@@ -102,17 +157,19 @@ func tagName(n *ast.TagNode) string {
 	return n.Start.Value
 }
 
-// Keys skip this: the encoder takes a MapItem key as a plain string only (tail 218)
 func psychText(text string) any {
-	if psychReadsAsText(text) {
+	switch {
+	case !utf8.ValidString(text):
+		return rawScalar(binaryTag + " " + strconv.Quote(base64.StdEncoding.EncodeToString([]byte(text))))
+	case psychReadsAsText(text):
 		return text
+	default:
+		return rawScalar(strconv.Quote(text))
 	}
-
-	return psychQuoted(text)
 }
 
-type psychQuoted string
+type rawScalar string
 
-func (q psychQuoted) MarshalYAML() ([]byte, error) {
-	return []byte(strconv.Quote(string(q))), nil
+func (s rawScalar) MarshalYAML() ([]byte, error) {
+	return []byte(s), nil
 }

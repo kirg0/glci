@@ -1,6 +1,8 @@
 package resolve
 
 import (
+	"math/big"
+
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/schema"
@@ -59,7 +61,7 @@ func variableEntry(file string, value yamlutil.Node) (string, bool) {
 		return "", false
 	}
 	switch v.(type) {
-	case string, int64, uint64:
+	case string, int64, uint64, *big.Int:
 		return simpleVariable, true
 	default:
 		return "", false

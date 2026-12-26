@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -371,12 +372,12 @@ func truthy(file string, n yamlutil.Node) bool {
 // scalar.presence || map.presence || seq, measured: "!reference 1" prints "1", "!reference [1]" prints 1
 func inspect(file string, arg yamlutil.Node) string {
 	if arg == nil {
-		return "nil"
+		return "[]"
 	}
 
 	if entries, isMapping := yamlutil.Mapping(file, arg); isMapping {
 		if len(entries) == 0 {
-			return "nil"
+			return "[]"
 		}
 
 		return inspectMapping(file, entries)
@@ -390,7 +391,7 @@ func inspect(file string, arg yamlutil.Node) string {
 		return yamlutil.RubyInspect(text)
 	}
 
-	return "nil"
+	return "[]"
 }
 
 func inspectNode(file string, n yamlutil.Node) string {
@@ -414,10 +415,10 @@ func inspectNode(file string, n yamlutil.Node) string {
 		return yamlutil.RubyInspect(v)
 	case bool:
 		return strconv.FormatBool(v)
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case uint64:
-		return strconv.FormatUint(v, 10)
+	case int64, uint64, *big.Int:
+		text, _ := yamlutil.IntegerText(v)
+
+		return text
 	case float64:
 		return yamlutil.RubyFloat(v)
 	default:

@@ -239,6 +239,16 @@ func (t *Tree) mergeMapping(path Path, dst, src *ast.MappingNode, o model.Origin
 		child := path.Child(Key(key))
 
 		if existing, found := index[key]; found {
+			if keepsKey(existing.Key, entry.Key) {
+				continue
+			}
+			if keepsKey(entry.Key, existing.Key) {
+				planted := prepareEntry(entry)
+				existing.Key, existing.Value = planted.Key, planted.Value
+				t.recordEntry(child, planted.Key, planted.Value, o)
+
+				continue
+			}
 			merged, replaced := t.mergeInto(child, existing.Value, entry.Value, o, mode)
 			existing.Value = merged
 			if replaced {
