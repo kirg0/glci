@@ -1,0 +1,3 @@
+test:
+  script: echo
+  tags: [t0, 1]

@@ -224,24 +224,25 @@ func (p includePhase) include(ctx context.Context, st *State) (errs.List, []*Fil
 	}
 
 	f := &fetcher{
-		loader:    p.loader,
-		remote:    p.remote,
-		project:   p.project,
-		templates: p.templates,
-		fqdn:      p.fqdn,
-		rules:     p.rules,
-		pinned:    p.pinned,
-		refresh:   p.refresh,
-		trigger:   p.trigger,
-		sink:      st.Sink(),
-		target:    st.Target,
-		strict:    p.variables.Strict,
-		variables: p.variables,
-		max:       st.Target.Limits.WithDefaults().CIMaxIncludes,
-		total:     st.Target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes,
-		aliases:   st.aliasBudget(),
-		parent:    -1,
-		current:   -1,
+		loader:       p.loader,
+		remote:       p.remote,
+		project:      p.project,
+		templates:    p.templates,
+		fqdn:         p.fqdn,
+		rules:        p.rules,
+		pinned:       p.pinned,
+		refresh:      p.refresh,
+		trigger:      p.trigger,
+		sink:         st.Sink(),
+		target:       st.Target,
+		strict:       p.variables.Strict,
+		variables:    p.variables,
+		max:          st.Target.Limits.WithDefaults().CIMaxIncludes,
+		total:        st.Target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes,
+		aliases:      st.aliasBudget(),
+		interpolated: st.inputBudget(),
+		parent:       -1,
+		current:      -1,
 	}
 
 	env := p.variables.Collection.once()
@@ -323,6 +324,7 @@ type fetcher struct {
 	total         int64
 	expandset     []location
 	aliases       *yamlutil.AliasBudget
+	interpolated  *yamlutil.InputBudget
 	halted        bool
 	files         []*File
 	refused       bool
@@ -685,7 +687,7 @@ func (f *fetcher) attach(ctx context.Context, caller, name, place string, src []
 		return
 	}
 	location := func() string { return env.get().MaskAsServer(place) }
-	parsed, diags := parseFile(name, src)
+	parsed, diags := parseFile(name, src, f.interpolated)
 	f.warns.Append(parsed.Warnings)
 	if !diags.IsEmpty() {
 		hintPlace(diags, location, parsed.refusedAsServer)
@@ -780,7 +782,12 @@ func (f *fetcher) inputs(file string, body yamlutil.Node, specs *yamlutil.SpecHe
 	f.diags.Append(diags)
 	f.warns.Append(values.Warnings)
 
-	interp, diags := Interpolate(file, body, InterpOptions{Values: values.Values, Target: f.target, Variables: env})
+	interp, diags := Interpolate(file, body, InterpOptions{
+		Values: values.Values, Target: f.target, Variables: env, Budget: f.interpolated,
+	})
+	if f.interpolated.Exhausted() {
+		f.halted, f.refused = true, true
+	}
 	f.diags.Append(diags)
 	f.warns.Append(interp.Warnings)
 	f.note(interp.Variables...)
@@ -846,7 +853,7 @@ func (f *fetcher) attachable(name string, place func() string, body yamlutil.Nod
 }
 
 func (f *fetcher) hasContent(name string, src []byte, at errs.Position, env ConfigVariables) bool {
-	if !yamlutil.EmptySource(src) {
+	if !yamlutil.RubyBlank(string(src)) {
 		return true
 	}
 	f.diags.Add(errs.New("inc.local", at,

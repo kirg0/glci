@@ -310,7 +310,7 @@
       build: {A: w, B: b, C: c}
   source: W4; SPEC §12.5 (workflow:rules:variables are global, before they are handed to the jobs)
 
-- name: an overridden name keeps its place and a new one is appended
+- name: the variables of the rule come in their order before the global ones left
   src: |
     variables:
       A: g
@@ -331,13 +331,13 @@
     index: 0
     evaluations: 1
     rule_variables: {C: c, A: w}
-    pipeline_order: [A, B, C]
+    pipeline_order: [C, A, B]
     jobs:
       build: {J: j, A: w, B: b, C: c}
     job_order:
-      build: [J, A, B, C]
-  source: W4; applyWorkflowVariables (a held name keeps its place, a new one is appended)
-  oracle_open: 'not measured: the place of a variable that workflow:rules:variables overrides is shown by no channel yet'
+      build: [J, C, A, B]
+  source: W4; measured 2026-12-26 on 18.11.9 by a real pipeline
+  probe: workflow/an_overridden_name_keeps_its_place_and_a_new_one_is_appended
 
 - name: a job's own variable wins over the workflow variable
   src: |
@@ -528,9 +528,8 @@
       name: "\0build\0"
     build:
       script: [make]
-  want: {evaluated: false, created: true, name: build}
-  source: W5; Ruby String#strip removes leading and trailing null
-  oracle_open: 'not measured: workflow:name is shown by no channel, the NUL at its ends is not seen'
+  want: {evaluated: false, created: true, name: build, jobs: {build: {}}}
+  source: W5; measured 2026-12-26 on 18.11.9 by a real pipeline
 
 - name: the variables of a rule that did not match do not reach the name
   src: |
@@ -568,8 +567,7 @@
     pipeline_variables: {G: g, W: $G-x}
     jobs:
       build: {G: g, W: $G-x}
-  source: W5; ADR-0163 (the name is expanded against the expanded collection; variables reach the jobs raw, SPEC §11.2)
-  oracle_open: 'not measured: the expansion in workflow:name'
+  source: W5; ADR-0163 (the name is expanded against the expanded collection; variables reach the jobs raw, SPEC §11.2); measured 2026-12-26 on 18.11.9 by a real pipeline
 
 - name: a pipeline that is not created has no name
   src: |

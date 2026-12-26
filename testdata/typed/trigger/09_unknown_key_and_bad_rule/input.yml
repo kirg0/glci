@@ -1,0 +1,7 @@
+test:
+  trigger:
+    include:
+      - local: ci/a.yml
+        bogus: 1
+        rules:
+          - when: bogus

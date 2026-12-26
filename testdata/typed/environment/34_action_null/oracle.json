@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "34_action_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: {name: a, action: }\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment:\n    name: a\n    action:\n",
+    "includes": []
+  }
+}

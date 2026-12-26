@@ -263,14 +263,17 @@ func (f *fetcher) includeRule(file string, fields []yamlutil.Entry, seqKey *sche
 		}
 	}
 
-	for _, field := range fields {
-		if field.Key != existsKey && field.Key != changesKey {
+	for _, key := range []string{changesKey, existsKey} {
+		field, written := writes(fields, key)
+		if !written {
 			continue
 		}
-		if field.Key == existsKey {
-			if d := f.includeExists(file, field, seqKey); d != nil {
-				return d
-			}
+		check := f.includeChanges
+		if key == existsKey {
+			check = f.includeExists
+		}
+		if d := check(file, field, seqKey); d != nil {
+			return d
 		}
 		// disable_simple_exists_paths_limit: an include: rule's exists: array has no limit
 		simple := field.Key == changesKey
@@ -290,6 +293,38 @@ func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schem
 		return ruleDefect(errs.New(checkRules, position(field.Pos), serverText(loc, defects[0])))
 	}
 
+	return f.includeClauseKeys(file, field, seqKey)
+}
+
+func (f *fetcher) includeChanges(file string, field yamlutil.Entry, seqKey *schema.Key) *errs.Error {
+	loc := locate(includeRuleLoc, changesKey)
+	v, _ := yamlutil.Value(field.Value)
+	if d := f.includeClauseKeys(file, field, seqKey); d != nil {
+		return d
+	}
+	if defects := changesDefects(v, f.target.RulePathsLimit()); len(defects) > 0 {
+		return ruleDefect(errs.New(checkRules, position(field.Pos), serverText(loc, defects[0].text)))
+	}
+	children, _ := yamlutil.Mapping(file, field.Value)
+	compareTo, written := writes(children, compareToKey)
+	if !written || isNull(compareTo.Value) {
+		return nil
+	}
+	if ref, _ := yamlutil.Value(compareTo.Value); !isText(ref) {
+		return ruleDefect(errs.New(checkRules, position(compareTo.Pos), entryText(loc, "compare to", textString)))
+	}
+
+	return nil
+}
+
+func isText(v any) bool {
+	_, isString := v.(string)
+
+	return isString
+}
+
+func (f *fetcher) includeClauseKeys(file string, field yamlutil.Entry, seqKey *schema.Key) *errs.Error {
+	loc := locate(includeRuleLoc, field.Key)
 	children, isMapping := yamlutil.Mapping(file, field.Value)
 	if !isMapping {
 		return nil
@@ -297,7 +332,7 @@ func (f *fetcher) includeExists(file string, field yamlutil.Entry, seqKey *schem
 	var unknown []string
 	var unknownAt yamlutil.Pos
 	for _, child := range children {
-		if _, known := f.dict.Lookup(seqKey.Path + "." + existsKey + "." + child.Key); known && !strings.Contains(child.Key, ".") {
+		if _, known := f.dict.Lookup(seqKey.Path + "." + field.Key + "." + child.Key); known && !strings.Contains(child.Key, ".") {
 			continue
 		}
 		if unknown == nil {

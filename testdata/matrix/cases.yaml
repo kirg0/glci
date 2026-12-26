@@ -901,6 +901,16 @@
     count: 0
   source: empty.parallel-matrix
 
+- name: a null matrix generates no instance at all
+  src: |
+    job:
+      script: [make]
+      parallel:
+        matrix:
+  want:
+    count: 0
+  source: typed/entries/54_parallel_matrix_null (simulated answers an empty pipeline)
+
 - name: an empty matrix list takes only its own job out
   src: |
     stages: [build, test]

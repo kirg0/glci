@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "67_workflow_rule_changes_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes: {foo: 1}\ntest:\n  script: echo\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule:changes config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n      foo: 1\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,8 @@
+m:
+  script: echo
+  parallel:
+    matrix:
+      - ? [a, b]
+        : [x]
+test:
+  script: echo

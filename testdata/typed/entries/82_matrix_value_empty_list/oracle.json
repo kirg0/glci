@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "82_matrix_value_empty_list",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel:\n    matrix:\n      - A: []\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    matrix:\n    - A: []\n",
+    "includes": []
+  }
+}

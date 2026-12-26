@@ -1,0 +1,4 @@
+include:
+  - remote: http://nope.invalid/stand/ok.yml
+a:
+  script: [echo]

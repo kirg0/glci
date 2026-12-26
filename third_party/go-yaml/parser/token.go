@@ -25,6 +25,7 @@ const (
 	TokenGroupScalarTag
 	TokenGroupMapKey
 	TokenGroupMapKeyValue
+	TokenGroupCollectionKey
 )
 
 func (t TokenGroupType) String() string {
@@ -55,6 +56,8 @@ func (t TokenGroupType) String() string {
 		return "map_key"
 	case TokenGroupMapKeyValue:
 		return "map_key_value"
+	case TokenGroupCollectionKey:
+		return "collection_key"
 	}
 	return "none"
 }
@@ -202,6 +205,9 @@ func (g *TokenGroup) TokenType() token.Type {
 }
 
 func CreateGroupedTokens(tokens token.Tokens) ([]*Token, error) {
+	if err := validateFlowScalars(tokens); err != nil {
+		return nil, err
+	}
 	var err error
 	tks := newTokens(tokens)
 	tks = createLineCommentTokenGroups(tks)
@@ -218,6 +224,10 @@ func CreateGroupedTokens(tokens token.Tokens) ([]*Token, error) {
 		return nil, err
 	}
 	tks, err = createAnchorWithScalarTagTokenGroups(tks)
+	if err != nil {
+		return nil, err
+	}
+	tks, err = createCollectionKeyTokenGroups(tks)
 	if err != nil {
 		return nil, err
 	}
@@ -462,8 +472,11 @@ func createMapKeyByMappingValue(tokens []*Token) ([]*Token, error) {
 				return nil, errors.ErrSyntax("unexpected key name", tk.RawToken())
 			}
 			mapKeyTk := tokens[i-1]
-			if isNotMapKeyType(mapKeyTk) {
+			if mapKeyTk.GroupType() != TokenGroupCollectionKey && isNotMapKeyType(mapKeyTk) {
 				return nil, errors.ErrSyntax("found an invalid key for this map", tokens[i].RawToken())
+			}
+			if isLongSimpleKey(mapKeyTk, tk) {
+				return nil, errors.ErrSyntax("mapping values are not allowed in this context", tk.RawToken())
 			}
 			newTk := &Token{Token: mapKeyTk.Token, Group: mapKeyTk.Group}
 			mapKeyTk.Token = nil

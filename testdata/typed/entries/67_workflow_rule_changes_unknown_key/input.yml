@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - changes: {foo: 1}
+test:
+  script: echo

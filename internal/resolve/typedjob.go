@@ -481,6 +481,9 @@ func parallelOf(file string, n yamlutil.Node) *model.Parallel {
 	for _, field := range fields {
 		if field.Key == matrixKey {
 			p.Matrix = matrixOf(file, field.Value)
+			if p.Matrix == nil && isNull(field.Value) {
+				p.Matrix = []model.MatrixEntry{}
+			}
 		}
 	}
 

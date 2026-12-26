@@ -1,0 +1,6 @@
+? ''
+:
+  script: echo
+  when: zz
+test:
+  script: echo

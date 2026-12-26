@@ -13,6 +13,8 @@ import (
 
 const textParallelNumber = `config cannot use "parallel: <number>".`
 
+const textMatrixVariables = "config should be a hash of key value pairs, value can be an array"
+
 const matrixKey = "matrix"
 
 func (t *typer) parallelBounds(fields []yamlutil.Entry, loc string, at errs.Position) {
@@ -61,12 +63,51 @@ func (t *typer) parallelMatrix(fields []yamlutil.Entry, loc string, at errs.Posi
 
 		return
 	}
+	t.matrixVariables(matrix, locate(locate(loc, parallelKey), matrixKey))
+
 	limit := t.target.MatrixLimit()
 	if matrixSize(matrixOf(t.fileOf(matrix.Value), matrix.Value)) <= limit {
 		return
 	}
 	t.diags.Add(errs.New(checkSchema, position(matrix.Pos), serverText(locate(locate(loc, parallelKey), matrixKey),
 		"config generates too many jobs (maximum is "+strconv.Itoa(limit)+")")))
+}
+
+func (t *typer) matrixVariables(matrix yamlutil.Entry, loc string) {
+	items, _ := yamlutil.Sequence(matrix.Value)
+	for _, item := range items {
+		variables, _ := t.files.Mapping(t.fileOf(item), item)
+		for _, variable := range variables {
+			_, refused := refusedKey(variable, variablesKey)
+			if refused || !matrixValue(variable.Value) {
+				t.diags.Add(errs.New(checkSchema, position(variable.Pos), serverText(locate(loc, variablesKey), textMatrixVariables)))
+
+				break
+			}
+		}
+	}
+}
+
+func matrixValue(n yamlutil.Node) bool {
+	v, ok := yamlutil.Value(n)
+	if !ok {
+		return true
+	}
+	list, isList := v.([]any)
+	if !isList {
+		return textOrInteger(v)
+	}
+
+	return !slices.ContainsFunc(list, func(item any) bool { return !textOrInteger(item) })
+}
+
+func textOrInteger(v any) bool {
+	if _, isText := v.(string); isText {
+		return true
+	}
+	_, isInteger := integerValue(v)
+
+	return isInteger
 }
 
 func (t *typer) bridgeParallel(fields []yamlutil.Entry, loc string, at errs.Position) {

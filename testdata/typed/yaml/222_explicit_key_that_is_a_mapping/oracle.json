@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "222_explicit_key_that_is_a_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? a: b\n  c: d\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  c: d\n  '{\"a\"=\u003e\"b\"}':\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

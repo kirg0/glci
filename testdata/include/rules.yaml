@@ -23,6 +23,7 @@
 #   lacks         a value of `variables` the diagnostic must not hold; with masked.
 #   has           a substring of the message or its hint; optional.
 #   why           where the expectation comes from.
+#   probe         the answer of the instance that holds the text of `has`: a testdata directory; the text is one of its errors.
 #   oracle_open   why the expectation is not measured on the instance, when it is not.
 
 # --- the decision ---
@@ -413,15 +414,17 @@
     include:
       - local: ci/a.yml
         rules:
-          - bogus: x
+          - if: $GITLAB_CI == "true"
+            foo: 1
+            bar: 2
   files:
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
-  at: "bogus:"
-  has: "contains unknown keys: bogus"
+  at: "foo:"
+  has: "include:rule config contains unknown keys: foo, bar"
   included: []
   why: SPEC §5.4, a rule of include accepts if, exists, changes, when.
-  oracle_open: the prefix of the sentence and the position are not measured; tail 180
+  probe: testdata/resolve/include.rules-err-unknown-key
 
 - name: rules that are not a sequence are refused
   src: |
@@ -433,9 +436,24 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: "rules:"
+  has: "include:rules config should be an array"
   included: []
   why: SPEC §5.4, rules is a sequence of rules.
-  oracle_open: the sentence and the position are not measured; tail 180
+  probe: testdata/resolve/include.rules-err-hash
+
+- name: rules that are a scalar are refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules: $GITLAB_CI == "true"
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "rules:"
+  has: "include:rules config should be an array"
+  included: []
+  why: SPEC §5.4, rules is a sequence of rules.
+  probe: testdata/resolve/include.rules-err-scalar
 
 - name: a rule that is not a mapping is refused
   src: |
@@ -447,9 +465,10 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: just text
+  has: "include:rule config should be a hash"
   included: []
   why: SPEC §5.4, a rule is a mapping.
-  oracle_open: the sentence and the position are not measured; tail 180
+  probe: testdata/resolve/include.rules-err-rule-scalar
 
 - name: an exists mapping of a rule without project is refused
   src: |
@@ -479,6 +498,20 @@
   included: []
   why: phase 3 has no allow-unknown-keys option, so an unknown key of an exists mapping stays cfg.rules exactly as the unknown key of the rule itself does (the row "a rule with a key outside its list is refused").
 
+- name: an empty changes mapping is refused
+  src: |
+    include:
+      - local: ci/a.yml
+        rules:
+          - changes: {}
+  files:
+    ci/a.yml: "job_a:\n  script: echo a\n"
+  code: cfg.rules
+  at: "changes:"
+  has: "include:rule:changes config missing required keys: paths"
+  included: []
+  why: typed/entries/75, the class of changes is the one of a job rule and phase 3 reports its first error alone.
+
 - name: an empty rule is refused
   src: |
     include:
@@ -489,9 +522,10 @@
     ci/a.yml: "job_a:\n  script: echo a\n"
   code: cfg.rules
   at: "{}"
+  has: "include:rule config can't be blank"
   included: []
   why: SPEC §5.4, a rule with no clause is invalid.
-  oracle_open: the sentence and the position are not measured; tail 180
+  probe: testdata/resolve/include.rules-err-blank
 
 - name: bad rules of an entry whose file does not exist are the only refusal
   src: |
@@ -568,7 +602,7 @@
   at: "changes:"
   has: "include:rules:changes:compare_to is not a valid ref"
   why: SPEC §9.3.2, a compare_to the repository does not resolve is the error of the server.
-  oracle_open: the position and the prefix of the sentence are not measured
+  probe: testdata/typed/include/54_rule_compare_to_missing
 
 - name: a masked value in a compare_to stays out of the diagnostic
   src: |
@@ -588,4 +622,4 @@
   has: "include:rules:changes:compare_to is not a valid ref"
   lacks: zzz-secret-ref
   why: ADR-0346, the text of an evaluation error is masked before it is reported.
-  oracle_open: the position and the prefix of the sentence are not measured
+  probe: testdata/typed/include/54_rule_compare_to_missing

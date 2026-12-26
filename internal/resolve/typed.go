@@ -3,6 +3,7 @@ package resolve
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -44,6 +45,7 @@ const (
 	textCommandsOneDeep = "config should be a string or an array containing strings and arrays of strings"
 	textScriptBlank     = "can't be blank"
 	textOneOf           = "should be one of: "
+	textShouldBe        = "should be "
 	textString          = "should be a string"
 	textStringsOrString = "should be an array of strings or a string"
 	textNestedStrings   = "should be an array of strings or a nested array of strings up to %d levels deep"
@@ -273,8 +275,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 		return
 	}
 
-	named := t.jobName(entry, bridge)
-	loc := locate("jobs", name)
+	loc := t.jobName(entry, bridge)
 	owned := t.exclusive(fields, loc, entry.Pos)
 	if bridge {
 		owned = t.bridgeFields(fields)
@@ -310,7 +311,7 @@ func (t *typer) job(pipe *model.Pipeline, entry yamlutil.Entry, asTemplate bool)
 	t.recordLoneWhen(name, node, fields)
 	if _, trigger := writes(fields, triggerKey); bridge && !trigger && !t.upstreamNeed(fields) {
 		t.diags.addTo(t.entries.add(node, entryBeside),
-			errs.New(checkScript, position(entry.Pos), serverText(named, textBridgeNeeds)))
+			errs.New(checkScript, position(entry.Pos), serverText(loc, textBridgeNeeds)))
 
 		return
 	}
@@ -440,6 +441,18 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	if environmentEntry(k) && !t.environment(entry, here) {
 		return false
 	}
+	if environmentName(k) || ruleChangesPaths(k) {
+		return true
+	}
+	if ruleChanges(k) && !t.changes(entry, k, here) {
+		return false
+	}
+	if matrixEntry(k) && !t.matrixForm(entry, here) {
+		return false
+	}
+	if needMatrixEntry(k) {
+		t.matrixVariables(entry, here)
+	}
 	if retryEntry(k) {
 		return t.retry(entry, k, accepted)
 	}
@@ -460,9 +473,11 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	}
 	if k.ValueType != 0 {
 		if !t.valueType(entry, k, loc, here) {
-			if k.ValueText == schema.ValueRetry && form == schema.FormSeq {
+			if k.ValueText == schema.ValueRetry && form == schema.FormSeq ||
+				k.ValueText == schema.ValueShouldBe && form == schema.FormScalar {
 				t.values(entry, k, loc, here)
 			}
+			t.tagsLimit(entry, k, here)
 
 			return false
 		}
@@ -528,6 +543,10 @@ func (t *typer) below(value yamlutil.Node, k *schema.Key, here string, accepted 
 	}
 
 	if fields, isMapping := t.files.Mapping(t.file, value); isMapping {
+		if k.Path == triggerIncludePath {
+			defer t.within(t.entries.item(t.diags.at, 0))()
+			t.triggerArtifact(fields, here)
+		}
 		t.mapping(fields, k.Path, here, textUnknownKeys, accepted)
 
 		return
@@ -542,11 +561,17 @@ func (t *typer) below(value yamlutil.Node, k *schema.Key, here string, accepted 
 	items, _ := yamlutil.Sequence(value)
 	for i, item := range items {
 		fields, isMapping := t.files.Mapping(t.file, item)
-		if k.Path == triggerRulesPath && isMapping && len(fields) == 0 {
-			t.diags.Add(errs.New(checkRules, position(t.files.NodePos(t.file, item)), serverText(itemLoc, textBlank)))
-		}
 		if isMapping {
 			leave := t.within(t.entries.item(t.diags.at, i))
+			if k.Path == triggerRulesPath && len(fields) == 0 {
+				t.diags.Add(errs.New(checkRules, position(t.files.NodePos(t.file, item)), serverText(itemLoc, textBlank)))
+			}
+			if k.Path == triggerIncludePath {
+				t.triggerArtifact(fields, itemLoc)
+			}
+			if k.Path == triggerRulesPath {
+				fields = changesFirst(fields)
+			}
 			if t.delayedRules(k) {
 				t.ruleDelayed(fields, itemLoc)
 			}
@@ -672,7 +697,8 @@ func (t *typer) hashRules(entry yamlutil.Entry, loc string) bool {
 	if hashes {
 		return true
 	}
-	t.diags.Add(errs.New(checkRules, position(entry.Pos), entryText(loc, rulesKey, textArrayOfHashes)))
+	t.diags.addTo(t.entries.parentOf(t.diags.at),
+		errs.New(checkRules, position(entry.Pos), entryText(loc, rulesKey, textArrayOfHashes)))
 
 	return false
 }
@@ -764,6 +790,8 @@ func (t *typer) values(entry yamlutil.Entry, k *schema.Key, loc, here string) {
 		t.valueList(entry, k, parentLeaf(k)+" "+entry.Key)
 	case schema.ValueUnknownValue:
 		t.valueUnknown(entry, k, loc)
+	case schema.ValueShouldBe:
+		t.valueShouldBe(entry, k, loc)
 	}
 }
 
@@ -924,13 +952,64 @@ func (t *typer) tagsLimit(entry yamlutil.Entry, k *schema.Key, here string) bool
 	}
 	items, isSequence := yamlutil.Sequence(entry.Value)
 	limit, limited := t.target.TagsLimit()
-	if !isSequence || !limited || len(items) < limit {
+	if !isSequence || !limited || distinctTags(items) < limit {
 		return true
 	}
 
 	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, fmt.Sprintf(textTagsLimit, limit))))
 
 	return false
+}
+
+// Gitlab::Ci::Tags::Parser joins the list, splits it at the commas outside quotes and keeps each tag once
+func distinctTags(items []yamlutil.Node) int {
+	names := make([]string, 0, len(items))
+	for _, item := range items {
+		text, _ := scalarText(item)
+		names = append(names, text)
+	}
+	rest := strings.Join(names, ", ")
+	closing := map[byte]*regexp.Regexp{
+		'"':  regexp.MustCompile(`"\s*(?:,|$)`),
+		'\'': regexp.MustCompile(`'\s*(?:,|$)`),
+	}
+
+	seen := make(map[string]bool, len(items))
+	for rest != "" {
+		var tag string
+		rest = strings.TrimLeft(rest, rubyWhitespace)
+		if rest == "" {
+			break
+		}
+		quote := rest[0]
+		if end := closing[quote]; end != nil {
+			if at := end.FindStringIndex(rest[1:]); at != nil {
+				tag, rest = rest[1:1+at[0]], rest[1+at[1]:]
+			} else {
+				// A quote without its end from here on has none further on either: the scan stays linear
+				delete(closing, quote)
+
+				continue
+			}
+		} else {
+			tag, rest, _ = strings.Cut(rest, ",")
+		}
+		if tag = strings.Trim(tag, rubyWhitespace); tag != "" {
+			seen[tag] = true
+		}
+	}
+
+	return len(seen)
+}
+
+func (t *typer) valueShouldBe(entry yamlutil.Entry, k *schema.Key, loc string) {
+	text, isScalar := scalarText(entry.Value)
+	if !isScalar || k.AllowsValue(text) {
+		return
+	}
+	last := len(k.Values) - 1
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
+		entryText(loc, entry.Key, textShouldBe+strings.Join(k.Values[:last], ", ")+", or "+k.Values[last])))
 }
 
 func (t *typer) valueUnknown(entry yamlutil.Entry, k *schema.Key, loc string) {

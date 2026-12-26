@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "13_name_spaces",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: {name: '  '}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment:\n    name: \"  \"\n",
+    "includes": []
+  }
+}

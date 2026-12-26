@@ -1,6 +1,7 @@
 package resolve_test
 
 import (
+	"html"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,6 +19,8 @@ const (
 	visibleCasesDir = "../../testdata/typed/visible"
 	entriesCasesDir = "../../testdata/typed/entries"
 	retryCasesDir   = "../../testdata/typed/retry"
+	environmentDir  = "../../testdata/typed/environment"
+	triggerCasesDir = "../../testdata/typed/trigger"
 )
 
 var entryCodes = []struct {
@@ -25,7 +28,9 @@ var entryCodes = []struct {
 	code    string
 }{
 	{regexp.MustCompile(`^retry (?:config|max|when|exit codes) .+$`), "cfg.schema"},
-	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):parallel (?:config |should be an integer or a hash$)`), "cfg.schema"},
+	{regexp.MustCompile(`^Tried to load unspecified class: .+$`), "cfg.yaml"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):(?:(?:rules:rule:)?needs:need:)?parallel:matrix:variables config .+$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):parallel(?::matrix)? (?:config |should be an integer or a hash$)`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs (?P<job>\S+) config should implement the script:, run:, or trigger: keyword$`), "cfg.script"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+) config should contain either a trigger or a needs:pipeline$`), "cfg.script"},
 	{regexp.MustCompile(`^jobs config should contain at least one visible job$`), "cfg.jobs"},
@@ -42,6 +47,17 @@ var entryCodes = []struct {
 	{regexp.MustCompile(`^(?:jobs:(?P<job>[^:]+)|default):tags config must be less than the limit of 50 tags$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):rules:rule config contains unknown keys: .+$`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):rules:rule when unknown value: .+$`), "cfg.rules"},
+	{regexp.MustCompile(`^(?:jobs:(?P<job>[^:]+)|workflow):rules:rule:changes paths has too many entries .+$`), "cfg.rules"},
+	{regexp.MustCompile(`^(?:jobs:(?P<job>[^:]+)|workflow):rules:rule:changes .+$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):environment (?:config|name|action) .+$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):trigger:include:include config .+$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):trigger:include:include(?: rules |:rules).+$`), "cfg.rules"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+) allow failure should be a boolean value$`), "cfg.schema"},
+	{regexp.MustCompile("^(?P<job>[^:]+): unknown keys in `extends` \\(.*\\)$"), "cfg.extends"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):tags config should be an array of strings$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?:job|bridge) name can't be blank$`), "cfg.jobname"},
+	{regexp.MustCompile(`^jobs {2}config should implement the script:, run:, or trigger: keyword$`), "cfg.script"},
+	{regexp.MustCompile(`^(?P<job>\S+) job: (?:undefined need: .+|need \S+ is not defined in current or prior stages)$`), "cfg.needs"},
 }
 
 func entryCodeOf(text string) (code, job string, known bool) {
@@ -59,6 +75,9 @@ func entryCodeOf(text string) (code, job string, known bool) {
 }
 
 func topKeyBlock(src []byte, name string) (first, last int) {
+	if strings.HasPrefix(string(src), "? ''\n:") && (name == "job" || name == "bridge") {
+		return 1, len(strings.Split(strings.SplitN(string(src), "\ntest:", 2)[0], "\n"))
+	}
 	lines := strings.Split(string(src), "\n")
 	for i, l := range lines {
 		l = strings.TrimRight(l, "\r")
@@ -83,6 +102,8 @@ func topKeyBlock(src []byte, name string) (first, last int) {
 	return first, last
 }
 
+const staticBridgeSentence = "the static answer adds the sentence to a bridge that has trigger and an error of its own; the simulated one does not"
+
 var (
 	visibleDivergences = map[string]jobnameDivergence{}
 	entriesDivergences = map[string]jobnameDivergence{
@@ -101,13 +122,33 @@ var (
 			tail:       618,
 			why:        "dast_configuration is an EE key of a job: the server of this instance refuses it, glci follows the EE source and accepts it",
 		},
+		"25_bridge_allow_failure_string": {
+			serverOnly: []string{"jobs:test config should contain either a trigger or a needs:pipeline"},
+			tail:       601,
+			why:        staticBridgeSentence,
+		},
+		"26_bridge_allow_failure_exit_codes": {
+			serverOnly: []string{"jobs:test config should contain either a trigger or a needs:pipeline"},
+			tail:       601,
+			why:        staticBridgeSentence,
+		},
+		"27_bridge_allow_failure_integer": {
+			serverOnly: []string{"jobs:test config should contain either a trigger or a needs:pipeline"},
+			tail:       601,
+			why:        staticBridgeSentence,
+		},
+		"46_empty_name_bridge": {
+			serverOnly: []string{"jobs:bridge config should contain either a trigger or a needs:pipeline"},
+			tail:       601,
+			why:        staticBridgeSentence,
+		},
 	}
 )
 
 // Ratchets: each changes with its divergence map in one diff; growth moves the border
 const (
 	knownVisibleDivergences = 0
-	knownEntriesDivergences = 3
+	knownEntriesDivergences = 7
 )
 
 func TestVisibleAgainstTheOracle(t *testing.T) {
@@ -126,6 +167,23 @@ func TestRetryAndParallelAgainstTheOracle(t *testing.T) {
 	t.Parallel()
 
 	runEntryOracleSet(t, "retry", retryCasesDir, map[string]jobnameDivergence{}, 0)
+}
+
+func TestEnvironmentAgainstTheOracle(t *testing.T) {
+	t.Parallel()
+
+	runEntryOracleSet(t, "environment", environmentDir, map[string]jobnameDivergence{}, 0)
+}
+
+func TestTriggerIncludeAgainstTheOracle(t *testing.T) {
+	t.Parallel()
+
+	runEntryOracleSet(t, "trigger", triggerCasesDir, map[string]jobnameDivergence{}, 0)
+}
+
+// Two refused items of one matrix are two findings in both programs, not one the server repeats
+func oncePerItem(name string) bool {
+	return name == "95_matrix_two_refused_items" || name == "96_needs_matrix_two_refused_items"
 }
 
 func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]jobnameDivergence, known int) {
@@ -162,7 +220,10 @@ func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]job
 			}
 
 			div, diverges := divergences[tc.name]
-			want := distinctTexts(tc.oracle.Response.Errors)
+			want := tc.oracle.Response.Errors
+			if !oncePerItem(tc.name) {
+				want = distinctTexts(want)
+			}
 			for _, s := range div.serverOnly {
 				i := slices.Index(want, s)
 				if i < 0 {
@@ -189,7 +250,7 @@ func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]job
 				got = slices.Delete(got, i, i+1)
 			}
 			if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("errors (-oracle, each text once +glci):\n%s", diff)
+				t.Errorf("errors (-oracle +glci):\n%s", diff)
 			}
 			if len(div.serverOnly) > 0 && countIn(said, div.serverOnly) == len(div.serverOnly) {
 				t.Errorf("glci now says every text the divergence lists as the server's: the divergence is gone, drop it and close tail %d", div.tail)
@@ -237,17 +298,20 @@ func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]job
 			if diff := cmp.Diff(laxErrs, diagMessages(lax.Diag), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors with --allow-unknown-keys (-want +glci):\n%s\nthe flag lowers an unknown key only and the refused entry keeps its children hidden (SPEC §9.8)", diff)
 			}
-			if diff := cmp.Diff(laxWarns, diagMessages(lax.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			byText := cmpopts.SortSlices(func(a, b string) bool { return a < b })
+			if diff := cmp.Diff(laxWarns, diagMessages(lax.Warnings), cmpopts.EquateEmpty(), byText); diff != "" {
 				t.Errorf("warnings with --allow-unknown-keys (-want +glci):\n%s", diff)
 			}
 		})
 	}
 }
 
+var emptyWithoutInstances = []string{"54_parallel_matrix_null", "55_bridge_parallel_matrix_null", "82_matrix_value_empty_list"}
+
 func TestVisibleAndEntriesSimulatedIsASubsetOfStatic(t *testing.T) {
 	t.Parallel()
 
-	for _, dir := range []string{visibleCasesDir, entriesCasesDir, retryCasesDir} {
+	for _, dir := range []string{visibleCasesDir, entriesCasesDir, retryCasesDir, environmentDir, triggerCasesDir} {
 		cases := loadLintCases(t, dir)
 		fewer := 0
 		for _, tc := range cases {
@@ -256,6 +320,16 @@ func TestVisibleAndEntriesSimulatedIsASubsetOfStatic(t *testing.T) {
 			}
 			st := tc.oracle.Response
 			ss := loadSimulated(t, dir, tc.name).Response
+			for i, text := range ss.Errors {
+				ss.Errors[i] = html.UnescapeString(text)
+			}
+			if slices.Contains(emptyWithoutInstances, tc.name) {
+				if !st.Valid || len(ss.Errors) != 1 || !strings.HasPrefix(ss.Errors[0], "The resulting pipeline would have been empty.") {
+					t.Errorf("%s: a matrix without instances is valid in static and an empty pipeline in simulated, got %q and %q", tc.name, st.Errors, ss.Errors)
+				}
+
+				continue
+			}
 			if ss.Valid != st.Valid {
 				t.Errorf("%s: simulated valid = %v, static valid = %v", tc.name, ss.Valid, st.Valid)
 			}

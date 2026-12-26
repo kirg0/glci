@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -231,7 +232,7 @@ func (x *extender) declaration(name string) ([]string, errs.Position, bool) {
 			continue
 		}
 
-		return extendsNames(e.Value), position(e.Pos), true
+		return extendsNames(x.file, e.Value), position(e.Pos), true
 	}
 
 	return nil, errs.Position{}, false
@@ -296,13 +297,23 @@ func (x *extender) fileOf(base string) string {
 	return o.Position.File
 }
 
-func extendsNames(n yamlutil.Node) []string {
+func extendsNames(file string, n yamlutil.Node) []string {
 	if items, isSequence := yamlutil.Sequence(n); isSequence {
 		names := make([]string, 0, len(items))
 		for _, item := range items {
-			if name, ok := scalarName(item); ok {
+			if fields, isMapping := yamlutil.Mapping(file, item); isMapping {
+				names = append(names, "{"+symbolPairs(file, fields, "=>")+"}")
+			} else if name, ok := scalarName(item); ok {
 				names = append(names, name)
 			}
+		}
+
+		return names
+	}
+	if fields, isMapping := yamlutil.Mapping(file, n); isMapping {
+		names := make([]string, 0, len(fields))
+		for _, field := range fields {
+			names = append(names, "["+symbolPairs(file, []yamlutil.Entry{field}, ", ")+"]")
 		}
 
 		return names
@@ -315,13 +326,30 @@ func extendsNames(n yamlutil.Node) []string {
 	return nil
 }
 
+func symbolPairs(file string, fields []yamlutil.Entry, between string) string {
+	parts := make([]string, 0, len(fields))
+	for _, field := range fields {
+		parts = append(parts, rubySymbol(field.Key)+between+inspectNode(file, field.Value))
+	}
+
+	return strings.Join(parts, ", ")
+}
+
+func rubySymbol(name string) string {
+	plain := regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*[?!=]?$`)
+	if plain.MatchString(name) {
+		return ":" + name
+	}
+
+	return ":" + yamlutil.RubyInspect(name)
+}
+
 func scalarName(n yamlutil.Node) (string, bool) {
-	text, isScalar := yamlutil.Scalar(n)
-	if !isScalar || text == "" {
+	if isNull(n) {
 		return "", false
 	}
 
-	return text, true
+	return yamlutil.Scalar(n)
 }
 
 func chainText(ancestors []string, name string) string {

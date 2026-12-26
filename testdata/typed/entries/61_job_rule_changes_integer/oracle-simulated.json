@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "61_job_rule_changes_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  rules:\n    - changes: 1\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:rules:rule:changes should be an array or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  rules:\n  - changes: 1\n",
+    "includes": []
+  }
+}

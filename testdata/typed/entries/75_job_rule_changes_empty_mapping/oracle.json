@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "75_job_rule_changes_empty_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  rules:\n    - changes: {}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:rules:rule:changes config missing required keys: paths",
+      "jobs:test:rules:rule:changes paths should be an array of strings",
+      "jobs:test:rules:rule:changes paths has too many entries (maximum 50)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  rules:\n  - changes: {}\n",
+    "includes": []
+  }
+}

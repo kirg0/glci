@@ -1,0 +1,4 @@
+include:
+  - component: "\u00a0"
+test:
+  script: echo

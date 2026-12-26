@@ -28,15 +28,84 @@ which change needs a major, minor or patch release, is described in
   inputs`.
 - `spec:include` in the body of a component is refused.
 - A component whose project does not exist, or whose body is empty, is refused with GitLab's text.
-- New refusals, with GitLab's text: `stage: ""` (a stage with an empty name), `tags` with 50 or more entries in a job or in `default:`, a bad `cache:key` in the deprecated root `cache:`, `allow_failure` that is neither a mapping nor a boolean, `publish` outside a pages job, and a `resource_group` that is not a string.
-- `start_in: null` under `when: delayed` is now a duration error on `start_in`, not an error on `when`.
-- An `include:` entry without a location key gives one error, in GitLab's text, and the resolve stops.
+- New refusals, with GitLab's text: `stage: ""` (a stage with an empty name), 50 or more `tags`
+  in a job or in `default:` (counted as GitLab counts them: split at commas, quotes joined,
+  repeats once), a bad `cache:key` in the deprecated root `cache:`, `allow_failure` that is
+  neither a mapping nor a boolean, `publish` outside a pages job, and a `resource_group` that
+  is not a string.
+- `start_in: null` under `when: delayed` is now a duration error on `start_in`, not an error on
+  `when`.
+- An `include:` entry without a location key gives one error, in GitLab's text, and the resolve
+  stops.
 - The errors of one job come in the order GitLab validates them.
 - An empty `script` (`""`, spaces, `null`, `false`, `{}`) gives one error, `script can't be blank`.
 - A `cache:key` mapping with an error of its own no longer checks its children.
 - The list of stages in the text of a refusal keeps repeats, as GitLab prints it.
 - A bare leading unit in a duration (`hour`) is accepted as 1.
 - `job.unsupported` no longer counts `pages: false`.
+- YAML is read the way GitLab reads it: an explicit tag applies to a value and to a key, a tag
+  that names a Ruby class is refused, a key that is not a string wins over a string key of the
+  same text, `<<` merges mappings only, integers have no upper limit, `dump` quotes the keys
+  GitLab would read as another type and writes a key longer than 1024 characters after `? `, and a
+  load error of an included file names the file in the hint.
+- New refusals, with GitLab's text: two tags or two anchors on one YAML node; a key without `?`
+  longer than 1024 characters; a NUL byte in a file; `retry` outside 0 to 2 or with a wrong
+  `max`, `when` or `exit_codes`; `parallel` that is a string, a boolean, a sequence or a float.
+- New refusals, with GitLab's text: an `environment` name that is blank, has characters outside
+  the allowed set or starts or ends with `/`; an `environment:action` outside the list;
+  `allow_failure` of a trigger job that is not a boolean; `extends: ''` or a mapping; a wrong
+  form of `changes` (in a job, `workflow:rules`, `include:rules` or `trigger:include`), `{}`
+  and `paths` that is not a list of strings included; `artifact` without `job` in
+  `trigger:include`.
+- `parallel:matrix`, also under `needs`, accepts only strings, integers and lists of them as
+  values, and refuses a key that is null, a boolean, a float or a collection, with GitLab's text.
+- `[:a]` is refused as YAML syntax, as in GitLab.
+- `$[[ inputs ]]` inside `!reference` is not interpolated, as in GitLab: such a reference could
+  not be found.
+- The first error of an `include:` entry or file is the only one and ends the resolve. A
+  location that is blank, a list where a string is needed, a `.` or `..` segment in a local or
+  project path, and an included file that is not a mapping are reported with GitLab's text.
+- A string `include:` has its variables expanded twice, as on the server.
+- A refused or blocked `include:remote` uses GitLab's text and is not retried.
+- `CI_SERVER_VERSION` follows `--gitlab-version` or `gitlab.version`, else the environment
+  inside CI, else 18.11.9.
+- `CI_JOB_GROUP_NAME` drops index and `N/M` suffixes from any job name, with or without
+  `parallel`.
+- A variable that refers to itself (`A: "$A"`) is not a cycle: it takes the value of an earlier
+  layer.
+- Variable cycles are found across every definition of a name, file variables included, and are
+  reported once.
+- `CI_COMMIT_MESSAGE`, `CI_COMMIT_TITLE` and `CI_COMMIT_DESCRIPTION` are cut to 100 000 bytes,
+  and `CI_COMMIT_MESSAGE_IS_TRUNCATED` tells it.
+- A `compare_to` in `workflow:rules` that names no commit is a rule that does not match.
+- `CI_ENVIRONMENT_URL` is expanded at the runner step.
+- With `allow_local_network: true`, a host that does not resolve is reported as `URL is blocked:
+  Host cannot be resolved or invalid!`.
+- In a file with a `spec:` header a string or a key longer than 1 MiB is refused with `config
+  node too large`.
+- Interpolation limits cover the whole configuration, not one file: 500 000 values of arrays and
+  mappings, and 64 MiB of text built from inputs. The limit of 8 MiB on the text of keys that are
+  collections or aliases covers the whole configuration too.
+- `dump` writes a long `!!binary` key with `?`, so its output is read back.
+- `parallel: {matrix: null}` produces no job.
+- The variables of a matching `workflow:rules` rule come in GitLab's order.
+- An empty `compare_to` in `workflow:rules` creates no pipeline instead of failing under
+  `pipe.rules`.
+- A cycle of variables is named in GitLab's order.
+- `cfg.deprecated` (info) reports root `image`, `services`, `cache`, `before_script` and
+  `after_script` from GitLab 12.1.
+- `cache:key:files_commits` requires GitLab 18.4, the limit of 50 tags applies from 14.3, and
+  `script` allows ten levels of nesting from 13.9 and one before it.
+
+### Fixed
+
+- A sequence or a mapping used as a mapping key is read, as in GitLab, not refused as a YAML
+  syntax error.
+- A cycle closed only by `rules:variables` is no longer refused.
+- A `trigger:include` entry that is already refused no longer reports errors inside its `rules`.
+- An array input that is an item of a list is joined into the list instead of nested in it.
+- A mapping inside an array input is inserted as a mapping, not as the text `map[...]`.
+- Renames for `compare_to` are found whatever `diff.renameLimit` the user has set.
 
 ## [1.2.0] - 2026-12-22
 

@@ -1,0 +1,8 @@
+include:
+  - local: ci/a.yml
+    rules:
+      - changes:
+          paths: [a]
+          compare_to: 5
+test:
+  script: echo

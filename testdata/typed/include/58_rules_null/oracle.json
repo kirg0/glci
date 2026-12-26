@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "58_rules_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/a.yml\n    rules:\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Local file `ci/a.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

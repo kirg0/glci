@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "212_tag_on_a_sequence_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? !foo [a, b]\n  : x\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '[\"a\", \"b\"]': x\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

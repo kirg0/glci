@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "52_array_input_as_a_reference",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    r: {type: array, default: [.a, script]}\n---\n.a:\n  script: [echo a]\ntest:\n  script: !reference [\"$[[ inputs.r ]]\"]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "!reference [\"$[[ inputs.r ]]\"] could not be found"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

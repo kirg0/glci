@@ -13,7 +13,7 @@ import (
 )
 
 func StringNode(text string, at Pos) Node {
-	return nodeOf(text, at)
+	return stringNode(text, &token.Position{Line: at.Line, Column: at.Col})
 }
 
 func SequenceNode(items []Node, at Pos) Node {

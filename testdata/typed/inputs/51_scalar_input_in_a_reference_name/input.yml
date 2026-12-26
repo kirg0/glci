@@ -1,0 +1,9 @@
+spec:
+  inputs:
+    k: {default: a}
+---
+.a:
+  script: [echo a]
+test:
+  script:
+    - !reference [".$[[ inputs.k ]]", script]

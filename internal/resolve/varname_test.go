@@ -3,7 +3,6 @@ package resolve_test
 import (
 	"context"
 	"html"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,49 +51,19 @@ func varnameCodeOf(text string) (code, job string) {
 
 var varnameDivergences = map[string]jobnameDivergence{}
 
-type varnameParseDivergence struct {
-	server []string
-	glci   []string
-	tail   int
-	why    string
-}
-
-const tailCollectionKeyAtParse = 213
-
-var varnameParseDivergences = map[string]varnameParseDivergence{
-	"13_root_complex_key": {
-		server: []string{"variables:a:b key must be an alphanumeric string"},
-		glci:   []string{"YAML syntax error: found an invalid key for this map"},
-		tail:   tailCollectionKeyAtParse,
-		why: "a sequence as a mapping key is valid YAML and Psych reads it; glci's parser refuses it as a syntax error, " +
-			"so the run stops at phase 1 and phase 8 never asks the key",
-	},
-	"25_root_mapping_key": {
-		server: []string{`variables:{"a"=>"b"} key must be an alphanumeric string`},
-		glci:   []string{"YAML syntax error: found an invalid key for this map"},
-		tail:   tailCollectionKeyAtParse,
-		why: "a mapping as a mapping key is valid YAML and Psych reads it; glci's parser refuses it as a syntax error, " +
-			"so the run stops at phase 1 and phase 8 never asks the key",
-	},
-}
-
-// Ratchet: changes with either divergence map in one diff; growth moves the border
-const knownVarnameDivergences = 2
+// Ratchet: changes with varnameDivergences in one diff; growth moves the border
+const knownVarnameDivergences = 0
 
 func TestVarnameAgainstTheOracle(t *testing.T) {
 	t.Parallel()
 
 	cases := loadLintCases(t, varnameCasesDir)
-	divergences := len(varnameDivergences) + len(varnameParseDivergences)
+	divergences := len(varnameDivergences)
 	if divergences != knownVarnameDivergences {
 		t.Fatalf("%d known divergences listed, the ratchet says %d: change both in one diff",
 			divergences, knownVarnameDivergences)
 	}
-	listed := slices.Concat(slices.Collect(maps.Keys(varnameDivergences)), slices.Collect(maps.Keys(varnameParseDivergences)))
-	if len(listed) != len(keySet(listed)) {
-		t.Errorf("a case is listed twice among %q: one answer, one entry", listed)
-	}
-	for _, name := range listed {
+	for name := range varnameDivergences {
 		if !slices.ContainsFunc(cases, func(tc lintCase) bool { return tc.name == name }) {
 			t.Errorf("%q is listed, and it is not a case of %s", name, varnameCasesDir)
 		}
@@ -105,8 +74,8 @@ func TestVarnameAgainstTheOracle(t *testing.T) {
 			applicable++
 		}
 	}
-	t.Logf("%d/%d varname cases applicable on oracle instance %s, %d known divergence(s) (%d of them at phase 1), 0 at the seam",
-		applicable, len(cases), gitlabver.OracleInstance(), divergences, len(varnameParseDivergences))
+	t.Logf("%d/%d varname cases applicable on oracle instance %s, %d known divergence(s), 0 at the seam",
+		applicable, len(cases), gitlabver.OracleInstance(), divergences)
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -118,26 +87,6 @@ func TestVarnameAgainstTheOracle(t *testing.T) {
 			if !signedByOracleInstance(t, tc) {
 				t.Skipf("answer taken on %s, the oracle instance is %s: not applicable (ADR-0082)",
 					tc.oracle.Signature.Instance.Version, gitlabver.OracleInstance())
-			}
-
-			if pd, ok := varnameParseDivergences[tc.name]; ok {
-				if diff := cmp.Diff(pd.server, tc.oracle.Response.Errors, cmpopts.EquateEmpty()); diff != "" {
-					t.Fatalf("the answer no longer holds the text listed (-listed +answer):\n%s\nthe entry is stale (%s)", diff, pd.why)
-				}
-				st := resolveAsFarAsItGoes(t, tc.input, resolve.TypedPhaseOptions{})
-				if st.Typed != nil {
-					t.Errorf("glci now reaches phase 8: the divergence at phase 1 is gone, drop it (tail %d)", pd.tail)
-				}
-				if diff := cmp.Diff(pd.glci, diagMessages(st.Diag), cmpopts.EquateEmpty()); diff != "" {
-					t.Errorf("errors (-listed +glci):\n%s\nthe entry is stale (%s)", diff, pd.why)
-				}
-				for i, e := range st.Diag.Errs {
-					if e.Code != "cfg.yaml" {
-						t.Errorf("errors[%d] %q has code %q, want cfg.yaml - the listed refusal is the parser's", i, e.Msg, e.Code)
-					}
-				}
-
-				return
 			}
 
 			st := resolveAsFarAsItGoes(t, tc.input, resolve.TypedPhaseOptions{})
@@ -234,15 +183,6 @@ func TestVarnameAgainstTheOracle(t *testing.T) {
 			}
 		})
 	}
-}
-
-func keySet(l []string) map[string]bool {
-	out := make(map[string]bool, len(l))
-	for _, s := range l {
-		out[s] = true
-	}
-
-	return out
 }
 
 func resolveAsFarAsItGoes(t *testing.T, src []byte, opts resolve.TypedPhaseOptions) *resolve.State {

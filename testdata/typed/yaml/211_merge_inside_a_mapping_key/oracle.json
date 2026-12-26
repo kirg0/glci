@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "211_merge_inside_a_mapping_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: &b {k: v}\n.h:\n  ? {<<: *b}\n  : x\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  k: v\n\".h\":\n  '{\"k\"=\u003e\"v\"}': x\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

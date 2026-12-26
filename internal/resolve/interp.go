@@ -18,6 +18,8 @@ import (
 
 const maxFunctions = 3
 
+const textBuiltText = "interpolation builds more than 64 MiB of text in the configuration"
+
 // Template::MAX_BLOCKS and Access::MAX_INDICES, v18.11.9-ee
 const (
 	maxBlocks  = 10_000
@@ -28,6 +30,7 @@ type InterpOptions struct {
 	Values    map[string]any
 	Target    gitlabver.Target
 	Variables ConfigVariables
+	Budget    *yamlutil.InputBudget
 }
 
 type InterpResult struct {
@@ -38,13 +41,17 @@ type InterpResult struct {
 }
 
 func Interpolate(file string, body yamlutil.Node, opts InterpOptions) (InterpResult, errs.List) {
-	i := &interp{file: file, values: opts.Values, target: opts.Target, vars: opts.Variables.once()}
+	if opts.Budget == nil {
+		opts.Budget = yamlutil.NewInputBudget()
+	}
+	i := &interp{file: file, values: opts.Values, target: opts.Target, vars: opts.Variables.once(), budget: opts.Budget}
 	if at, over := tooManyBlocks(file, body); over {
 		i.report(at, "too many interpolation blocks")
 
 		return InterpResult{Body: body}, i.diags
 	}
-	out := yamlutil.MapScalars(file, body, i.scalar)
+	out, refused := yamlutil.MapScalars(file, body, opts.Budget, i.scalar)
+	i.diags.Append(refused)
 
 	return InterpResult{Body: out, Warnings: i.warns, Variables: slices.Sorted(maps.Keys(i.reads))}, i.diags
 }
@@ -54,9 +61,16 @@ type interp struct {
 	values map[string]any
 	target gitlabver.Target
 	vars   ConfigVariables
+	budget *yamlutil.InputBudget
 	diags  errs.List
 	warns  errs.List
 	reads  map[string]bool
+	blocks map[string]block
+}
+
+type block struct {
+	value any
+	text  string
 }
 
 func (i *interp) read(name string) {
@@ -78,7 +92,7 @@ func tooManyBlocks(file string, body yamlutil.Node) (yamlutil.Pos, bool) {
 	seen := make(map[string]bool)
 	var at yamlutil.Pos
 	over := false
-	yamlutil.MapScalars(file, body, func(text string, pos yamlutil.Pos, _ bool) (any, bool) {
+	_, _ = yamlutil.MapScalars(file, body, yamlutil.NewInputBudget(), func(text string, pos yamlutil.Pos, _ bool) (any, bool) {
 		if over {
 			return nil, false
 		}
@@ -104,29 +118,78 @@ func (i *interp) scalar(text string, pos yamlutil.Pos, key bool) (any, bool) {
 	}
 
 	if !key && len(blocks) == 1 && blocks[0][0] == 0 && blocks[0][1] == len(text) {
-		value, ok := i.eval(text[blocks[0][2]:blocks[0][3]], pos)
+		b, ok := i.block(text[blocks[0][2]:blocks[0][3]], pos)
 		if !ok {
 			return nil, false
 		}
 
-		return value, true
+		return b.value, true
+	}
+	if i.budget.Exhausted() {
+		return nil, false
 	}
 
-	var out strings.Builder
+	parts := make([]string, 0, 2*len(blocks)+1)
 	last := 0
 	for _, m := range blocks {
-		out.WriteString(text[last:m[0]])
-		value, ok := i.eval(text[m[2]:m[3]], pos)
-		if ok {
-			out.WriteString(toS(value))
-		} else {
-			out.WriteString(text[m[0]:m[1]])
+		part := text[m[0]:m[1]]
+		if b, ok := i.printed(text[m[2]:m[3]], pos); ok {
+			part = b
 		}
+		if !i.builds(m[0]-last+len(part), pos) {
+			return nil, false
+		}
+		parts = append(parts, text[last:m[0]], part)
 		last = m[1]
 	}
-	out.WriteString(text[last:])
+	if !i.builds(len(text)-last, pos) {
+		return nil, false
+	}
+	parts = append(parts, text[last:])
 
-	return out.String(), true
+	return strings.Join(parts, ""), true
+}
+
+func (i *interp) builds(size int, pos yamlutil.Pos) bool {
+	reported := i.budget.Exhausted()
+	fits := i.budget.TakeText(size)
+	if !fits && !reported {
+		i.report(pos, textBuiltText)
+	}
+
+	return fits
+}
+
+// Template#interpolate_blocks: a block written many times is evaluated once
+func (i *interp) block(data string, pos yamlutil.Pos) (block, bool) {
+	if b, known := i.blocks[data]; known {
+		return b, true
+	}
+	value, ok := i.eval(data, pos)
+	if !ok {
+		return block{}, false
+	}
+	b := block{value: value}
+	i.keep(data, b)
+
+	return b, true
+}
+
+func (i *interp) printed(data string, pos yamlutil.Pos) (string, bool) {
+	b, ok := i.block(data, pos)
+	if ok && b.text == "" {
+		b.text = toS(b.value)
+		i.keep(data, b)
+	}
+
+	return b.text, ok
+}
+
+func (i *interp) keep(data string, b block) {
+	if i.blocks == nil {
+		i.blocks = map[string]block{}
+	}
+	i.blocks[data] = b
 }
 
 func (i *interp) eval(data string, pos yamlutil.Pos) (any, bool) {
@@ -216,6 +279,9 @@ func (i *interp) apply(call string, value any, pos yamlutil.Pos, last bool) (any
 			return nil, false
 		}
 
+		if fn.size != nil && !i.builds(fn.size(text), pos) {
+			return nil, false
+		}
 		out, err := fn.apply(text, args[1:])
 		if err != nil {
 			i.report(pos, "error in `%s` function: %s", fn.name, err)
@@ -237,6 +303,7 @@ type interpFunction struct {
 	feature     gitlabver.Feature
 	gated       bool // the zero Feature is a real feature
 	returnsList bool
+	size        func(in string) int // nil where the result shares the text of the input
 	apply       func(in string, args []string) (any, error)
 }
 
@@ -245,6 +312,7 @@ func interpFunctions(env ConfigVariables, read func(name string)) []interpFuncti
 		{
 			name:    "expand_vars",
 			pattern: regexp.MustCompile(`^expand_vars$`),
+			size:    func(in string) int { return expandedSize(in, env) },
 			apply:   expandVars(env, read),
 		},
 		{
@@ -257,6 +325,7 @@ func interpFunctions(env ConfigVariables, read func(name string)) []interpFuncti
 			pattern: regexp.MustCompile(`^posix_escape$`),
 			feature: gitlabver.FeatInterpPosixEscape,
 			gated:   true,
+			size:    escapedSize,
 			apply:   posixEscape,
 		},
 		{
@@ -294,6 +363,22 @@ func expandVars(env ConfigVariables, read func(name string)) func(in string, _ [
 	}
 }
 
+func expandedSize(in string, env ConfigVariables) int {
+	refs := vars.Refs(in, vars.SidePattern)
+	if len(refs) == 0 {
+		return 0
+	}
+	c := env.get()
+	size := len(in)
+	for _, ref := range refs {
+		if value, ok := c.Value(ref.Name); ok {
+			size += len(value) - len(ref.Text)
+		}
+	}
+
+	return size
+}
+
 func truncate(in string, args []string) (any, error) {
 	offset, err := strconv.Atoi(args[0])
 	if err != nil {
@@ -304,12 +389,20 @@ func truncate(in string, args []string) (any, error) {
 		return nil, fmt.Errorf("invalid argument: %s is not a number", strconv.Quote(args[1]))
 	}
 
-	runes := []rune(in)
-	if offset >= len(runes) {
-		return "", nil
+	from := characters(in, offset)
+
+	return in[from : from+characters(in[from:], length)], nil
+}
+
+func characters(text string, count int) int {
+	for at := range text {
+		if count == 0 {
+			return at
+		}
+		count--
 	}
 
-	return string(runes[offset:min(offset+length, len(runes))]), nil
+	return len(text)
 }
 
 func posixEscape(in string, _ []string) (any, error) {
@@ -330,6 +423,20 @@ func posixEscape(in string, _ []string) (any, error) {
 	}
 
 	return out.String(), nil
+}
+
+func escapedSize(in string) int {
+	size := max(len(in), len("''"))
+	for _, r := range in {
+		switch {
+		case r == '\n':
+			size += len("''")
+		case !shellSafe(r):
+			size++
+		}
+	}
+
+	return size
 }
 
 func shellSafe(r rune) bool {

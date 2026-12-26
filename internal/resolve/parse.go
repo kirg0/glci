@@ -1,12 +1,16 @@
 package resolve
 
 import (
+	"bytes"
 	"context"
+	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
+
+const textNULInSource = "YAML syntax error: control characters are not allowed"
 
 type parsePhase struct{}
 
@@ -15,7 +19,7 @@ func NewParsePhase() Phase { return parsePhase{} }
 func (parsePhase) ID() PhaseID { return PhaseParse }
 
 func (parsePhase) Run(_ context.Context, st *State) errs.List {
-	res, diags := parseRoot(st.File, st.Source, st.Target.Limits.WithDefaults())
+	res, diags := parseRoot(st.File, st.Source, st.Target.Limits.WithDefaults(), st.inputBudget())
 	if res != nil {
 		st.Warnings.Append(res.Warnings)
 	}
@@ -41,13 +45,20 @@ type ParseResult struct {
 }
 
 func Parse(file string, src []byte) (*ParseResult, errs.List) {
-	res, _, diags := parseSource(file, src)
+	res, _, diags := parseSource(file, src, yamlutil.NewInputBudget())
 
 	return res, diags
 }
 
-func parseSource(file string, src []byte) (res *ParseResult, asServer bool, diags errs.List) {
-	parsed, syntax := yamlutil.Parse(file, src)
+func parseSource(file string, src []byte, budget *yamlutil.InputBudget) (res *ParseResult, asServer bool, diags errs.List) {
+	if at := bytes.IndexByte(src, 0); at >= 0 {
+		line := bytes.Count(src[:at], []byte("\n")) + 1
+		col := utf8.RuneCount(src[bytes.LastIndexByte(src[:at], '\n')+1:at]) + 1
+		diags.Add(errs.New("cfg.yaml", errs.At(file, line, col), textNULInSource))
+
+		return nil, false, diags
+	}
+	parsed, syntax := yamlutil.ParseWithin(file, src, budget)
 	if !syntax.IsEmpty() {
 		return nil, false, syntax
 	}
@@ -65,9 +76,9 @@ func parseSource(file string, src []byte) (res *ParseResult, asServer bool, diag
 	}, false, errs.List{}
 }
 
-func parseFile(file string, src []byte) (*ParseResult, errs.List) {
+func parseFile(file string, src []byte, budget *yamlutil.InputBudget) (*ParseResult, errs.List) {
 	notes := yamlutil.EncodingNotes(file, src)
-	res, asServer, diags := parseSource(file, src)
+	res, asServer, diags := parseSource(file, src, budget)
 	if res == nil {
 		return &ParseResult{File: file, Warnings: notes, refusedAsServer: asServer}, diags
 	}
@@ -79,7 +90,7 @@ func parseFile(file string, src []byte) (*ParseResult, errs.List) {
 
 const checkFile = "cfg.file"
 
-func parseRoot(file string, src []byte, limits gitlabver.Limits) (*ParseResult, errs.List) {
+func parseRoot(file string, src []byte, limits gitlabver.Limits, budget *yamlutil.InputBudget) (*ParseResult, errs.List) {
 	var diags errs.List
 	if yamlutil.EmptySource(src) {
 		diags.Add(errs.New(checkFile, errs.Position{File: file}, "the configuration file is empty").
@@ -93,7 +104,7 @@ func parseRoot(file string, src []byte, limits gitlabver.Limits) (*ParseResult, 
 		return nil, diags
 	}
 
-	res, diags := parseFile(file, src)
+	res, diags := parseFile(file, src, budget)
 	if !diags.IsEmpty() {
 		return res, diags
 	}

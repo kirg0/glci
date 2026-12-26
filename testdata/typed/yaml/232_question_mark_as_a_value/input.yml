@@ -1,0 +1,5 @@
+.h:
+  k: ?
+  c: d
+test:
+  script: echo

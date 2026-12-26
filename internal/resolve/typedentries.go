@@ -23,6 +23,13 @@ const (
 	entryProcessor
 	entryArtifacts
 	entryBeside
+	entryEnvironment
+	entryTrigger
+	entryIncludes
+	entryInclude
+	entryIncludeRules
+	entryIncludeRule
+	entryChanges
 )
 
 type entryShape struct {
@@ -34,7 +41,7 @@ type entryShape struct {
 	afterEntries bool
 	first        bool
 	beside       bool
-	ordered      bool
+	order        []string
 }
 
 const (
@@ -46,12 +53,16 @@ const (
 	interruptibleKey      = "interruptible"
 	parallelKey           = "parallel"
 	artifactsKey          = "artifacts"
+	includeKey            = "include"
+	artifactKey           = "artifact"
+	actionKey             = "action"
 )
 
 const (
 	ownName        = "name"
 	ownRulesMixed  = "rules mixed"
 	ownUnknownKeys = "unknown keys"
+	ownForm        = "form"
 )
 
 // Entry::Processable validates before Entry::Job, each in the order its validators are declared
@@ -82,14 +93,17 @@ func entryShapes() map[entryKind]entryShape {
 		},
 		entryJobs: {gates: true},
 		entryJob: {
-			gates:   true,
-			splits:  true,
-			ordered: true,
+			gates:  true,
+			splits: true,
+			order:  jobOwnOrder(),
 			attributes: []string{
 				whenKey, dependenciesKey, allowFailureKey, manualConfirmationKey, runKey,
 				startInKey, publishKey, extendsKey, resourceGroupKey,
 			},
-			children: map[string]entryKind{rulesKey: entryRules, artifactsKey: entryArtifacts},
+			children: map[string]entryKind{
+				rulesKey: entryRules, artifactsKey: entryArtifacts,
+				environmentKey: entryEnvironment, triggerKey: entryTrigger,
+			},
 		},
 		entryDefault: {
 			gates:    true,
@@ -109,13 +123,32 @@ func entryShapes() map[entryKind]entryShape {
 			attributes: []string{nameKey},
 			children:   map[string]entryKind{rulesKey: entryRules},
 		},
-		entryRules:     {gates: true, items: entryRule},
+		entryRules:        {gates: true, items: entryRule},
+		entryEnvironment:  {order: []string{ownForm, ownName, ownUnknownKeys, actionKey}},
+		entryChanges:      {order: []string{ownUnknownKeys}},
+		entryTrigger:      {splits: true, children: map[string]entryKind{includeKey: entryIncludes}},
+		entryIncludes:     {items: entryInclude},
+		entryIncludeRules: {gates: true, items: entryIncludeRule},
+		entryInclude: {
+			gates:    true,
+			splits:   true,
+			children: map[string]entryKind{rulesKey: entryIncludeRules},
+			order:    []string{ownUnknownKeys, artifactKey, rulesKey},
+		},
+		entryIncludeRule: {
+			gates:      true,
+			splits:     true,
+			attributes: []string{ifKey, whenKey},
+			children:   map[string]entryKind{changesKey: entryChanges},
+			order:      []string{ownUnknownKeys, ifKey, whenKey},
+		},
 		entryProcessor: {afterEntries: true, first: true},
 		entryBeside:    {beside: true},
 		entryRule: {
 			gates:      true,
 			splits:     true,
 			attributes: []string{ifKey, whenKey, allowFailureKey, interruptibleKey, startInKey},
+			children:   map[string]entryKind{changesKey: entryChanges},
 		},
 	}
 }
@@ -287,8 +320,8 @@ func (l *ledger) settle(tree *entryTree) (errs.List, withheld) {
 }
 
 func (l *ledger) orderOwn(tree *entryTree, kept []int) {
-	order := jobOwnOrder()
 	rank := func(i int) int {
+		order := tree.shapes[tree.nodes[l.owners[i]].kind].order
 		if r := slices.Index(order, l.labels[i]); r >= 0 {
 			return r
 		}
@@ -300,7 +333,7 @@ func (l *ledger) orderOwn(tree *entryTree, kept []int) {
 	slots := make(map[int][]int)
 	for at, i := range kept {
 		n := l.owners[i]
-		if !tree.shapes[tree.nodes[n].kind].ordered {
+		if tree.shapes[tree.nodes[n].kind].order == nil {
 			continue
 		}
 		if _, seen := slots[n]; !seen {

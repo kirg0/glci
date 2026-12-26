@@ -67,14 +67,31 @@ func printedKey(key string, encoded ast.MapKeyNode) ast.MapKeyNode {
 	}
 	switch {
 	case !utf8.ValidString(key):
-		return tagged(binaryTag, base64.StdEncoding.EncodeToString([]byte(key)))
+		return withinSimpleKey(tagged(binaryTag, base64.StdEncoding.EncodeToString([]byte(key))))
 	case key == mergeKey:
 		return tagged(strTag, key)
-	case !psychReadsAsText(key), strings.Contains(key, newline):
-		return quotedNode(key, at)
+	case !psychReadsAsText(key), strings.Contains(key, newline), utf8.RuneCountInString(strconv.Quote(key)) > simpleKeyLimit:
+		return withinSimpleKey(quotedNode(key, at))
 	default:
 		return encoded
 	}
+}
+
+// libyaml reads no longer key without the ? indicator
+const simpleKeyLimit = 1024
+
+func withinSimpleKey(k ast.MapKeyNode) ast.MapKeyNode {
+	if utf8.RuneCountInString(k.String()) > simpleKeyLimit {
+		return explicitKey{k}
+	}
+
+	return k
+}
+
+type explicitKey struct{ ast.MapKeyNode }
+
+func (k explicitKey) String() string {
+	return "? " + k.MapKeyNode.String() + newline + strings.Repeat(" ", k.GetToken().Position.Column-1)
 }
 
 func renderNode(path string, n Node) (any, error) {

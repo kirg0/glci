@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "33_action_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: {name: a, action: 5}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment action should be a string",
+      "jobs:test:environment action should be start, stop, prepare, verify, or access"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment:\n    name: a\n    action: 5\n",
+    "includes": []
+  }
+}

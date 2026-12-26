@@ -29,7 +29,11 @@ func (t *typer) jobName(entry yamlutil.Entry, bridge bool) string {
 	name := entry.Key
 
 	symbol := entry.Kind == yamlutil.KeyString
-	blank := entry.Kind == yamlutil.KeyNull ||
+	empty := false
+	if entry.Kind == yamlutil.KeyCollection {
+		name, empty = entry.CollectionName()
+	}
+	blank := empty || entry.Kind == yamlutil.KeyNull ||
 		entry.Kind == yamlutil.KeyBool && name == "false" ||
 		symbol && name == ""
 	switch {

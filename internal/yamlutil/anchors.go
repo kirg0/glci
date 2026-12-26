@@ -13,6 +13,11 @@ const (
 	anchorNodeBudget = 500_000
 )
 
+const (
+	textAnchorDepth  = "anchors are nested deeper than 100 levels"
+	textAnchorBudget = "anchor expansion node budget exhausted, the configuration expands to too many nodes"
+)
+
 const UndefinedAlias = "undefined anchor alias *"
 
 const mergeKey = "<<"
@@ -49,8 +54,7 @@ func (e *expander) expand(node Node, depth int) Node {
 		return nil
 	}
 	if depth > anchorDepthLimit {
-		e.diags.Add(errs.New("cfg.yaml", e.pos(node),
-			"anchors are nested deeper than 100 levels"))
+		e.diags.Add(errs.New("cfg.yaml", e.pos(node), textAnchorDepth))
 		return node
 	}
 
@@ -129,21 +133,21 @@ func (e *expander) expandMapping(m *ast.MappingNode, depth int) Node {
 
 type merger struct {
 	order []*ast.MappingValueNode
-	byKey map[string]int
+	byKey keySlots
 }
 
 func (mg *merger) put(entry *ast.MappingValueNode) {
-	key := keyText(entry.Key)
-	if at, seen := mg.byKey[key]; seen {
+	if at, seen := mg.byKey.find(entry.Key); seen {
 		if !keepsKey(mg.order[at].Key, entry.Key) {
+			entry.Key = keptKey(mg.order[at].Key, entry.Key)
 			mg.order[at] = entry
 		}
 		return
 	}
 	if mg.byKey == nil {
-		mg.byKey = map[string]int{}
+		mg.byKey = keySlots{}
 	}
-	mg.byKey[key] = len(mg.order)
+	mg.byKey.put(entry.Key, len(mg.order))
 	mg.order = append(mg.order, entry)
 }
 
@@ -216,8 +220,7 @@ func (e *expander) charge(alias *ast.AliasNode) bool {
 	if e.budget.left <= 0 {
 		if !e.budget.exhausted {
 			e.budget.exhausted = true
-			e.diags.Add(errs.New("cfg.yaml", e.pos(alias),
-				"anchor expansion node budget exhausted, the configuration expands to too many nodes"))
+			e.diags.Add(errs.New("cfg.yaml", e.pos(alias), textAnchorBudget))
 		}
 		return false
 	}
@@ -249,6 +252,14 @@ func copyNode(node Node, charge func() bool) Node {
 			return ValueNode(nil, NodePos("", node))
 		}
 		cp := *v
+		switch key := v.Key.(type) {
+		case *collectionKey:
+			cp.Key = key.copied(charge)
+		case *ast.MappingKeyNode:
+			keyCopy := *key
+			keyCopy.Value = copyNode(key.Value, charge)
+			cp.Key = &keyCopy
+		}
 		cp.Value = copyNode(v.Value, charge)
 		return &cp
 

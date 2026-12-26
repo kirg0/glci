@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "19_string_leading_slash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: /x\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment: \"/x\"\n",
+    "includes": []
+  }
+}

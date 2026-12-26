@@ -1,0 +1,24 @@
+{
+  "signature": {
+    "case": "23_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: 5\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment config should be a hash or a string",
+      "jobs:test:environment name can't be blank",
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment: 5\n",
+    "includes": []
+  }
+}

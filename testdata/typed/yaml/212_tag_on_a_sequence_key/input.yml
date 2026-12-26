@@ -1,0 +1,5 @@
+.h:
+  ? !foo [a, b]
+  : x
+test:
+  script: echo

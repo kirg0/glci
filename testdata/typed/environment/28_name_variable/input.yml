@@ -1,0 +1,3 @@
+test:
+  script: echo
+  environment: {name: review/$CI_COMMIT_REF_SLUG}

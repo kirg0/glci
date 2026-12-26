@@ -1,0 +1,5 @@
+test:
+  script: echo
+  parallel:
+    matrix:
+      - 1.5: [x]

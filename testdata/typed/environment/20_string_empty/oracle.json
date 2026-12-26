@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "20_string_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: ''\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment name can't be blank",
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment: ''\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "223_explicit_key_colon_same_line",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? a : x\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '{\"a\"=\u003e\"x\"}':\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

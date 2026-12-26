@@ -1,0 +1,4 @@
+test:
+  script: echo
+  rules:
+    - changes: {foo: 1}

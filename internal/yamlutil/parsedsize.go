@@ -116,6 +116,8 @@ func (m *measure) entry(entry *ast.MappingValueNode, depth int) {
 
 func (m *measure) key(k Node, depth int) {
 	switch v := k.(type) {
+	case *collectionKey:
+		m.key(v.Value, depth)
 	case *ast.MappingKeyNode:
 		m.key(v.Value, depth)
 	case *ast.StringNode:

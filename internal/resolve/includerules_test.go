@@ -38,6 +38,7 @@ type includeRulesCase struct {
 	At          string            `yaml:"at"`
 	Has         string            `yaml:"has"`
 	Why         string            `yaml:"why"`
+	Probe       string            `yaml:"probe"`
 	OracleOpen  string            `yaml:"oracle_open"`
 }
 
@@ -69,8 +70,10 @@ func loadIncludeRulesCases(t *testing.T) []includeRulesCase {
 			t.Fatalf("%s: duplicate name %q", includeRulesCasesFile, row.Name)
 		case row.Code != "" && row.At == "":
 			t.Fatalf("%s: row %q: a refusal states at", includeRulesCasesFile, row.Name)
-		case row.Code == "" && (row.At != "" || row.AtFile != "" || row.Has != "" || row.OracleOpen != ""):
-			t.Fatalf("%s: row %q: an accepted document states no at, at_file, has or oracle_open", includeRulesCasesFile, row.Name)
+		case row.Code == "" && (row.At != "" || row.AtFile != "" || row.Has != "" || row.Probe != "" || row.OracleOpen != ""):
+			t.Fatalf("%s: row %q: an accepted document states no at, at_file, has, probe or oracle_open", includeRulesCasesFile, row.Name)
+		case row.Probe != "" && (row.Has == "" || row.OracleOpen != ""):
+			t.Fatalf("%s: row %q: a probe measures the text of has and leaves nothing oracle_open", includeRulesCasesFile, row.Name)
 		case row.Lacks != "" && row.Code == "":
 			t.Fatalf("%s: row %q: lacks belongs to a refusal", includeRulesCasesFile, row.Name)
 		case row.Lacks != "" && !slices.Contains(slices.Collect(maps.Values(row.Variables)), row.Lacks):
@@ -114,12 +117,11 @@ func TestIncludeRulesDecideTheInclusion(t *testing.T) {
 			}
 			if row.Diff != nil || row.Repo != "" {
 				base := rules.Base{Source: "push"}
+				if row.Repo == "complete" {
+					base = completeCloneWithoutRefs()
+				}
 				if row.Diff != nil {
 					base.Profile = append([]string{}, *row.Diff...)
-				}
-				if row.Repo == "complete" {
-					base.Repo = emptyRepo{}
-					base.Git = gitctx.Context{HeadSHA: gitctx.Present(zzzSHA), Shallow: gitctx.Shallow{Incomplete: gitctx.FlagNo}}
 				}
 				opts.Changes = func() *rules.Changes { return rules.NewChanges(base) }
 			}
@@ -160,6 +162,20 @@ func TestIncludeRulesDecideTheInclusion(t *testing.T) {
 			if want := siteOf(t, file, text, row.At); got.Pos != want {
 				t.Errorf("pos = %s, want %s, where %q starts", got.Pos, want, row.At)
 			}
+			if row.Probe != "" {
+				texts, version := readProbeErrors(t, row.Probe)
+				switch {
+				case version == "":
+					t.Errorf("%s holds no answer", row.Probe)
+				case !includeInstanceSigned(t, version):
+					t.Logf("%s was taken on %s: not applicable", row.Probe, version)
+				case !slices.Contains(texts, row.Has):
+					t.Errorf("%s answered %q, which lacks %q", row.Probe, texts, row.Has)
+				}
+				if got.Msg != row.Has {
+					t.Errorf("message = %q, want the measured %q", got.Msg, row.Has)
+				}
+			}
 			if row.Lacks != "" && strings.Contains(got.Msg+" "+got.Hint, row.Lacks) {
 				t.Errorf("message = %q, hint = %q, want the masked value %q out of both", got.Msg, got.Hint, row.Lacks)
 			}
@@ -172,6 +188,14 @@ func TestIncludeRulesDecideTheInclusion(t *testing.T) {
 				t.Errorf("message = %q, hint = %q, want one of them to hold %q", got.Msg, got.Hint, row.Has)
 			}
 		})
+	}
+}
+
+func completeCloneWithoutRefs() rules.Base {
+	return rules.Base{
+		Source: "push",
+		Repo:   emptyRepo{},
+		Git:    gitctx.Context{HeadSHA: gitctx.Present(zzzSHA), Shallow: gitctx.Shallow{Incomplete: gitctx.FlagNo}},
 	}
 }
 

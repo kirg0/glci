@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "49_image_name_empty",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  image: {name: ''}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:image name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  image:\n    name: ''\n",
+    "includes": []
+  }
+}

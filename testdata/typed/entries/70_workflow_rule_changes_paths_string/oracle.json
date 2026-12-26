@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "70_workflow_rule_changes_paths_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes: {paths: a}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule:changes paths should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n      paths: a\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

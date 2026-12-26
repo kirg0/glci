@@ -22,10 +22,12 @@ type HostLookup func(ctx context.Context, host string) ([]netip.Addr, error)
 
 type hostAddrs func() []netip.Addr
 
-// GitLab's UrlBlocker with allow_local_requests_from_web_hooks_and_services off, include:remote only. The check sits
+// GitLab's UrlBlocker, include:remote only; allow is allow_local_requests_from_web_hooks_and_services, which takes any
+// address and still refuses a name that does not resolve. The check sits
 // at the dial, Control included, so DNS rebinding and redirects meet it; through a proxy the target is checked per hop
 type localGuard struct {
 	offline bool
+	allow   bool
 	advise  bool
 	lookup  HostLookup
 	own     hostAddrs
@@ -41,9 +43,6 @@ type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 // A nil raw dialer is the real one; a test's dialer has no Control, so only the check before the dial covers it
 func newLocalGuard(allow, offline bool, raw check.Dialer, lookup HostLookup, own hostAddrs) *localGuard {
-	if allow {
-		return nil
-	}
 	if lookup == nil {
 		lookup = func(ctx context.Context, host string) ([]netip.Addr, error) {
 			return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
@@ -52,10 +51,10 @@ func newLocalGuard(allow, offline bool, raw check.Dialer, lookup HostLookup, own
 	if own == nil {
 		own = sync.OnceValue(interfaceAddrs)
 	}
-	g := &localGuard{offline: offline, lookup: lookup, own: own, proxies: map[string]bool{}}
+	g := &localGuard{offline: offline, allow: allow, lookup: lookup, own: own, proxies: map[string]bool{}}
 	g.proxy = netDialer(offline, raw).DialContext
 	g.direct = g.proxy
-	if raw == nil {
+	if raw == nil && !allow {
 		g.direct = netDialer(offline, &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: g.control}).DialContext
 	}
 
@@ -102,6 +101,15 @@ func (g *includeHTTP) guarded(guard *localGuard) *includeHTTP {
 func (g *localGuard) dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	if g.offline || g.isProxy(addr) {
 		return g.proxy(ctx, network, addr)
+	}
+	if g.allow {
+		conn, err := g.direct(ctx, network, addr)
+		var dnsErr *net.DNSError
+		if errors.As(err, &dnsErr) {
+			err = unresolved(ctx, err)
+		}
+
+		return conn, err
 	}
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -160,6 +168,9 @@ func (g *localGuard) proxying(next func(*http.Request) (*url.URL, error)) func(*
 			return proxy, err
 		}
 		g.remember(proxy)
+		if g.allow {
+			return proxy, nil
+		}
 		ips, err := g.resolve(req.Context(), req.URL.Hostname())
 		if err != nil {
 			return proxy, nil

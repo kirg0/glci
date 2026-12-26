@@ -87,6 +87,10 @@ func fuzzDepth(n ast.Node) int {
 		return fuzzDepth(v.Value)
 	case *ast.AnchorNode:
 		return fuzzDepth(v.Value)
+	case *collectionKey:
+		return fuzzDepth(v.Value)
+	case *ast.MappingKeyNode:
+		return fuzzDepth(v.Value)
 	}
 
 	return 0
@@ -166,6 +170,21 @@ func FuzzParseDocument(f *testing.F) {
 	f.Add([]byte("a: &x\n  b: *x\n"))
 	f.Add([]byte("base: &b {k: v}\nuse:\n  <<: *b\n  z: 1\n"))
 	f.Add([]byte("- &a [1]\n- *a\n- &a [2]\n- *a\n"))
+	for _, seed := range []string{
+		"? [a, b]\n: {x: y}\n? {c: d}\n",
+		"? - a\n  - ? b\n    : c\n: d\n  e\n? f: g\n  h: i\n: j\n",
+		"{[a, b]: c, {d: e}: f, [g,\nh], ? [i] : j, &k [l], !!seq [m]: n}\n",
+		".x: &k [a, *k]\nb: &b {c: d}\n? *k\n: 1\n? [*b, {<<: *b, c: e}]\n: *k\n",
+		"? &k [&s a, *s]\n: *k\nx: [*s, {<<: *k}]\n",
+		"? [!reference [a], !!str 1, !foo x]\n: x\n",
+		"? !!seq &k [a]\n: x\n*k : y\n",
+		"? [$[[ inputs.a ]], 1.0, ~, :a, \"\\n\"]\n: x\n",
+		"{{{{a: b}: c}: d}: e}: f\n",
+		"? ? ? a\n  : b\n? [a\n: x\n",
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Add([]byte(fuzzLaughs(3, 3) + "? *a2\n: *a2\n"))
 
 	f.Fuzz(func(t *testing.T, src []byte) {
 		first, firstDiags := Parse("f.yml", src)

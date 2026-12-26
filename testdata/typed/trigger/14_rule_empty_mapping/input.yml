@@ -1,0 +1,6 @@
+test:
+  trigger:
+    include:
+      - local: ci/a.yml
+        rules:
+          - {}

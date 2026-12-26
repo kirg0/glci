@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "37_tags_1_and_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  tags: [t0, 1]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:tags config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  tags:\n  - t0\n  - 1\n",
+    "includes": []
+  }
+}

@@ -88,6 +88,7 @@
 #   branch       whether the pipeline is a branch pipeline (Ci::Pipeline#branch?)
 #   probe        pipelines/<source>.only_sources: the jobs a_<name> and
 #                a_<plural> of its input that the answer lists
+#   why          how the row was measured when no directory holds the answer
 #   oracle_open  why the row is not measured, as in a case
 
 cases:
@@ -922,7 +923,7 @@ cases:
 sources:
   - {source: '', name: push, plural: pushes, branch: true, probe: pipelines/push.only_sources}
   - {source: push, name: push, plural: pushes, branch: true, probe: pipelines/push.only_sources}
-  - {source: web, name: web, plural: webs, branch: true, oracle_open: 'unmeasurable: no web pipeline can be created on the instance; apis is measured by the same pluralize'}
+  - {source: web, name: web, plural: webs, branch: true, why: 'measured 2026-12-26 on 18.11.9 by a real pipeline: only [web] and [webs] are included, push, pushes and api are not'}
   - {source: schedule, name: schedule, plural: schedules, branch: true, probe: pipelines/schedule.only_sources}
   - {source: api, name: api, plural: apis, branch: true, probe: pipelines/api.only_sources}
   - {source: trigger, name: trigger, plural: triggers, branch: true}
@@ -931,7 +932,7 @@ sources:
   - {source: external, name: external, plural: externals, branch: true}
   - {source: merge_request_event, name: merge_request, plural: merge_requests, branch: false}
   - {source: external_pull_request_event, name: external_pull_request, plural: external_pull_requests, branch: true}
-  - {source: parent_pipeline, name: parent_pipeline, plural: parent_pipelines, branch: true, oracle_open: 'not measured: whether a child of a merge request pipeline is itself a merge request pipeline'}
+  - {source: parent_pipeline, name: parent_pipeline, plural: parent_pipelines, branch: true, why: 'measured 2026-12-26 on 18.11.9 by a real pipeline: a child of a merge request pipeline is itself one, so there branches, tags, the ref and a pattern of it are not included, and only [parent_pipeline] and [parent_pipelines] are; the context has no way to say it, the row is the child of a branch pipeline'}
   - {source: pipeline, name: pipeline, plural: pipelines, branch: true}
   - {source: ondemand_dast_scan, name: ondemand_dast_scan, plural: ondemand_dast_scans, branch: true}
   - {source: ondemand_dast_validation, name: ondemand_dast_validation, plural: ondemand_dast_validations, branch: true}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "217_sequence_key_of_a_merge",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: &b\n  ? [a, b]\n  : x\n.h:\n  <<: *b\n  c: d\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  '[\"a\", \"b\"]': x\n\".h\":\n  c: d\n  '[\"a\", \"b\"]': x\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

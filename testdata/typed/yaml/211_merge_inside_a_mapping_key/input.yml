@@ -1,0 +1,6 @@
+.b: &b {k: v}
+.h:
+  ? {<<: *b}
+  : x
+test:
+  script: echo

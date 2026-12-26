@@ -1,0 +1,6 @@
+include:
+  - local: ci/a.yml
+    rules:
+      - changes:
+test:
+  script: echo

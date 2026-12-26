@@ -66,7 +66,7 @@ func loadInputsTypedCases(t *testing.T) []inputsTypedCase {
 	return cases
 }
 
-func resolveInputsCase(t *testing.T, tc inputsTypedCase) *resolve.State {
+func resolveInputsCase(t *testing.T, tc inputsTypedCase) (*resolve.State, *seamSnapshot) {
 	t.Helper()
 
 	target, _ := gitlabver.Resolve(gitlabver.Sources{Flag: gitlabver.OracleInstance().String()})
@@ -79,11 +79,12 @@ func resolveInputsCase(t *testing.T, tc inputsTypedCase) *resolve.State {
 		Prov:   provenance.NewBuilder(),
 		Target: target,
 	}
+	snap := &seamSnapshot{at: resolve.PhaseReference}
 	phases := realPhases()
 	phases[2] = resolve.NewIncludePhase(resolve.NewLocalLoader(repo(t, nil)), nil, resolve.IncludeVariables{Exists: func() *rules.Exists { return rules.NewExists(fakeTree{}, "") }}, resolve.WithProject(includeProjectFake{}))
-	mustPipeline(t, resolve.PipelineOptions{Phases: phases}).Run(context.Background(), st)
+	mustPipeline(t, resolve.PipelineOptions{Phases: phases, Hooks: []resolve.Hook{snap}}).Run(context.Background(), st)
 
-	return st
+	return st, snap
 }
 
 func TestInputsAgainstTheOracle(t *testing.T) {
@@ -126,7 +127,7 @@ func TestInputsAgainstTheOracle(t *testing.T) {
 					tc.answer.Signature.Instance.Version, gitlabver.OracleInstance())
 			}
 
-			st := resolveInputsCase(t, tc)
+			st, snap := resolveInputsCase(t, tc)
 			if tc.answer.Status == 500 {
 				if st.Diag.IsEmpty() {
 					t.Errorf("the server answered 500 and glci says nothing: a 500 is a blocking diagnostic of glci (tail 600)")
@@ -161,6 +162,15 @@ func TestInputsAgainstTheOracle(t *testing.T) {
 			}
 			if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors (-oracle +glci):\n%s", diff)
+			}
+			if verdict.Valid {
+				if snap.err != nil {
+					t.Fatalf("render: %v", snap.err)
+				}
+				merged := typedLines(t, "snapshot", snap.doc)
+				if diff := cmp.Diff(typedLines(t, "merged_yaml", []byte(verdict.MergedYAML)), merged, cmpopts.EquateEmpty()); diff != "" {
+					t.Errorf("merged form (-merged_yaml +snapshot):\n%s", diff)
+				}
 			}
 			if empty := st.Diag.IsEmpty(); empty != verdict.Valid {
 				t.Errorf("no errors = %v, oracle valid = %v", empty, verdict.Valid)

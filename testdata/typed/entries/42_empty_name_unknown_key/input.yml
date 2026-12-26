@@ -1,0 +1,6 @@
+? ''
+:
+  script: echo
+  bogus: 1
+test:
+  script: echo

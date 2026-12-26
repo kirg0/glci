@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "38_tags_60_repeated",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  tags: [a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  tags:\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n  - a\n",
+    "includes": []
+  }
+}

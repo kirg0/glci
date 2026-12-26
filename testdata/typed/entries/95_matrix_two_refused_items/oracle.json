@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "95_matrix_two_refused_items",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel:\n    matrix:\n      - A: true\n      - B: [x]\n      - C: 1.5\n        D: null\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel:matrix:variables config should be a hash of key value pairs, value can be an array",
+      "jobs:test:parallel:matrix:variables config should be a hash of key value pairs, value can be an array"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    matrix:\n    - A: true\n    - B:\n      - x\n    - C: 1.5\n      D:\n",
+    "includes": []
+  }
+}

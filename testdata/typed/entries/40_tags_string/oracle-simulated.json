@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "40_tags_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  tags: a\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:tags config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  tags: a\n",
+    "includes": []
+  }
+}

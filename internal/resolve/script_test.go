@@ -61,14 +61,6 @@ type scriptDivergence struct {
 }
 
 var scriptDivergences = map[string]scriptDivergence{
-	"27_needs_bridge_child_error": {
-		serverOnly: []string{
-			"jobs:build:environment name can't be blank",
-			"jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
-		},
-		tail: 599,
-		why:  "ADR-0426: glci stops an environment given as a list at the form sentence and adds no sentences about the name",
-	},
 	"29_bridge_when_delayed_start_in": {
 		serverOnly: []string{"jobs:build config should contain either a trigger or a needs:pipeline"},
 		tail:       601,
@@ -82,7 +74,7 @@ var scriptDivergences = map[string]scriptDivergence{
 }
 
 // Ratchet: changes with scriptDivergences in one diff; growth moves the border
-const knownScriptDivergences = 3
+const knownScriptDivergences = 2
 
 func TestScriptAgainstTheOracle(t *testing.T) {
 	t.Parallel()

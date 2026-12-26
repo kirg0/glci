@@ -36,7 +36,7 @@
 #                 the order of GitLab's own constant: the server prints the list
 #                 and the order is part of the text.
 #   value_text    how the server words a value outside that list - one_of,
-#                 pull_policy, unknown_value, retry (ADR-0136) - four
+#                 pull_policy, unknown_value, retry, should_be (ADR-0136) - five
 #                 sentences for one question and which one a key draws is a
 #                 property of the key (SPEC §9.8). Required wherever values is
 #                 written, refused where it is not.
@@ -1450,8 +1450,12 @@ keys:
       - path: job.environment.action
         state: accepted
         forms: [scalar]
+        values: [start, stop, prepare, verify, access]
+        value_text: should_be
+        value_type: string
+        attribute: true
         doc: "what the job does to the environment"
-        note: "no local semantics (SPEC §9.8)"
+        note: "no local semantics (SPEC §9.8); type: String, measured on 18.11.9: typed/environment/33_action_integer"
       - path: job.environment.auto_stop_in
         state: accepted
         forms: [scalar, seq, map]

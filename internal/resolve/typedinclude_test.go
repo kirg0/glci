@@ -21,6 +21,7 @@ import (
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/provenance"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/rules"
 	"github.com/kirg0/glci/internal/vars"
 )
 
@@ -54,9 +55,10 @@ type includeAnswerFile struct {
 }
 
 type includeVerdict struct {
-	Valid    bool     `json:"valid"`
-	Errors   []string `json:"errors"`
-	Warnings []string `json:"warnings"`
+	Valid      bool     `json:"valid"`
+	Errors     []string `json:"errors"`
+	Warnings   []string `json:"warnings"`
+	MergedYAML string   `json:"merged_yaml"`
 }
 
 type includeTypedCase struct {
@@ -180,8 +182,10 @@ func resolveIncludeCase(t *testing.T, tc includeTypedCase) (*resolve.State, *inc
 		Prov:   provenance.NewBuilder(),
 		Target: target,
 	}
+	variables := includeProjectVariables(t, tc.name)
+	variables.Changes = func() *rules.Changes { return rules.NewChanges(completeCloneWithoutRefs()) }
 	phases := realPhases()
-	phases[2] = resolve.NewIncludePhase(resolve.NewLocalLoader(repo(t, nil)), nil, includeProjectVariables(t, tc.name), resolve.WithTemplate(tmpl), resolve.WithProject(includeProjectFake{}))
+	phases[2] = resolve.NewIncludePhase(resolve.NewLocalLoader(repo(t, nil)), nil, variables, resolve.WithTemplate(tmpl), resolve.WithProject(includeProjectFake{}))
 	mustPipeline(t, resolve.PipelineOptions{Phases: phases}).Run(context.Background(), st)
 
 	return st, tmpl

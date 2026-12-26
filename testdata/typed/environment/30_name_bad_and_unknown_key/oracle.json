@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "30_name_bad_and_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  environment: {name: /x, bogus: 1}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'",
+      "jobs:test:environment config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  environment:\n    name: \"/x\"\n    bogus: 1\n",
+    "includes": []
+  }
+}

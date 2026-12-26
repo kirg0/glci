@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    r: {type: array, default: [.a, script]}
+---
+.a:
+  script: [echo a]
+test:
+  script: !reference ["$[[ inputs.r ]]"]

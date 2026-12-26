@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "74_job_rule_changes_paths_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  rules:\n    - changes: {paths: }\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:rules:rule:changes paths should be an array of strings",
+      "jobs:test:rules:rule:changes paths has too many entries (maximum 50)"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  rules:\n  - changes:\n      paths:\n",
+    "includes": []
+  }
+}

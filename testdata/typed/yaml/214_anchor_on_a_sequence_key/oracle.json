@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "214_anchor_on_a_sequence_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? &k [a, b]\n  : *k\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '[\"a\", \"b\"]':\n  - a\n  - b\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

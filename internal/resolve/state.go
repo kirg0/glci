@@ -50,6 +50,7 @@ type State struct {
 
 	halted  bool
 	aliases *yamlutil.AliasBudget
+	inputs  *yamlutil.InputBudget
 }
 
 func (st *State) Body() yamlutil.Node {
@@ -87,4 +88,12 @@ func (st *State) aliasBudget() *yamlutil.AliasBudget {
 	}
 
 	return st.aliases
+}
+
+func (st *State) inputBudget() *yamlutil.InputBudget {
+	if st.inputs == nil {
+		st.inputs = yamlutil.NewInputBudget()
+	}
+
+	return st.inputs
 }

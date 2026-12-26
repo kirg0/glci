@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "46_empty_name_bridge",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "? ''\n:\n  trigger: {project: a/b}\n  bogus: 1\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:bridge name can't be blank",
+      "jobs:bridge config contains unknown keys: bogus",
+      "jobs:bridge config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n'':\n  trigger:\n    project: a/b\n  bogus: 1\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

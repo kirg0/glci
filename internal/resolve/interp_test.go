@@ -233,6 +233,15 @@ func TestInterpolateTellsAbsentFromNil(t *testing.T) {
 	}
 }
 
+func TestABlockInsideAReferenceIsNotEvaluated(t *testing.T) {
+	t.Parallel()
+
+	const block = "$[[ inputs.nope | nofunc ]]"
+	if got := rendered(t, "job:\n  script: !reference [.a, \""+block+"\"]\n", nil); !strings.Contains(got, block) {
+		t.Errorf("Interpolate = %q, want %q left as it is", got, block)
+	}
+}
+
 func TestInterpolateReportsWhatTheServerReports(t *testing.T) {
 	t.Parallel()
 

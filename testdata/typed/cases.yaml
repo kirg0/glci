@@ -153,7 +153,6 @@
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name should be a string"}
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
 
-# not measured, tail 634: the sentence follows String#blank? of the name check, no oracle answer yet
 - name: an empty string image of a job is a blank name
   src: |
     build:
@@ -162,7 +161,6 @@
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
 
-# not measured, tail 634
 - name: an image of spaces is a blank name
   src: |
     build:
@@ -171,7 +169,7 @@
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build:image name can't be blank"}
 
-# not measured, tail 634: a NBSP is not blank by fast_blank
+# A NBSP is not blank by fast_blank
 - name: an image of a NBSP is a name
   src: "build:\n  script: [make]\n  image: \"\u00a0\"\n"
 
@@ -2156,6 +2154,8 @@
       environment: On
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build:environment config should be a hash or a string"}
+    - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can't be blank"}
+    - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"}
   warnings:
     - {code: cfg.accepted, line: 3}
 
@@ -2176,13 +2176,14 @@
     - {code: cfg.accepted, line: 3}
 
 - name: an environment name that starts with a slash is refused by its characters
-  pending: "tail 599, regex of a string environment name is not checked"
   src: |
     build:
       script: [make]
       environment: {name: '/x'}
   errors:
     - {code: cfg.schema, line: 3, msg: "jobs:build:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"}
+  warnings:
+    - {code: cfg.accepted, line: 3}
 
 # --- workflow:name is a string of at most 255 characters (tail 192; oracle gitlab-ce 18.11.9,
 # testdata/resolve/limit.workflow-name-*). Characters, not bytes: 255 Cyrillic letters pass.

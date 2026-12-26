@@ -91,10 +91,14 @@ func appendTypedLines(lines []string, path string, value any) []string {
 }
 
 // Ratchet: the cases compared by the class of the refusal alone, because glci words a syntax error its own way
-const libyamlRefusalRatchet = 13
+const libyamlRefusalRatchet = 25
 
 func libyamlRefusal(texts []string) bool {
-	return len(texts) == 1 && strings.HasPrefix(texts[0], "(<unknown>): did not find expected ")
+	return len(texts) == 1 && slices.ContainsFunc([]string{
+		"(<unknown>): did not find expected ",
+		"(<unknown>): mapping keys are not allowed in this context at ",
+		"(<unknown>): mapping values are not allowed in this context at ",
+	}, func(class string) bool { return strings.HasPrefix(texts[0], class) })
 }
 
 func TestYAMLAgainstTheOracle(t *testing.T) {

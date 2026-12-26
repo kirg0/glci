@@ -15,7 +15,7 @@ func mapAll(t *testing.T, src string, fn func(text string, key bool) (any, bool)
 		t.Fatalf("Parse(%q) = %v, want no diagnostics", src, diags)
 	}
 
-	out := yamlutil.MapScalars("t.yml", parsed.Body, func(text string, _ yamlutil.Pos, key bool) (any, bool) {
+	out, _ := yamlutil.MapScalars("t.yml", parsed.Body, yamlutil.NewInputBudget(), func(text string, _ yamlutil.Pos, key bool) (any, bool) {
 		return fn(text, key)
 	})
 
@@ -154,7 +154,7 @@ func TestMapScalarsLeavesRefusedNodesAlone(t *testing.T) {
 func TestMapScalarsHandlesTheEmptyTree(t *testing.T) {
 	t.Parallel()
 
-	if got := yamlutil.MapScalars("t.yml", nil, func(string, yamlutil.Pos, bool) (any, bool) {
+	if got, _ := yamlutil.MapScalars("t.yml", nil, yamlutil.NewInputBudget(), func(string, yamlutil.Pos, bool) (any, bool) {
 		t.Error("the walk offered a scalar of an empty tree")
 
 		return nil, false

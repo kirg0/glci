@@ -19,7 +19,20 @@ const (
 	KeyNull
 	KeyBool
 	KeyNumber
+	KeyCollection
 )
+
+// How the server addresses an entry under a sequence or a mapping: the key goes into Array#join of the location
+func (e Entry) CollectionName() (name string, empty bool) {
+	switch v := e.KeyNode.(type) {
+	case *ast.SequenceNode:
+		empty = len(v.Values) == 0
+	case *ast.MappingNode:
+		empty = len(v.Values) == 0
+	}
+
+	return joinNode(e.KeyNode), empty
+}
 
 func keyKind(k Node) KeyKind {
 	switch v := k.(type) {
@@ -37,14 +50,25 @@ func keyKind(k Node) KeyKind {
 		}
 
 		return keyKind(v.Value)
+	case *collectionKey:
+		return KeyCollection
+	case *ast.MappingKeyNode:
+		if _, isKey := collectionOfKey(v); isKey {
+			return KeyCollection
+		}
+
+		return KeyString
 	default:
 		return KeyString
 	}
 }
 
 func keyNode(k ast.MapKeyNode) Node {
-	if explicit, ok := k.(*ast.MappingKeyNode); ok {
-		return explicit.Value
+	switch v := k.(type) {
+	case *collectionKey:
+		return v.Value
+	case *ast.MappingKeyNode:
+		return v.Value
 	}
 
 	return k

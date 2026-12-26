@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "50_scalar_input_inside_a_reference",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    k: {default: script}\n---\n.a:\n  script: [echo a]\ntest:\n  script: !reference [.a, \"$[[ inputs.k ]]\"]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "!reference [\".a\", \"$[[ inputs.k ]]\"] could not be found"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

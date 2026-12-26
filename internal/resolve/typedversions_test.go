@@ -2,6 +2,7 @@ package resolve_test
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -30,7 +31,11 @@ func TestTypedChecksFollowTheTargetVersion(t *testing.T) {
 		oneDeep = "config should be a string or an array containing strings and arrays of strings"
 		tenDeep = "config should be a string or a nested array of strings up to 10 levels deep"
 	)
-	tags := "j:\n  script: x\n  tags: [" + strings.TrimSuffix(strings.Repeat("a, ", 50), ", ") + "]\n"
+	var names []string
+	for i := range 50 {
+		names = append(names, "t"+strconv.Itoa(i))
+	}
+	tags := "j:\n  script: x\n  tags: [" + strings.Join(names, ", ") + "]\n"
 	filesCommits := "j:\n  script: x\n  cache:\n    key:\n      files_commits: [a]\n"
 	nested := func(arrays int) string {
 		return "j:\n  script: " + strings.Repeat("[", arrays) + "x" + strings.Repeat("]", arrays) + "\n"
@@ -92,5 +97,64 @@ func TestRetryMaxOfAStringReachesTheModel(t *testing.T) {
 	}
 	if r := st.Typed.Jobs["j"].Retry; r == nil || r.Max != 2 {
 		t.Errorf("Retry = %+v, want Max 2", r)
+	}
+}
+
+func TestTagsAreCountedTheWayTheServerSplitsThem(t *testing.T) {
+	t.Parallel()
+
+	const refusal = "jobs:j:tags config must be less than the limit of 50 tags"
+	tests := []struct {
+		name, item string
+		refused    bool
+	}{
+		{"a double quoted comma", `'"x,y"'`, false},
+		{"a single quoted comma", `"'x,y'"`, false},
+		{"two quoted tags", `'"x,y","z"'`, true},
+		{"a quote that does not close", `'"x,y'`, true},
+		{"a quote inside a tag", `'x",y"'`, true},
+		{"blank parts", `' , ,x,'`, false},
+	}
+	var names []string
+	for i := range 48 {
+		names = append(names, "t"+strconv.Itoa(i))
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			src := "j:\n  script: x\n  tags: [" + strings.Join(names, ", ") + ", " + tt.item + "]\n"
+			var want []string
+			if tt.refused {
+				want = []string{refusal}
+			}
+			if diff := cmp.Diff(want, diagMessages(resolveAtVersion(t, "18.11", src).Diag), cmpopts.EquateEmpty()); diff != "" {
+				t.Errorf("48 tags and %s (-want +got):\n%s", tt.item, diff)
+			}
+		})
+	}
+}
+
+func TestAnEmptyChangesMappingIsRefusedInEveryRule(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct{ loc, src string }{
+		{"jobs:j:rules:rule", "j:\n  script: x\n  rules:\n    - changes: {}\n"},
+		{"workflow:rules:rule", "workflow:\n  rules:\n    - changes: {}\nj:\n  script: x\n"},
+		{"jobs:j:trigger:include:include:rules:rule", "j:\n  trigger:\n    include:\n      - local: a.yml\n        rules:\n          - changes: {}\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.loc, func(t *testing.T) {
+			t.Parallel()
+
+			want := []string{
+				tt.loc + ":changes config missing required keys: paths",
+				tt.loc + ":changes paths should be an array of strings",
+				tt.loc + ":changes paths has too many entries (maximum 50)",
+			}
+			if diff := cmp.Diff(want, diagMessages(resolveAtVersion(t, "18.11", tt.src).Diag)); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
 	}
 }

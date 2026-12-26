@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "66_rule_changes_paths_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/a.yml\n    rules:\n      - changes: {paths: a}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "include:rule:changes paths should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

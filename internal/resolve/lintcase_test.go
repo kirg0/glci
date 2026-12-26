@@ -127,7 +127,7 @@ func distinctTexts(texts []string) []string {
 const typedOracleRoot = "../../testdata/typed"
 
 // Ratchet: growth needs each new repeat to be one of the mechanisms of distinctTexts
-const collapsedServerRepeats = 31
+const collapsedServerRepeats = 37
 
 func TestServerRepeatsAreCollapsedInAKnownNumberOfAnswers(t *testing.T) {
 	t.Parallel()
@@ -145,7 +145,7 @@ func TestServerRepeatsAreCollapsedInAKnownNumberOfAnswers(t *testing.T) {
 		var collapsed []string
 		for _, tc := range loadLintCases(t, dir) {
 			answers++
-			if !slices.Equal(distinctTexts(tc.oracle.Response.Errors), tc.oracle.Response.Errors) {
+			if !oncePerItem(tc.name) && !slices.Equal(distinctTexts(tc.oracle.Response.Errors), tc.oracle.Response.Errors) {
 				collapsed = append(collapsed, tc.name)
 			}
 		}

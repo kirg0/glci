@@ -21,6 +21,9 @@ func TextMapping(src []byte) ([]TextEntry, bool) {
 	if err != nil {
 		return nil, false
 	}
+	if _, found := collectionKeyIn(body); found {
+		return nil, false
+	}
 	var entries []*ast.MappingValueNode
 	switch v := unwrap(body).(type) {
 	case nil, *ast.NullNode:

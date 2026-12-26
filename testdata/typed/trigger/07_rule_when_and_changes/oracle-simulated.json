@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "07_rule_when_and_changes",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger:\n    include:\n      - local: ci/a.yml\n        rules:\n          - changes: 1\n            when: bogus\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:trigger:include:include:rules:rule when unknown value: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    include:\n    - local: ci/a.yml\n      rules:\n      - changes: 1\n        when: bogus\n",
+    "includes": []
+  }
+}

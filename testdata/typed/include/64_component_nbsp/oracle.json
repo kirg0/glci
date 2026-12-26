@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "64_component_nbsp",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - component: \"\\u00a0\"\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Component ' ' - the component path is not supported"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

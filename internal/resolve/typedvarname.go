@@ -77,7 +77,7 @@ func refusedKey(name yamlutil.Entry, entryName string) (string, bool) {
 		if _, isFloat := floatKey(name); !isFloat {
 			return "", false
 		}
-	case yamlutil.KeyNull, yamlutil.KeyBool:
+	case yamlutil.KeyNull, yamlutil.KeyBool, yamlutil.KeyCollection:
 	}
 
 	return variableKeyName(name, entryName), true
@@ -95,6 +95,12 @@ func variableKeyName(name yamlutil.Entry, entryName string) string {
 		if f, isFloat := floatKey(name); isFloat {
 			return yamlutil.RubyFloat(f)
 		}
+	case yamlutil.KeyCollection:
+		if joined, empty := name.CollectionName(); !empty {
+			return joined
+		}
+
+		return entryName
 	case yamlutil.KeyString:
 		if name.Key == "" {
 			return entryName

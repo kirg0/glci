@@ -52,6 +52,7 @@ type Scanner struct {
 	startedFlowMapNum      int
 	indentState            IndentState
 	savedPos               *token.Position
+	flowStartColumn        int
 }
 
 func (s *Scanner) pos() *token.Position {
@@ -912,12 +913,29 @@ func (s *Scanner) scanFlowMapStart(ctx *Context) bool {
 	}
 
 	s.addBufferedTokenIfExists(ctx)
+	s.saveFlowStart(ctx)
 	ctx.addOriginBuf('{')
 	ctx.addToken(token.MappingStart(string(ctx.obuf), s.pos()))
 	s.startedFlowMapNum++
 	s.progressColumn(ctx, 1)
 	ctx.clear()
 	return true
+}
+
+func (s *Scanner) saveFlowStart(ctx *Context) {
+	if s.isFlowMode() {
+		return
+	}
+	s.flowStartColumn = s.column
+	for i := len(ctx.tokens) - 1; i >= 0 && ctx.tokens[i].Position.Line == s.line; i-- {
+		if ctx.tokens[i].Type != token.TagType {
+			i--
+			if i < 0 || ctx.tokens[i].Type != token.AnchorType {
+				return
+			}
+		}
+		s.flowStartColumn = ctx.tokens[i].Position.Column
+	}
 }
 
 func (s *Scanner) scanFlowMapEnd(ctx *Context) bool {
@@ -940,6 +958,7 @@ func (s *Scanner) scanFlowArrayStart(ctx *Context) bool {
 	}
 
 	s.addBufferedTokenIfExists(ctx)
+	s.saveFlowStart(ctx)
 	ctx.addOriginBuf('[')
 	ctx.addToken(token.SequenceStart(string(ctx.obuf), s.pos()))
 	s.startedFlowSequenceNum++
@@ -1013,6 +1032,14 @@ func (s *Scanner) scanMapDelim(ctx *Context) (bool, error) {
 		}
 		if n := len(ctx.tokens); n > 1 && ctx.tokens[n-2].Type == token.AliasType {
 			s.lastDelimColumn = ctx.tokens[n-2].Position.Column
+		}
+		if !s.isFlowMode() {
+			switch {
+			case s.column == s.indentNum+1:
+				s.lastDelimColumn = s.column
+			case tk.Type == token.MappingEndType || tk.Type == token.SequenceEndType:
+				s.lastDelimColumn = s.flowStartColumn
+			}
 		}
 	}
 	ctx.addToken(token.MappingValue(s.pos()))
@@ -1229,7 +1256,7 @@ func (s *Scanner) scanMapKey(ctx *Context) bool {
 	}
 
 	nc := ctx.nextChar()
-	if nc != ' ' && nc != '\t' {
+	if nc != ' ' && nc != '\t' && !s.isNewLineChar(nc) && !ctx.isNextEOS() {
 		return false
 	}
 

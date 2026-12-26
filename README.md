@@ -312,6 +312,10 @@ Where glci knowingly behaves differently from GitLab:
 - glci accepts any scalar as the `description` of an input; GitLab rejects `1.5` and `true`.
 - GitLab reads an element of an array input with an index, as in `$[[ inputs.a[0] ]]`. glci does not;
   it refuses six or more indices and reports five or fewer as an unknown interpolation.
+- glci accepts `spec:include` outside a component but does not read the inputs it declares.
+- A child pipeline of a merge request pipeline is itself a merge request pipeline in GitLab, so
+  `only: [branches]`, tags and refs do not select its jobs. glci treats every `parent_pipeline`
+  child as a branch pipeline and includes them.
 - On GitLab 17.11 and 18.0 the check of a string input against its `regex` may differ from 18.11:
   the coercion of the value and the handling of an empty string changed in that range. glci applies
   the 18.11 behaviour on every version.
@@ -338,6 +342,12 @@ Where glci knowingly behaves differently from GitLab:
   produce more than 500 000 nodes. GitLab may accept such a configuration on an instance with
   raised size limits. A job expands to at most 16 384 `parallel:matrix` instances or `needs`
   entries, and variable references in `script` nested deeper than 64 shell levels are not scanned.
+  Across the whole configuration with its includes, inputs may put at most 500 000 values of
+  arrays and mappings into it and build at most 64 MiB of text. A value that is one whole
+  `$[[ inputs.X ]]` block does not count toward the 64 MiB, but the result of `expand_vars` or
+  `posix_escape` does, once for each distinct block of a file. Mapping keys that are sequences, mappings or aliases may hold at most
+  8 MiB of text. GitLab limits interpolation by the nodes it visits, so on an instance with
+  raised size limits it can refuse a configuration that glci accepts.
 - glci does not count the carriage returns of CRLF line ends toward `max_yaml_size_bytes`,
   because a Windows checkout may add them to a file stored with LF. GitLab counts the bytes
   stored in the repository, so a document committed with CRLF can pass in glci and fail in
@@ -348,9 +358,6 @@ Where glci knowingly behaves differently from GitLab:
 - In a shallow clone or a clone without a remote, glci takes a `changes` clause as true when its
   `compare_to` is a variable that expands to an empty string. GitLab creates no pipeline in that
   case, and in a complete clone neither does glci.
-- glci refuses a sequence or a mapping used as a mapping key (`? [a, b]`), also through an alias, as
-  a YAML syntax error. GitLab reads such a key and usually refuses the configuration later, with
-  another message; in a hidden job it accepts it.
 - The text of a YAML syntax error is glci's own, while GitLab prints that of its parser. For a job
   with both a `~:` and a `"":` key, glci names the unknown key once and GitLab names it twice.
 - When an `include:remote` fails on TLS, glci reports Go's TLS error and GitLab prints OpenSSL's.

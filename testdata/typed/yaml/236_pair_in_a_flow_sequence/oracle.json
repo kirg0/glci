@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "236_pair_in_a_flow_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h: [[a]: b, c]\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n- '[\"a\"]': b\n- c\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

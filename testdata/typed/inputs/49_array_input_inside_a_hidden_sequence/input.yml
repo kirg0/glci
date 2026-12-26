@@ -1,0 +1,8 @@
+spec:
+  inputs:
+    a: {type: array, default: [x, y]}
+    e: {type: array, default: []}
+---
+.h: ["$[[ inputs.a ]]", k]
+test:
+  script: echo

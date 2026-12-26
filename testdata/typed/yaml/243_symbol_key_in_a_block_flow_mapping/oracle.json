@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "243_symbol_key_in_a_block_flow_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".a:\n  b:\n    - {:a: x}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): did not find expected node content while parsing a flow node at line 3 column 8"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

@@ -1,0 +1,5 @@
+workflow:
+  rules:
+    - changes: {paths: [1]}
+test:
+  script: echo

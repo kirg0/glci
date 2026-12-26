@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "26_bridge_allow_failure_exit_codes",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger: {project: a/b}\n  allow_failure: {exit_codes: 1}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test allow failure should be a boolean value",
+      "jobs:test config should contain either a trigger or a needs:pipeline"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    project: a/b\n  allow_failure:\n    exit_codes: 1\n",
+    "includes": []
+  }
+}

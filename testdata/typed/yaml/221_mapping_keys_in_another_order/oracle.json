@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "221_mapping_keys_in_another_order",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? {a: 1, b: 2}\n  : x\n  ? {b: 2, a: 1}\n  : y\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '{\"a\"=\u003e1, \"b\"=\u003e2}': \"y\"\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "83_matrix_value_float",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel:\n    matrix:\n      - A: 1.5\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel:matrix:variables config should be a hash of key value pairs, value can be an array"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    matrix:\n    - A: 1.5\n",
+    "includes": []
+  }
+}

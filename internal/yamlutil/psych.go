@@ -19,20 +19,24 @@ type psychReader struct {
 	asWritten bool
 	tags      tagRules
 	anchors   map[string]anchored
+	aliased   map[*ast.AliasNode]ast.Node
 	refused   *refusal
-	keyBytes  int
+	inKey     int
+	budget    *InputBudget
 }
 
-// One long scalar and many short aliases to it as keys: every copy names itself in paths and messages
-const aliasKeyBudget = 8 << 20
+// One long scalar and many short aliases to it, or a key inside a key inside a key: every copy names itself in paths and messages
+const keyTextBudget = 8 << 20
+
+const textKeyBudget = "sequences and mappings used as mapping keys hold too much text"
 
 type anchored struct {
 	node  ast.Node
 	onKey bool
 }
 
-func resolveScalars(n ast.Node, asWritten bool) (ast.Node, *refusal) {
-	r := psychReader{asWritten: asWritten, tags: psychTags(), anchors: map[string]anchored{}}
+func resolveScalars(n ast.Node, asWritten bool, budget *InputBudget) (ast.Node, *refusal) {
+	r := psychReader{asWritten: asWritten, budget: budget, tags: psychTags(), anchors: map[string]anchored{}, aliased: map[*ast.AliasNode]ast.Node{}}
 	out := r.node(n)
 
 	return out, r.refused
@@ -66,12 +70,21 @@ func (r *psychReader) node(n ast.Node) ast.Node {
 		return v
 	case *ast.AnchorNode:
 		v.Value = r.node(v.Value)
-		r.anchors[anchorName(v)] = anchored{node: v.Value}
+		r.anchor(v)
 
 		return v
 	case *ast.AliasNode:
-		// Phase 2 sees no anchor of a key: the key is its scalar by then
-		if target, known := r.anchors[aliasName(v)]; known && target.onKey {
+		target, known := r.anchors[aliasName(v)]
+		if !known {
+			return v
+		}
+		r.aliased[v] = target.node
+		// Phase 2 sees no anchor of a key: the key is its text by then
+		if target.onKey {
+			if collection := unwrap(target.node); isCollection(collection) {
+				return r.unfold(v, 0)
+			}
+
 			return scalarAt(target.node, v.GetToken())
 		}
 
@@ -105,7 +118,12 @@ func (r *psychReader) entry(entry *ast.MappingValueNode) {
 	if entry == nil {
 		return
 	}
+	r.inKey++
 	read, isText := r.key(entry.Key)
+	if isCollection(unwrap(read)) {
+		read = r.collectionKey(read, firstToken(read))
+	}
+	r.inKey--
 	if key, isKey := r.keyOf(read, isText).(ast.MapKeyNode); isKey {
 		entry.Key = key
 	}
@@ -119,7 +137,8 @@ func (r *psychReader) key(n ast.Node) (ast.Node, bool) {
 		return r.key(v.Value)
 	case *ast.AnchorNode:
 		out, isText := r.key(v.Value)
-		r.anchors[anchorName(v)] = anchored{node: out, onKey: true}
+		v.Value = out
+		r.anchor(v)
 
 		return out, isText
 	case *ast.AliasNode:
@@ -132,7 +151,6 @@ func (r *psychReader) key(n ast.Node) (ast.Node, bool) {
 		out, isText := r.tagged(v), tagOf(v) == strTag
 		if anchor, isAnchor := out.(*ast.AnchorNode); isAnchor {
 			out = anchor.Value
-			r.anchors[anchorName(anchor)] = anchored{node: out, onKey: true}
 		}
 
 		return out, isText
@@ -140,9 +158,15 @@ func (r *psychReader) key(n ast.Node) (ast.Node, bool) {
 		return quotedNode(sourceText(v), v.GetToken()), false
 	case *ast.MergeKeyNode:
 		return plainNode(mergeKey, v.GetToken()), false
+	case *ast.SequenceNode, *ast.MappingNode:
+		return r.node(v), false
 	default:
 		return r.scalar(n, n.GetToken()), false
 	}
+}
+
+func (r *psychReader) anchor(n *ast.AnchorNode) {
+	r.anchors[anchorName(n)] = anchored{node: n.Value, onKey: r.inKey > 0}
 }
 
 func (r *psychReader) aliasKey(alias *ast.AliasNode) ast.Node {
@@ -153,14 +177,13 @@ func (r *psychReader) aliasKey(alias *ast.AliasNode) ast.Node {
 
 		return alias
 	}
+	r.aliased[alias] = target.node
 	out := unwrap(target.node)
 	if _, isScalar := out.(ast.ScalarNode); !isScalar {
-		r.refuse(refusal{at: alias.GetToken(), text: textCollectionKey})
-
-		return alias
+		return r.collectionKey(alias, alias.GetToken())
 	}
-	r.keyBytes += len(sourceText(out))
-	if r.keyBytes > aliasKeyBudget {
+	r.budget.KeyBytes -= len(sourceText(out))
+	if r.budget.KeyBytes < 0 {
 		r.refuse(refusal{at: alias.GetToken(), text: "aliases copy too much text into mapping keys"})
 
 		return alias

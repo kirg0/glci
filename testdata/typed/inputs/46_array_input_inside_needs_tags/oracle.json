@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "46_array_input_inside_needs_tags",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a: {type: array, default: [x, y]}\n    e: {type: array, default: []}\n---\ntest:\n  script: echo\n  tags: [t, \"$[[ inputs.a ]]\"]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  tags:\n  - t\n  - x\n  - \"y\"\n",
+    "includes": []
+  }
+}

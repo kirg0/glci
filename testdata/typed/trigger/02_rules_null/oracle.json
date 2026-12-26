@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "02_rules_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger:\n    include:\n      - local: ci/a.yml\n        rules:\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    include:\n    - local: ci/a.yml\n      rules:\n",
+    "includes": []
+  }
+}

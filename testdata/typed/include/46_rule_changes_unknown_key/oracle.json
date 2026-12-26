@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "46_rule_changes_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/a.yml\n    rules:\n      - changes: {foo: 1}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "include:rule:changes config contains unknown keys: foo"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

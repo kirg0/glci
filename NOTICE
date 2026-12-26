@@ -8,10 +8,15 @@ LICENSE file at the root of this repository.
 third_party/go-yaml is a copy of github.com/goccy/go-yaml v1.19.2,
 Copyright (c) 2019 Masaaki Goshima, licensed under the MIT License (see
 third_party/go-yaml/LICENSE). Four files of its parser directory (parser.go,
-token.go, context.go and node.go) and scanner/scanner.go are modified:
+token.go, context.go and node.go) and scanner/scanner.go are modified, and
+parser/collection_key.go is added:
 - the entries of a mapping are parsed in a loop, not by one recursion per entry;
 - a tag with no value after it stands on an empty node, also under a %TAG
   directive that rebinds !!, and a core tag is taken over a node of any kind;
 - a run of properties longer than one tag and one anchor on a node is refused;
 - an anchor before the merge key << belongs to that key;
-- a block mapping goes on after an entry whose key is an alias.
+- a block mapping goes on after an entry whose key is an alias;
+- a sequence or a mapping is read as a mapping key, and the node after ? may be a
+  block one, start on the next line or be absent;
+- a key without ? longer than 1024 characters and a plain scalar that starts with
+  a colon inside a flow collection are refused.

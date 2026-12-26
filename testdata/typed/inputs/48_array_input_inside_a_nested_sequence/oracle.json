@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "48_array_input_inside_a_nested_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a: {type: array, default: [x, y]}\n    e: {type: array, default: []}\n---\ntest:\n  script:\n    - [z, \"$[[ inputs.a ]]\"]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - - z\n    - x\n    - \"y\"\n",
+    "includes": []
+  }
+}

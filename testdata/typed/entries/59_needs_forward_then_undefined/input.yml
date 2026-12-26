@@ -1,0 +1,8 @@
+stages: [build, test]
+a:
+  stage: build
+  script: echo
+  needs: [b, ghost]
+b:
+  stage: test
+  script: echo

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "91_needs_matrix_key_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "build:\n  stage: build\n  script: echo\n  parallel:\n    matrix:\n      - A: [x, y]\ntest:\n  script: echo\n  needs:\n    - job: build\n      parallel:\n        matrix:\n          - true: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:needs:need:parallel:matrix:variables config should be a hash of key value pairs, value can be an array"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nbuild:\n  stage: build\n  script: echo\n  parallel:\n    matrix:\n    - A:\n      - x\n      - \"y\"\ntest:\n  script: echo\n  needs:\n  - job: build\n    parallel:\n      matrix:\n      - 'true':\n        - x\n",
+    "includes": []
+  }
+}

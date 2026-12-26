@@ -64,6 +64,7 @@ func valueTextNames() map[string]string {
 		"pull_policy":   "ValuePullPolicy",
 		"unknown_value": "ValueUnknownValue",
 		"retry":         "ValueRetry",
+		"should_be":     "ValueShouldBe",
 	}
 }
 

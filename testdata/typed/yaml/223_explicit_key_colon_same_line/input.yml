@@ -1,0 +1,4 @@
+.h:
+  ? a : x
+test:
+  script: echo

@@ -22,7 +22,6 @@ const (
 const (
 	textDisallowedClass = "Tried to load unspecified class: "
 	textInvalidSyntax   = "Invalid YAML syntax"
-	textCollectionKey   = "YAML syntax error: found an invalid key for this map"
 )
 
 type refusal struct {
@@ -157,14 +156,14 @@ func (r *psychReader) tagged(n *ast.TagNode) ast.Node {
 		if _, isScalar := unwrap(n.Value).(ast.ScalarNode); !isScalar {
 			n.Value = r.node(n.Value)
 		} else if anchor, isAnchor := n.Value.(*ast.AnchorNode); isAnchor {
-			r.anchors[anchorName(anchor)] = anchored{node: anchor.Value}
+			r.anchor(anchor)
 		}
 
 		return n
 	}
 	if anchor, isAnchor := n.Value.(*ast.AnchorNode); isAnchor {
 		anchor.Value = r.apply(name, n.Start, anchor.Value)
-		r.anchors[anchorName(anchor)] = anchored{node: anchor.Value}
+		r.anchor(anchor)
 
 		return anchor
 	}

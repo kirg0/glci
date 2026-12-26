@@ -1,0 +1,9 @@
+test:
+  trigger:
+    include:
+      - local: ci/a.yml
+        rules:
+          - when: bogus
+      - local: ci/b.yml
+        rules:
+          - if: '$A =='

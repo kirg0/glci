@@ -1,0 +1,6 @@
+? ''
+:
+  script: echo
+  image: 1
+test:
+  script: echo

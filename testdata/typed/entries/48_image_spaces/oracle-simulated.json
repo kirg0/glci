@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "48_image_spaces",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  image: '  '\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:image name can't be blank"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  image: \"  \"\n",
+    "includes": []
+  }
+}

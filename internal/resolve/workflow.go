@@ -3,6 +3,7 @@ package resolve
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -252,6 +253,7 @@ func applyWorkflowVariables(pipe *model.Pipeline, prov *provenance.Builder, wv m
 		return
 	}
 	putVariables(&pipe.Variables, wv, wv.Order)
+	pipe.Variables.Order = leading(pipe.Variables.Order, nil, wv.Order)
 
 	for _, name := range pipe.Order {
 		job := pipe.Jobs[name]
@@ -259,15 +261,32 @@ func applyWorkflowVariables(pipe *model.Pipeline, prov *provenance.Builder, wv m
 			continue
 		}
 
-		var names []string
-		for _, w := range wv.Order {
-			if !inheritsVariable(job.Inherit, w) || wroteVariable(prov, job, w) {
-				continue
+		var own, names []string
+		for _, held := range job.Variables.Order {
+			if wroteVariable(prov, job, held) {
+				own = append(own, held)
 			}
-			names = append(names, w)
+		}
+		for _, w := range wv.Order {
+			if inheritsVariable(job.Inherit, w) && !slices.Contains(own, w) {
+				names = append(names, w)
+			}
 		}
 		putVariables(&job.Variables, wv, names)
+		job.Variables.Order = leading(job.Variables.Order, own, names)
 	}
+}
+
+// Variables::Helpers.merge_variables keeps the newer list in its order, then what is left of the older one
+func leading(all, own, newer []string) []string {
+	out := slices.Concat(own, newer)
+	for _, name := range all {
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+
+	return out
 }
 
 func putVariables(dst *model.Variables, src model.Variables, names []string) {

@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "32_name_single_slash_inside_bridge",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger: {project: a/b}\n  environment: {name: /x}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    project: a/b\n  environment:\n    name: \"/x\"\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "215_anchor_inside_a_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  ? [&k a, b]\n  : *k\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '[\"a\", \"b\"]': a\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

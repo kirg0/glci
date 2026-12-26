@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "49_array_input_inside_a_hidden_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a: {type: array, default: [x, y]}\n    e: {type: array, default: []}\n---\n.h: [\"$[[ inputs.a ]]\", k]\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n- x\n- \"y\"\n- k\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

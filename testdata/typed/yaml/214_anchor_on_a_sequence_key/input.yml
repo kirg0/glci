@@ -1,0 +1,5 @@
+.h:
+  ? &k [a, b]
+  : *k
+test:
+  script: echo

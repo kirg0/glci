@@ -1,0 +1,3 @@
+test:
+  trigger: {project: a/b}
+  allow_failure: 'true'

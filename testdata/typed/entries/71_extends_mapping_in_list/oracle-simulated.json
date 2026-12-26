@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "71_extends_mapping_in_list",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  extends: [{a: b}, .x]\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "test: unknown keys in `extends` ({:a=\u0026gt;\"b\"}, .x)"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

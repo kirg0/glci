@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "235_flow_mapping_of_a_sequence_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h: {[a]}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  '[\"a\"]':\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

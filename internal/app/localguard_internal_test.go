@@ -235,14 +235,17 @@ func TestLocalGuardControlChecksTheAddressTheSocketIsAboutToUse(t *testing.T) {
 	}
 }
 
-func TestNewLocalGuardIsAbsentWhenTheMachineAllowsTheLocalNetwork(t *testing.T) {
+func TestLocalGuardChecksNoAddressWhenTheMachineAllowsTheLocalNetwork(t *testing.T) {
 	t.Parallel()
 
-	if g := newLocalGuard(true, false, nil, nil, nil); g != nil {
-		t.Errorf("newLocalGuard(allow) = %v, want nil: nothing is checked", g)
-	}
-	if g := newLocalGuard(false, false, nil, nil, nil); g == nil {
-		t.Error("newLocalGuard(no allow) = nil, want a guard")
+	open := newLocalGuard(true, false, &countingDialer{to: "127.0.0.1:1"}, func(context.Context, string) ([]netip.Addr, error) {
+		t.Error("the open guard looked the host up: the dialer does it")
+
+		return nil, nil
+	}, nil)
+	var refused *resolve.RemoteError
+	if _, err := open.dial(t.Context(), "tcp", "10.0.0.1:80"); errors.As(err, &refused) {
+		t.Errorf("the open guard refused a private address: %v", err)
 	}
 }
 

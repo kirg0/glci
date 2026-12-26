@@ -1,0 +1,16 @@
+{
+  "signature": {
+    "case": "53_rule_compare_to_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - local: ci/a.yml\n    rules:\n      - changes:\n          paths: [a]\n          compare_to:\ntest:\n  script: echo\n"
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

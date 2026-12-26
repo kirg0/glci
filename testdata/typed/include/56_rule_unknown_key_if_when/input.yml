@@ -1,0 +1,8 @@
+include:
+  - local: ci/a.yml
+    rules:
+      - when: bogus
+        if: '$A =='
+        foo: 1
+test:
+  script: echo

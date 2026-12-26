@@ -299,6 +299,62 @@ func TestIncludeHTTPBlocksAnAddressWithoutAHostBeforeDialing(t *testing.T) {
 	}
 }
 
+type failingDialer struct {
+	err   error
+	dials atomic.Int32
+}
+
+func (d *failingDialer) DialContext(context.Context, string, string) (net.Conn, error) {
+	d.dials.Add(1)
+
+	return nil, d.err
+}
+
+func TestIncludeHTTPOnAnAllowedLocalNetworkRefusesOnlyANameThatDoesNotResolve(t *testing.T) {
+	t.Parallel()
+
+	const unresolved = "Host cannot be resolved or invalid"
+	notFound := &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "zzz.invalid", IsNotFound: true}}
+	timeout := &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "i/o timeout", Name: "zzz.invalid", IsTimeout: true}}
+
+	tests := []struct {
+		name     string
+		dial     error
+		blocked  string
+		oneDial  bool
+		proxying string
+	}{
+		{name: "no such host", dial: notFound, blocked: unresolved, oneDial: true},
+		{name: "a lookup that timed out", dial: timeout},
+		{name: "the name of the proxy", dial: notFound, proxying: "http://zzz-proxy.invalid:3128"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			raw := &failingDialer{err: tt.dial}
+			client := quickRemote()
+			if tt.proxying != "" {
+				proxy, err := url.Parse(tt.proxying)
+				if err != nil {
+					t.Fatal(err)
+				}
+				client = client.withTransport(func(tr *http.Transport) { tr.Proxy = http.ProxyURL(proxy) })
+			}
+
+			_, err := client.guarded(newLocalGuard(true, false, raw, nil, nil)).Get(t.Context(), "http://zzz.invalid/a.yml")
+
+			got := failureOf(t, err)
+			if got.Blocked != tt.blocked || (got.Failure == resolve.RemoteBlockedAddress) != (tt.blocked != "") {
+				t.Errorf("failure = %v, blocked = %q, want blocked %q", got.Failure, got.Blocked, tt.blocked)
+			}
+			if n := raw.dials.Load(); (n == 1) != tt.oneDial {
+				t.Errorf("dials = %d, want one = %v: a blocked address is not retried, a socket error is", n, tt.oneDial)
+			}
+		})
+	}
+}
+
 func TestIncludeHTTPBlocksAHostThatDoesNotResolveWithoutRetrying(t *testing.T) {
 	t.Parallel()
 

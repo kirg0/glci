@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -264,9 +265,11 @@ func TestIncludeReadsSymbolKeys(t *testing.T) {
 	}
 }
 
-func TestASymbolKeyInAFlowMappingIsRead(t *testing.T) {
+func TestASymbolKeyInAFlowMappingIsASyntaxError(t *testing.T) {
 	t.Parallel()
 
-	t.Skip("parser defect: {:a: x} is refused as an invalid key, Psych reads the symbol")
-	resolveYAMLCase(t, []byte("zzz_job:\n  script: [echo]\n  variables: {:a: x}\n"))
+	st, _ := resolveYAMLCase(t, []byte("zzz_job:\n  script: [echo]\n  variables: {:a: x}\n"))
+	if len(st.Diag.Errs) != 1 || !strings.HasPrefix(st.Diag.Errs[0].Msg, "YAML syntax error: ") {
+		t.Errorf("diagnostics = %v, want one syntax error: libyaml takes a colon at the start of a flow token for an indicator", st.Diag)
+	}
 }

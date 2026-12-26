@@ -1,0 +1,5 @@
+.h:
+  ? !!str [a, b]
+  : x
+test:
+  script: echo

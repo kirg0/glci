@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "226_sequence_key_in_a_matrix",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "m:\n  script: echo\n  parallel:\n    matrix:\n      - ? [a, b]\n        : [x]\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:m:parallel:matrix:variables config should be a hash of key value pairs, value can be an array"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nm:\n  script: echo\n  parallel:\n    matrix:\n    - '[\"a\", \"b\"]':\n      - x\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

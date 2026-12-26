@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "05_rule_order_when_if",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger:\n    include:\n      - local: ci/a.yml\n        rules:\n          - when: bogus\n            if: '$A =='\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:trigger:include:include:rules:rule if invalid expression syntax",
+      "jobs:test:trigger:include:include:rules:rule when unknown value: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    include:\n    - local: ci/a.yml\n      rules:\n      - when: bogus\n        if: \"$A ==\"\n",
+    "includes": []
+  }
+}

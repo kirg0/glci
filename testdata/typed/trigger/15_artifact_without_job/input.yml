@@ -1,0 +1,4 @@
+test:
+  trigger:
+    include:
+      - artifact: a.yml

@@ -1,0 +1,7 @@
+test:
+  trigger:
+    include:
+      - local: ci/a.yml
+        rules:
+          - exists: 1
+            changes: 1

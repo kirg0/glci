@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "44_array_input_inside_a_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    a: {type: array, default: [x, y]}\n    e: {type: array, default: []}\n---\ntest:\n  script:\n    - first\n    - $[[ inputs.a ]]\n    - last\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - first\n  - x\n  - \"y\"\n  - last\n",
+    "includes": []
+  }
+}

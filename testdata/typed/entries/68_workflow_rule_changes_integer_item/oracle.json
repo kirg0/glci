@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "68_workflow_rule_changes_integer_item",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes: [1]\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule:changes config should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n    - 1\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

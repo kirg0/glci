@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "54_parallel_matrix_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel: {matrix: }\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The resulting pipeline would have been empty. Review the rules configuration for the relevant jobs."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    matrix:\n",
+    "includes": []
+  }
+}

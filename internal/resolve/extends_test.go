@@ -850,52 +850,25 @@ func TestExtendsAttributesToTheCurrentFileWhenTheTableCannotAnswer(t *testing.T)
 	}
 }
 
-// Marks a debt, not approval: GitLab refuses these documents, and the type of extends: is phase 8's to judge
-func TestExtendsPassesANonScalarExtendsOnToPhaseEight(t *testing.T) {
+func TestExtendsReadsAMappingAsNamesNoJobHas(t *testing.T) {
 	t.Parallel()
 
-	cases := []struct {
-		name      string
-		src       string
-		unchanged bool
-		inherited string
-	}{
-		{
-			name:      "a sequence holding a mapping",
-			src:       ".base:\n  image: alpine\njob:\n  extends:\n    - a: 1\n  script: echo own\n",
-			unchanged: true,
-		},
-		{
-			name:      "extends: whose value is a mapping",
-			src:       ".base:\n  image: alpine\njob:\n  extends:\n    a: 1\n  script: echo own\n",
-			unchanged: true,
-		},
-		{
-			name:      "a mapping standing among the names",
-			src:       ".base:\n  image: alpine\njob:\n  extends:\n    - .base\n    - a: 1\n  script: echo own\n",
-			inherited: "alpine",
-		},
+	const head = ".base:\n  image: alpine\njob:\n  script: echo own\n  extends: "
+	cases := []struct{ name, extends, want string }{
+		{"a mapping", "{a: 1}", "job: unknown keys in `extends` ([:a, 1])"},
+		{"a mapping of two keys, one no plain symbol", "{a: b, c-d: [e]}", "job: unknown keys in `extends` ([:a, \"b\"], [:\"c-d\", [\"e\"]])"},
+		{"a mapping among the names", "[.base, {a: 1}]", "job: unknown keys in `extends` ({:a=>1})"},
+		{"an empty text", "''", "job: unknown keys in `extends` ()"},
+		{"an empty text among the names", "[.base, '']", "job: unknown keys in `extends` ()"},
 	}
 
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			before := parseFor(t, tt.src).String()
-			body, diags := applyExtends(t, tt.src)
-
-			if !diags.IsEmpty() {
-				t.Fatalf("phase 4 = %v, want no diagnostics today: the type of extends: is phase 8's to judge (SPEC §5.4, cfg.schema), and a diagnostic here means the debt above was paid one phase early, which is one dictionary too many (ARCHITECTURE §4)", diags)
-			}
-			if tt.unchanged {
-				if diff := cmp.Diff(before, body.String()); diff != "" {
-					t.Errorf("tree (-before +after):\n%s\nnothing here names a parent, so nothing is merged and no parent called %q is invented", diff, "")
-				}
-			}
-			if tt.inherited != "" {
-				if got := text(t, body, "job", "image"); got != tt.inherited {
-					t.Errorf("job.image = %q, want %q: the scalar name of the list is applied and the item that is not one is dropped in silence", got, tt.inherited)
-				}
+			_, diags := applyExtends(t, head+tt.extends+"\n")
+			if diff := cmp.Diff([]string{tt.want}, messages(diags)); diff != "" {
+				t.Errorf("phase 4 (-want +got):\n%s", diff)
 			}
 		})
 	}

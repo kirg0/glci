@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "60_needs_undefined_then_forward",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\na:\n  stage: build\n  script: echo\n  needs: [ghost, b]\nb:\n  stage: test\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "a job: undefined need: ghost"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\na:\n  stage: build\n  script: echo\n  needs:\n  - ghost\n  - b\nb:\n  stage: test\n  script: echo\n",
+    "includes": []
+  }
+}

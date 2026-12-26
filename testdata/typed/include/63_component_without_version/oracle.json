@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "63_component_without_version",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - component: example.com/group/comp\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Component 'example.com/group/comp' - the component path is not supported"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

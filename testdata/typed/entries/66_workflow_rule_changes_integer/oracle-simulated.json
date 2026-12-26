@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "66_workflow_rule_changes_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes: 1\ntest:\n  script: echo\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule:changes should be an array or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes: 1\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

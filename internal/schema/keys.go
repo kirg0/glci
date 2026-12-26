@@ -62,6 +62,7 @@ const (
 	ValuePullPolicy
 	ValueUnknownValue
 	ValueRetry
+	ValueShouldBe
 )
 
 func (v ValueText) String() string {
@@ -74,6 +75,8 @@ func (v ValueText) String() string {
 		return "unknown_value"
 	case ValueRetry:
 		return "retry"
+	case ValueShouldBe:
+		return "should_be"
 	default:
 		return "value_text(" + strconv.Itoa(int(v)) + ")"
 	}

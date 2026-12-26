@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "44_empty_name_when",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "? ''\n:\n  script: echo\n  when: zz\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job when should be one of: on_success, on_failure, always, manual, delayed"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n'':\n  script: echo\n  when: zz\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

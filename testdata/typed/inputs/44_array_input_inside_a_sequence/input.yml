@@ -1,0 +1,10 @@
+spec:
+  inputs:
+    a: {type: array, default: [x, y]}
+    e: {type: array, default: []}
+---
+test:
+  script:
+    - first
+    - $[[ inputs.a ]]
+    - last

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "10_bad_rule_then_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger:\n    include:\n      - local: ci/a.yml\n        rules:\n          - when: bogus\n        bogus: 1\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:trigger:include:include config contains unknown keys: bogus"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    include:\n    - local: ci/a.yml\n      rules:\n      - when: bogus\n      bogus: 1\n",
+    "includes": []
+  }
+}

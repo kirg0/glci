@@ -409,6 +409,22 @@ func (p *parser) parseFlowMap(ctx *context) (*ast.MappingNode, error) {
 				node.Values = append(node.Values, mapValue)
 			}
 		default:
+			if startsFlowCollection(ctx) {
+				key, err := p.parseCollectionKey(ctx, mapKeyTk, nil)
+				if err != nil {
+					return nil, err
+				}
+				value, err := newNullNode(ctx, createImplicitNullToken(mapKeyTk))
+				if err != nil {
+					return nil, err
+				}
+				mapValue, err := newMappingValueNode(ctx, mapKeyTk, entryTk, key, value)
+				if err != nil {
+					return nil, err
+				}
+				node.Values = append(node.Values, mapValue)
+				break
+			}
 			if !p.isFlowMapDelim(ctx.nextToken()) {
 				errTk := mapKeyTk
 				if errTk == nil {
@@ -553,6 +569,14 @@ func (p *parser) parseMapEntry(ctx *context) (*ast.MappingValueNode, error) {
 		}
 		ctx.goNext()
 
+		if colonTk := keyTk.Group.Last(); colonTk.Type() != token.MappingValueType {
+			value, err := newNullNode(ctx, createImplicitNullToken(colonTk))
+			if err != nil {
+				return nil, err
+			}
+			return newMappingValueNode(ctx, colonTk, nil, key, value)
+		}
+
 		valueTk := ctx.currentToken()
 		if keyTk.Line() == valueTk.Line() && valueTk.Type() == token.SequenceEntryType {
 			return nil, errors.ErrSyntax("block sequence entries are not allowed in this context", valueTk.RawToken())
@@ -630,6 +654,9 @@ func (p *parser) parseMapKey(ctx *context, g *TokenGroup) (ast.MapKeyNode, error
 		if mapKeyTk.Group != nil {
 			ctx = ctx.withGroup(mapKeyTk.Group)
 		}
+		if keyTk := ctx.nextToken(); keyTk.GroupType() == TokenGroupCollectionKey {
+			return p.parseCollectionKey(ctx, mapKeyTk, keyTk)
+		}
 		key, err := newMappingKeyNode(ctx, mapKeyTk)
 		if err != nil {
 			return nil, err
@@ -655,6 +682,9 @@ func (p *parser) parseMapKey(ctx *context, g *TokenGroup) (ast.MapKeyNode, error
 	}
 	if g.Last().Type() != token.MappingValueType {
 		return nil, errors.ErrSyntax("expected map key-value delimiter ':'", g.Last().RawToken())
+	}
+	if g.First().GroupType() == TokenGroupCollectionKey {
+		return p.parseCollectionKey(ctx, g.First(), g.First())
 	}
 
 	scalar, err := p.parseScalarValue(ctx, g.First())

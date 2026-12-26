@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "234_question_mark_with_a_sequence_item",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".h:\n  - [a]: 1\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n- '[\"a\"]': 1\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

@@ -93,8 +93,11 @@ func decode(file string, src []byte, out any, loaded bool) (*Decoded, error) {
 	if err != nil {
 		return nil, err
 	}
+	if at, found := collectionKeyIn(body); found {
+		return nil, &SyntaxError{Pos: tokenPos(file, at), Msg: "found an invalid key for this map"}
+	}
 	if loaded {
-		body, _ = resolveScalars(body, false)
+		body, _ = resolveScalars(body, false, NewInputBudget())
 	}
 	d := &Decoded{keys: make(map[string]Pos), values: make(map[Pos]string)}
 	if body == nil {

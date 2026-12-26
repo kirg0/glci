@@ -52,7 +52,7 @@ func splitPieces(src []byte) []piece {
 }
 
 // Padded with newlines, never spaces: the loader parses a piece after its divider ate the indentation
-func parsePiece(p piece, asWritten bool) (*ast.File, *refusal, error) {
+func parsePiece(p piece, asWritten bool, budget *InputBudget) (*ast.File, *refusal, error) {
 	padded := make([]byte, 0, p.lines+len(p.text))
 	padded = append(padded, strings.Repeat(newline, p.lines)...)
 	padded = append(padded, p.text...)
@@ -75,7 +75,7 @@ func parsePiece(p piece, asWritten bool) (*ast.File, *refusal, error) {
 		if doc == nil {
 			continue
 		}
-		body, why := resolveScalars(doc.Body, asWritten)
+		body, why := resolveScalars(doc.Body, asWritten, budget)
 		doc.Body = body
 		if loaded {
 			refused = why
@@ -213,14 +213,18 @@ type SpecHeader struct {
 }
 
 func Parse(file string, src []byte) (*ParseResult, errs.List) {
-	return parse(file, src, false)
+	return ParseWithin(file, src, NewInputBudget())
+}
+
+func ParseWithin(file string, src []byte, budget *InputBudget) (*ParseResult, errs.List) {
+	return parse(file, src, false, budget)
 }
 
 func ParseAsWritten(file string, src []byte) (*ParseResult, errs.List) {
-	return parse(file, src, true)
+	return parse(file, src, true, NewInputBudget())
 }
 
-func parse(file string, src []byte, asWritten bool) (*ParseResult, errs.List) {
+func parse(file string, src []byte, asWritten bool, budget *InputBudget) (*ParseResult, errs.List) {
 	raw := src
 	src = normalize(src)
 
@@ -228,7 +232,7 @@ func parse(file string, src []byte, asWritten bool) (*ParseResult, errs.List) {
 	var syntax errs.List
 	var firstRefusal *refusal
 	for _, p := range splitPieces(src) {
-		f, refused, err := parsePiece(p, asWritten)
+		f, refused, err := parsePiece(p, asWritten, budget)
 		if refused != nil && firstRefusal == nil {
 			firstRefusal = refused
 		}

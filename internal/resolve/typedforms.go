@@ -1,8 +1,10 @@
 package resolve
 
 import (
-	"math/big"
+	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/model"
@@ -24,10 +26,17 @@ const (
 	jobNeedKey          = "job"
 	textEnvironmentForm = textImageForm
 	textHashOrBoolean   = "should be a hash or a boolean value"
+	textBooleanValue    = "should be a boolean value"
+	textChangesForm     = "should be an array or a hash"
+	textArtifactJob     = "config must specify the job where to fetch the artifact from"
 	allowFailureAttr    = "allow failure"
 	textOutsidePages    = "can only be used within a `pages` job"
 	pagesKey            = "pages"
 )
+
+func environmentNamePattern() *regexp.Regexp {
+	return regexp.MustCompile(`\A[a-zA-Z0-9_${}. -]([a-zA-Z0-9_/${}. -]*[a-zA-Z0-9_${}. -])?\z`)
+}
 
 func existsEntry(k *schema.Key) bool {
 	switch k.Path {
@@ -256,19 +265,163 @@ func (t *typer) environment(entry yamlutil.Entry, here string) bool {
 
 	switch v := v.(type) {
 	case string:
-		return true
+		return t.environmentName(v, here, position(entry.Pos))
 	case map[string]any:
-		switch v[nameAttr].(type) {
-		case bool, int, int64, uint64, *big.Int, float64:
-			t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textEnvironmentName)))
-
-			return false
-		}
+		t.environmentName(v[nameAttr], here, position(entry.Pos))
 
 		return true
 	}
 
+	leave := t.labelled(ownForm)
 	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textEnvironmentForm)))
+	leave()
+
+	return t.environmentName(nil, here, position(entry.Pos))
+}
+
+func (t *typer) environmentName(name any, here string, at errs.Position) bool {
+	defer t.labelled(ownName)()
+
+	text, isString := name.(string)
+	blank := rubyBlankValue(name)
+	if blank {
+		t.diags.Add(errs.New(checkSchema, at, entryText(here, nameAttr, textScriptBlank)))
+	}
+	sound := isString && environmentNamePattern().MatchString(text)
+	if !sound {
+		t.diags.Add(errs.New(checkSchema, at, serverText(here, textEnvironmentName)))
+	}
+
+	return !blank && sound
+}
+
+func rubyBlankValue(v any) bool {
+	switch v := v.(type) {
+	case nil:
+		return true
+	case bool:
+		return !v
+	case string:
+		return yamlutil.RubyBlank(v)
+	case []any:
+		return len(v) == 0
+	case map[string]any:
+		return len(v) == 0
+	}
+
+	return false
+}
+
+func environmentName(k *schema.Key) bool {
+	return k.Path == schema.SectionJob+"."+environmentKey+"."+nameAttr
+}
+
+func ruleChanges(k *schema.Key) bool {
+	return ruleClause(k) && leaf(k) == changesKey
+}
+
+func ruleChangesPaths(k *schema.Key) bool {
+	parent, isPaths := strings.CutSuffix(k.Path, "."+changesKey+"."+pathsKey)
+
+	return isPaths && slices.Contains(ruleParents(), parent)
+}
+
+// Rules::Rule composes changes: before exists:
+func changesFirst(fields []yamlutil.Entry) []yamlutil.Entry {
+	rank := func(key string) int {
+		switch key {
+		case changesKey:
+			return 0
+		case existsKey:
+			return 1
+		}
+
+		return 2
+	}
+	out := slices.Clone(fields)
+	slices.SortStableFunc(out, func(a, b yamlutil.Entry) int { return rank(a.Key) - rank(b.Key) })
+
+	return out
+}
+
+type changesDefect struct {
+	text  string
+	limit bool
+}
+
+// The server counts a paths: without a value as over the limit
+func changesDefects(v any, limit int) []changesDefect {
+	switch v := v.(type) {
+	case nil:
+		return nil
+	case []any:
+		if stringItems(v) {
+			return nil
+		}
+
+		return []changesDefect{{text: textExistsItems}}
+	case map[string]any:
+		var out []changesDefect
+		paths, written := v[pathsKey]
+		if !written {
+			out = append(out, changesDefect{text: textMissingKeys + pathsKey})
+		}
+		if !stringItems(paths) {
+			out = append(out, changesDefect{text: pathsKey + " " + textArrayOfStrings})
+		}
+		if paths == nil {
+			out = append(out, changesDefect{text: pathsKey + " " + fmt.Sprintf(textTooManyEntries, limit), limit: true})
+		}
+
+		return out
+	}
+
+	return []changesDefect{{text: textChangesForm}}
+}
+
+func (t *typer) changes(entry yamlutil.Entry, k *schema.Key, here string) bool {
+	v, _ := yamlutil.Value(entry.Value)
+	defects := changesDefects(v, t.target.RulePathsLimit())
+	for _, d := range defects {
+		code := structureCheck(k.Path)
+		if d.limit {
+			code = checkRules
+		}
+		t.diags.Add(errs.New(code, position(entry.Pos), serverText(here, d.text)))
+	}
+	_, isMapping := v.(map[string]any)
+
+	return isMapping || len(defects) == 0
+}
+
+func (t *typer) triggerArtifact(fields []yamlutil.Entry, here string) {
+	artifact, written := writes(fields, artifactKey)
+	if !written || isNull(artifact.Value) {
+		return
+	}
+	job, _ := writes(fields, jobNeedKey)
+	if v, _ := yamlutil.Value(job.Value); !rubyBlankValue(v) {
+		return
+	}
+	defer t.labelled(artifactKey)()
+	t.diags.Add(errs.New(checkSchema, position(artifact.Pos), serverText(here, textArtifactJob)))
+}
+
+func matrixEntry(k *schema.Key) bool {
+	return k.Path == schema.SectionJob+"."+parallelKey+"."+matrixKey
+}
+
+func needMatrixEntry(k *schema.Key) bool {
+	const suffix = needsKey + "." + parallelKey + "." + matrixKey
+
+	return k.Path == schema.SectionJob+"."+suffix || k.Path == schema.SectionJob+"."+rulesKey+"."+suffix
+}
+
+func (t *typer) matrixForm(entry yamlutil.Entry, here string) bool {
+	if _, isSequence := yamlutil.Sequence(entry.Value); isSequence || isNull(entry.Value) {
+		return true
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, "config "+textArrayOfHashes)))
 
 	return false
 }
@@ -303,8 +456,16 @@ func jobAllowFailureEntry(k *schema.Key) bool {
 
 func (t *typer) jobAllowFailure(entry yamlutil.Entry, loc string) bool {
 	v, ok := yamlutil.Value(entry.Value)
-	if t.bridge || !ok || v == nil {
+	if !ok || v == nil {
 		return true
+	}
+	if t.bridge {
+		_, isBool := v.(bool)
+		if !isBool {
+			t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, allowFailureAttr, textBooleanValue)))
+		}
+
+		return isBool
 	}
 
 	switch v.(type) {

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "24_unresolvable_allow_local",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "include:\n  - remote: http://nope.invalid/stand/ok.yml\na:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Remote file could not be fetched because URL is blocked: Host cannot be resolved or invalid!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

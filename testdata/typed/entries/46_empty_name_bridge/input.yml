@@ -1,0 +1,6 @@
+? ''
+:
+  trigger: {project: a/b}
+  bogus: 1
+test:
+  script: echo

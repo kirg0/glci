@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "64_job_rule_changes_paths_integer_item",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  rules:\n    - changes: {paths: [1]}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:rules:rule:changes paths should be an array of strings"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  rules:\n  - changes:\n      paths:\n      - 1\n",
+    "includes": []
+  }
+}

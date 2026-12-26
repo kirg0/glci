@@ -1,0 +1,13 @@
+build:
+  stage: build
+  script: echo
+  parallel:
+    matrix:
+      - A: [x, y]
+test:
+  script: echo
+  needs:
+    - job: build
+      parallel:
+        matrix:
+          - A: 

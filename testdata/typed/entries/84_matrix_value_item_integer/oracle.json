@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "84_matrix_value_item_integer",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel:\n    matrix:\n      - A: [1, 2]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    matrix:\n    - A:\n      - 1\n      - 2\n",
+    "includes": []
+  }
+}

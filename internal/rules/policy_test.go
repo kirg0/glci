@@ -89,6 +89,7 @@ type policySourceRow struct {
 	Name       string `yaml:"name"`
 	Plural     string `yaml:"plural"`
 	Branch     bool   `yaml:"branch"`
+	Why        string `yaml:"why"`
 	Probe      string `yaml:"probe"`
 	OracleOpen string `yaml:"oracle_open"`
 }

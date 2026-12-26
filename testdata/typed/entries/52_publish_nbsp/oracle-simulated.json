@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "52_publish_nbsp",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "pages:\n  script: echo\n  publish: \"\\u00a0\"\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\npages:\n  script: echo\n  publish: \" \"\n",
+    "includes": []
+  }
+}

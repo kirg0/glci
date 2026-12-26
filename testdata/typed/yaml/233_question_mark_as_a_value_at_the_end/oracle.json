@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "233_question_mark_as_a_value_at_the_end",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n.v: ?"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): mapping keys are not allowed in this context at line 3 column 5"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

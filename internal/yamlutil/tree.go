@@ -68,7 +68,7 @@ func (c *collapser) node(n ast.Node, path string) ast.Node {
 
 func (c *collapser) entries(entries []*ast.MappingValueNode, path string) []*ast.MappingValueNode {
 	kept := make([]*ast.MappingValueNode, 0, len(entries))
-	slot := make(map[string]int, len(entries))
+	slot := make(keySlots, len(entries))
 	for _, entry := range entries {
 		if isMergeKey(entry.Key) {
 			kept = append(kept, entry)
@@ -76,9 +76,9 @@ func (c *collapser) entries(entries []*ast.MappingValueNode, path string) []*ast
 			continue
 		}
 		name := keyText(entry.Key)
-		at, seen := slot[name]
+		at, seen := slot.find(entry.Key)
 		if !seen {
-			slot[name] = len(kept)
+			slot.put(entry.Key, len(kept))
 			kept = append(kept, entry)
 
 			continue
@@ -97,6 +97,7 @@ func (c *collapser) entries(entries []*ast.MappingValueNode, path string) []*ast
 		if stays {
 			continue
 		}
+		entry.Key = keptKey(kept[at].Key, entry.Key)
 		if c.mode != collapseInOwnSlot {
 			kept[at] = entry
 

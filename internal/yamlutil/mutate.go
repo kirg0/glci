@@ -224,10 +224,10 @@ func (t *Tree) mergeInto(path Path, dst, src Node, o model.Origin, mode MergeMod
 }
 
 func (t *Tree) mergeMapping(path Path, dst, src *ast.MappingNode, o model.Origin, mode MergeMode) {
-	index := make(map[string]*ast.MappingValueNode, len(dst.Values))
-	for _, entry := range dst.Values {
+	index := make(keySlots, len(dst.Values))
+	for i, entry := range dst.Values {
 		if entry != nil && entry.Key != nil {
-			index[keyText(entry.Key)] = entry
+			index.put(entry.Key, i)
 		}
 	}
 
@@ -235,10 +235,9 @@ func (t *Tree) mergeMapping(path Path, dst, src *ast.MappingNode, o model.Origin
 		if entry == nil || entry.Key == nil {
 			continue
 		}
-		key := keyText(entry.Key)
-		child := path.Child(Key(key))
-
-		if existing, found := index[key]; found {
+		if at, found := index.find(entry.Key); found {
+			existing := dst.Values[at]
+			child := path.Child(Key(keyText(existing.Key)))
 			if keepsKey(existing.Key, entry.Key) {
 				continue
 			}
@@ -259,9 +258,9 @@ func (t *Tree) mergeMapping(path Path, dst, src *ast.MappingNode, o model.Origin
 		}
 
 		planted := prepareEntry(entry)
+		index.put(entry.Key, len(dst.Values))
 		dst.Values = append(dst.Values, planted)
-		index[key] = planted
-		t.recordEntry(child, planted.Key, planted.Value, o)
+		t.recordEntry(path.Child(Key(keyText(entry.Key))), planted.Key, planted.Value, o)
 	}
 }
 

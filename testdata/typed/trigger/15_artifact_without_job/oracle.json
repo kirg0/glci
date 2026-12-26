@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "15_artifact_without_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger:\n    include:\n      - artifact: a.yml\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:trigger:include:include config must specify the job where to fetch the artifact from"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    include:\n    - artifact: a.yml\n",
+    "includes": []
+  }
+}

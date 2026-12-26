@@ -62,7 +62,7 @@
   at: "component:"
   server: Component 'example.com/group/comp' - the component path is not supported
   why: "SPEC §5.5 inc.form, a component names its version after @"
-  oracle_open: not measured on the instance
+  probe: testdata/typed/include/63_component_without_version
 
 - name: a component with a version
   src: |
