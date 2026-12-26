@@ -118,13 +118,13 @@ code 3.
 |---|---|
 | `-p`, `--profile` | profile from `profiles:` of `.glci/config.yml`; default `default`. The fields of the profile win over the flags below, except `manual`, which adds to `--manual` |
 | `--source` | `CI_PIPELINE_SOURCE`, one of the values listed under [`profiles.<name>.source`](#profiles) |
-| `--ref` | branch or tag: `refs/tags/NAME` is a tag, `refs/heads/NAME` and a bare name a branch |
+| `--ref` | branch or tag: `refs/tags/NAME` is a tag, `refs/heads/NAME` and a bare name a branch. A tag together with the source `merge_request_event` or `external_pull_request_event` is refused with code 3: GitLab creates no such pipeline |
 | `--var` | variable as `KEY=VAL`, split at the first `=`, repeatable |
 | `--var-file` | file of variables, repeatable, the last one wins; `.yml` and `.yaml` are YAML, anything else dotenv |
 | `--host-env` | let the whole environment of the host act as a variable source |
 | `--strict-vars` | expanding an undefined variable is an error instead of an empty string |
 | `--ignore-var` | pattern of variable names never reported as undefined, repeatable |
-| `--base-ref` | base of the comparison for `rules:changes`; must name a commit of a full clone |
+| `--base-ref` | base of the comparison for `rules:changes` and of `CI_MERGE_REQUEST_DIFF_BASE_SHA`; must name a commit of a full clone. In a merge request, a branch given here is `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`; with a tag, a SHA or `HEAD~1` that name is `CI_DEFAULT_BRANCH`. A name git does not know (`--no-git`, an incomplete clone) is taken as written |
 | `--changed` | treat this path as changed for `rules:changes` instead of asking git, repeatable |
 
 ### Resolution
@@ -472,9 +472,9 @@ profiles:
 | `profiles.<name>.description` | free text |
 | `profiles.<name>.source` | `CI_PIPELINE_SOURCE`. It also decides which predefined variables exist, as in GitLab: a merge request pipeline has no `CI_COMMIT_BRANCH`, for example |
 | `profiles.<name>.ref` | branch or tag |
-| `profiles.<name>.tag` | the ref is a tag: `CI_COMMIT_TAG` is set and `CI_COMMIT_BRANCH` is not |
+| `profiles.<name>.tag` | the ref is a tag: `CI_COMMIT_TAG` is set and `CI_COMMIT_BRANCH` is not. Refused with `merge_request_event` and `external_pull_request_event` |
 | `profiles.<name>.protected` | the ref is protected; for a merge request, both branches are |
-| `profiles.<name>.base_ref` | base of the comparison for `rules:changes` |
+| `profiles.<name>.base_ref` | the same as `--base-ref` |
 | `profiles.<name>.changes` | the changed files, instead of asking git |
 | `profiles.<name>.variables` | variables of the profile, on level 3 of the precedence |
 | `profiles.<name>.unset` | variables to remove, on top of those the source removes |
@@ -508,6 +508,7 @@ with a warning.
 
 ```yaml
 default_branch: main
+project_id: 42
 password_command: pass show glci/project
 allow_secret_hosts:
   GITLAB_TOKEN: [gitlab.example.com]
@@ -518,6 +519,7 @@ allow_local_network: true
 | Key | Meaning |
 |---|---|
 | `default_branch` | `CI_DEFAULT_BRANCH` when git has no `refs/remotes/origin/HEAD` |
+| `project_id` | `CI_PROJECT_ID`, a positive integer. Without it glci derives a stable made-up number from the project path |
 | `password_command` | command that prints the master password, run by `glci run` only. It runs in the shell of the system; a non-zero exit or an empty output is an error. Ignored with a warning when `GITLAB_CI=true` |
 | `allow_secret_hosts` | for each secret, the hosts it may be sent to. Exact host names, no wildcards |
 | `allow_local_network` | let `include:remote` reach loopback and private addresses |

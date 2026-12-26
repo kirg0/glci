@@ -18,7 +18,7 @@ func fixtureRun(t *testing.T, fx config.Fixture, flags ProfileInput) *runVariabl
 	return newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{
 		ProfileInput: FixtureProfile(fx, flags, nil),
 		NoGit:        true,
-	}, "")
+	}, vars.Local{})
 }
 
 func TestProfileCarriesTheFixtureFields(t *testing.T) {
@@ -111,7 +111,7 @@ func TestCollectionHoldsTheProfileAtLevel3(t *testing.T) {
 		ProfileInput: FixtureProfile(fx, ProfileInput{Profile: defaultProfileName}, nil),
 		NoGit:        true,
 		Vars:         []vars.Var{{Name: "OVERRIDDEN", Value: "cli", Level: vars.LevelCLI, Source: vars.SourceFlag}},
-	}, "")
+	}, vars.Local{})
 	c := r.collection()
 
 	tests := []struct {

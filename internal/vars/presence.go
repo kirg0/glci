@@ -298,6 +298,10 @@ func ColumnOf(source string, tag bool) (Column, bool) {
 	}
 }
 
+func NeverForTag(source string) bool {
+	return source == sourceMR || source == sourceExternalPR
+}
+
 type Filter struct {
 	source   string
 	column   Column

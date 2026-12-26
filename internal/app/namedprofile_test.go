@@ -38,7 +38,7 @@ func TestNamedProfileLiesOverTheFlags(t *testing.T) {
 			why: "ADR-0250 D2: the flags decide what the profile does not state"},
 		{name: "source over --source",
 			p: profile.Profile{Name: "mr-to-main", Source: "merge_request_event"}, flags: flags,
-			want: app.ProfileInput{Profile: "mr-to-main", Named: true, Source: "merge_request_event", Ref: "main",
+			want: app.ProfileInput{Profile: "mr-to-main", Named: true, Source: "merge_request_event", SourceOrigin: `profile "mr-to-main"`, Ref: "main",
 				BaseRef: "develop", Changed: []string{"src/flag.go"}},
 			why: "ADR-0250 D2: a field stated wins over the flag"},
 		{name: "ref before --ref, which stays a link of the chain",
@@ -87,7 +87,7 @@ func TestNamedProfileLiesOverTheFlags(t *testing.T) {
 		{name: "tag: true marks the ref of --ref",
 			p:     profile.Profile{Name: "p", Tag: new(true)},
 			flags: app.ProfileInput{Profile: "p", Named: true, Ref: "v1"},
-			want:  app.ProfileInput{Profile: "p", Named: true, Ref: "v1", RefTag: true},
+			want:  app.ProfileInput{Profile: "p", Named: true, Ref: "v1", RefTag: true, TagOrigin: `profile "p"`},
 			why:   "SPEC §7.1: tag defines CI_COMMIT_TAG"},
 		{name: "the profile's ref, a branch, over --ref refs/tags/",
 			p: profile.Profile{Name: "p", Ref: "main"}, flags: tagFlags,
@@ -96,14 +96,15 @@ func TestNamedProfileLiesOverTheFlags(t *testing.T) {
 		{name: "the profile's ref and tag: true",
 			p:     profile.Profile{Name: "p", Ref: "v2", Tag: new(true)},
 			flags: app.ProfileInput{Profile: "p", Named: true, Ref: "main"},
-			want:  app.ProfileInput{Profile: "p", Named: true, Ref: "main", ProfileRef: "v2", RefTag: true},
+			want:  app.ProfileInput{Profile: "p", Named: true, Ref: "main", ProfileRef: "v2", RefTag: true, TagOrigin: `profile "p"`},
 			why:   "SPEC §7.1: ref and tag of one profile"},
 
 		{name: "the name of the profile names the run, the flags notwithstanding",
 			p:     profile.Profile{Name: "nightly", Source: "schedule", Ref: "main"},
 			flags: app.ProfileInput{Profile: "nightly", Named: true, Source: "web", Ref: "topic"},
-			want:  app.ProfileInput{Profile: "nightly", Named: true, Source: "schedule", Ref: "topic", ProfileRef: "main"},
-			why:   "ADR-0250 D2: CanonicalName of a named profile is its name"},
+			want: app.ProfileInput{Profile: "nightly", Named: true, Source: "schedule", SourceOrigin: `profile "nightly"`,
+				Ref: "topic", ProfileRef: "main"},
+			why: "ADR-0250 D2: CanonicalName of a named profile is its name"},
 		{name: "manual reaches the input",
 			p:     profile.Profile{Name: "p", Manual: []string{"deploy", "release"}},
 			flags: app.ProfileInput{Profile: "p", Named: true},
@@ -312,6 +313,42 @@ func TestFixtureVariablesMergeIntoTheNamedProfile(t *testing.T) {
 			if p := profiles["mr-to-main"]; len(p.Variables) != 3 || p.Variables["DEPLOY_ENV"] != "staging" || len(p.Unset) != 2 {
 				t.Errorf("the profile became variables %v, unset %v after a fixture lay over it, want it untouched",
 					p.Variables, p.Unset)
+			}
+		})
+	}
+}
+
+func TestOriginOfTheTagFollowsTheLayerThatStatesIt(t *testing.T) {
+	t.Parallel()
+
+	profiles := map[string]profile.Profile{"rel": {Name: "rel", Source: "schedule", Tag: new(true)}}
+	flags := app.ProfileInput{Profile: "rel", Named: true, Ref: "v1"}
+	type origins struct {
+		Tag             bool
+		SourceOf, TagOf string
+	}
+
+	for _, tc := range []struct {
+		name string
+		fx   config.Fixture
+		want origins
+	}{
+		{name: "the profile states both", fx: config.Fixture{Path: "fx/a.yml"},
+			want: origins{Tag: true, SourceOf: `profile "rel"`, TagOf: `profile "rel"`}},
+		{name: "a ref of the fixture without tag: drops the tag and its origin",
+			fx: config.Fixture{Path: "fx/a.yml", Ref: "main"}, want: origins{SourceOf: `profile "rel"`}},
+		{name: "tag: false of the fixture leaves no origin",
+			fx: config.Fixture{Path: "fx/a.yml", Tag: new(false)}, want: origins{SourceOf: `profile "rel"`}},
+		{name: "source and tag of the fixture name the fixture",
+			fx:   config.Fixture{Path: "fx/a.yml", Source: "web", Tag: new(true)},
+			want: origins{Tag: true, SourceOf: "fixture fx/a.yml", TagOf: "fixture fx/a.yml"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := app.FixtureProfile(tc.fx, flags, profiles)
+			if diff := cmp.Diff(tc.want, origins{got.RefTag, got.SourceOrigin, got.TagOrigin}); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
 	}

@@ -249,6 +249,9 @@ func ParseConfig(file string, src []byte) (Config, Keys, Diags) {
 func ParseLocal(file string, src []byte) (Local, Keys, Diags) {
 	var local Local
 	keys, d := decode(file, src, &local, nil)
+	if id := local.ProjectID; id != nil && *id < 1 {
+		d.Errors.Add(diag(keys.Pos("project_id"), "project_id must be a positive integer, got %d", *id))
+	}
 	return local, keys, d
 }
 

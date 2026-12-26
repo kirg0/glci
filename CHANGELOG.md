@@ -8,6 +8,25 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `project_id` in `.glci/local.yml`: the value of `CI_PROJECT_ID`, a positive integer. Without
+  it glci still derives a stable made-up number from the project path.
+- `CI_MERGE_REQUEST_DIFF_BASE_SHA` in a synthesized merge request: the merge base of `HEAD` and
+  the base ref, or `origin/<default branch>` without one. It is undefined when a full clone
+  shows that the histories do not meet, and unknown when git cannot tell.
+
+### Changed
+
+- A tag together with the source `merge_request_event` or `external_pull_request_event` is
+  refused with code 3, whether flags, a profile or a fixture state them: GitLab creates no such
+  pipeline. When the environment of a CI job states one half and glci is told the other, the
+  half from the environment is ignored. `profiles suggest` no longer proposes such a pair.
+- `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` in a synthesized merge request is a branch name. A base
+  ref that names a tag, a SHA or a revision such as `HEAD~1` gives `CI_DEFAULT_BRANCH`, and
+  `upstream/main` gives `main`; both used to be copied as written. A name git does not know
+  (`--no-git`, an incomplete clone) is still copied as written.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added

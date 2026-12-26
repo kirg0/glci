@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/gitctx"
@@ -447,11 +448,29 @@ type synth struct {
 }
 
 func newSynth(f Facts) *synth {
+	// By the declared source, before the one of a child pipeline replaces it
+	f.Env = f.Profile.environ(f.Env)
+	if f.Downstream {
+		f.Profile.Source = sourceParentPipeline
+	}
 	s := &synth{f: f, ciMode: InsideCI(f.Env), defs: map[string]Def{}, built: map[string]Predef{}, busy: map[string]bool{}}
 	for _, d := range Table() {
 		s.defs[d.Name] = d
 	}
 	return s
+}
+
+func (p Profile) environ(env Environ) Environ {
+	if env == nil {
+		return nil
+	}
+	return func(name string) (string, bool) {
+		v, ok := env(name)
+		if name == "CI_COMMIT_TAG" && NeverForTag(p.Source) || name == "CI_PIPELINE_SOURCE" && p.Tag && NeverForTag(v) {
+			return "", false
+		}
+		return v, ok
+	}
 }
 
 func (s *synth) get(name string) Predef {
@@ -1065,7 +1084,6 @@ func (s *synth) mergeRequest(name string) Predef {
 	return unknown("the profile does not set it")
 }
 
-// TODO(ADR-0183): _DIFF_BASE_SHA is not synthesised, it needs git merge-base
 func (s *synth) synthesizedMR(name string) (Predef, bool) {
 	if s.f.Profile.Source != sourceMR {
 		return Predef{}, false
@@ -1075,6 +1093,8 @@ func (s *synth) synthesizedMR(name string) (Predef, bool) {
 		return s.mrFrom("CI_COMMIT_REF_NAME", "the source branch is CI_COMMIT_REF_NAME")
 	case "CI_MERGE_REQUEST_TARGET_BRANCH_NAME":
 		return s.mrTargetBranch()
+	case "CI_MERGE_REQUEST_DIFF_BASE_SHA":
+		return s.mrDiffBase()
 	case "CI_MERGE_REQUEST_ID", "CI_MERGE_REQUEST_IID", "CI_MERGE_REQUEST_DIFF_ID":
 		return mrValue("1", "the counters of a made-up merge request are 1"), true
 	case "CI_MERGE_REQUEST_REF_PATH":
@@ -1116,33 +1136,96 @@ func (s *synth) mrFrom(from, reason string) (Predef, bool) {
 	return mrValue(p.Value, reason), true
 }
 
-func mrValue(v, reason string) Predef {
-	return Predef{Value: v, Defined: true, Source: SourceMergeRequest,
-		Reason: "synthesized for merge_request_event: " + reason}
-}
+const synthesizedMRPrefix = "synthesized for merge_request_event: "
 
-const (
-	refsHeadsPrefix  = "refs/heads/"
-	refsOriginPrefix = "refs/remotes/origin/"
-	originPrefix     = "origin/"
-)
+func mrValue(v, reason string) Predef {
+	return Predef{Value: v, Defined: true, Source: SourceMergeRequest, Reason: synthesizedMRPrefix + reason}
+}
 
 func (s *synth) mrTargetBranch() (Predef, bool) {
 	base := s.f.Profile.BaseRef
-	for _, prefix := range []string{refsHeadsPrefix, refsOriginPrefix, originPrefix} {
-		if rest, ok := strings.CutPrefix(base, prefix); ok {
-			base = rest
+	if base == "" {
+		return s.mrFrom("CI_DEFAULT_BRANCH", "the target branch is CI_DEFAULT_BRANCH, no base ref was given")
+	}
+	name, asWritten := s.baseBranch(base)
+	switch {
+	case name == "":
+		return s.mrFrom("CI_DEFAULT_BRANCH", "the target branch is CI_DEFAULT_BRANCH, the base ref "+strconv.Quote(base)+" names no branch")
+	case asWritten:
+		return mrValue(name, "the target branch is "+name+", the base ref as written: git does not know it"), true
+	default:
+		return mrValue(name, "the target branch is "+name+", the branch of the base ref"), true
+	}
+}
 
-			break
+func (s *synth) baseBranch(base string) (name string, asWritten bool) {
+	if isRevision(base) {
+		return "", false
+	}
+	if strings.HasPrefix(base, "refs/") {
+		return branchOfRef(base), false
+	}
+	if rest, ok := strings.CutPrefix(base, "origin/"); ok {
+		return branchName(rest), false
+	}
+	if s.f.BaseRefName == nil {
+		return base, true
+	}
+	switch full := s.f.BaseRefName(base); full.State {
+	case gitctx.ValuePresent:
+		return branchOfRef(full.Text), false
+	case gitctx.ValueAbsent:
+		return "", false
+	default:
+		return base, true
+	}
+}
+
+func isRevision(ref string) bool {
+	return ref == "HEAD" || ref == "@" || isFullSHA(ref) || strings.HasPrefix(ref, "-") ||
+		strings.ContainsAny(ref, `~^:?*[\ `) || strings.Contains(ref, "..") || strings.Contains(ref, "@{") ||
+		strings.ContainsFunc(ref, unicode.IsControl)
+}
+
+func branchOfRef(full string) string {
+	if name, ok := strings.CutPrefix(full, "refs/heads/"); ok {
+		return branchName(name)
+	}
+	remote, ok := strings.CutPrefix(full, "refs/remotes/")
+	if !ok {
+		return ""
+	}
+	_, name, _ := strings.Cut(remote, "/")
+	return branchName(name)
+}
+
+func branchName(name string) string {
+	if name == "HEAD" || isFullSHA(name) {
+		return ""
+	}
+	return name
+}
+
+func (s *synth) mrDiffBase() (Predef, bool) {
+	if s.f.DiffBase == nil {
+		return Predef{}, false
+	}
+	base := "origin/" + s.f.Git.DefaultName.Text
+	if ref := s.f.Profile.BaseRef; ref != "" {
+		base = "the base ref " + strconv.Quote(ref)
+	}
+	switch sha := s.f.DiffBase(); sha.State {
+	case gitctx.ValuePresent:
+		return mrValue(sha.Text, "the merge base of "+base+" and HEAD"), true
+	case gitctx.ValueAbsent:
+		return Predef{Source: SourceMergeRequest, Reason: synthesizedMRPrefix + base + " and HEAD have unrelated histories"}, true
+	default:
+		why := "no merge base: " + sha.Reason
+		if p, ok := s.ask("CI_MERGE_REQUEST_DIFF_BASE_SHA", why); ok {
+			return p, true
 		}
+		return unknown(why), true
 	}
-	if base != "" && !isFullSHA(base) {
-		return mrValue(base, "the target branch is "+base+", the branch of the base ref"), true
-	}
-	if base != "" {
-		return s.mrFrom("CI_DEFAULT_BRANCH", "the target branch is CI_DEFAULT_BRANCH, the base ref is a commit sha and names no branch")
-	}
-	return s.mrFrom("CI_DEFAULT_BRANCH", "the target branch is CI_DEFAULT_BRANCH, no base ref was given")
 }
 
 func isFullSHA(text string) bool {

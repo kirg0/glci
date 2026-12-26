@@ -387,7 +387,7 @@ func TestDownstreamInheritsTheConfigPath(t *testing.T) {
 	t.Parallel()
 
 	root := testfs.TempDir(t)
-	parent := newRunVariables(t.Context(), root, LintOptions{Root: root, NoGit: true}, "main")
+	parent := newRunVariables(t.Context(), root, LintOptions{Root: root, NoGit: true}, vars.Local{DefaultBranch: "main"})
 	parent.configPath = "ci/root.yml"
 	child := parent.downstreamFor(bridge{trigger: &model.Trigger{}})
 	if got := child.facts().ConfigPath; got != "ci/root.yml" {

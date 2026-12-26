@@ -3,6 +3,8 @@ package config
 type Local struct {
 	DefaultBranch string `yaml:"default_branch"`
 
+	ProjectID *int64 `yaml:"project_id"`
+
 	PasswordCommand string `yaml:"password_command"`
 
 	AllowSecretHosts map[string][]string `yaml:"allow_secret_hosts"`

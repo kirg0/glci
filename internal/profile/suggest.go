@@ -133,6 +133,7 @@ type SuggestInput struct {
 	Sources       []string
 	DefaultBranch string
 	Defined       func(name string) bool
+	NeverForTag   func(source string) bool
 	Target        gitlabver.Target
 	// The number of suggestions the search stops at, the base included; 0 is no limit
 	Max int
@@ -162,7 +163,10 @@ func Suggest(in SuggestInput, run func(Candidate) (Outcome, bool)) SuggestResult
 		if cov.left == 0 || res.Resolves >= SuggestBudget || (in.Max > 0 && len(res.Suggested) >= in.Max) {
 			return false
 		}
-		c := apply(in.Base, dims, picks)
+		c, ok := apply(in, dims, picks)
+		if !ok {
+			return true
+		}
 		k := c.key()
 		if seen[k] {
 			return true
@@ -309,7 +313,8 @@ func product(sizes, combo []int, visit func([]pick) bool) bool {
 	}
 }
 
-func apply(base Candidate, dims []*dimension, picks []pick) Candidate {
+func apply(in SuggestInput, dims []*dimension, picks []pick) (Candidate, bool) {
+	base := in.Base
 	c := Candidate{
 		Source:    base.Source,
 		Ref:       base.Ref,
@@ -317,7 +322,7 @@ func apply(base Candidate, dims []*dimension, picks []pick) Candidate {
 		Variables: slices.Clone(base.Variables),
 		Unset:     slices.Clone(base.Unset),
 	}
-	tagRef := ""
+	tagged, tagRef := false, ""
 	for _, p := range picks {
 		d := dims[p.dim]
 		v := d.values[p.value]
@@ -327,7 +332,7 @@ func apply(base Candidate, dims []*dimension, picks []pick) Candidate {
 		case dimRef:
 			c.Ref = v.text
 		case dimTag:
-			c.Tag, tagRef = true, v.text
+			tagged, tagRef = true, v.text
 		case dimVariable:
 			if v.unset {
 				c.unset(d.name)
@@ -339,8 +344,14 @@ func apply(base Candidate, dims []*dimension, picks []pick) Candidate {
 	if tagRef != "" {
 		c.Ref = tagRef
 	}
+	if in.NeverForTag != nil && in.NeverForTag(c.Source) {
+		c.Tag = false
 
-	return c
+		return c, !tagged
+	}
+	c.Tag = c.Tag || tagged
+
+	return c, true
 }
 
 type dimKind int

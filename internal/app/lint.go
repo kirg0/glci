@@ -66,8 +66,8 @@ type LintOptions struct {
 	checkDone      func(check.ID)
 	childShown     map[string]bool
 	childConfigs   bool
-	baseRefPeers   []ProfileInput
-	baseRefChecked bool
+	profilePeers   []ProfileInput
+	profileChecked bool
 
 	// Texts of the warnings given once for the whole command
 	noted map[string]bool
@@ -228,7 +228,7 @@ func resolveRun(
 		newInclude = resolve.NewTemplateIncludePhase
 	}
 
-	variables := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch)
+	variables := newRunVariables(ctx, root, opts, localFacts(loaded.Local))
 	variables.server(loaded.Config.GitLab)
 	variables.configPath = configPathFact(root, opts.File, res.asTemplate)
 	variables.saved = res.saved
@@ -237,16 +237,16 @@ func resolveRun(
 	res.variables = variables
 
 	var checked []ProfileInput
-	if !opts.baseRefChecked {
+	if !opts.profileChecked {
 		checked = append(checked, opts.ProfileInput)
-		for _, p := range opts.baseRefPeers {
+		for _, p := range opts.profilePeers {
 			if !opts.profileApplied {
 				p = namedProfile(p, profiles)
 			}
 			checked = append(checked, p)
 		}
 	}
-	if bad := variables.baseRefErrors(checked); !bad.IsEmpty() {
+	if bad := variables.profileErrors(checked); !bad.IsEmpty() {
 		res.Diags.Append(bad)
 		emitWarnings(em, res.Warnings)
 		EmitDiags(em, res.Diags)

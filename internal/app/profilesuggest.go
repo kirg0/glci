@@ -88,8 +88,9 @@ func SuggestProfiles(ctx context.Context, command string, opts LintOptions, limi
 
 			return ok
 		},
-		Target: rulesTarget(seed.State.Target),
-		Max:    limit,
+		NeverForTag: vars.NeverForTag,
+		Target:      rulesTarget(seed.State.Target),
+		Max:         limit,
 	}, s.run)
 	if ctx.Err() != nil {
 		out.Err = canceled(ctx, em, nil)

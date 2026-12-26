@@ -10,13 +10,14 @@ import (
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/rules"
 	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 func TestRunVariablesGivesIncludeRulesNoTreeWithoutGit(t *testing.T) {
 	t.Parallel()
 
 	root := testfs.TempDir(t)
-	r := newRunVariables(context.Background(), root, LintOptions{NoGit: true, Environ: []string{}}, "main")
+	r := newRunVariables(context.Background(), root, LintOptions{NoGit: true, Environ: []string{}}, vars.Local{DefaultBranch: "main"})
 
 	if got := r.include().Exists(); got != nil {
 		t.Errorf("Exists() = %v under NoGit, want nil: every exists: clause is true with a reason", got)
@@ -55,7 +56,7 @@ func TestRunVariablesGivesIncludeRulesTheCommittedTree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r := newRunVariables(context.Background(), root, LintOptions{Environ: []string{}}, "main")
+	r := newRunVariables(context.Background(), root, LintOptions{Environ: []string{}}, vars.Local{DefaultBranch: "main"})
 	exists := r.include().Exists()
 	if exists == nil {
 		t.Fatal("Exists() = nil on a repository with a commit, want the tree of HEAD")

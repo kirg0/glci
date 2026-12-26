@@ -210,7 +210,7 @@ func (c *Changes) source(clause model.Changes, expand Expander) changeSet {
 
 func (c *Changes) compareTo(ref string) changeSet {
 	label := "compare_to " + strconv.Quote(ref)
-	head, why := c.head()
+	head, why := c.base.head()
 	if why != "" {
 		return none(label + " was not compared: " + why)
 	}
@@ -222,7 +222,7 @@ func (c *Changes) compareTo(ref string) changeSet {
 			return changeSet{err: &CompareToError{Ref: ref}}
 		}
 		return none(label + " names no commit in this clone, which is not known to be complete" +
-			c.incomplete() + ", so it may exist on the server")
+			c.base.incomplete() + ", so it may exist on the server")
 	default:
 		return none(label + " was not resolved: " + commit.Reason)
 	}
@@ -235,13 +235,13 @@ func (c *Changes) compareTo(ref string) changeSet {
 	}
 	set, failed := c.diff(ChangeSourceCompareTo, label, mb, head)
 	if failed != "" {
-		return none(failed + c.incomplete())
+		return none(failed + c.base.incomplete())
 	}
 	return set
 }
 
 func (c *Changes) gitChain() changeSet {
-	head, why := c.head()
+	head, why := c.base.head()
 	if why != "" {
 		return none("no base to compare with: " + why)
 	}
@@ -279,7 +279,7 @@ func (c *Changes) gitChain() changeSet {
 	if set, ok := step(ChangeSourceParent, "HEAD~1", parent); ok {
 		return set
 	}
-	return none("no base to compare with: " + strings.Join(failed, "; ") + c.incomplete())
+	return none("no base to compare with: " + strings.Join(failed, "; ") + c.base.incomplete())
 }
 
 func (c *Changes) baseRef(ref, head string) changeSet {
@@ -292,7 +292,7 @@ func (c *Changes) baseRef(ref, head string) changeSet {
 			return none(label + " names no commit in this clone")
 		}
 		return none(label + " names no commit in this clone, which is not known to be complete" +
-			c.incomplete() + ", so it may exist on the server")
+			c.base.incomplete() + ", so it may exist on the server")
 	default:
 		return none(label + " was not resolved: " + commit.Reason)
 	}
@@ -305,7 +305,7 @@ func (c *Changes) baseRef(ref, head string) changeSet {
 	}
 	set, failed := c.diff(ChangeSourceBaseRef, label, mb, head)
 	if failed != "" {
-		return none(failed + c.incomplete())
+		return none(failed + c.base.incomplete())
 	}
 	return set
 }
@@ -348,19 +348,57 @@ func (b Base) BaseRefMissing() bool {
 	return lookup(b.Repo, b.BaseRef).State == gitctx.ValueAbsent
 }
 
-func (c *Changes) head() (string, string) {
+// DiffBase is Absent only when the clone is complete and the histories do not meet. The base is the one
+// rules:changes of a merge request compares with, whatever Profile and Changed list
+func (b Base) DiffBase() gitctx.Value {
+	head, why := b.head()
+	if why != "" {
+		return gitctx.Unknown(why)
+	}
+	var label string
+	var commit gitctx.Value
+	switch def := b.Git.DefaultName; {
+	case b.BaseRef != "":
+		label, commit = "the base ref "+strconv.Quote(b.BaseRef), lookup(b.Repo, b.BaseRef)
+	case def.OK():
+		label, commit = "origin/"+def.Text, b.Repo.Commit(originRefs+def.Text)
+	default:
+		label, commit = "origin/<default>", def
+	}
+	if !commit.OK() {
+		return gitctx.Unknown(label + ": " + commit.Reason + b.incomplete())
+	}
+	mb := b.Repo.MergeBase(commit.Text, head)
+	if mb.OK() || mb.State == gitctx.ValueAbsent && b.Git.Shallow.Incomplete == gitctx.FlagNo {
+		return mb
+	}
+	return gitctx.Unknown(label + ": " + mb.Reason + b.incomplete())
+}
+
+func BaseRefName(nameOf func(ref string) gitctx.Value, ref string) gitctx.Value {
+	name := nameOf(ref)
+	if name.State != gitctx.ValueUnknown || strings.HasPrefix(ref, "refs/") {
+		return name
+	}
+	if remote := nameOf(originRefs + ref); remote.OK() {
+		return remote
+	}
+	return name
+}
+
+func (b Base) head() (string, string) {
 	switch {
-	case !c.base.Git.HeadSHA.OK():
-		return "", "HEAD: " + c.base.Git.HeadSHA.Reason
-	case c.base.Repo == nil:
+	case !b.Git.HeadSHA.OK():
+		return "", "HEAD: " + b.Git.HeadSHA.Reason
+	case b.Repo == nil:
 		return "", "git is not asked"
 	default:
-		return c.base.Git.HeadSHA.Text, ""
+		return b.Git.HeadSHA.Text, ""
 	}
 }
 
-func (c *Changes) incomplete() string {
-	sh := c.base.Git.Shallow
+func (b Base) incomplete() string {
+	sh := b.Git.Shallow
 	if sh.Incomplete != gitctx.FlagYes {
 		return ""
 	}

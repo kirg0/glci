@@ -197,7 +197,7 @@ func composeCrossed(ctx context.Context, command string, sec plannedSection, fla
 	o := sec.opts
 	o.runLevelShown = true
 	o.profileApplied = false
-	o.baseRefChecked = false
+	o.profileChecked = false
 	o.ProfileInput = flags
 	var out []CompositionSection
 	eachResolved(ctx, command, o, profileInputs(flags, names), func(_ int, kind string, pr ProfileResult, runErr error) {

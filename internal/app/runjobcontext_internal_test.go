@@ -12,6 +12,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 type pingCountingRuntime struct {
@@ -41,7 +42,7 @@ func contextResult(t *testing.T, root string) (CheckResult, LintOptions, *pingCo
 	opts := LintOptions{Root: root, NoGit: true}
 	var res CheckResult
 	res.root = root
-	res.variables = newRunVariables(context.Background(), root, opts, "main")
+	res.variables = newRunVariables(context.Background(), root, opts, vars.Local{DefaultBranch: "main"})
 	res.env = check.NewEnv(check.EnvOptions{Runtime: rt, DockerHost: zzzEndpoint})
 
 	return res, opts, rt

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -27,49 +28,96 @@ type runVariables struct {
 	saved []vars.Var
 	git   *gitctx.Context
 
-	localDefaultBranch string
-	serverURL          string
-	serverVersion      string
-	configPath         string
-	downstream         *downstreamVars
+	local         vars.Local
+	serverURL     string
+	serverVersion string
+	configPath    string
+	downstream    *downstreamVars
 
 	secrets func() ([]vars.Var, error)
 	notes   *errs.List
 	scan    *nameScan
-	tags    *tagMessages
+	memo    *gitMemo
 }
 
 // The jobs of a run read the facts at once
-type tagMessages struct {
+type gitMemo struct {
 	mu   sync.Mutex
-	read map[string]gitctx.Value
+	read map[gitQuestion]gitctx.Value
 }
 
-func (r *runVariables) tagMessage(tag string) gitctx.Value {
-	r.tags.mu.Lock()
-	defer r.tags.mu.Unlock()
-	if v, ok := r.tags.read[tag]; ok {
+type gitQuestion struct {
+	about gitSubject
+	ref   string
+}
+
+type gitSubject uint8
+
+const (
+	aboutTagMessage gitSubject = iota
+	aboutBaseRefName
+	aboutDiffBase
+)
+
+func (a *gitMemo) to(q gitQuestion, ask func() gitctx.Value) gitctx.Value {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if v, ok := a.read[q]; ok {
 		return v
 	}
-	v := gitctx.Reader{Root: r.root, NoGit: r.opts.NoGit}.TagMessage(r.ctx, tag)
-	r.tags.read[tag] = v
+	v := ask()
+	a.read[q] = v
 
 	return v
 }
 
-func newRunVariables(ctx context.Context, root string, opts LintOptions, localDefaultBranch string) *runVariables {
+func (r *runVariables) tagMessage(tag string) gitctx.Value {
+	return r.memo.to(gitQuestion{aboutTagMessage, tag}, func() gitctx.Value {
+		return gitctx.Reader{Root: r.root, NoGit: r.opts.NoGit}.TagMessage(r.ctx, tag)
+	})
+}
+
+func (r *runVariables) baseRefName(ref string) gitctx.Value {
+	if r.opts.NoGit {
+		return gitctx.Unknown("git is not asked")
+	}
+
+	return r.memo.to(gitQuestion{aboutBaseRefName, ref}, func() gitctx.Value {
+		return rules.BaseRefName(r.differ().RefName, ref)
+	})
+}
+
+// Not off changesBase: that reads the predefined variables, and they ask here
+func (r *runVariables) diffBase() gitctx.Value {
+	ref := r.opts.BaseRef
+
+	return r.memo.to(gitQuestion{aboutDiffBase, ref}, func() gitctx.Value {
+		return rules.Base{BaseRef: ref, Git: r.gitContext(), Repo: r.repo()}.DiffBase()
+	})
+}
+
+func localFacts(local config.Local) vars.Local {
+	out := vars.Local{DefaultBranch: local.DefaultBranch}
+	if local.ProjectID != nil {
+		out.ProjectID = strconv.FormatInt(*local.ProjectID, 10)
+	}
+
+	return out
+}
+
+func newRunVariables(ctx context.Context, root string, opts LintOptions, local vars.Local) *runVariables {
 	if opts.noted == nil {
 		opts.noted = map[string]bool{}
 	}
 
 	return &runVariables{
-		ctx:                ctx,
-		root:               root,
-		opts:               opts,
-		localDefaultBranch: localDefaultBranch,
-		notes:              &errs.List{},
-		scan:               &nameScan{},
-		tags:               &tagMessages{read: map[string]gitctx.Value{}},
+		ctx:   ctx,
+		root:  root,
+		opts:  opts,
+		local: local,
+		notes: &errs.List{},
+		scan:  &nameScan{},
+		memo:  &gitMemo{read: map[gitQuestion]gitctx.Value{}},
 	}
 }
 
@@ -111,7 +159,7 @@ func (r *runVariables) exists() *rules.Exists {
 		return nil
 	}
 
-	return rules.NewExists(gitctx.Differ{Root: r.root, Git: gitctx.CLI{}, Ctx: r.ctx}, head.Text)
+	return rules.NewExists(r.differ(), head.Text)
 }
 
 func (r *runVariables) mask(text string) string {

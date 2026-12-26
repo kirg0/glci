@@ -60,7 +60,8 @@ type ProfileInput struct {
 	Unset      []vars.Var
 	Manual     []string
 
-	BaseRefOrigin string
+	// Empty when the flag states the value
+	SourceOrigin, TagOrigin, BaseRefOrigin string
 }
 
 // An undeclared default is the minimal profile: the flags name the run, ADR-0250 D1
@@ -107,7 +108,7 @@ func (p ProfileInput) setOn(s *vars.Store) {
 // A field stated wins over the flag; ref and changes stay links of their own chains, ADR-0183 D3
 type profileFields struct {
 	source, ref, baseRef string
-	baseRefOrigin        string
+	origin               string
 	tag, protected       *bool
 	changes              []string
 	variables            []vars.Var
@@ -121,20 +122,23 @@ func (f profileFields) stated() bool {
 func (f profileFields) over(in ProfileInput) ProfileInput {
 	out := in
 	if f.source != "" {
-		out.Source = f.source
+		out.Source, out.SourceOrigin = f.source, f.origin
 	}
 	if f.ref != "" {
 		out.ProfileRef = f.ref
-		out.RefTag = false
+		out.RefTag, out.TagOrigin = false, ""
 	}
 	if f.tag != nil {
-		out.RefTag = *f.tag
+		out.RefTag, out.TagOrigin = *f.tag, ""
+		if *f.tag {
+			out.TagOrigin = f.origin
+		}
 	}
 	if f.protected != nil {
 		out.Protected = *f.protected
 	}
 	if f.baseRef != "" {
-		out.BaseRef, out.BaseRefOrigin = f.baseRef, f.baseRefOrigin
+		out.BaseRef, out.BaseRefOrigin = f.baseRef, f.origin
 	}
 	if f.changes != nil {
 		out.Changes = slices.Clone(f.changes)
@@ -194,13 +198,13 @@ func FixtureProfile(fx config.Fixture, flags ProfileInput, profiles map[string]p
 func fixtureFields(fx config.Fixture) profileFields {
 	origin := "fixture " + fx.Path
 	f := profileFields{
-		source:        fx.Source,
-		ref:           fx.Ref,
-		baseRef:       fx.BaseRef,
-		baseRefOrigin: origin,
-		tag:           fx.Tag,
-		protected:     fx.Protected,
-		changes:       fx.Changes,
+		source:    fx.Source,
+		ref:       fx.Ref,
+		baseRef:   fx.BaseRef,
+		origin:    origin,
+		tag:       fx.Tag,
+		protected: fx.Protected,
+		changes:   fx.Changes,
 	}
 	for _, v := range fx.Variables.Entries {
 		f.variables = append(f.variables, profileVariable(v.Name, v.Value, origin))
@@ -212,13 +216,13 @@ func fixtureFields(fx config.Fixture) profileFields {
 func NamedProfile(p profile.Profile, flags ProfileInput) ProfileInput {
 	origin := "profile " + p.Name
 	f := profileFields{
-		source:        p.Source,
-		ref:           p.Ref,
-		baseRef:       p.BaseRef,
-		baseRefOrigin: "profile " + strconv.Quote(p.Name),
-		tag:           p.Tag,
-		protected:     p.Protected,
-		changes:       p.Changes,
+		source:    p.Source,
+		ref:       p.Ref,
+		baseRef:   p.BaseRef,
+		origin:    "profile " + strconv.Quote(p.Name),
+		tag:       p.Tag,
+		protected: p.Protected,
+		changes:   p.Changes,
 	}
 	for _, name := range slices.Sorted(maps.Keys(p.Variables)) {
 		f.variables = append(f.variables, profileVariable(name, p.Variables[name], origin))
@@ -267,21 +271,19 @@ func (r *runVariables) profile() vars.Profile {
 }
 
 func (r *runVariables) facts() vars.Facts {
-	p := r.profile()
-	if r.downstream != nil {
-		p.Source = sourceParentPipeline
-	}
-
 	return vars.Facts{
 		Git:           r.gitContext(),
-		Profile:       p,
+		Profile:       r.profile(),
+		Downstream:    r.downstream != nil,
 		RefFlag:       r.opts.Ref,
 		Env:           vars.LookupIn(r.opts.Environ),
-		Local:         vars.Local{DefaultBranch: r.localDefaultBranch},
+		Local:         r.local,
 		ServerURL:     r.serverURL,
 		ServerVersion: r.serverVersion,
 		ConfigPath:    r.configPath,
 		TagMessage:    r.tagMessage,
+		BaseRefName:   r.baseRefName,
+		DiffBase:      r.diffBase,
 	}
 }
 
@@ -290,7 +292,7 @@ func (r *runVariables) gitContext() gitctx.Context {
 		git, _ := gitctx.Reader{
 			Root:          r.root,
 			NoGit:         r.opts.NoGit,
-			DefaultBranch: vars.DefaultBranchNamer(vars.LookupIn(r.opts.Environ), r.localDefaultBranch),
+			DefaultBranch: vars.DefaultBranchNamer(vars.LookupIn(r.opts.Environ), r.local.DefaultBranch),
 		}.Read(r.ctx)
 		r.git = &git
 	}
@@ -323,5 +325,9 @@ func (r *runVariables) repo() rules.Repo {
 		return nil
 	}
 
+	return r.differ()
+}
+
+func (r *runVariables) differ() gitctx.Differ {
 	return gitctx.Differ{Root: r.root, Git: gitctx.CLI{}, Ctx: r.ctx}
 }

@@ -36,6 +36,23 @@ func (d Differ) Commit(ref string) Value {
 	}
 }
 
+// RefName is the full name of the ref a name stands for. Absent is a revision that is no ref, or a name
+// several refs share; Unknown is a name git does not know
+func (d Differ) RefName(name string) Value {
+	if name == "" || strings.HasPrefix(name, "-") {
+		return Absent("git has no ref named " + strconv.Quote(name))
+	}
+	out, err := d.Git.Run(d.Ctx, d.Root, "rev-parse", "--verify", "--quiet", "--symbolic-full-name", name)
+	if err != nil {
+		return Unknown(why(err))
+	}
+	full := firstLine(out)
+	if full == "" {
+		return Absent(strconv.Quote(name) + " is a revision, not the name of one ref")
+	}
+	return Present(full)
+}
+
 func (d Differ) MergeBase(a, b string) Value {
 	out, err := d.Git.Run(d.Ctx, d.Root, "merge-base", a, b)
 	switch code, ran := status(err); {

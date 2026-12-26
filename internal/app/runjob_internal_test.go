@@ -1094,7 +1094,7 @@ func TestNewJobTablesPassesOnlyDeclaredSecrets(t *testing.T) {
 		{Name: "ZZZ_UNDECLARED", Value: zzzSecret, Masked: true, Level: vars.LevelSecret},
 		{Name: "ZZZ_DECLARED", Value: "zzz-v2", Masked: true, Level: vars.LevelSecret},
 	}
-	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, "main")
+	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, vars.Local{DefaultBranch: "main"})
 	if !slices.ContainsFunc(res.stored, func(v vars.Var) bool { return v.Value == zzzSecret }) {
 		t.Fatal("the fixture does not hold the undeclared secret: the test would prove nothing")
 	}
@@ -1128,7 +1128,7 @@ func TestNewJobTablesTakesHostEnvironmentOnlyOnRequest(t *testing.T) {
 
 	environ := []string{"ZZZ_HOST_ONLY=zzz-host"}
 	var res CheckResult
-	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, "main")
+	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, vars.Local{DefaultBranch: "main"})
 
 	with, _ := newJobTables(res, LintOptions{HostEnv: true, Environ: environ}, vars.Facts{ProjectDir: zzzProjectDir}).of(zzzJob(nil), 1, time.Time{})
 	if !slices.Contains(with.env, "ZZZ_HOST_ONLY=zzz-host") {
@@ -1264,7 +1264,7 @@ func TestJobTablesResourceGroup(t *testing.T) {
 	t.Parallel()
 
 	var res CheckResult
-	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, "main")
+	res.variables = newRunVariables(context.Background(), testfs.TempDir(t), LintOptions{}, vars.Local{DefaultBranch: "main"})
 	tables := newJobTables(res, LintOptions{}, vars.Facts{ProjectDir: zzzProjectDir})
 
 	tests := []struct {

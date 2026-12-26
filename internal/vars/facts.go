@@ -15,6 +15,7 @@ type Environ func(name string) (string, bool)
 type Facts struct {
 	Git                     gitctx.Context
 	Profile                 Profile
+	Downstream              bool
 	RefFlag                 string
 	Env                     Environ
 	Local                   Local
@@ -25,6 +26,8 @@ type Facts struct {
 	ProjectDir              string
 	ConfigPath              string
 	TagMessage              func(tag string) gitctx.Value
+	BaseRefName             func(ref string) gitctx.Value
+	DiffBase                func() gitctx.Value
 	PipelineID, PipelineIID int
 	PipelineFlag            int
 	Now                     time.Time

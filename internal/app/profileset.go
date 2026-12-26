@@ -42,7 +42,7 @@ func ResolveProfiles(ctx context.Context, command string, opts LintOptions, prof
 	}
 
 	peers := opts
-	peers.baseRefPeers = profiles[1:]
+	peers.profilePeers = profiles[1:]
 	first, err := resolveProfile(ctx, command, peers, profiles[0], em)
 	out := ProfileSetResult{Profiles: []ProfileResult{first}, Resolves: 1}
 	if err != nil {
@@ -105,12 +105,12 @@ func (r LintResult) variablesFor(opts LintOptions, p ProfileInput) *runVariables
 	}
 	base := r.variables.opts
 	base.ProfileInput = p
-	v := newRunVariables(r.variables.ctx, r.root, base, r.loaded.Local.DefaultBranch)
+	v := newRunVariables(r.variables.ctx, r.root, base, localFacts(r.loaded.Local))
 	git := r.variables.gitContext()
 	v.files, v.saved, v.git = r.variables.files, r.variables.saved, &git
 	v.secrets = r.variables.secrets
 	v.serverURL, v.serverVersion = r.variables.serverURL, r.variables.serverVersion
-	v.configPath, v.tags = r.variables.configPath, r.variables.tags
+	v.configPath, v.memo = r.variables.configPath, r.variables.memo
 
 	return v
 }

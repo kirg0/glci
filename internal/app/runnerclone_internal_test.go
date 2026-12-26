@@ -14,6 +14,7 @@ import (
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/rules"
 	"github.com/kirg0/glci/internal/testfs"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const (
@@ -217,7 +218,7 @@ func TestChangesTakeTheMergeBaseOnARunnerClone(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			r := newRunVariables(context.Background(), runnerClone(t, upstream, 0, tt.refspec), LintOptions{Environ: tt.environ}, "")
+			r := newRunVariables(context.Background(), runnerClone(t, upstream, 0, tt.refspec), LintOptions{Environ: tt.environ}, vars.Local{})
 			d, err := rules.NewChanges(r.changesBase()).Eval(model.Changes{Paths: []string{"docs/**/*"}}, nil)
 			if err != nil {
 				t.Fatalf("Eval: %v", err)

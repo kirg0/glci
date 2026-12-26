@@ -21,8 +21,6 @@ import (
 // MAX_NESTED_CHILDREN of app/services/ci/create_downstream_pipeline_service.rb
 const maxNestedChildren = 2
 
-const sourceParentPipeline = "parent_pipeline"
-
 type downstreamVars struct {
 	carried []vars.Var
 	guesses map[string]errs.List

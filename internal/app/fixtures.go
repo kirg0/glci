@@ -198,9 +198,9 @@ func planSections(ctx context.Context, command string, opts LintOptions, pattern
 	inputs := make([]ProfileInput, 0, len(plan.sections))
 	for i := range plan.sections {
 		inputs = append(inputs, plan.sections[i].opts.ProfileInput)
-		plan.sections[i].opts.baseRefChecked = true
+		plan.sections[i].opts.profileChecked = true
 	}
-	if bad := newRunVariables(ctx, root, opts, loaded.Local.DefaultBranch).baseRefErrors(inputs); !bad.IsEmpty() {
+	if bad := newRunVariables(ctx, root, opts, localFacts(loaded.Local)).profileErrors(inputs); !bad.IsEmpty() {
 		plan.diags, plan.err, plan.sections = bad, bad, nil
 		EmitDiags(em, plan.diags)
 	}

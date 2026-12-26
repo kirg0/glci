@@ -106,13 +106,13 @@ release`. Some commands also refuse flags that make no sense for them, with code
 |---|---|
 | `-p`, `--profile` | profile from `profiles:` of `.glci/config.yml`; default `default`. The fields of the profile win over the flags below, except `manual`, which adds to `--manual` |
 | `--source` | `CI_PIPELINE_SOURCE`, one of the values listed under [`profiles.<name>.source`](#profiles) |
-| `--ref` | branch or tag: `refs/tags/NAME` is a tag, `refs/heads/NAME` and a bare name a branch |
+| `--ref` | branch or tag: `refs/tags/NAME` is a tag, `refs/heads/NAME` and a bare name a branch. A tag together with the source `merge_request_event` or `external_pull_request_event` is refused with code 3: GitLab creates no such pipeline |
 | `--var` | variable as `KEY=VAL`, split at the first `=`, repeatable |
 | `--var-file` | file of variables, repeatable, the last one wins; `.yml` and `.yaml` are YAML, anything else dotenv |
 | `--host-env` | let the whole environment of the host act as a variable source |
 | `--strict-vars` | expanding an undefined variable is an error instead of an empty string |
 | `--ignore-var` | pattern of variable names never reported as undefined, repeatable |
-| `--base-ref` | base of the comparison for `rules:changes`; must name a commit of a full clone |
+| `--base-ref` | base of the comparison for `rules:changes` and of `CI_MERGE_REQUEST_DIFF_BASE_SHA`; must name a commit of a full clone. In a merge request, a branch given here is `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`; with a tag, a SHA or `HEAD~1` that name is `CI_DEFAULT_BRANCH`. A name git does not know (`--no-git`, an incomplete clone) is taken as written |
 | `--changed` | treat this path as changed for `rules:changes` instead of asking git, repeatable |
 
 ### Resolution
