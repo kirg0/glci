@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "26_cycle_declared_backwards",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  variables:\n    B: $A\n    A: $B\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  variables:\n    B: \"$A\"\n    A: \"$B\"\n",
+    "includes": []
+  }
+}

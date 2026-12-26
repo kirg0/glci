@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "206_tag_then_key_tag",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".a: !foo\n  !bar k: v\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".a\":\n  k: v\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "39_parallel_string_and_retry_3",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel: '2'\n  retry: 3\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config must be less than or equal to 2",
+      "jobs:test:parallel should be an integer or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel: '2'\n  retry: 3\n",
+    "includes": []
+  }
+}

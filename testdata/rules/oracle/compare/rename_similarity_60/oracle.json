@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "rename_similarity_60",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj_old:\n  script: [x]\n  rules:\n    - changes:\n        paths: [old.txt]\n        compare_to: rt-cmp-ten\nj_new:\n  script: [x]\n  rules:\n    - changes:\n        paths: [new.txt]\n        compare_to: rt-cmp-ten\nj_any:\n  script: [x]\n  rules:\n    - changes:\n        paths: ['*']\n        compare_to: rt-cmp-ten\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj_old:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - old.txt\n      compare_to: rt-cmp-ten\nj_new:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - new.txt\n      compare_to: rt-cmp-ten\nj_any:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - \"*\"\n      compare_to: rt-cmp-ten\n",
+    "includes": []
+  }
+}

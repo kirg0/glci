@@ -94,7 +94,7 @@ func (p workflowPhase) decide(res *model.WorkflowResult, wfRules []model.Workflo
 	list := decisionRules(wfRules)
 	d, err := rules.Decide(list, ctx)
 	re, isRule := errors.AsType[*rules.RuleError](err)
-	if cte, ok := errors.AsType[*rules.CompareToError](err); ok && isRule && cte.Ref != "" && !cte.Null {
+	if cte, ok := errors.AsType[*rules.CompareToError](err); ok && isRule && !cte.Null {
 		err = nil
 		noCompareTo(&d, re.Index, compareToNoCommit(raw.Mask(cte.Ref)))
 	}

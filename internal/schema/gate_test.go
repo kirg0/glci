@@ -110,6 +110,19 @@ func TestGateWordsTheDiagnostic(t *testing.T) {
 			state:  gitlabver.KeyAvailable,
 		},
 		{
+			name:   "a root image before it was deprecated",
+			path:   "top.image",
+			target: "12.0",
+			state:  gitlabver.KeyAvailable,
+		},
+		{
+			name:   "a root image on the release that deprecated it",
+			path:   "top.image",
+			target: "12.1",
+			state:  gitlabver.KeyDeprecated,
+			want:   "image is deprecated since GitLab 12.1, target version is 12.1",
+		},
+		{
 			name:   "a key with no boundary on an ancient target",
 			path:   "job.script",
 			target: "8.0",
@@ -224,6 +237,8 @@ func TestMandatoryKeysGateOnTheReleaseBeforeTheirs(t *testing.T) {
 		{name: "rules:interruptible", before: "16.9", at: "16.10"},
 		{name: "run", before: "17.3", at: "17.4"},
 		{name: "manual_confirmation", before: "16.11", at: "17.0"},
+		{name: "cache:key:files_commits", before: "18.3", at: "18.4"},
+		{name: "default:cache:key:files_commits", before: "18.3", at: "18.4"},
 	}
 
 	d := newDict(t)

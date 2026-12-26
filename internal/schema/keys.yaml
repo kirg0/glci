@@ -42,11 +42,12 @@
 #                 written, refused where it is not.
 #   value_type    the general validator the server judges the value with, and
 #                 so the sentence it prints: string, array_of_strings,
-#                 nested_array_of_strings, array_of_strings_or_string. Written
-#                 only where the server's source shows the validator, with a
-#                 note naming it; a key without it checks no scalar type,
-#                 because the server turns many values into strings. forms
-#                 must say what value_type says.
+#                 nested_array_of_strings, array_of_strings_or_string,
+#                 array_of_integers_or_integer. Written only where the
+#                 server's source shows the validator, with a note naming it;
+#                 a key without it checks no scalar type, because the server
+#                 turns many values into strings. forms must say what
+#                 value_type says.
 #   attribute     the server validates the key as an attribute of its parent:
 #                 the sentence reads <parent> <key> should be ..., with the
 #                 underscores of the key as spaces, not <location> config
@@ -77,17 +78,23 @@ keys:
   - path: top.after_script
     state: supported
     forms: [scalar, seq]
+    deprecated_in: "12.1"
     doc: "commands appended to every job, unless the job overrides them"
+    note: "doc/ci/yaml/README.md: defined globally is deprecated from v12.1.0, not at v12.0.0; use default"
 
   - path: top.before_script
     state: supported
     forms: [scalar, seq]
+    deprecated_in: "12.1"
     doc: "commands prepended to every job, unless the job overrides them"
+    note: "doc/ci/yaml/README.md: defined globally is deprecated from v12.1.0, not at v12.0.0; use default"
 
   - path: top.cache
     state: supported
     forms: [map, seq]
+    deprecated_in: "12.1"
     doc: "default cache for every job"
+    note: "doc/ci/yaml/README.md: defined globally is deprecated from v12.1.0, not at v12.0.0; use default"
     children:
       - path: top.cache.key
         state: supported
@@ -101,7 +108,9 @@ keys:
           - path: top.cache.key.files_commits
             state: supported
             forms: [seq]
+            since: "18.4"
             doc: "files whose last commits make up the key"
+            note: "lib/gitlab/ci/config/entry/key.rb: absent at v18.3.0, present at v18.4.0, no feature flag"
           - path: top.cache.key.prefix
             state: supported
             forms: [scalar]
@@ -400,7 +409,9 @@ keys:
               - path: top.default.cache.key.files_commits
                 state: supported
                 forms: [seq]
+                since: "18.4"
                 doc: "files whose last commits make up the key"
+                note: "lib/gitlab/ci/config/entry/key.rb: absent at v18.3.0, present at v18.4.0, no feature flag"
               - path: top.default.cache.key.prefix
                 state: supported
                 forms: [scalar]
@@ -573,12 +584,17 @@ keys:
               - downstream_project_trigger_resolved_to_empty
               - always
             value_text: retry
+            value_type: array_of_strings_or_string
+            attribute: true
             doc: "failures worth retrying"
-            note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always"
+            note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always; array_of_strings_or_string in lib/gitlab/ci/config/entry/retry.rb at v18.11.9-ee"
           - path: top.default.retry.exit_codes
             state: supported
             forms: [scalar, seq]
+            value_type: array_of_integers_or_integer
+            attribute: true
             doc: "exit codes worth retrying"
+            note: "array_of_integers_or_integer in lib/gitlab/ci/config/entry/retry.rb at v18.11.9-ee"
       - path: top.default.services
         state: supported
         forms: [seq]
@@ -649,7 +665,9 @@ keys:
   - path: top.image
     state: supported
     forms: [scalar, map]
+    deprecated_in: "12.1"
     doc: "default container image for every job"
+    note: "doc/ci/yaml/README.md: defined globally is deprecated from v12.1.0, not at v12.0.0; use default"
     children:
       - path: top.image.name
         state: supported
@@ -808,7 +826,9 @@ keys:
     state: supported
     forms: [seq]
     element: service
+    deprecated_in: "12.1"
     doc: "containers started alongside every job"
+    note: "doc/ci/yaml/README.md: defined globally is deprecated from v12.1.0, not at v12.0.0; use default"
     children:
       - path: top.services.name
         state: supported
@@ -1344,7 +1364,9 @@ keys:
           - path: job.cache.key.files_commits
             state: supported
             forms: [seq]
+            since: "18.4"
             doc: "files whose last commits make up the key"
+            note: "lib/gitlab/ci/config/entry/key.rb: absent at v18.3.0, present at v18.4.0, no feature flag"
           - path: job.cache.key.prefix
             state: supported
             forms: [scalar]
@@ -1845,12 +1867,17 @@ keys:
           - downstream_project_trigger_resolved_to_empty
           - always
         value_text: retry
+        value_type: array_of_strings_or_string
+        attribute: true
         doc: "failures worth retrying"
-        note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always"
+        note: "Ci::Build.failure_reasons at v19.2.0-ee (52 keys, none removed since 18.11.9) + always; array_of_strings_or_string in lib/gitlab/ci/config/entry/retry.rb at v18.11.9-ee"
       - path: job.retry.exit_codes
         state: supported
         forms: [scalar, seq]
+        value_type: array_of_integers_or_integer
+        attribute: true
         doc: "exit codes worth retrying"
+        note: "array_of_integers_or_integer in lib/gitlab/ci/config/entry/retry.rb at v18.11.9-ee"
 
   - path: job.rules
     state: supported

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "34_parallel_unknown_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel: {bogus: 1}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel config contains unknown keys: bogus",
+      "jobs:test:parallel config missing required keys: matrix"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel:\n    bogus: 1\n",
+    "includes": []
+  }
+}

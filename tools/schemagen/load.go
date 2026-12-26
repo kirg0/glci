@@ -69,19 +69,21 @@ func valueTextNames() map[string]string {
 
 func valueTypeNames() map[string]string {
 	return map[string]string{
-		"string":                     "TypeString",
-		"array_of_strings":           "TypeArrayOfStrings",
-		"nested_array_of_strings":    "TypeNestedArrayOfStrings",
-		"array_of_strings_or_string": "TypeArrayOfStringsOrString",
+		"string":                       "TypeString",
+		"array_of_strings":             "TypeArrayOfStrings",
+		"nested_array_of_strings":      "TypeNestedArrayOfStrings",
+		"array_of_strings_or_string":   "TypeArrayOfStringsOrString",
+		"array_of_integers_or_integer": "TypeArrayOfIntegersOrInteger",
 	}
 }
 
 func valueTypeForms() map[string][]string {
 	return map[string][]string{
-		"string":                     {"scalar"},
-		"array_of_strings":           {"seq"},
-		"nested_array_of_strings":    {"seq"},
-		"array_of_strings_or_string": {"scalar", "seq"},
+		"string":                       {"scalar"},
+		"array_of_strings":             {"seq"},
+		"nested_array_of_strings":      {"seq"},
+		"array_of_strings_or_string":   {"scalar", "seq"},
+		"array_of_integers_or_integer": {"scalar", "seq"},
 	}
 }
 

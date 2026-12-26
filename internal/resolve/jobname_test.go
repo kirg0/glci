@@ -159,12 +159,12 @@ func TestJobnameAgainstTheOracle(t *testing.T) {
 					laxErrs = append(laxErrs, s)
 				}
 			}
-			laxWarns = append(laxWarns, diagMessages(st.Warnings)...)
+			laxWarns = append(laxWarns, oracleWarnings(st.Warnings)...)
 			lax, _ := resolveThroughTyped(t, tc.input, resolve.TypedPhaseOptions{AllowUnknownKeys: true})
 			if diff := cmp.Diff(laxErrs, diagMessages(lax.Diag), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("errors with --allow-unknown-keys (-want +glci):\n%s\nthe flag lowers an unknown key only; cfg.jobname stays an error (SPEC §9.8)", diff)
 			}
-			if diff := cmp.Diff(laxWarns, diagMessages(lax.Warnings), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(laxWarns, oracleWarnings(lax.Warnings), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("warnings with --allow-unknown-keys (-want +glci):\n%s", diff)
 			}
 		})

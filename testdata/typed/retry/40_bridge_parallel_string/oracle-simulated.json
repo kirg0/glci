@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "40_bridge_parallel_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  trigger: {project: a/b}\n  parallel: '2'\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel should be an integer or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  trigger:\n    project: a/b\n  parallel: '2'\n",
+    "includes": []
+  }
+}

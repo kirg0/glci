@@ -641,8 +641,8 @@ func TestExpandedSelfReference(t *testing.T) {
 			wantDiag: `circular variable reference detected: ["A", "A"]`,
 		},
 		{
-			name: "a pair across two slots, order of the names not measured on the instance (tail 629)",
-			why:  "the project A refers to B and the job B refers back to A; glci names the component in declared order, the server order is open",
+			name: "a pair across two slots",
+			why:  "the project A refers to B and the job B refers back to A; the walk starts at the job variable and names the component in the order it is discovered",
 			chain: []vars.Var{
 				{Name: "A", Value: "$B", Level: vars.LevelSecret},
 				{Name: "B", Value: "$A", Level: vars.LevelJob},

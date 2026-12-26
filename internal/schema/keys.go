@@ -86,6 +86,7 @@ const (
 	TypeArrayOfStrings
 	TypeNestedArrayOfStrings
 	TypeArrayOfStringsOrString
+	TypeArrayOfIntegersOrInteger
 )
 
 func (v ValueType) String() string {
@@ -98,6 +99,8 @@ func (v ValueType) String() string {
 		return "nested_array_of_strings"
 	case TypeArrayOfStringsOrString:
 		return "array_of_strings_or_string"
+	case TypeArrayOfIntegersOrInteger:
+		return "array_of_integers_or_integer"
 	default:
 		return "value_type(" + strconv.Itoa(int(v)) + ")"
 	}

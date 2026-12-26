@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "25_max_3_and_when_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: 3, when: bogus}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry max must be less than or equal to 2"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: 3\n    when: bogus\n",
+    "includes": []
+  }
+}

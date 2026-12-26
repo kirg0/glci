@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "31_parallel_float_whole",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel: 2.0\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel config must be an integer"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel: 2.0\n",
+    "includes": []
+  }
+}

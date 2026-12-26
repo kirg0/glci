@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "207_two_tags_in_flow",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".a: [!foo !bar x]\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): did not find expected ',' or ']' while parsing a flow sequence at line 1 column 5"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

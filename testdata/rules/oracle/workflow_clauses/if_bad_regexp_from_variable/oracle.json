@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_bad_regexp_from_variable",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  P: /(/\nworkflow:\n  rules:\n    - if: $CI_COMMIT_BRANCH =~ $P\n    - when: always\nprobe:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  P: \"/(/\"\nworkflow:\n  rules:\n  - if: \"$CI_COMMIT_BRANCH =~ $P\"\n  - when: always\nprobe:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

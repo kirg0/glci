@@ -24,7 +24,7 @@ const (
 	ruleProbeEmpty     = "The resulting pipeline would have been empty."
 )
 
-var ruleProbeGroups = []string{"clauses", "compare", "exists", "policy", "workflow_vars", "pipelines"}
+var ruleProbeGroups = []string{"clauses", "compare", "exists", "policy", "workflow_vars", "workflow_clauses", "pipelines"}
 
 var ruleProbeCorrelation = regexp.MustCompile(` \([0-9A-Z]{26}\)$`)
 
@@ -454,6 +454,9 @@ func checkRuleProbeProfile(t *testing.T, c ruleProbeCase, root string) []string 
 	case strings.HasPrefix(first, ruleProbeDidNotRun) || strings.HasPrefix(first, ruleProbeEmpty):
 		if len(got.included) != 0 {
 			return []string{fmt.Sprintf("list: the instance says %q, glci lists the jobs %q", first, got.included)}
+		}
+		if strings.HasPrefix(first, ruleProbeDidNotRun) && got.hasCode("pipe.rules") {
+			return []string{fmt.Sprintf("list: the instance says %q, glci fails the rules with %q", first, got.messages())}
 		}
 	case sim.Response.Valid:
 		if want := sim.jobNames(); got.code != 0 || !slices.Equal(want, got.included) {

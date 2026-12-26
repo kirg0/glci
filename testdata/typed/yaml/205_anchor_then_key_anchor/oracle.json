@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "205_anchor_then_key_anchor",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".a: &x\n  &y k: v\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".a\":\n  k: v\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

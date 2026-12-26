@@ -182,7 +182,7 @@ type Key struct {
     Children     []*Key      // nested schema
     Values       []string    // closed list of values, if it is closed (when, pull_policy)
     ValueText    ValueText   // style of the server text on a miss: one_of/pull_policy/unknown_value/retry
-    ValueType    ValueType   // type the server's shared validator checks: string, array_of_strings, nested_array_of_strings, array_of_strings_or_string
+    ValueType    ValueType   // type the server's shared validator checks: string, array_of_strings, nested_array_of_strings, array_of_strings_or_string, array_of_integers_or_integer
     Attribute    bool        // judged as an attribute of the parent: "<parent> <key> should be ...", not "<location> config should be ..."
     Bridge       bool        // a key of a bridge job (one with trigger: or needs: and no script: or run:), checked against the bridge list
     BridgeValues []string    // the values a bridge accepts where they differ from Values (when without delayed)

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/kirg0/glci/internal/resolve"
 	"github.com/kirg0/glci/internal/rules"
 	"github.com/kirg0/glci/internal/schema"
@@ -65,15 +67,12 @@ func TestRetryWhenAcceptsEveryListedValue(t *testing.T) {
 	}
 }
 
-func TestRetryWhenOfAnIntegerIsNotInTheList(t *testing.T) {
+func TestRetryWhenOfAnIntegerIsRefusedByItsType(t *testing.T) {
 	t.Parallel()
 
 	texts, _ := typeBody(t, "build:\n  script: [make]\n  retry: {max: 1, when: 1}\n")
-	if len(texts) == 0 {
-		t.Fatal("retry when: 1 is accepted")
-	}
-	if !slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, "not included in the list") }) {
-		t.Errorf("no sentence says the value is not included in the list: %v", texts)
+	if diff := cmp.Diff([]string{"retry when should be an array of strings or a string"}, texts); diff != "" {
+		t.Errorf("retry when: 1 (-want +got):\n%s", diff)
 	}
 }
 

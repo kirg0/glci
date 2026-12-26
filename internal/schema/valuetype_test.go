@@ -20,6 +20,7 @@ func TestValueTypeLabels(t *testing.T) {
 		{schema.TypeArrayOfStrings, "array_of_strings"},
 		{schema.TypeNestedArrayOfStrings, "nested_array_of_strings"},
 		{schema.TypeArrayOfStringsOrString, "array_of_strings_or_string"},
+		{schema.TypeArrayOfIntegersOrInteger, "array_of_integers_or_integer"},
 	}
 
 	for _, c := range cases {
@@ -42,10 +43,11 @@ func TestTypedKeysCarryTheFormsOfTheirType(t *testing.T) {
 
 	d := newDict(t)
 	wantForms := map[schema.ValueType]schema.Form{
-		schema.TypeString:                 schema.FormScalar,
-		schema.TypeArrayOfStrings:         schema.FormSeq,
-		schema.TypeNestedArrayOfStrings:   schema.FormSeq,
-		schema.TypeArrayOfStringsOrString: schema.FormScalar | schema.FormSeq,
+		schema.TypeString:                   schema.FormScalar,
+		schema.TypeArrayOfStrings:           schema.FormSeq,
+		schema.TypeNestedArrayOfStrings:     schema.FormSeq,
+		schema.TypeArrayOfStringsOrString:   schema.FormScalar | schema.FormSeq,
+		schema.TypeArrayOfIntegersOrInteger: schema.FormScalar | schema.FormSeq,
 	}
 
 	typed := 0
@@ -61,7 +63,7 @@ func TestTypedKeysCarryTheFormsOfTheirType(t *testing.T) {
 
 		want, known := wantForms[k.ValueType]
 		if !known {
-			t.Errorf("%s has value type %d, outside the four", k.Path, int(k.ValueType))
+			t.Errorf("%s has value type %d, outside the five", k.Path, int(k.ValueType))
 
 			continue
 		}
@@ -94,6 +96,10 @@ func TestKeysTheServerValidatesByTypeAreTyped(t *testing.T) {
 		{"job.artifacts.reports.junit", schema.TypeArrayOfStringsOrString},
 		{"job.artifacts.reports.api_fuzzing", schema.TypeArrayOfStringsOrString},
 		{"job.artifacts.reports.dotenv", schema.TypeArrayOfStringsOrString},
+		{"job.retry.when", schema.TypeArrayOfStringsOrString},
+		{"top.default.retry.when", schema.TypeArrayOfStringsOrString},
+		{"job.retry.exit_codes", schema.TypeArrayOfIntegersOrInteger},
+		{"top.default.retry.exit_codes", schema.TypeArrayOfIntegersOrInteger},
 	}
 
 	for _, c := range cases {

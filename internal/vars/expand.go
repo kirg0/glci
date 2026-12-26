@@ -452,7 +452,8 @@ func (c Collection) cycles(only map[string]bool) [][]string {
 			}
 		}
 		if len(names) > 1 {
-			out = append(out, c.declared(names))
+			slices.Reverse(names)
+			out = append(out, names)
 		}
 	}
 	for _, name := range c.order {
@@ -465,14 +466,6 @@ func (c Collection) cycles(only map[string]bool) [][]string {
 			}
 		}
 	}
-	return out
-}
-
-func (c Collection) declared(names []string) []string {
-	out := slices.Clone(names)
-	slices.SortStableFunc(out, func(a, b string) int {
-		return slices.Index(c.order, a) - slices.Index(c.order, b)
-	})
 	return out
 }
 

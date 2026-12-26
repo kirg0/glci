@@ -1,0 +1,3 @@
+test:
+  script: echo
+  retry: {max: 1, exit_codes: [1, '5']}

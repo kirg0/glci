@@ -1,0 +1,36 @@
+{
+  "ref": "rt-cmp-rename-similarity-40",
+  "branches": [
+    {
+      "name": "rt-cmp-ten",
+      "from": "",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "old.txt",
+              "content": "line0--0\nline1--1\nline2--2\nline3--3\nline4--4\nline5--5\nline6--6\nline7--7\nline8--8\nline9--9\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rt-cmp-rename-similarity-40",
+      "from": "rt-cmp-ten",
+      "commits": [
+        {
+          "actions": [
+            {
+              "action": "move",
+              "file_path": "new.txt",
+              "previous_path": "old.txt",
+              "content": "line0--0\nline1--1\nline2--2\nline3--3\nedit4++4\nedit5++5\nedit6++6\nedit7++7\nedit8++8\nedit9++9\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

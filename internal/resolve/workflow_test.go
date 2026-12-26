@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/gitctx"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/provenance"
@@ -834,5 +835,34 @@ func TestTypedCarriesInheritIntoTheModel(t *testing.T) {
 				t.Errorf("Job.Inherit (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestWorkflowEmptyCompareToCreatesNoPipeline(t *testing.T) {
+	t.Parallel()
+
+	for _, compareTo := range []string{"''", "$EMPTY"} {
+		src := "variables: {EMPTY: ''}\nworkflow:\n  rules:\n    - changes:\n        paths: [a]\n        compare_to: " + compareTo +
+			"\n    - when: always\nj:\n  script: [make]\n"
+		changes := rules.NewChanges(rules.Base{
+			Source: "push",
+			Git: gitctx.Context{
+				HeadSHA: gitctx.Present("0123456789abcdef0123456789abcdef01234567"),
+				Shallow: gitctx.Shallow{Incomplete: gitctx.FlagNo},
+			},
+			Repo: absentRepo{},
+		})
+		st, diags := runWorkflow(t, src, resolve.WorkflowOptions{Changes: changes})
+		if !diags.IsEmpty() {
+			t.Errorf("compare_to %s: %v, want no diagnostics", compareTo, diags)
+		}
+		if st.Workflow.Created || st.Workflow.Err != nil {
+			t.Errorf("compare_to %s: Created %v, Err %v, want false, nil", compareTo, st.Workflow.Created, st.Workflow.Err)
+		}
+		const want = "compare_to is empty, so it names no commit; GitLab creates no pipeline"
+		evaluations := st.Workflow.Decision.Evaluations
+		if len(evaluations) != 1 || len(evaluations[0].Clauses) != 1 || evaluations[0].Clauses[0].Reason != want {
+			t.Errorf("compare_to %s: evaluations %+v, want one changes clause with the reason %q", compareTo, evaluations, want)
+		}
 	}
 }

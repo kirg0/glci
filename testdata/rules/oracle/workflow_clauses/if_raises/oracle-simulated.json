@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_raises",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: boolean\n      default: true\n---\nvariables:\n  E: \"e\"\nworkflow:\n  rules:\n    - if: \"$E && \\\"x\\\" =~ $[[ inputs.t ]]\"\n    - when: always\nprobe:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "status": 500,
+  "response": {
+    "message": "500 Internal Server Error"
+  }
+}

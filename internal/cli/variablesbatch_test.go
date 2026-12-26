@@ -167,7 +167,7 @@ func TestVarExpandFailsAnIncludedJobWithACycle(t *testing.T) {
 		ci   string
 	}{
 		{"root and job variables", "variables:\n  A: $B\nj:\n  script: [make]\n  variables:\n    B: $A\n"},
-		{"rules variables", "j:\n  script: [make]\n  variables:\n    A: $B\n  rules:\n    - when: always\n      variables:\n        B: $A\n"},
+		{"a rule variable that would break the cycle", "variables:\n  A: $B\nj:\n  script: [make]\n  variables:\n    B: $A\n  rules:\n    - variables:\n        B: x\n"},
 	}
 	for _, tc := range closed {
 		t.Run(tc.name, func(t *testing.T) {
@@ -186,6 +186,19 @@ func TestVarExpandFailsAnIncludedJobWithACycle(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("rules variables", func(t *testing.T) {
+		t.Parallel()
+
+		const ci = "j:\n  script: [make]\n  variables:\n    A: $B\n  rules:\n    - when: always\n      variables:\n        B: $A\n"
+		got := runCLI(t, variablesArgs("list", treeDir(t, map[string]string{".gitlab-ci.yml": ci})))
+		if got.code != 0 || strings.Contains(got.stderr, "var.expand") {
+			t.Errorf("exit code = %d, stderr %q, want 0 and no var.expand: GitLab looks for a cycle without rules:variables", got.code, got.stderr)
+		}
+		if diff := cmp.Diff([]string{"j"}, variablesListedJobs(got.stdout)); diff != "" {
+			t.Errorf("listed jobs (-want +got):\n%s", diff)
+		}
+	})
 
 	t.Run("check", func(t *testing.T) {
 		t.Parallel()

@@ -57,6 +57,8 @@ var varsSimulatedDiffers = []string{
 	"01_cycle_two", "02_cycle_three", "03_cycles_two_independent",
 	"06_project_variable_cycle_with_job", "17_workflow_compare_to_invalid_ref",
 	"19_self_reference_project_and_job",
+	"20_cycle_three_reverse", "21_cycle_entered_from_outside", "22_cycle_root_and_job", "23_cycle_job_and_root",
+	"24_cycle_two_references", "26_cycle_declared_backwards", "27_cycle_key_in_root_and_job",
 }
 
 func varsCycleTexts(t *testing.T, decls []varsSimDecl) []string {
@@ -241,22 +243,47 @@ func TestVarsCycleTextsOfTheServer(t *testing.T) {
 
 	tests := []struct {
 		name string
-		want string
+		want []string
 	}{
-		{"01_cycle_two", `a: circular variable reference detected: ["A", "B"]`},
-		{"02_cycle_three", `a: circular variable reference detected: ["A", "B", "C"]`},
-		{"03_cycles_two_independent", `a: circular variable reference detected: ["A", "B"], ["C", "D"]`},
-		{"06_project_variable_cycle_with_job", `a: circular variable reference detected: ["J", "P"]`},
+		{"01_cycle_two", []string{`a: circular variable reference detected: ["A", "B"]`}},
+		{"02_cycle_three", []string{`a: circular variable reference detected: ["A", "B", "C"]`}},
+		{"03_cycles_two_independent", []string{`a: circular variable reference detected: ["A", "B"], ["C", "D"]`}},
+		{"06_project_variable_cycle_with_job", []string{`a: circular variable reference detected: ["J", "P"]`}},
+		{"20_cycle_three_reverse", []string{`a: circular variable reference detected: ["A", "C", "B"]`}},
+		{"21_cycle_entered_from_outside", []string{`a: circular variable reference detected: ["C", "A", "B"]`}},
+		{"22_cycle_root_and_job", []string{`a: circular variable reference detected: ["A", "B"]`}},
+		{"23_cycle_job_and_root", []string{`a: circular variable reference detected: ["B", "A"]`}},
+		{"24_cycle_two_references", []string{`a: circular variable reference detected: ["A", "C", "B"]`}},
+		{"25_cycle_root_job_and_rule", nil},
+		{"26_cycle_declared_backwards", []string{`a: circular variable reference detected: ["B", "A"]`}},
+		{"27_cycle_key_in_root_and_job", []string{`a: circular variable reference detected: ["A", "B"]`}},
+		{"28_cycle_job_and_rule", nil},
 	}
 	for _, tt := range tests {
 		sim := loadVarsSimulated(t, tt.name)
 		if sim.Signature.Instance.Version != gitlabver.OracleInstance().String() {
 			t.Skipf("answer taken on %s, the oracle instance is %s", sim.Signature.Instance.Version, gitlabver.OracleInstance())
 		}
-		if diff := cmp.Diff([]string{tt.want}, sim.Response.Errors); diff != "" {
+		if diff := cmp.Diff(tt.want, sim.Response.Errors, cmpopts.EquateEmpty()); diff != "" {
 			t.Errorf("%s simulated errors (-want +golden):\n%s", tt.name, diff)
 		}
+		if diff := cmp.Diff(sim.Response.Errors, jobCycleTexts(t, tt.name), cmpopts.EquateEmpty()); diff != "" {
+			t.Errorf("%s (-oracle +glci):\n%s", tt.name, diff)
+		}
 	}
+}
+
+func jobCycleTexts(t *testing.T, name string) []string {
+	t.Helper()
+
+	st, _ := resolveThroughTyped(t, readLintInput(t, varsCasesDir, name), resolve.TypedPhaseOptions{})
+	if !st.Diag.IsEmpty() {
+		t.Fatalf("%s: phases 1 to 8 = %v, want no errors", name, diagMessages(st.Diag))
+	}
+	seedInstances(t, st)
+	project := varsIncludeVariables(t, name).Collection
+
+	return diagMessages(runPhase(t, resolve.NewJobRulesPhase(resolve.JobRulesOptions{Variables: project}), st))
 }
 
 type varsProjectVariable struct {

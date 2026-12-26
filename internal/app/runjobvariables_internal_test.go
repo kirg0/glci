@@ -55,12 +55,29 @@ func TestJobTableResolvesAReferenceToAnyLevel(t *testing.T) {
 func TestRunJobStartsOverACycleOutsideTheRulesStore(t *testing.T) {
 	t.Parallel()
 
-	got := runFake(t, jobSetup{
-		rj: func(rj *model.ResolvedJob) { rj.Env = zzzVars("A", "$B") },
-		rc: func(c *jobRunContext) {
-			c.tables.secrets = []vars.Var{{Name: "B", Value: "$A", Level: vars.LevelSecret}}
+	for name, setup := range map[string]jobSetup{
+		"a secret closes it": {
+			rj: func(rj *model.ResolvedJob) { rj.Env = zzzVars("A", "$B") },
+			rc: func(c *jobRunContext) {
+				c.tables.secrets = []vars.Var{{Name: "B", Value: "$A", Level: vars.LevelSecret}}
+			},
 		},
-	})
+		"a rule variable closes it": {
+			rj: func(rj *model.ResolvedJob) { rj.Env = zzzVars("A", "$B", "B", "$A") },
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			checkJobStartsOverACycle(t, setup)
+		})
+	}
+}
+
+func checkJobStartsOverACycle(t *testing.T, setup jobSetup) {
+	t.Helper()
+
+	got := runFake(t, setup)
 	if got.err != nil || len(got.jobs.created) != 1 {
 		t.Fatalf("err = %v, containers = %d, want nil and 1: a cycle is a warning, the job starts", got.err, len(got.jobs.created))
 	}

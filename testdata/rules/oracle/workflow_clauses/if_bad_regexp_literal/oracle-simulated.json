@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "if_bad_regexp_literal",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $CI_COMMIT_BRANCH =~ /(/\n    - when: always\nprobe:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$CI_COMMIT_BRANCH =~ /(/\"\n  - when: always\nprobe:\n  script:\n  - x\n",
+    "includes": [],
+    "jobs": []
+  }
+}

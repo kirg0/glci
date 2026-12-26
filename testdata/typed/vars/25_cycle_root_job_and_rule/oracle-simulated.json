@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "25_cycle_root_job_and_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  C: $A\na:\n  script: [echo]\n  variables:\n    B: $C\n  rules:\n    - if: '\"1\" == \"1\"'\n      variables:\n        A: $B\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  C: \"$A\"\na:\n  script:\n  - echo\n  variables:\n    B: \"$C\"\n  rules:\n  - if: '\"1\" == \"1\"'\n    variables:\n      A: \"$B\"\n",
+    "includes": []
+  }
+}

@@ -279,6 +279,45 @@ func TestWithDefaultsFillsInWhatTheProjectDidNotState(t *testing.T) {
 	}
 }
 
+func TestTagsLimitAppearsInItsRelease(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		version string
+		want    int
+		limited bool
+	}{
+		{"14.2", 0, false},
+		{"14.3", 50, true},
+		{"25.0", 50, true},
+	}
+	for _, tt := range tests {
+		if got, limited := targetAt(t, tt.version).TagsLimit(); got != tt.want || limited != tt.limited {
+			t.Errorf("target %s: TagsLimit = %d, %v, want %d, %v", tt.version, got, limited, tt.want, tt.limited)
+		}
+	}
+
+	var zero gitlabver.Target
+	if got, limited := zero.TagsLimit(); got != 50 || !limited {
+		t.Errorf("the zero Target: TagsLimit = %d, %v, want 50, true", got, limited)
+	}
+}
+
+func TestCommandsNestingLimitFollowsTheVersionOfTheTarget(t *testing.T) {
+	t.Parallel()
+
+	for version, want := range map[string]int{"12.0": 2, "13.8": 2, "13.9": 10, "25.0": 10} {
+		if got := targetAt(t, version).CommandsNestingLimit(); got != want {
+			t.Errorf("target %s: CommandsNestingLimit = %d, want %d", version, got, want)
+		}
+	}
+
+	var zero gitlabver.Target
+	if got := zero.CommandsNestingLimit(); got != 10 {
+		t.Errorf("the zero Target: CommandsNestingLimit = %d, want 10", got)
+	}
+}
+
 func TestComponentsLimitFollowsTheVersionOfTheTarget(t *testing.T) {
 	t.Parallel()
 

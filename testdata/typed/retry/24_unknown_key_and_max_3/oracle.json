@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "24_unknown_key_and_max_3",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: 3, bogus: 1}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config contains unknown keys: bogus",
+      "retry max must be less than or equal to 2"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: 3\n    bogus: 1\n",
+    "includes": []
+  }
+}

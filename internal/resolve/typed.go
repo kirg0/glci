@@ -41,6 +41,7 @@ const (
 	textHash            = "config should be a hash"
 	textBoolOrStrings   = "should be a bool or array of strings"
 	textCommands        = "config should be a string or a nested array of strings up to %d levels deep"
+	textCommandsOneDeep = "config should be a string or an array containing strings and arrays of strings"
 	textScriptBlank     = "can't be blank"
 	textOneOf           = "should be one of: "
 	textString          = "should be a string"
@@ -68,7 +69,6 @@ const (
 	tagsKey               = "tags"
 	jobTagsPath           = schema.SectionJob + "." + tagsKey
 	defaultTagsPath       = schema.SectionTop + "." + defaultKey + "." + tagsKey
-	tagsLimit             = 50
 )
 
 // The rules of a trigger:include are Entry::Include::Rules, refused as cfg.rules like those of include:
@@ -79,9 +79,6 @@ func structureCheck(path string) string {
 
 	return checkSchema
 }
-
-// Not version-gated: the version that introduced the limit is unknown, SPEC §23 item 18
-const commandsNesting = 10
 
 const nestedStringsLevels = 10
 
@@ -443,6 +440,12 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	if environmentEntry(k) && !t.environment(entry, here) {
 		return false
 	}
+	if retryEntry(k) {
+		return t.retry(entry, k, accepted)
+	}
+	if retryMaxEntry(k) {
+		return t.retryMax(entry)
+	}
 	if jobAllowFailureEntry(k) && !t.jobAllowFailure(entry, loc) {
 		return false
 	}
@@ -452,8 +455,15 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 		// Null passes: the server answers it per key, and a guess would refuse valid configurations
 		return true
 	}
+	if form == schema.FormSeq && k.Path == schema.SectionJob+"."+parallelKey {
+		return false
+	}
 	if k.ValueType != 0 {
 		if !t.valueType(entry, k, loc, here) {
+			if k.ValueText == schema.ValueRetry && form == schema.FormSeq {
+				t.values(entry, k, loc, here)
+			}
+
 			return false
 		}
 	} else if !k.Accepts(form) {
@@ -604,12 +614,16 @@ func (t *typer) commands(entry yamlutil.Entry, k *schema.Key, loc, here string) 
 	if !ok || v == nil {
 		return true
 	}
-	if nestedStrings(v, commandsNesting) {
+	limit := t.target.CommandsNestingLimit()
+	if nestedStrings(v, limit) {
 		return true
 	}
 
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
-		serverText(here, fmt.Sprintf(textCommands, commandsNesting))))
+	text := fmt.Sprintf(textCommands, limit)
+	if limit <= gitlabver.CommandsNestedOnce {
+		text = textCommandsOneDeep
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, text)))
 
 	return false
 }
@@ -843,6 +857,9 @@ func judgeType(vt schema.ValueType, v any) (string, bool) {
 		return fmt.Sprintf(textNestedStrings, nestedStringsLevels), isArray && nestedStrings(v, nestedStringsLevels)
 	case schema.TypeArrayOfStringsOrString:
 		return textStringsOrString, isString || stringItems(v)
+	case schema.TypeArrayOfIntegersOrInteger:
+		_, isInteger := integerValue(v)
+		return textIntegers, isInteger || integerItems(v)
 	}
 
 	return "", true
@@ -906,11 +923,12 @@ func (t *typer) tagsLimit(entry yamlutil.Entry, k *schema.Key, here string) bool
 		return true
 	}
 	items, isSequence := yamlutil.Sequence(entry.Value)
-	if !isSequence || len(items) < tagsLimit {
+	limit, limited := t.target.TagsLimit()
+	if !isSequence || !limited || len(items) < limit {
 		return true
 	}
 
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, fmt.Sprintf(textTagsLimit, tagsLimit))))
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, fmt.Sprintf(textTagsLimit, limit))))
 
 	return false
 }

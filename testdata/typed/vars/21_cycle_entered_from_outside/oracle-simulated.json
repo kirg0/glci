@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "21_cycle_entered_from_outside",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  variables:\n    X: $C\n    A: $B\n    B: $C\n    C: $A\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "a: circular variable reference detected: [\"C\", \"A\", \"B\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  variables:\n    X: \"$C\"\n    A: \"$B\"\n    B: \"$C\"\n    C: \"$A\"\n",
+    "includes": []
+  }
+}

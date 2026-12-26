@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "compare_to_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes:\n        paths: [a]\n        compare_to:\n    - when: always\nprobe:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to:\n  - when: always\nprobe:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

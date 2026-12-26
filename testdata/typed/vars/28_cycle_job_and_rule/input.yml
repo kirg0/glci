@@ -1,0 +1,8 @@
+a:
+  script: [echo]
+  variables:
+    A: $B
+  rules:
+    - when: always
+      variables:
+        B: $A

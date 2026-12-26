@@ -17,12 +17,15 @@ import (
 const (
 	visibleCasesDir = "../../testdata/typed/visible"
 	entriesCasesDir = "../../testdata/typed/entries"
+	retryCasesDir   = "../../testdata/typed/retry"
 )
 
 var entryCodes = []struct {
 	pattern *regexp.Regexp
 	code    string
 }{
+	{regexp.MustCompile(`^retry (?:config|max|when|exit codes) .+$`), "cfg.schema"},
+	{regexp.MustCompile(`^jobs:(?P<job>[^:]+):parallel (?:config |should be an integer or a hash$)`), "cfg.schema"},
 	{regexp.MustCompile(`^jobs (?P<job>\S+) config should implement the script:, run:, or trigger: keyword$`), "cfg.script"},
 	{regexp.MustCompile(`^jobs:(?P<job>[^:]+) config should contain either a trigger or a needs:pipeline$`), "cfg.script"},
 	{regexp.MustCompile(`^jobs config should contain at least one visible job$`), "cfg.jobs"},
@@ -117,6 +120,12 @@ func TestEntriesAgainstTheOracle(t *testing.T) {
 	t.Parallel()
 
 	runEntryOracleSet(t, "entries", entriesCasesDir, entriesDivergences, knownEntriesDivergences)
+}
+
+func TestRetryAndParallelAgainstTheOracle(t *testing.T) {
+	t.Parallel()
+
+	runEntryOracleSet(t, "retry", retryCasesDir, map[string]jobnameDivergence{}, 0)
 }
 
 func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]jobnameDivergence, known int) {
@@ -238,7 +247,7 @@ func runEntryOracleSet(t *testing.T, set, dir string, divergences map[string]job
 func TestVisibleAndEntriesSimulatedIsASubsetOfStatic(t *testing.T) {
 	t.Parallel()
 
-	for _, dir := range []string{visibleCasesDir, entriesCasesDir} {
+	for _, dir := range []string{visibleCasesDir, entriesCasesDir, retryCasesDir} {
 		cases := loadLintCases(t, dir)
 		fewer := 0
 		for _, tc := range cases {

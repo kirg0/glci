@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "42_when_integer_in_list",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: 1, when: [always, 5]}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry when should be an array of strings or a string",
+      "retry when contains unknown values: 5"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: 1\n    when:\n    - always\n    - 5\n",
+    "includes": []
+  }
+}

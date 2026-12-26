@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "27_parallel_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  parallel: true\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel should be an integer or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  parallel: true\n",
+    "includes": []
+  }
+}

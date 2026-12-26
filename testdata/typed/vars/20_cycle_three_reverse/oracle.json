@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "20_cycle_three_reverse",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "a:\n  script: [echo]\n  variables:\n    A: $C\n    B: $A\n    C: $B\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\na:\n  script:\n  - echo\n  variables:\n    A: \"$C\"\n    B: \"$A\"\n    C: \"$B\"\n",
+    "includes": []
+  }
+}

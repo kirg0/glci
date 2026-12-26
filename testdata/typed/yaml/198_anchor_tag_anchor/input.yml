@@ -1,0 +1,3 @@
+.a: &x !foo &y z
+test:
+  script: echo

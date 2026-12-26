@@ -1,0 +1,4 @@
+.a: !foo !bar
+.b: 1
+test:
+  script: echo

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math/big"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -89,6 +90,13 @@ func appendTypedLines(lines []string, path string, value any) []string {
 	}
 }
 
+// Ratchet: the cases compared by the class of the refusal alone, because glci words a syntax error its own way
+const libyamlRefusalRatchet = 13
+
+func libyamlRefusal(texts []string) bool {
+	return len(texts) == 1 && strings.HasPrefix(texts[0], "(<unknown>): did not find expected ")
+}
+
 func TestYAMLAgainstTheOracle(t *testing.T) {
 	t.Parallel()
 
@@ -105,7 +113,17 @@ func TestYAMLAgainstTheOracle(t *testing.T) {
 			t.Errorf("divergence %q names tail %d, which has no reason", name, div.tail)
 		}
 	}
-	t.Logf("%d yaml cases, %d known divergence(s)", len(cases), len(knownYAMLDivergences))
+	byClass := 0
+	for _, tc := range cases {
+		if _, diverges := knownYAMLDivergences[tc.name]; !diverges && libyamlRefusal(distinctTexts(tc.oracle.Response.Errors)) {
+			byClass++
+		}
+	}
+	if byClass != libyamlRefusalRatchet {
+		t.Errorf("%d cases are compared by the class of the refusal alone, the ratchet says %d: change both in one diff",
+			byClass, libyamlRefusalRatchet)
+	}
+	t.Logf("%d yaml cases, %d known divergence(s), %d compared by class", len(cases), len(knownYAMLDivergences), byClass)
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -156,7 +174,11 @@ func TestYAMLAgainstTheOracle(t *testing.T) {
 
 				return
 			}
-			if errsDiff != "" {
+			if libyamlRefusal(want) {
+				if len(st.Diag.Errs) != 1 || st.Diag.Errs[0].Code != "cfg.yaml" || !strings.HasPrefix(st.Diag.Errs[0].Msg, "YAML syntax error: ") {
+					t.Errorf("the server refuses the syntax with %q, glci says %v, want one cfg.yaml syntax error", want, st.Diag)
+				}
+			} else if errsDiff != "" {
 				t.Errorf("errors (-oracle +glci):\n%s", errsDiff)
 			}
 			if mergedDiff != "" {

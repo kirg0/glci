@@ -384,6 +384,35 @@ func TestRealChangedRenameFlagKeepsAddAndModifyApart(t *testing.T) {
 	}
 }
 
+func TestRealChangedIgnoresTheRenameLimitOfTheConfiguration(t *testing.T) {
+	t.Parallel()
+
+	r := newRepo(t)
+	bodies := map[string]string{
+		"one": "alpha\nbeta\ngamma\ndelta\nepsilon\nzeta\n",
+		"two": "1111\n2222\n3333\n4444\n5555\n6666\n",
+	}
+	for name, body := range bodies {
+		r.write(name+"-old.txt", body)
+	}
+	r.commitAll("base")
+	base := r.git("rev-parse", "HEAD")
+	for name, body := range bodies {
+		r.git("mv", name+"-old.txt", name+"-new.txt")
+		r.write(name+"-new.txt", body+"edited\n")
+	}
+	r.commitAll("rename")
+	r.git("config", "diff.renameLimit", "1")
+
+	if raw := r.git("diff", "--name-only", "--find-renames", base, "HEAD"); !strings.Contains(raw, "-old.txt") {
+		t.Fatalf("git finds both renames under diff.renameLimit=1, so the case proves nothing:\n%s", raw)
+	}
+	got := sorted(changedWithRenames(t, r.differ(), base, "HEAD", true))
+	if diff := cmp.Diff([]string{"one-new.txt", "two-new.txt"}, got); diff != "" {
+		t.Errorf("two inexact renames under diff.renameLimit=1 (-want +got):\n%s", diff)
+	}
+}
+
 func TestDifferChangedAsksGitForTheModeOfTheFlag(t *testing.T) {
 	t.Parallel()
 
@@ -392,7 +421,7 @@ func TestDifferChangedAsksGitForTheModeOfTheFlag(t *testing.T) {
 		ask     string
 	}{
 		{renames: false, ask: "diff --name-only -z --no-renames a b"},
-		{renames: true, ask: "diff --name-only -z --find-renames a b"},
+		{renames: true, ask: "diff --name-only -z --find-renames -l1000 a b"},
 	} {
 		git := &fakeGit{t: t, answers: map[string]answer{tc.ask: {out: "x\x00"}}}
 		got, err := (gitctx.Differ{Root: ".", Git: git, Ctx: context.Background()}).Changed("a", "b", tc.renames)

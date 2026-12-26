@@ -1,0 +1,4 @@
+test:
+  script: echo
+  retry: 3
+  parallel: '2'

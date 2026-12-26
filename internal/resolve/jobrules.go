@@ -141,10 +141,12 @@ func circularVariables(rj *model.ResolvedJob, run jobRun) errs.List {
 	if !rj.Included || rj.Err != nil {
 		return diags
 	}
-	if run.acyclic(rj.Env) {
+	// Seed::Build looks for a cycle in yaml_variables, which rules:variables are not merged into
+	env := matrixEnv(rj.Variables, rj.Matrix)
+	if run.acyclic(env) {
 		return diags
 	}
-	raw, _ := run.layer(rj.Env, model.Variables{}, nil)
+	raw, _ := run.layer(env, model.Variables{}, nil)
 	_, cycles := raw.ExpandAll(vars.Options{})
 	for _, e := range cycles.Errs {
 		diags.Add(errs.New(checkVarExpand, jobPos(rj.Job), rj.Name+": "+e.Msg))
@@ -233,15 +235,15 @@ func pipeRulesError(job string, list []model.Rule, jobAt errs.Position, err erro
 	if job != "" {
 		msg = re.SeedText(job)
 	}
-	hint := compareToNoCommit(mask(cte.Ref))
-	if cte.Ref == "" {
-		hint = "compare_to is empty, so it names no commit; GitLab creates no pipeline"
-	}
 
-	return errs.New(checkPipeRules, at, msg).WithHint(hint), true
+	return errs.New(checkPipeRules, at, msg).WithHint(compareToNoCommit(mask(cte.Ref))), true
 }
 
 func compareToNoCommit(ref string) string {
+	if ref == "" {
+		return "compare_to is empty, so it names no commit; GitLab creates no pipeline"
+	}
+
 	return "compare_to " + strconv.Quote(ref) + " names no commit, and this clone is complete; GitLab creates no pipeline"
 }
 

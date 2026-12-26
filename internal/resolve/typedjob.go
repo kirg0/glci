@@ -507,7 +507,7 @@ func allowFailureOf(file string, n yamlutil.Node) *model.AllowFailure {
 
 	af := &model.AllowFailure{}
 	for _, field := range fields {
-		if field.Key == "exit_codes" {
+		if field.Key == exitCodesKey {
 			af.ExitCodes = intsOf(field.Value)
 		}
 	}
@@ -527,11 +527,11 @@ func retryOf(file string, n yamlutil.Node) *model.Retry {
 	r := &model.Retry{}
 	for _, field := range fields {
 		switch field.Key {
-		case "max":
-			r.Max, _ = intOf(field.Value)
+		case maxKey:
+			r.Max = retryMaxOf(field.Value)
 		case whenKey:
 			r.When = stringsOf(field.Value)
-		case "exit_codes":
+		case exitCodesKey:
 			r.ExitCodes = intsOf(field.Value)
 		}
 	}

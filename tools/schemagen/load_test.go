@@ -427,6 +427,7 @@ func TestGeneratorAcceptsEveryValueTypeWithItsForms(t *testing.T) {
 		{valueType: "array_of_strings", forms: "[seq]"},
 		{valueType: "nested_array_of_strings", forms: "[seq]"},
 		{valueType: "array_of_strings_or_string", forms: "[scalar, seq]"},
+		{valueType: "array_of_integers_or_integer", forms: "[scalar, seq]"},
 	}
 
 	for _, c := range cases {

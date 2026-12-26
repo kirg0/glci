@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "37_default_retry_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  retry: '2'\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config has to be either an integer or a hash",
+      "retry config has to be either an integer or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  retry: '2'\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

@@ -174,6 +174,11 @@ func (p *parser) parseDocumentBody(ctx *context) (ast.Node, error) {
 }
 
 func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
+	if isProperty(tk) {
+		if err := p.validateProperties(ctx.tokenRef.tokens[ctx.tokenRef.idx:ctx.tokenRef.size]); err != nil {
+			return nil, err
+		}
+	}
 	switch tk.GroupType() {
 	case TokenGroupMapKey, TokenGroupMapKeyValue:
 		return p.parseMap(ctx)
@@ -199,9 +204,6 @@ func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
 		ctx.goNext()
 		return node, nil
 	case TokenGroupAnchorName:
-		if err := p.validateProperties(ctx); err != nil {
-			return nil, err
-		}
 		anchor, err := p.parseAnchorName(ctx.withGroup(tk.Group))
 		if err != nil {
 			return nil, err
@@ -245,9 +247,6 @@ func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
 	case token.CommentType:
 		return p.parseComment(ctx)
 	case token.TagType:
-		if err := p.validateProperties(ctx); err != nil {
-			return nil, err
-		}
 		return p.parseTag(ctx)
 	case token.MappingStartType:
 		return p.parseFlowMap(ctx.withFlow(true))
@@ -275,6 +274,11 @@ func (p *parser) parseToken(ctx *context, tk *Token) (ast.Node, error) {
 }
 
 func (p *parser) parseScalarValue(ctx *context, tk *Token) (ast.ScalarNode, error) {
+	if isProperty(tk) {
+		if err := p.validateProperties(ctx.tokenRef.tokens[ctx.tokenRef.idx:ctx.tokenRef.size]); err != nil {
+			return nil, err
+		}
+	}
 	if tk.Group != nil {
 		switch tk.GroupType() {
 		case TokenGroupAnchor:
@@ -606,6 +610,9 @@ func (p *parser) parseMapKeyValue(ctx *context, g *TokenGroup, entryTk *Token) (
 		return nil, err
 	}
 
+	if err := p.validateProperties(g.Tokens[1:]); err != nil {
+		return nil, err
+	}
 	c := ctx.withChild(p.mapKeyText(key))
 	value, err := p.parseToken(c, g.Last())
 	if err != nil {
@@ -1020,24 +1027,47 @@ func (p *parser) parseTag(ctx *context) (*ast.TagNode, error) {
 	return node, nil
 }
 
+func isProperty(tk *Token) bool {
+	switch tk.GroupType() {
+	case TokenGroupAnchorName, TokenGroupAnchor, TokenGroupScalarTag:
+		return true
+	case TokenGroupNone:
+		return tk.Type() == token.TagType
+	}
+	return false
+}
+
 // validateProperties bounds the recursion of parseToken on a run of tags and anchors:
 // a node takes one tag and one anchor.
-func (p *parser) validateProperties(ctx *context) error {
-	ref := ctx.tokenRef
-	tags := 0
-	for n, tk := range ref.tokens[ref.idx:min(ref.idx+3, ref.size)] {
-		switch tk.GroupType() {
-		case TokenGroupAnchorName, TokenGroupAnchor:
-		case TokenGroupNone, TokenGroupScalarTag:
-			if tk.Type() != token.TagType {
+func (p *parser) validateProperties(tokens []*Token) error {
+	var tags, anchors int
+	for _, tk := range tokens {
+		for tk != nil {
+			var value *Token
+			switch tk.GroupType() {
+			case TokenGroupAnchorName:
+				anchors++
+			case TokenGroupAnchor:
+				anchors++
+				value = tk.Group.Last()
+			case TokenGroupScalarTag:
+				tags++
+				value = tk.Group.Last()
+			case TokenGroupNone:
+				if tk.Type() == token.CommentType {
+					break
+				}
+				if tk.Type() != token.TagType {
+					return nil
+				}
+				tags++
+			default:
 				return nil
 			}
-			tags++
-		default:
-			return nil
-		}
-		if n == 2 || tags == 2 {
-			return errors.ErrSyntax("a node takes one tag and one anchor", tk.RawToken())
+			if tags == 2 || anchors == 2 {
+				return errors.ErrSyntax("a node takes one tag and one anchor", tk.RawToken())
+			}
+			tk = value
 		}
 	}
 	return nil

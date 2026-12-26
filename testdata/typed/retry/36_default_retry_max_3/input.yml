@@ -1,0 +1,4 @@
+default:
+  retry: {max: 3}
+test:
+  script: echo

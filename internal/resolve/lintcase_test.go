@@ -127,7 +127,7 @@ func distinctTexts(texts []string) []string {
 const typedOracleRoot = "../../testdata/typed"
 
 // Ratchet: growth needs each new repeat to be one of the mechanisms of distinctTexts
-const collapsedServerRepeats = 28
+const collapsedServerRepeats = 31
 
 func TestServerRepeatsAreCollapsedInAKnownNumberOfAnswers(t *testing.T) {
 	t.Parallel()

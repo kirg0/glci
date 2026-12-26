@@ -1,0 +1,14 @@
+spec:
+  inputs:
+    t:
+      type: boolean
+      default: true
+---
+variables:
+  E: "e"
+workflow:
+  rules:
+    - if: "$E && \"x\" =~ $[[ inputs.t ]]"
+    - when: always
+probe:
+  script: [x]

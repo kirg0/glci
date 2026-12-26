@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "07_retry_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config has to be either an integer or a hash"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry: true\n",
+    "includes": []
+  }
+}

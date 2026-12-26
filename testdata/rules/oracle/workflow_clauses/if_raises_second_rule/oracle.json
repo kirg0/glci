@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "if_raises_second_rule",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "spec:\n  inputs:\n    t:\n      type: boolean\n      default: true\n---\nvariables:\n  E: \"e\"\nworkflow:\n  rules:\n    - when: always\n    - if: \"$E && \\\"x\\\" =~ $[[ inputs.t ]]\"\nprobe:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  E: e\nworkflow:\n  rules:\n  - when: always\n  - if: $E \u0026\u0026 \"x\" =~ true\nprobe:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

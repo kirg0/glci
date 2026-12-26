@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "209_two_tags_on_a_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "!foo !bar .a: x\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): did not find expected key while parsing a block mapping at line 1 column 1"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

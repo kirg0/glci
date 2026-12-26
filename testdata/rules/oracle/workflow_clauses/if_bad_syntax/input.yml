@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: $A ==
+    - when: always
+probe:
+  script: [x]

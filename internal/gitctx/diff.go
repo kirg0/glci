@@ -9,6 +9,8 @@ import (
 const (
 	noRenames   = "--no-renames"
 	findRenames = "--find-renames"
+	// GitLab's limit; without it diff.renameLimit of the user's configuration would move the answer
+	renameLimit = "-l1000"
 )
 
 const noMergeBase = 1
@@ -47,11 +49,13 @@ func (d Differ) MergeBase(a, b string) Value {
 }
 
 func (d Differ) Changed(base, head string, renames bool) ([]string, error) {
-	mode := noRenames
+	args := []string{"diff", "--name-only", "-z"}
 	if renames {
-		mode = findRenames
+		args = append(args, findRenames, renameLimit)
+	} else {
+		args = append(args, noRenames)
 	}
-	out, err := d.Git.Run(d.Ctx, d.Root, "diff", "--name-only", "-z", mode, base, head)
+	out, err := d.Git.Run(d.Ctx, d.Root, append(args, base, head)...)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,6 @@
+workflow:
+  rules:
+    - if: '"a" =~ "b"'
+    - when: always
+probe:
+  script: [x]

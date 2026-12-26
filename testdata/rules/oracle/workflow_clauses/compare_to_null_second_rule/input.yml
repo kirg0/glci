@@ -1,0 +1,8 @@
+workflow:
+  rules:
+    - when: always
+    - changes:
+        paths: [a]
+        compare_to:
+probe:
+  script: [x]

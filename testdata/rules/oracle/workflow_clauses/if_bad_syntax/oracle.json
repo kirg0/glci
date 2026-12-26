@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "if_bad_syntax",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - if: $A ==\n    - when: always\nprobe:\n  script: [x]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "workflow:rules:rule if invalid expression syntax"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - if: \"$A ==\"\n  - when: always\nprobe:\n  script:\n  - x\n",
+    "includes": []
+  }
+}

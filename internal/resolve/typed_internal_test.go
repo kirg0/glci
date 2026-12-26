@@ -35,8 +35,8 @@ func TestNestedStringsIsTheServerValidatorsRecursion(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := nestedStrings(tt.v, commandsNesting); got != tt.want {
-				t.Errorf("nestedStrings(%v, %d) = %v, want %v", tt.v, commandsNesting, got, tt.want)
+			if got := nestedStrings(tt.v, nestedStringsLevels); got != tt.want {
+				t.Errorf("nestedStrings(%v, %d) = %v, want %v", tt.v, nestedStringsLevels, got, tt.want)
 			}
 		})
 	}

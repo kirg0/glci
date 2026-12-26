@@ -1,0 +1,8 @@
+workflow:
+  rules:
+    - changes:
+        paths: [a]
+        compare_to: oracle
+    - when: always
+probe:
+  script: [x]

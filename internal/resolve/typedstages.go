@@ -20,18 +20,30 @@ func (t *typer) parallelBounds(fields []yamlutil.Entry, loc string, at errs.Posi
 	if !written {
 		return
 	}
-	count, numeric := intOf(field.Value)
-	if !numeric {
+	if _, isMapping := t.files.Mapping(t.file, field.Value); isMapping {
 		return
 	}
-	switch limit := t.target.MatrixLimit(); {
-	case count < 1:
-		t.diags.Add(errs.New(checkSchema, at,
-			serverText(locate(loc, parallelKey), "config must be greater than or equal to 1")))
-	case count > limit:
-		t.diags.Add(errs.New(checkSchema, at,
-			serverText(locate(loc, parallelKey), "config must be less than or equal to "+strconv.Itoa(limit))))
+	v, ok := yamlutil.Value(field.Value)
+	if !ok || v == nil {
+		return
 	}
+
+	text := textParallelForm
+	if numericValue(v) {
+		text = attributeText("config", numericality(v, 1, t.target.MatrixLimit()))
+	}
+	if text != "" {
+		t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), text)))
+	}
+}
+
+func numericValue(v any) bool {
+	if _, isFloat := v.(float64); isFloat {
+		return true
+	}
+	_, isInteger := integerValue(v)
+
+	return isInteger
 }
 
 func (t *typer) parallelMatrix(fields []yamlutil.Entry, loc string, at errs.Position) {
@@ -62,7 +74,7 @@ func (t *typer) bridgeParallel(fields []yamlutil.Entry, loc string, at errs.Posi
 	if !written {
 		return
 	}
-	if _, numeric := intOf(field.Value); numeric {
+	if v, ok := yamlutil.Value(field.Value); ok && numericValue(v) {
 		t.diags.Add(errs.New(checkSchema, at, serverText(locate(loc, parallelKey), textParallelNumber)))
 	}
 }

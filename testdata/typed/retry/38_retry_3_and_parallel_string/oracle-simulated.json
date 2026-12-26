@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "38_retry_3_and_parallel_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: 3\n  parallel: '2'\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config must be less than or equal to 2"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry: 3\n  parallel: '2'\n",
+    "includes": []
+  }
+}

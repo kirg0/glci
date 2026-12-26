@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "19_when_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: 1, when: bogus}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry when is not included in the list"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: 1\n    when: bogus\n",
+    "includes": []
+  }
+}

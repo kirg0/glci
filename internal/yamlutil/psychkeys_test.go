@@ -170,40 +170,41 @@ func TestAnEmptyTaggedValueLeavesItsNeighbour(t *testing.T) {
 func TestStackedTagsAndAnchorsNeverPanic(t *testing.T) {
 	t.Parallel()
 
-	const lenient = "glci accepts it, libyaml refuses two tags or two anchors on one node; same at the previous commit"
-
 	tests := []struct {
 		why, src string
 		refused  bool
-		skip     string
 	}{
-		{"two tags", "a: !!str !foo x\n", true, ""},
-		{"two core tags", "a: !!str !!int 5\n", true, ""},
-		{"two core tags and no value", "a: !!str !!str\n", true, ""},
-		{"two tags over a value", "a: !foo !bar x\n", true, ""},
-		{"three tags", "a: !a !b !c\nb: 1\n", true, ""},
-		{"two tags in flow", "[!a !b !c x]\n", true, ""},
-		{"two tags on a document", "!a !b\nk: v\n", true, ""},
-		{"two anchors", "a: &x &y z\n", true, ""},
-		{"two anchors on an item", "- &a &b x\n", true, ""},
-		{"two anchors on a document", "&a &b\nk: v\n", true, ""},
-		{"anchor, tag, anchor and no value", "a: &x !foo &y\nb: *x\n", true, ""},
-		{"two tags and no value", "a: !foo !bar\nb: 1\n", true, lenient},
-		{"anchor, tag, anchor", "a: &x !foo &y z\n", true, lenient},
-		{"tag, anchor, tag", "a: !foo &x !bar z\n", true, lenient},
-		{"%TAG rebinding !!", "%TAG !! tag:x.org,2000:\n---\na: !!str 1\n", true, ""},
-		{"%TAG rebinding !! to ! over an empty tag", "%TAG !! !\n---\na: !!int\n", true, ""},
-		{"an empty tag in a third document", "a: 1\n---\nb: 2\n---\nc: !foo\n", false, ""},
-		{"a lone core tag as a third document", "a: 1\n---\nb: 2\n---\n!!str\n", false, ""},
-		{"a lone !reference as a third document", "a: 1\n---\nb: 2\n---\n!reference\n", false, ""},
+		{"two tags", "a: !!str !foo x\n", true},
+		{"two core tags", "a: !!str !!int 5\n", true},
+		{"two core tags and no value", "a: !!str !!str\n", true},
+		{"two tags over a value", "a: !foo !bar x\n", true},
+		{"three tags", "a: !a !b !c\nb: 1\n", true},
+		{"two tags in flow", "[!a !b !c x]\n", true},
+		{"two tags on a document", "!a !b\nk: v\n", true},
+		{"two anchors", "a: &x &y z\n", true},
+		{"two anchors on an item", "- &a &b x\n", true},
+		{"two anchors on a document", "&a &b\nk: v\n", true},
+		{"anchor, tag, anchor and no value", "a: &x !foo &y\nb: *x\n", true},
+		{"two tags and no value", "a: !foo !bar\nb: 1\n", true},
+		{"anchor, tag, anchor", "a: &x !foo &y z\n", true},
+		{"tag, anchor, tag", "a: !foo &x !bar z\n", true},
+		{"tag, anchor, tag on a key", "&x !foo &y k: v\n", true},
+		{"two tags across a comment", "a: !foo # c\n  !bar x\n", true},
+		{"two anchors on two lines", "a: &x\n  &y z\n", true},
+		{"two tags in flow and no value", "a: [!foo !bar, 1]\n", true},
+		{"an anchor of a mapping and one of its first key", "a: &x\n  &y k: v\n", false},
+		{"a tag of a mapping and one of its first key", "a: !foo\n  !bar k: v\n", false},
+		{"properties of neighbours", "a:\n  - !foo &x\n  - !bar &y z\n", false},
+		{"%TAG rebinding !!", "%TAG !! tag:x.org,2000:\n---\na: !!str 1\n", true},
+		{"%TAG rebinding !! to ! over an empty tag", "%TAG !! !\n---\na: !!int\n", true},
+		{"an empty tag in a third document", "a: 1\n---\nb: 2\n---\nc: !foo\n", false},
+		{"a lone core tag as a third document", "a: 1\n---\nb: 2\n---\n!!str\n", false},
+		{"a lone !reference as a third document", "a: 1\n---\nb: 2\n---\n!reference\n", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.why, func(t *testing.T) {
 			t.Parallel()
 
-			if tt.skip != "" {
-				t.Skip(tt.skip)
-			}
 			_, diags := yamlutil.Parse("f.yml", []byte(tt.src))
 			if !tt.refused {
 				if !diags.IsEmpty() {

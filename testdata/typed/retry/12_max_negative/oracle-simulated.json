@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "12_max_negative",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: -1}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry max must be greater than or equal to 0"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: -1\n",
+    "includes": []
+  }
+}

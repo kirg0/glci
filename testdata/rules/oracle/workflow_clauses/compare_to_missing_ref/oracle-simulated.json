@@ -1,0 +1,25 @@
+{
+  "signature": {
+    "case": "compare_to_missing_ref",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "workflow:\n  rules:\n    - changes:\n        paths: [a]\n        compare_to: no-such-ref\n    - when: always\nprobe:\n  script: [x]\n",
+    "ref": "oracle",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "The pipeline did not run. Review the workflow:rules configuration for the pipeline."
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nworkflow:\n  rules:\n  - changes:\n      paths:\n      - a\n      compare_to: no-such-ref\n  - when: always\nprobe:\n  script:\n  - x\n",
+    "includes": [],
+    "jobs": []
+  }
+}

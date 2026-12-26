@@ -172,6 +172,35 @@ func (t Target) RulePathsLimit() int {
 	return t.atVersion(rulePathsLimits(), rulePathsLimit)
 }
 
+const tagsLimit = 50
+
+// ci_build_tags_limit of entry/tags.rb: no such file at v14.2.0, enabled by default at v14.3.0
+func tagsLimits() []limitRow {
+	return []limitRow{{limit: 0}, {since: New(14, 3, 0), limit: tagsLimit}}
+}
+
+func (t Target) TagsLimit() (int, bool) {
+	limit := t.atVersion(tagsLimits(), tagsLimit)
+
+	return limit, limit > 0
+}
+
+const (
+	commandsNestingLimit = 10
+	CommandsNestedOnce   = 2
+)
+
+// MAX_NESTING_LEVEL of entry/commands.rb: absent at v13.8.0, 10 at v13.9.0; the older refusal of any nesting before
+// 12.5 is not told apart
+func commandsNestingLimits() []limitRow {
+	return []limitRow{{limit: CommandsNestedOnce}, {since: New(13, 9, 0), limit: commandsNestingLimit}}
+}
+
+// CommandsNestingLimit counts the arrays around a command of a script, the outer one included
+func (t Target) CommandsNestingLimit() int {
+	return t.atVersion(commandsNestingLimits(), commandsNestingLimit)
+}
+
 const componentsLimit = 100
 
 // COMPONENTS_LIMIT of components_project.rb: 10, 30 at v16.9.0, 100 at v18.5.0

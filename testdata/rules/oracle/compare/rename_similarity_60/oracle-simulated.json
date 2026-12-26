@@ -1,0 +1,63 @@
+{
+  "signature": {
+    "case": "rename_similarity_60",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "anchor:\n  script: [x]\nj_old:\n  script: [x]\n  rules:\n    - changes:\n        paths: [old.txt]\n        compare_to: rt-cmp-ten\nj_new:\n  script: [x]\n  rules:\n    - changes:\n        paths: [new.txt]\n        compare_to: rt-cmp-ten\nj_any:\n  script: [x]\n  rules:\n    - changes:\n        paths: ['*']\n        compare_to: rt-cmp-ten\n",
+    "ref": "rt-cmp-rename-similarity-60",
+    "dry_run": true,
+    "include_jobs": true
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nanchor:\n  script:\n  - x\nj_old:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - old.txt\n      compare_to: rt-cmp-ten\nj_new:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - new.txt\n      compare_to: rt-cmp-ten\nj_any:\n  script:\n  - x\n  rules:\n  - changes:\n      paths:\n      - \"*\"\n      compare_to: rt-cmp-ten\n",
+    "includes": [],
+    "jobs": [
+      {
+        "name": "anchor",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_new",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      },
+      {
+        "name": "j_any",
+        "stage": "test",
+        "before_script": [],
+        "script": [
+          "x"
+        ],
+        "after_script": [],
+        "tag_list": [],
+        "environment": null,
+        "when": "on_success",
+        "allow_failure": false
+      }
+    ]
+  }
+}

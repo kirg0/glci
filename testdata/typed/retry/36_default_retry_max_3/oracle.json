@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "36_default_retry_max_3",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  retry: {max: 3}\ntest:\n  script: echo\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry max must be less than or equal to 2",
+      "retry max must be less than or equal to 2"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  retry:\n    max: 3\ntest:\n  script: echo\n",
+    "includes": []
+  }
+}

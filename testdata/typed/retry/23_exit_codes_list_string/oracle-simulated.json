@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "23_exit_codes_list_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: echo\n  retry: {max: 1, exit_codes: [1, '5']}\n",
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry exit codes should be an array of integers or an integer"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script: echo\n  retry:\n    max: 1\n    exit_codes:\n    - 1\n    - '5'\n",
+    "includes": []
+  }
+}

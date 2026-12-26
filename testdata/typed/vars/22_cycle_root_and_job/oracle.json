@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "22_cycle_root_and_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  B: $A\na:\n  script: [echo]\n  variables:\n    A: $B\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  B: \"$A\"\na:\n  script:\n  - echo\n  variables:\n    A: \"$B\"\n",
+    "includes": []
+  }
+}
