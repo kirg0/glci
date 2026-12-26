@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "011_key_block_mapping",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  ? a: b\n    c: d\n  : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:{\"a\"=\u003e\"b\", \"c\"=\u003e\"d\"} key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '{\"a\"=\u003e\"b\", \"c\"=\u003e\"d\"}': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

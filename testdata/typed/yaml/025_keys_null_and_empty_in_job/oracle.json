@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "025_keys_null_and_empty_in_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  ~: x\n  \"\": y\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test config contains unknown keys: , "
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  '': x\n",
+    "includes": []
+  }
+}

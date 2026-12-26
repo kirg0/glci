@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "046_plain_keys_hidden",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  1,000: v\n  010: v\n  0x1F: v\n  1.5: v\n  1:30: v\n  .inf: v\n  =: v\n  1_0: v\n  y: v\n  n: v\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  \"=\": v\n  \"y\": v\n  \"n\": v\n  '1000': v\n  '8': v\n  '31': v\n  '1.5': v\n  '5400': v\n  Infinity: v\n  '10': v\n",
+    "includes": []
+  }
+}

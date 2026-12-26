@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/object:Object {}
+test:
+  script: [echo]

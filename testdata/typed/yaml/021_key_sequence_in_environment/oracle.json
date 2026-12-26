@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "021_key_sequence_in_environment",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  environment:\n    name: e\n    ? [a, b]\n    : x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:environment config contains unknown keys: [\"a\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  environment:\n    name: e\n    '[\"a\", \"b\"]': x\n",
+    "includes": []
+  }
+}

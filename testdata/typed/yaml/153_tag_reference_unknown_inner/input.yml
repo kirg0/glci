@@ -1,0 +1,3 @@
+.b: [a]
+test:
+  script: !reference [!!str .b]

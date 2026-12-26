@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "090_tag_job_map",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test: !!map\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

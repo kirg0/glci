@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "096_tag_when_str",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  when: !!str on_success\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  when: on_success\n",
+    "includes": []
+  }
+}

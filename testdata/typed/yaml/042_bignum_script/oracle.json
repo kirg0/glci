@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "042_bignum_script",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  before_script: [18446744073709551616]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:before_script config should be a string or a nested array of strings up to 10 levels deep"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  before_script:\n  - 18446744073709551616\n",
+    "includes": []
+  }
+}

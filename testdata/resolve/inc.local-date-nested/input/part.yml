@@ -1,0 +1,2 @@
+include:
+  - local: cases/inc.local-date-nested/deep.yml

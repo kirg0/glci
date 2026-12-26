@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "041_bignum_retry",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  retry: 18446744073709551616\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "retry config must be less than or equal to 2"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  retry: 18446744073709551616\n",
+    "includes": []
+  }
+}

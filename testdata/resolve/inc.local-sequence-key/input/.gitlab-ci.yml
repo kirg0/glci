@@ -1,0 +1,5 @@
+include:
+  - local: cases/inc.local-sequence-key/part.yml
+
+job:
+  script: x

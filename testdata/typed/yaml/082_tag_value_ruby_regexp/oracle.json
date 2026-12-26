@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "082_tag_value_ruby_regexp",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: !ruby/regexp /a/\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Tried to load unspecified class: Regexp"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

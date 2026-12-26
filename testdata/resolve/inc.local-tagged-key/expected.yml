@@ -1,0 +1,6 @@
+---
+".h":
+  'no': x
+  A: 'true'
+job:
+  script: x

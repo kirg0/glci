@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "044_float_long",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: 123456789012345678901234567890.5\n  B: 0.1234567890123456789\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: 1.2345678901234568e+29\n  B: 0.12345678901234568\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

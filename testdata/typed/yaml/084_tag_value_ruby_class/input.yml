@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/class String
+test:
+  script: [echo]

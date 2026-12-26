@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "018_key_alias_to_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".x: &k [a, b]\nvariables:\n  ? *k\n  : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:a:b key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".x\":\n- a\n- b\nvariables:\n  '[\"a\", \"b\"]': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

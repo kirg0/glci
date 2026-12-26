@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "156_merge_key_quoted_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  '<<': v\n  a: b\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  !!str '\u003c\u003c': v\n  a: b\n",
+    "includes": []
+  }
+}

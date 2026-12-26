@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/range 1..2
+test:
+  script: [echo]

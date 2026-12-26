@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/sym a
+test:
+  script: [echo]

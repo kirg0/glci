@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "032_keys_int_in_two_notations",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  8: x\n  010: y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  '8': \"y\"\n",
+    "includes": []
+  }
+}

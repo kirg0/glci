@@ -110,7 +110,7 @@ func signedByOracleInstance(t *testing.T, tc lintCase) bool {
 	return v.String() == gitlabver.OracleInstance().String()
 }
 
-// Static ci/lint repeats a sentence (a Hash validated twice, an inherited node once per job), simulated says it once: ADR-0206
+// Static ci/lint repeats a sentence (a Hash validated twice, an inherited node once per job, two blank names printed alike), simulated says it once: ADR-0206
 func distinctTexts(texts []string) []string {
 	seen := make(map[string]bool, len(texts))
 	var out []string
@@ -126,8 +126,8 @@ func distinctTexts(texts []string) []string {
 
 const typedOracleRoot = "../../testdata/typed"
 
-// Ratchet: growth needs each new repeat to be one of the two mechanisms of distinctTexts
-const collapsedServerRepeats = 27
+// Ratchet: growth needs each new repeat to be one of the mechanisms of distinctTexts
+const collapsedServerRepeats = 28
 
 func TestServerRepeatsAreCollapsedInAKnownNumberOfAnswers(t *testing.T) {
 	t.Parallel()

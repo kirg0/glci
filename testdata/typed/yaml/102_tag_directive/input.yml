@@ -1,0 +1,6 @@
+%TAG !y! tag:yaml.org,2002:
+---
+variables:
+  A: !y!str 010
+test:
+  script: [echo]

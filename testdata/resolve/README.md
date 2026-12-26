@@ -500,6 +500,7 @@ script:, run:, or trigger: keyword"` вместе с `"no visible job"`. `empty.
 | `neg.needs-excluded` | `needs` на джобу, исключённую в этом пайплайне (`job.needs.excluded`) | цель `needs` отсечена своим `rules:if` по несуществующей ветке | эталон снят (GitLab 18.11.9, только simulated) |
 | `neg.pipe-empty` | пайплайн, в котором не осталось ни одной джобы (`pipe.empty`) | `workflow:rules`, не совпавшие ни с чем | эталон снят (GitLab 18.11.9, только simulated) |
 | `neg.scalar-root` | корневой документ — не мэппинг (`cfg.schema`) | скаляр `foo` на месте всего документа | эталон снят (GitLab 18.11.9) |
+| `neg.true-root` | корневой документ — не мэппинг (`cfg.schema`) | голый `yes` (булево true) на месте всего документа | эталон снят (GitLab 18.11.9) |
 | `neg.include-blank-false` | `include:local` на файл, чьё содержимое — `false` | `blank.yml` = `false` | эталон снят (GitLab 18.11.9, static и simulated разными текстами — см. ниже) |
 | `neg.include-blank-comment` | то же, файл только с комментарием | `blank.yml` = `# nothing\n` | эталон снят (GitLab 18.11.9, static и simulated разными текстами) |
 | `neg.include-blank-mapping` | то же, файл — пустой, но валидный мэппинг `{}` | `blank.yml` = `{}` | эталон снят (GitLab 18.11.9, static и simulated разными текстами) |
@@ -737,6 +738,15 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `inc.local-dir` | `local:` на каталог с именем `dir.yml` | эталон снят (GitLab 18.11.9); ``Local file `…/dir.yml` is empty!``: каталог отдаётся пустым блобом; glci говорит «does not exist» |
 | `inc.local-root-seq` | включённый файл — корневая последовательность | эталон снят (GitLab 18.11.9); ``…/seq.yml`: Invalid configuration format``; glci говорит `cfg.schema` «is not a mapping of keys» |
 | `inc.local-root-scalar` | включённый файл — корневой скаляр | эталон снят (GitLab 18.11.9); ``…/scalar.yml`: Invalid configuration format``; glci говорит `cfg.schema` «is not a mapping of keys» |
+| `inc.local-date` | дата в значении включённого файла: префикс места | снято на GitLab 18.11.9; ``…/part.yml`: Tried to load unspecified class: Date``; glci говорит тот же текст без префикса |
+| `inc.local-time` | дата со временем во включённом файле | снято на GitLab 18.11.9; ``…/part.yml`: Tried to load unspecified class: Time``; glci — без префикса |
+| `inc.local-date-nested` | дата во вложенном включении: чьё место в префиксе | снято на GitLab 18.11.9; ``…/deep.yml`: Tried to load unspecified class: Date``: место самого файла с датой; glci — без префикса |
+| `inc.local-tag-class` | тег `!ruby/regexp` во включённом файле | снято на GitLab 18.11.9; ``…/part.yml`: Tried to load unspecified class: Regexp``; glci молчит |
+| `inc.local-bad-float` | `!!float foo` во включённом файле | снято на GitLab 18.11.9; ``…/part.yml`: Invalid YAML syntax``; glci молчит |
+| `inc.local-root-yes` | включённый файл — голый `yes` | снято на GitLab 18.11.9; ``…/part.yml`: Invalid configuration format`` |
+| `inc.local-root-no` | включённый файл — голый `no` | снято на GitLab 18.11.9; ``Included file `…/part.yml` does not have valid YAML syntax!``: ложный корень пуст, а не «не маппинг» |
+| `inc.local-sequence-key` | последовательность ключом маппинга во включённом файле | снято на GitLab 18.11.9; конфиг валиден, ключ печатается `'["a", "b"]'`; glci отказывает на разборе |
+| `inc.local-tagged-key` | `!!str no:` и `!!str true` во включённом файле | снято на GitLab 18.11.9; конфиг валиден: `'no': x`, `A: 'true'`; glci тег не применяет |
 | `include.blank-invalid-utf8` | включённый файл с невалидным UTF-8: достижима ли ветка `blank?` | эталон снят (GitLab 18.11.9); ``…/bad.yml`: Invalid configuration format``: ветка `blank?` для невалидного UTF-8 не достигается, текст тот же, что у корневой последовательности; glci говорит `cfg.schema` «is not a mapping of keys» |
 | `inc.project-ext-first` | `include:project` с `file: x.txt` в несуществующем проекте: что раньше, расширение или доступ | эталон снят (GitLab 18.11.9); ``Included file `ci/x.txt` does not have YAML extension!``: расширение проверяется раньше доступа к проекту; glci совпадает |
 | `inc.project-notfound` | `include:project` на несуществующий проект | эталон снят (GitLab 18.11.9); ``Project `root/nosuch-project` not found or access denied! Make sure any includes in the pipeline configuration are correctly defined.``; glci совпадает |

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "113_tag_key_hidden",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  !!str no: x\n  no: y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  'no': x\n  'false': \"y\"\n",
+    "includes": []
+  }
+}

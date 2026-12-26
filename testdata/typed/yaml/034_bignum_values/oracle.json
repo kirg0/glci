@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "034_bignum_values",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: 9223372036854775807\n  B: 9223372036854775808\n  C: 18446744073709551615\n  D: 18446744073709551616\n  E: 123456789012345678901234567890\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: 9223372036854775807\n  B: 9223372036854775808\n  C: 18446744073709551615\n  D: 18446744073709551616\n  E: 123456789012345678901234567890\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

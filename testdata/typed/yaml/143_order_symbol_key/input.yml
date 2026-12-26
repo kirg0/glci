@@ -1,0 +1,6 @@
+test:
+  script: [echo]
+.h:
+  :s: x
+  no: z
+  a: y

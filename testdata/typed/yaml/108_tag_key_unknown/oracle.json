@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "108_tag_key_unknown",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  !foo NAME: x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  NAME: x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

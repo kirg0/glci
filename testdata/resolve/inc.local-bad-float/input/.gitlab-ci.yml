@@ -1,0 +1,5 @@
+include:
+  - local: cases/inc.local-bad-float/part.yml
+
+job:
+  script: x

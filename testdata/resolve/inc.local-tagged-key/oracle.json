@@ -1,0 +1,45 @@
+{
+  "signature": {
+    "case": "inc.local-tagged-key",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-26T07:50:40Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "Local file `cases/inc.local-tagged-key/part.yml` does not exist!"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".h\":\n  'no': x\n  A: 'true'\njob:\n  script: x\n",
+    "includes": [
+      {
+        "type": "local",
+        "location": "cases/inc.local-tagged-key/part.yml",
+        "blob": "http://localhost:8929/root/glci-oracle/-/blob/86c44c51ea4039f71cf8a3303421298534f9a634/cases/inc.local-tagged-key/part.yml",
+        "raw": "http://localhost:8929/root/glci-oracle/-/raw/86c44c51ea4039f71cf8a3303421298534f9a634/cases/inc.local-tagged-key/part.yml",
+        "extra": {},
+        "context_project": "root/glci-oracle",
+        "context_sha": "86c44c51ea4039f71cf8a3303421298534f9a634"
+      }
+    ]
+  }
+}

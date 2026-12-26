@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "133_order_bool_jobs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "no: {script: [echo]}\nOn: {script: [echo]}\njob: {script: [echo]}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job name should be a symbol",
+      "jobs:true name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n'false':\n  script:\n  - echo\n'true':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

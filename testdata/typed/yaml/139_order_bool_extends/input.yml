@@ -1,0 +1,6 @@
+.b:
+  variables: {A: x}
+no: {script: [echo]}
+job:
+  extends: .b
+  script: [echo]

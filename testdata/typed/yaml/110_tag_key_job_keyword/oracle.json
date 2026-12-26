@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "110_tag_key_job_keyword",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  !!str script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

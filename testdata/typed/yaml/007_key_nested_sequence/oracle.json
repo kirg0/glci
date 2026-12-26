@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "007_key_nested_sequence",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  ? [[a, b], c]\n  : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:a:b:c key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '[[\"a\", \"b\"], \"c\"]': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

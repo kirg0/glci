@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "035_bignum_negative",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: -9223372036854775808\n  B: -9223372036854775809\n  C: -123456789012345678901234567890\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: -9223372036854775808\n  B: -9223372036854775809\n  C: -123456789012345678901234567890\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

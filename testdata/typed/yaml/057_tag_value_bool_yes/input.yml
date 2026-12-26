@@ -1,0 +1,4 @@
+variables:
+  A: !!bool yes
+test:
+  script: [echo]

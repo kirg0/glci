@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "086_tag_value_ruby_string",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: !ruby/string 5\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: '5'\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

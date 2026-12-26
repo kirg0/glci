@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "009_key_mapping_of_types",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  ? {1: true, ~: null, a: [b]}\n  : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:{\"a\"=\u003e[\"b\"], 1=\u003etrue, nil=\u003enil} key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '{\"a\"=\u003e[\"b\"], 1=\u003etrue, nil=\u003enil}': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

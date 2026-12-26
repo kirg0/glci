@@ -1,0 +1,5 @@
+test:
+  script: [echo]
+.h:
+  8: x
+  010: y

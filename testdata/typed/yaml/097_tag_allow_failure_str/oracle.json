@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "097_tag_allow_failure_str",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  allow_failure: !!str true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test allow failure should be a hash or a boolean value"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  allow_failure: 'true'\n",
+    "includes": []
+  }
+}

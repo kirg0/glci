@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "019_key_alias_to_scalar",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".x: &k NAME\nvariables:\n  *k : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".x\": NAME\nvariables:\n  NAME: x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

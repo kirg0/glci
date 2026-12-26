@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "141_order_null_first",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  ~: x\n  a: y\n  no: z\n  5: w\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  a: \"y\"\n  '': x\n  'false': z\n  '5': w\n",
+    "includes": []
+  }
+}

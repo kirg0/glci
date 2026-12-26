@@ -1,0 +1,4 @@
+variables:
+  A: !!str 2024-01-01
+test:
+  script: [echo]

@@ -1,0 +1,4 @@
+variables:
+  A: !!null x
+test:
+  script: [echo]

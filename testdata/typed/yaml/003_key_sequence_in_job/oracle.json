@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "003_key_sequence_in_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  ? [a, b]\n  : x\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test config contains unknown keys: [\"a\", \"b\"]"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  '[\"a\", \"b\"]': x\n",
+    "includes": []
+  }
+}

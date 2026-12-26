@@ -1,0 +1,4 @@
+variables:
+  A: !!int "5"
+test:
+  script: [echo]

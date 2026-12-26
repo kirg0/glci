@@ -1,0 +1,6 @@
+.x: &k [a, b]
+variables:
+  ? *k
+  : x
+test:
+  script: [echo]

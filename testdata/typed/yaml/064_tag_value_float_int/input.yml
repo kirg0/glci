@@ -1,0 +1,4 @@
+variables:
+  A: !!float 1
+test:
+  script: [echo]

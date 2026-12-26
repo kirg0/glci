@@ -1,0 +1,2 @@
+variables:
+  A: !ruby/regexp /a/

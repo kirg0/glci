@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "098_tag_allow_failure_bool",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  allow_failure: !!bool \"true\"\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  allow_failure: true\n",
+    "includes": []
+  }
+}

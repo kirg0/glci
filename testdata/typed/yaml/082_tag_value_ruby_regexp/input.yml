@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/regexp /a/
+test:
+  script: [echo]

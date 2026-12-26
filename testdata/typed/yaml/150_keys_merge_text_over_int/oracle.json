@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "150_keys_merge_text_over_int",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: &b {1: x}\ntest:\n  script: [echo]\n.h:\n  <<: *b\n  '1': y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  '1': x\ntest:\n  script:\n  - echo\n\".h\":\n  '1': x\n",
+    "includes": []
+  }
+}

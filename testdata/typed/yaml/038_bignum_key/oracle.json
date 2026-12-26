@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "038_bignum_key",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  18446744073709551616: x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  '18446744073709551616': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

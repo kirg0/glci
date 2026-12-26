@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "151_tag_merge_key_quoted",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: &b {a: x}\ntest:\n  script: [echo]\n.h:\n  '<<': *b\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  a: x\ntest:\n  script:\n  - echo\n\".h\":\n  a: x\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,6 @@
+.b:
+  variables: {'1': x}
+test:
+  extends: .b
+  variables: {1: y}
+  script: [echo]

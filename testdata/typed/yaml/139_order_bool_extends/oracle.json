@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "139_order_bool_extends",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b:\n  variables: {A: x}\nno: {script: [echo]}\njob:\n  extends: .b\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  variables:\n    A: x\njob:\n  variables:\n    A: x\n  extends: \".b\"\n  script:\n  - echo\n'false':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "053_tag_value_str_null",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: !!str null\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: 'null'\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

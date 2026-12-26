@@ -1,0 +1,6 @@
+variables:
+  ? [a, b]
+  : x
+  '["a", "b"]': y
+test:
+  script: [echo]

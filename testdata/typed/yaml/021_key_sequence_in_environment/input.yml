@@ -1,0 +1,6 @@
+test:
+  script: [echo]
+  environment:
+    name: e
+    ? [a, b]
+    : x

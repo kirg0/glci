@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "102_tag_directive",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "%TAG !y! tag:yaml.org,2002:\n---\nvariables:\n  A: !y!str 010\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "(\u003cunknown\u003e): did not find expected \u003cdocument start\u003e at line 1 column 1"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

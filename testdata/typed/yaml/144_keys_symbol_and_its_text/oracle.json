@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "144_keys_symbol_and_its_text",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  :a: x\n  a: y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  a: \"y\"\n",
+    "includes": []
+  }
+}

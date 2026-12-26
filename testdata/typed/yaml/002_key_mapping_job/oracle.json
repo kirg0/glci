@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "002_key_mapping_job",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "? {a: b}\n: {script: [echo]}\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:{\"a\"=\u003e\"b\"} name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n'{\"a\"=\u003e\"b\"}':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "signature": {
+    "case": "135_order_int_jobs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "5: {script: [echo]}\n1.5: {script: [echo]}\njob: {script: [echo]}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:5 name should be a symbol",
+      "jobs:1.5 name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\njob:\n  script:\n  - echo\n'5':\n  script:\n  - echo\n'1.5':\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

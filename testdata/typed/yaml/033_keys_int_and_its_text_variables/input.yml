@@ -1,0 +1,5 @@
+variables:
+  1: x
+  '1': y
+test:
+  script: [echo]

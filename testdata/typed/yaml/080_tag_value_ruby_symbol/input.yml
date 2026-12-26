@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/symbol a
+test:
+  script: [echo]

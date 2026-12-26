@@ -1,0 +1,6 @@
+variables:
+  "2024-01-01": x
+  "1.5": y
+  "0x1F": z
+test:
+  script: [echo]

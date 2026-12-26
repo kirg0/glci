@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "155_quoted_keys_without_merge",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  \"1,000\": v\n  \"010\": v\n  \"0x1F\": v\n  \"true\": v\n  \"no\": v\n  \"2024-01-01\": v\n  \"~\": v\n  \"null\": v\n  \"1.5\": v\n  \"1:30\": v\n  \".inf\": v\n  \":a\": v\n  \"=\": v\n  \"1_0\": v\n  \"y\": v\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  '1,000': v\n  '010': v\n  '0x1F': v\n  'true': v\n  'no': v\n  '2024-01-01': v\n  \"~\": v\n  'null': v\n  '1.5': v\n  '1:30': v\n  \".inf\": v\n  \":a\": v\n  \"=\": v\n  '1_0': v\n  \"y\": v\n",
+    "includes": []
+  }
+}

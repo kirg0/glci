@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "125_root_marker_true",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "--- true\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "Invalid configuration format"
+    ],
+    "warnings": [],
+    "merged_yaml": null,
+    "includes": null
+  }
+}

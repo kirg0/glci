@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "040_bignum_parallel",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n  parallel: 18446744073709551616\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:test:parallel config must be less than or equal to 200"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n  parallel: 18446744073709551616\n",
+    "includes": []
+  }
+}

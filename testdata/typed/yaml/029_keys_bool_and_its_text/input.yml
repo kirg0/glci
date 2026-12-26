@@ -1,0 +1,5 @@
+test:
+  script: [echo]
+.h:
+  true: x
+  'true': y

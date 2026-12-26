@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "020_key_alias_to_bool",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".x: &k yes\nvariables:\n  *k : x\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "variables:true key must be an alphanumeric string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n\".x\": true\nvariables:\n  'true': x\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

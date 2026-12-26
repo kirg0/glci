@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "076_tag_value_verbatim_str",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "variables:\n  A: !<tag:yaml.org,2002:str> 5\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nvariables:\n  A: '5'\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

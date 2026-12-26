@@ -1,0 +1,23 @@
+{
+  "signature": {
+    "case": "026_keys_null_and_empty_jobs",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "~: {script: [echo]}\n\"\": {script: [echo]}\ntest:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:job name can't be blank",
+      "jobs:job name can't be blank",
+      "jobs:job name should be a symbol"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\n'':\n  script:\n  - echo\ntest:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

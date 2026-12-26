@@ -1,0 +1,5 @@
+variables:
+  ~: x
+  null: y
+test:
+  script: [echo]

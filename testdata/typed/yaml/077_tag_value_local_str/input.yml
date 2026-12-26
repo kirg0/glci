@@ -1,0 +1,4 @@
+variables:
+  A: !str 5
+test:
+  script: [echo]

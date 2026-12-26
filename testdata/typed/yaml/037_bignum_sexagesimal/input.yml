@@ -1,0 +1,4 @@
+variables:
+  A: 9223372036854775807:30
+test:
+  script: [echo]

@@ -1,0 +1,3 @@
+test:
+  script: [echo]
+  before_script: [18446744073709551616]

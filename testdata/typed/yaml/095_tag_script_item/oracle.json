@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "095_tag_script_item",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [!!str true, !!str 5]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - 'true'\n  - '5'\n",
+    "includes": []
+  }
+}

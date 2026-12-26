@@ -1,0 +1,4 @@
+variables:
+  A: !ruby/string 5
+test:
+  script: [echo]

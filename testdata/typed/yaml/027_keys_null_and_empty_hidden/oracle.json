@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "027_keys_null_and_empty_hidden",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  ~: x\n  \"\": y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  '': x\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,13 @@
+test:
+  script: [echo]
+.h:
+  1,000: v
+  010: v
+  0x1F: v
+  1.5: v
+  1:30: v
+  .inf: v
+  =: v
+  1_0: v
+  y: v
+  n: v

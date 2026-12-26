@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "146_keys_text_then_bool_nested_values",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  true: {a: 1}\n  'true': {b: 2}\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  'true':\n    a: 1\n",
+    "includes": []
+  }
+}

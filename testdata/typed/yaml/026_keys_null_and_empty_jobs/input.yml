@@ -1,0 +1,4 @@
+~: {script: [echo]}
+"": {script: [echo]}
+test:
+  script: [echo]

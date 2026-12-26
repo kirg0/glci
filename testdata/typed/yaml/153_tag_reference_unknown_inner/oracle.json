@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "153_tag_reference_unknown_inner",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b: [a]\ntest:\n  script: !reference [!!str .b]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n- a\ntest:\n  script:\n  - a\n",
+    "includes": []
+  }
+}

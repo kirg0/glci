@@ -1,0 +1,3 @@
+test:
+  script: [echo]
+.h: !!set {a, b}

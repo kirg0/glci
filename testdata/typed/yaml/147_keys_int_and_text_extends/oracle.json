@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "147_keys_int_and_text_extends",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": ".b:\n  variables: {1: x}\ntest:\n  extends: .b\n  variables: {'1': y}\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\n\".b\":\n  variables:\n    '1': x\ntest:\n  variables:\n    '1': x\n  extends: \".b\"\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "signature": {
+    "case": "039_bignum_key_hidden",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "test:\n  script: [echo]\n.h:\n  18446744073709551616: x\n  0xFFFFFFFFFFFFFFFFFF: y\n"
+  },
+  "response": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\ntest:\n  script:\n  - echo\n\".h\":\n  '18446744073709551616': x\n  '4722366482869645213695': \"y\"\n",
+    "includes": []
+  }
+}

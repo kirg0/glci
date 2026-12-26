@@ -1,0 +1,6 @@
+variables:
+  GOOD: v
+  ? [a, b]
+  : x
+test:
+  script: [echo]

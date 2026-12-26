@@ -1,0 +1,4 @@
+variables:
+  A: !!binary aGVsbG8=
+test:
+  script: [echo]

@@ -1,0 +1,5 @@
+variables:
+  A: &a !!str 010
+  B: *a
+test:
+  script: [echo]

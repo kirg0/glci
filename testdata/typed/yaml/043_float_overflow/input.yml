@@ -1,0 +1,6 @@
+variables:
+  A: 1.0e+400
+  B: -1.0e+400
+  C: 1.0e-400
+test:
+  script: [echo]

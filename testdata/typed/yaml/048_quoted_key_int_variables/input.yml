@@ -1,0 +1,4 @@
+variables:
+  "1000": x
+test:
+  script: [echo]

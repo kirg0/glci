@@ -1,0 +1,3 @@
+test:
+  script: [echo]
+  when: !!str on_success

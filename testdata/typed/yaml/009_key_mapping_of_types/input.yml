@@ -1,0 +1,5 @@
+variables:
+  ? {1: true, ~: null, a: [b]}
+  : x
+test:
+  script: [echo]
