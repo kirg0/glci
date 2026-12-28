@@ -194,24 +194,24 @@ func typedCI(t *testing.T, src string) *model.Pipeline {
 	return st.Typed
 }
 
-func lexIfNames(t *testing.T) func(string) ([]string, error) {
+func lexIfNames(t *testing.T) func(string) ([]vars.Ref, error) {
 	t.Helper()
 
 	target, _ := gitlabver.Resolve(gitlabver.Sources{})
 
-	return func(expr string) ([]string, error) {
+	return func(expr string) ([]vars.Ref, error) {
 		tokens, err := rules.Lex(expr, target)
 		if err != nil {
 			return nil, err
 		}
-		var names []string
+		var refs []vars.Ref
 		for _, tok := range tokens {
 			if tok.Kind == rules.KindVariable {
-				names = append(names, tok.Value)
+				refs = append(refs, vars.Ref{Name: tok.Value, Text: tok.Text, Start: tok.Offset, End: tok.Offset + len(tok.Text)})
 			}
 		}
 
-		return names, nil
+		return refs, nil
 	}
 }
 

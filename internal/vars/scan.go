@@ -30,7 +30,7 @@ func ScanText(value string, side Side) []Use {
 }
 
 type ScanOptions struct {
-	IfNames func(expr string) ([]string, error)
+	IfNames func(expr string) ([]Ref, error)
 }
 
 func Scan(p *model.Pipeline, opt ScanOptions) []Use {
@@ -48,13 +48,13 @@ func Scan(p *model.Pipeline, opt ScanOptions) []Use {
 		if j == nil || strings.HasPrefix(name, ".") {
 			continue
 		}
-		out = appendJob(out, name, j, opt)
+		out = appendJob(out, p, name, j, opt)
 	}
 	return out
 }
 
-func appendJob(out []Use, name string, j *model.Job, opt ScanOptions) []Use {
-	rows := jobFields()
+func appendJob(out []Use, p *model.Pipeline, name string, j *model.Job, opt ScanOptions) []Use {
+	rows := jobFields(p)
 	values := make([][]fieldValue, len(rows))
 	lines := map[string][]string{}
 	for i, f := range rows {
@@ -101,40 +101,12 @@ func appendIfUses(out []Use, key, expr string, at errs.Position, opt ScanOptions
 	if opt.IfNames == nil || strings.TrimSpace(expr) == "" {
 		return out
 	}
-	names, err := opt.IfNames(expr)
+	refs, err := opt.IfNames(expr)
 	if err != nil {
 		return out
 	}
-	from := 0
-	for _, name := range names {
-		start, end := locateDollar(expr, name, from)
-		if end > 0 {
-			from = end
-		}
-		out = append(out, Use{Name: name, Field: key, Pos: at, Start: start, End: end})
+	for _, r := range refs {
+		out = append(out, Use{Name: r.Name, Field: key, Pos: at, Start: r.Start, End: r.End})
 	}
 	return out
-}
-
-func locateDollar(expr, name string, from int) (int, int) {
-	needle := "$" + name
-	for _, base := range []int{from, 0} {
-		for i := base; i <= len(expr)-len(needle); {
-			k := strings.Index(expr[i:], needle)
-			if k < 0 {
-				break
-			}
-			start := i + k
-			end := start + len(needle)
-			if end == len(expr) || !nameChar(expr[end]) {
-				return start, end
-			}
-			i = start + 1
-		}
-	}
-	return 0, 0
-}
-
-func nameChar(c byte) bool {
-	return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
 }

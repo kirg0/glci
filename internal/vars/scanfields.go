@@ -42,10 +42,10 @@ func pipelineFields() []field[*model.Pipeline] {
 			if p.Workflow == nil {
 				return nil
 			}
-			return one("workflow:name", p.Workflow.Name, p.Workflow.Pos)
+			return one("workflow:name", p.Workflow.Name, p.Workflow.NamePos)
 		}},
 		{kind: kindIf, values: workflowRules(func(r model.WorkflowRule) []fieldValue {
-			return one("workflow:rules:if", r.If, r.Pos)
+			return one("workflow:rules:if", r.If, r.IfPos)
 		})},
 		{side: SidePattern, values: workflowRules(func(r model.WorkflowRule) []fieldValue {
 			return changesPaths("workflow:rules:changes", r.Changes, r.Pos)
@@ -62,7 +62,7 @@ func pipelineFields() []field[*model.Pipeline] {
 	}
 }
 
-func jobFields() []field[*model.Job] {
+func jobFields(p *model.Pipeline) []field[*model.Job] {
 	return []field[*model.Job]{
 		{side: SideShell, scope: scopeMain, values: func(j *model.Job) []fieldValue {
 			return each("before_script", j.BeforeScript, j.Pos)
@@ -132,7 +132,7 @@ func jobFields() []field[*model.Job] {
 			return one("cache:policy", c.Policy, at)
 		})},
 		{side: SideGitLab, values: func(j *model.Job) []fieldValue {
-			return variableValues("variables", j.Variables, j.Pos)
+			return variableValues("variables", ownVariables(p, j.Variables), j.Pos)
 		}},
 		{side: SideGitLab, values: environment(func(e *model.Environment, at model.Position) []fieldValue {
 			return one("environment:name", e.Name, at)
@@ -166,7 +166,7 @@ func jobFields() []field[*model.Job] {
 			return one("trigger:project", j.Trigger.Project, j.Pos)
 		}},
 		{kind: kindIf, values: jobRules(func(r model.Rule) []fieldValue {
-			return one("rules:if", r.If, r.Pos)
+			return one("rules:if", r.If, r.IfPos)
 		})},
 		{side: SidePattern, values: jobRules(func(r model.Rule) []fieldValue {
 			return changesPaths("rules:changes", r.Changes, r.Pos)
@@ -228,6 +228,17 @@ func variableValues(prefix string, vs model.Variables, fallback model.Position) 
 		out = append(out, one(prefix+":"+name, v.Value, at)...)
 	}
 	return out
+}
+
+func ownVariables(p *model.Pipeline, vs model.Variables) model.Variables {
+	own := make(map[string]model.Variable, len(vs.Values))
+	for name, v := range vs.Values {
+		if !p.InheritedGlobal(name, v) {
+			own[name] = v
+		}
+	}
+
+	return model.Variables{Values: own, Order: vs.Order}
 }
 
 func changesPaths(key string, c *model.Changes, at model.Position) []fieldValue {

@@ -99,19 +99,19 @@ func declaredVars(cfg config.Config, keys config.Keys) []check.DeclaredVar {
 	return out
 }
 
-func ifNames(target gitlabver.Target) func(expr string) ([]string, error) {
-	return func(expr string) ([]string, error) {
+func ifNames(target gitlabver.Target) func(expr string) ([]vars.Ref, error) {
+	return func(expr string) ([]vars.Ref, error) {
 		tokens, err := rules.Lex(expr, target)
 		if err != nil {
 			return nil, err
 		}
-		var names []string
+		var refs []vars.Ref
 		for _, t := range tokens {
 			if t.Kind == rules.KindVariable {
-				names = append(names, t.Value)
+				refs = append(refs, vars.Ref{Name: t.Value, Text: t.Text, Start: t.Offset, End: t.Offset + len(t.Text)})
 			}
 		}
 
-		return names, nil
+		return refs, nil
 	}
 }

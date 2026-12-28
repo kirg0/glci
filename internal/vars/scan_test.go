@@ -20,6 +20,7 @@ import (
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/provenance"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/rules"
 	"github.com/kirg0/glci/internal/vars"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
@@ -486,12 +487,12 @@ func TestScanShellScope(t *testing.T) {
 
 type fakeIfNames struct {
 	mu    sync.Mutex
-	names map[string][]string
+	refs  map[string][]vars.Ref
 	fail  map[string]bool
 	asked []string
 }
 
-func (f *fakeIfNames) IfNames(expr string) ([]string, error) {
+func (f *fakeIfNames) IfNames(expr string) ([]vars.Ref, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.asked = append(f.asked, expr)
@@ -499,7 +500,7 @@ func (f *fakeIfNames) IfNames(expr string) ([]string, error) {
 		return nil, errors.New("fake: unparsable")
 	}
 
-	return f.names[expr], nil
+	return f.refs[expr], nil
 }
 
 func TestScanRulesIfThroughIfNames(t *testing.T) {
@@ -521,8 +522,8 @@ func TestScanRulesIfThroughIfNames(t *testing.T) {
 	t.Run("fake_IfNames", func(t *testing.T) {
 		t.Parallel()
 		fake := &fakeIfNames{
-			names: map[string][]string{good: {"FAKE"}},
-			fail:  map[string]bool{broken: true},
+			refs: map[string][]vars.Ref{good: {{Name: "FAKE", Start: 3, End: 8}}},
+			fail: map[string]bool{broken: true},
 		}
 		got := fieldUses(vars.Scan(pipe, vars.ScanOptions{IfNames: fake.IfNames}))
 		want := []fieldUse{
@@ -541,6 +542,93 @@ func TestScanRulesIfThroughIfNames(t *testing.T) {
 			t.Errorf("IfNames was asked (-want +got):\n%s", diff)
 		}
 	})
+}
+
+func lexedRefs(expr string) ([]vars.Ref, error) {
+	target, _ := gitlabver.Resolve(gitlabver.Sources{})
+	tokens, err := rules.Lex(expr, target)
+	if err != nil {
+		return nil, err
+	}
+	var out []vars.Ref
+	for _, tok := range tokens {
+		if tok.Kind == rules.KindVariable {
+			out = append(out, vars.Ref{Name: tok.Value, Text: tok.Text, Start: tok.Offset, End: tok.Offset + len(tok.Text)})
+		}
+	}
+
+	return out, nil
+}
+
+func TestScanPlacesConditionsAndTheWorkflowName(t *testing.T) {
+	t.Parallel()
+	const src = `workflow:
+  auto_cancel:
+    on_new_commit: none
+  name: run $W
+  rules:
+    - when: always
+      if: $X == "$X" || $X
+build:
+  script: make
+  rules:
+    - when: manual
+      allow_failure: true
+      if: '"$A" == $A'
+    - if: $B
+`
+	type placed struct {
+		Name       string
+		Field      string
+		Line, Col  int
+		Start, End int
+	}
+	want := []placed{
+		{Name: "W", Field: "workflow:name", Line: 4, Col: 3, Start: 4, End: 6},
+		{Name: "X", Field: "workflow:rules:if", Line: 7, Col: 7, Start: 0, End: 2},
+		{Name: "X", Field: "workflow:rules:if", Line: 7, Col: 7, Start: 14, End: 16},
+		{Name: "A", Field: "jobs:build:rules:if", Line: 13, Col: 7, Start: 8, End: 10},
+		{Name: "B", Field: "jobs:build:rules:if", Line: 14, Col: 7, Start: 0, End: 2},
+	}
+	var got []placed
+	for _, u := range vars.Scan(typedPipeline(t, src), vars.ScanOptions{IfNames: lexedRefs}) {
+		got = append(got, placed{Name: u.Name, Field: u.Field, Line: u.Pos.Line, Col: u.Pos.Col, Start: u.Start, End: u.End})
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Scan of\n%s(-want +got):\n%s", src, diff)
+	}
+}
+
+func TestScanReadsAnInheritedGlobalOnce(t *testing.T) {
+	t.Parallel()
+	const src = `variables:
+  A: $G
+  B: $H
+plain:
+  script: make
+own:
+  variables:
+    C: $J
+  script: make
+overrides:
+  variables:
+    A: $K
+  script: make
+same_text:
+  variables:
+    A: $G
+  script: make
+`
+	want := []fieldUse{
+		{Name: "G", Field: "variables:A"},
+		{Name: "H", Field: "variables:B"},
+		{Name: "J", Field: "jobs:own:variables:C"},
+		{Name: "K", Field: "jobs:overrides:variables:A"},
+		{Name: "G", Field: "jobs:same_text:variables:A"},
+	}
+	if diff := cmp.Diff(want, fieldUses(vars.Scan(typedPipeline(t, src), vars.ScanOptions{}))); diff != "" {
+		t.Errorf("Scan of\n%s(-want +got):\n%s", src, diff)
+	}
 }
 
 func TestScanOrderIsDeterministic(t *testing.T) {
@@ -633,12 +721,8 @@ func TestScanReadsWhatTheCorpusScannerReads(t *testing.T) {
 	}
 	walk(res.Body)
 
-	ifNames := func(expr string) ([]string, error) {
-		var out []string
-		for _, r := range vars.Refs(expr, vars.SideGitLab) {
-			out = append(out, r.Name)
-		}
-		return out, nil
+	ifNames := func(expr string) ([]vars.Ref, error) {
+		return vars.Refs(expr, vars.SideGitLab), nil
 	}
 	scanned := map[string]bool{}
 	for _, u := range vars.Scan(typedPipeline(t, string(src)), vars.ScanOptions{IfNames: ifNames}) {

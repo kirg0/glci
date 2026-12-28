@@ -210,7 +210,7 @@ func TestTypedFillsTheJob(t *testing.T) {
 			if err != nil {
 				t.Fatalf("reading %s: %v", tc.field, err)
 			}
-			if diff := cmp.Diff(tc.want, got, cmpopts.IgnoreFields(model.Rule{}, "Pos")); diff != "" {
+			if diff := cmp.Diff(tc.want, got, cmpopts.IgnoreFields(model.Rule{}, "IfPos", "Pos")); diff != "" {
 				t.Errorf("%s (-want +got):\n%s", tc.field, diff)
 			}
 		})

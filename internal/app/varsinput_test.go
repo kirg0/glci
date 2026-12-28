@@ -207,11 +207,15 @@ func TestVarsInputForDeclaredIgnoreAndProfile(t *testing.T) {
 		}
 	}
 
-	names, err := in.IfNames(`$CI_COMMIT_BRANCH == "main" && $DEPLOY_TARGET =~ /prod/`)
+	refs, err := in.IfNames(`$CI_COMMIT_BRANCH == "main" && $DEPLOY_TARGET =~ /prod/`)
 	if err != nil {
 		t.Fatalf("IfNames = %v", err)
 	}
-	if diff := cmp.Diff([]string{"CI_COMMIT_BRANCH", "DEPLOY_TARGET"}, names); diff != "" {
+	wantRefs := []vars.Ref{
+		{Name: "CI_COMMIT_BRANCH", Text: "$CI_COMMIT_BRANCH", Start: 0, End: 17},
+		{Name: "DEPLOY_TARGET", Text: "$DEPLOY_TARGET", Start: 31, End: 45},
+	}
+	if diff := cmp.Diff(wantRefs, refs); diff != "" {
 		t.Errorf("IfNames (-want +got):\n%s", diff)
 	}
 }

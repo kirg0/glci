@@ -2,6 +2,8 @@ package resolve_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/provenance"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const inheritedPosSource = `variables:
@@ -94,7 +97,7 @@ func TestInheritedGlobalCopiesStandAtTheGlobal(t *testing.T) {
 		}
 		if g := p.Variables.Values[c.name]; v.Pos != g.Pos {
 			t.Errorf("%s:%s, the copy phase 7 planted (resolve/globals.go:68, Tree.SetAt), is placed at %d:%d (%q), "+
-				"want the key of the global at %d:%d; internal/check/vars.go inheritedGlobal tells a copy from a "+
+				"want the key of the global at %d:%d; model.Pipeline.InheritedGlobal tells a copy from a "+
 				"written variable by the position being equal to the global's, so var.empty and var.shadow now report "+
 				"the copy as the job's own",
 				c.job, c.name, v.Pos.Line, v.Pos.Col, sourceLine(lines, v.Pos.Line), g.Pos.Line, g.Pos.Col)
@@ -130,4 +133,66 @@ func sourceLine(lines []string, n int) string {
 	}
 
 	return lines[n-1]
+}
+
+func TestOneNodeIncludedTwiceIsNoInheritedGlobal(t *testing.T) {
+	t.Parallel()
+
+	const template = `spec:
+  inputs:
+    job:
+    val:
+    expand:
+      type: boolean
+---
+variables: &shared
+  TEXT: $[[ inputs.val ]]
+  LONG:
+    value: $NOPE
+    expand: $[[ inputs.expand ]]
+"$[[ inputs.job ]]":
+  variables: *shared
+  script: make
+`
+	const src = `include:
+  - local: t.yml
+    inputs: {job: one, val: $NOPE, expand: true}
+  - local: t.yml
+    inputs: {job: two, val: ok, expand: false}
+bare:
+  script: make
+`
+	root := testfs.TempDir(t)
+	if err := os.WriteFile(filepath.Join(root, "t.yml"), []byte(template), 0o600); err != nil {
+		t.Fatalf("write t.yml: %v", err)
+	}
+	target, _ := gitlabver.Resolve(gitlabver.Sources{})
+	st := &resolve.State{File: rootFile, Source: []byte(src), Prov: provenance.NewBuilder(), Target: target}
+	mustPipeline(t, resolve.PipelineOptions{Phases: []resolve.Phase{
+		resolve.NewParsePhase(),
+		resolve.NewAnchorsPhase(),
+		resolve.NewIncludePhase(resolve.NewLocalLoader(root), nil, resolve.IncludeVariables{}),
+		resolve.NewExtendsPhase(),
+		resolve.NewReferencePhase(),
+		resolve.NewDefaultsPhase(),
+		resolve.NewGlobalsPhase(),
+		resolve.NewTypedPhase(resolve.TypedPhaseOptions{}),
+	}}).Run(context.Background(), st)
+	if !st.Diag.IsEmpty() || st.Typed == nil {
+		t.Fatalf("phases 1 to 8: typed %t, diagnostics %v", st.Typed != nil, st.Diag)
+	}
+
+	p := st.Typed
+	for _, name := range []string{"TEXT", "LONG"} {
+		own, global := p.Jobs["one"].Variables.Values[name], p.Variables.Values[name]
+		if own.Pos != global.Pos {
+			t.Errorf("%s of job one is at %v and the global at %v; the row is about one node", name, own.Pos, global.Pos)
+		}
+		if p.InheritedGlobal(name, own) {
+			t.Errorf("%s of job one is taken for the global: %+v against %+v", name, own, global)
+		}
+		if copied := p.Jobs["bare"].Variables.Values[name]; !p.InheritedGlobal(name, copied) {
+			t.Errorf("%s of job bare is no copy of the global: %+v against %+v", name, copied, global)
+		}
+	}
 }

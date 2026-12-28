@@ -178,7 +178,7 @@ func (p workflowPhase) name(res *model.WorkflowResult, wf *model.Workflow, env *
 	var diags errs.List
 	if len(vars.Refs(raw, vars.SideInclude)) > 0 {
 		coll := env.nameCollection(res.Variables)
-		at := errs.At(wf.Pos.File, wf.Pos.Line, wf.Pos.Col)
+		at := errs.At(wf.NamePos.File, wf.NamePos.Line, wf.NamePos.Col)
 		expanded, _, diags = coll.Expand(raw, vars.SideInclude, vars.Options{Strict: p.opts.Strict, Pos: at})
 	}
 
@@ -242,6 +242,7 @@ func decisionRules(wfRules []model.WorkflowRule) []model.Rule {
 			Exists:    wr.Exists,
 			Clauses:   wr.Clauses,
 			Variables: wr.Variables,
+			IfPos:     wr.IfPos,
 			Pos:       wr.Pos,
 		}
 		if wr.When != "" {

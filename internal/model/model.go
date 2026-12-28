@@ -32,6 +32,12 @@ type Pipeline struct {
 	Order     []string
 }
 
+func (p *Pipeline) InheritedGlobal(name string, v Variable) bool {
+	g, ok := p.Variables.Values[name]
+
+	return ok && v.Pos == g.Pos && v.Value == g.Value && v.expands() == g.expands()
+}
+
 type OriginKind int
 
 const (
@@ -87,6 +93,8 @@ type Variable struct {
 	Options []string
 	Pos     Position
 }
+
+func (v Variable) expands() bool { return v.Expand == nil || *v.Expand }
 
 type Variables struct {
 	Values map[string]Variable
@@ -159,6 +167,7 @@ type Workflow struct {
 	HasRules   bool
 	Name       string
 	AutoCancel *AutoCancel
+	NamePos    Position
 	Pos        Position
 }
 
@@ -178,6 +187,7 @@ type WorkflowRule struct {
 	StartIn      Opaque
 	AllowFailure Opaque
 	Needs        Opaque
+	IfPos        Position
 	Pos          Position
 }
 
@@ -284,6 +294,7 @@ type Rule struct {
 	Interruptible *bool
 	Needs         []Need
 	Variables     Variables
+	IfPos         Position
 	Pos           Position
 }
 

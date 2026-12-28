@@ -444,6 +444,41 @@
     - at: "use:"
       text: FROM_DOTENV is used but defined nowhere, in jobs:use:script
 
+- name: undefined name in a global variable is placed once
+  check: var.undefined
+  why: ADR-0455 D4, the copies the jobs inherit are the same use
+  ci: |
+    variables:
+      IMAGE: registry/$NOPE
+    build:
+      variables:
+        OWN: x
+      script: make
+    test:
+      script: make
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NOPE"
+  long:
+    - at: "IMAGE: registry/$NOPE"
+      text: NOPE is used but defined nowhere, in variables:IMAGE
+
+- name: undefined name in an if below the first key of its rule
+  check: var.undefined
+  why: ADR-0455 D2, the place of a name in a condition is the if key
+  ci: |
+    build:
+      script: make
+      rules:
+        - when: manual
+          if: $NOPE
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NOPE"
+  long:
+    - at: "if: $NOPE"
+      text: NOPE is used but defined nowhere, in jobs:build:rules:if
+
 - name: undefined with no pipeline
   check: var.undefined
   why: decision of the item, nothing resolved means nothing to scan

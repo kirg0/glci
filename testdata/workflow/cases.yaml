@@ -593,7 +593,7 @@
     evaluated: false
     created: true
     diags:
-      - {code: var.undefined, line: 1}
+      - {code: var.undefined, line: 2}
   source: W7; SPEC §11.2 (--strict-vars)
 
 - name: strict vars knows the variables of the matching rule

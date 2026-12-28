@@ -33,6 +33,7 @@ func (t *typer) workflow(entry yamlutil.Entry) *model.Workflow {
 		switch field.Key {
 		case nameKey:
 			wf.Name, _ = scalarText(field.Value)
+			wf.NamePos = modelPos(field.Pos)
 		case autoCancelKey:
 			wf.AutoCancel = autoCancelOf(t.fileOf(field.Value), field.Value)
 		case rulesKey:
@@ -62,6 +63,7 @@ func (t *typer) workflowRules(n yamlutil.Node) []model.WorkflowRule {
 			Exists:    r.Exists,
 			Clauses:   r.Clauses,
 			Variables: r.Variables,
+			IfPos:     r.IfPos,
 			Pos:       r.Pos,
 		}
 		if r.When != nil {
@@ -109,6 +111,7 @@ func ruleOf(fields []yamlutil.Entry, at yamlutil.Pos, fileOf func(yamlutil.Node)
 	for _, field := range fields {
 		switch field.Key {
 		case ifKey:
+			r.IfPos = modelPos(field.Pos)
 			if isNull(field.Value) {
 				continue
 			}

@@ -66,6 +66,10 @@ which change needs a major, minor or patch release, is described in
   job now gets the path of a file.
 - `var.file` promised a path for a `type: file` variable set with `--var`, `--var-file` or a
   profile, while the job got the value. It no longer lists such a variable.
+- `var.undefined` names a global variable once. It used to repeat it for every job that inherits
+  the variable.
+- `var.undefined` places a name from a condition at `if:` and not at the first key of the rule. A
+  name from `workflow:name` is placed at `name:`, also in the error of `--strict-vars`.
 - `var.undefined` no longer reports the feature flags of the runner and `RUNNER_TEMP_PROJECT_DIR`
   in the fields of a job. In `rules`, `only` and `except` they are undefined, and it still
   reports them there.

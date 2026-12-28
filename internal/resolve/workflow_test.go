@@ -836,7 +836,7 @@ func TestTypedCarriesWorkflowIntoTheModel(t *testing.T) {
 			st := typedState(t, tc.src)
 			got := st.Typed.Workflow
 			ignorePos := cmp.FilterPath(func(p cmp.Path) bool {
-				return p.Last().String() == ".Pos"
+				return strings.HasSuffix(p.Last().String(), "Pos")
 			}, cmp.Ignore())
 			if diff := cmp.Diff(tc.want, got, ignorePos); diff != "" {
 				t.Errorf("Pipeline.Workflow (-want +got):\n%s", diff)

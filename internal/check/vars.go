@@ -19,7 +19,7 @@ type VarsInput struct {
 	ProjectDir string
 	Declared   []DeclaredVar
 	Ignore     []string
-	IfNames    func(expr string) ([]string, error)
+	IfNames    func(expr string) ([]vars.Ref, error)
 }
 
 type DeclaredVar struct {
@@ -181,7 +181,7 @@ func yamlDefs(p *model.Pipeline) []varDef {
 	block := func(vs model.Variables, kind defKind, job, where string, fallback model.Position) {
 		for _, name := range vs.Order {
 			v := vs.Values[name]
-			if kind == defJob && inheritedGlobal(p, name, v) {
+			if kind == defJob && p.InheritedGlobal(name, v) {
 				continue
 			}
 			out = append(out, varDef{name: name, value: v.Value, kind: kind, job: job, where: where, pos: modelPos(v.Pos, fallback)})
@@ -215,12 +215,6 @@ func yamlDefs(p *model.Pipeline) []varDef {
 	}
 
 	return out
-}
-
-func inheritedGlobal(p *model.Pipeline, name string, v model.Variable) bool {
-	g, global := p.Variables.Values[name]
-
-	return global && v.Pos == g.Pos
 }
 
 func userChain(c vars.Collection) []vars.Var {
