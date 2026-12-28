@@ -324,10 +324,10 @@ func (o *Overlay) laid(effective, sunk []string, declared map[string]Var) Collec
 		v := declared[n]
 		v.Masked = maskedName(n)
 		c.vars[n] = v
-		c.below[n] = stacked(append(o.base.stack(n), v))[1:]
+		c.below[n] = stacked(append(o.base.Stack(n), v))[1:]
 	}
 	for _, n := range sunk {
-		c.below[n] = stacked(append(o.base.stack(n), declared[n]))[1:]
+		c.below[n] = stacked(append(o.base.Stack(n), declared[n]))[1:]
 	}
 	for _, r := range o.base.removed {
 		if !shadowed[r.name] {

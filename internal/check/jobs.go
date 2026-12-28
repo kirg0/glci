@@ -446,7 +446,7 @@ func runJobUnsupported(_ context.Context, e *Env) Result {
 
 	return listed(names, lines, "no job uses a key glci accepts without effect",
 		count(len(names), "job")+" with keys taken without effect",
-		"GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:")
+		"GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:")
 }
 
 func acceptedKeys(roots []*schema.Key, j *model.Job) []string {

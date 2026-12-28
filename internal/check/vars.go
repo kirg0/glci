@@ -3,9 +3,11 @@ package check
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
+	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/vars"
@@ -244,7 +246,7 @@ func chainWhere(v vars.Var) string {
 func runVarUndefined(e *Env, in *VarsInput) Result {
 	p := e.opts.Pipeline
 	s := newVarScope(p, in)
-	missing, dotenv, unsure := newNameFindings(), newNameFindings(), newNameFindings()
+	missing, dotenv, unsure, hidden := newNameFindings(), newNameFindings(), newNameFindings(), newNameFindings()
 	for _, u := range vars.Scan(p, vars.ScanOptions{IfNames: in.IfNames}) {
 		if u.HasDefault || ignoredVar(in.Ignore, u.Name) {
 			continue
@@ -267,12 +269,20 @@ func runVarUndefined(e *Env, in *VarsInput) Result {
 
 			continue
 		}
+		if s.hidden[u.Name] {
+			hidden.add(u.Name, u.Pos, u.Field)
+
+			continue
+		}
 		missing.add(u.Name, u.Pos, u.Field)
 	}
 
 	var notes []string
 	notes = append(notes, dotenv.lines(func(name string, x *nameFinding) string {
 		return fmt.Sprintf("%s may come from the dotenv report of %s, used in %s", name, strings.Join(x.notes, ", "), strings.Join(x.wheres, ", "))
+	})...)
+	notes = append(notes, hidden.lines(func(name string, x *nameFinding) string {
+		return fmt.Sprintf("%s is protected and the ref of the profile is not, so it is undefined here, used in %s", name, strings.Join(x.wheres, ", "))
 	})...)
 	var unsureNote string
 	if names := unsure.names(); len(names) > 0 {
@@ -306,6 +316,13 @@ func runVarUndefined(e *Env, in *VarsInput) Result {
 		if n := len(dotenv.byName); n > 0 {
 			pass += fmt.Sprintf("; %s may come from dotenv reports", count(n, "variable"))
 		}
+		if n := len(hidden.byName); n > 0 {
+			verb := "are"
+			if n == 1 {
+				verb = "is"
+			}
+			pass += fmt.Sprintf("; %s %s protected and undefined on this ref", count(n, "variable"), verb)
+		}
 		res := passed(pass)
 		res.Long = strings.Join(notes, "\n")
 
@@ -334,6 +351,7 @@ type varScope struct {
 	in       *VarsInput
 	pipeline map[string]bool
 	secrets  map[string]bool
+	hidden   map[string]bool
 	jobVars  map[string]map[string]bool
 	dotenv   map[string][]string
 	predef   map[string]bool
@@ -349,6 +367,7 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 		in:       in,
 		pipeline: map[string]bool{},
 		secrets:  map[string]bool{},
+		hidden:   map[string]bool{},
 		jobVars:  map[string]map[string]bool{},
 		dotenv:   map[string][]string{},
 		predef:   map[string]bool{},
@@ -365,6 +384,14 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 			s.jobVars[d.job][d.name] = true
 		}
 	}
+	for _, d := range in.Declared {
+		switch {
+		case in.hides(d):
+			s.hidden[d.Name] = true
+		case d.Secret:
+			s.secrets[d.Name] = true
+		}
+	}
 	for _, name := range p.Order {
 		j := p.Jobs[name]
 		if !visibleJob(name, j) {
@@ -377,12 +404,9 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 			s.jobVars[name][token] = true
 		}
 		for secret := range j.Secrets {
-			s.jobVars[name][secret] = true
-		}
-	}
-	for _, d := range in.Declared {
-		if d.Secret {
-			s.secrets[d.Name] = true
+			if !s.hidden[secret] {
+				s.jobVars[name][secret] = true
+			}
 		}
 	}
 	for _, name := range vars.Names() {
@@ -627,33 +651,107 @@ func fileVarProjectDir(p *model.Pipeline, in *VarsInput) string {
 	return strings.TrimRight(dir, "/")
 }
 
-func runVarFile(e *Env, in *VarsInput) Result {
-	dir := fileVarProjectDir(e.opts.Pipeline, in)
+func (in *VarsInput) refProtected() bool {
+	ref, _ := in.Predefined.Lookup(refProtectedVar)
 
-	var lines []string
-	for _, d := range sortedDeclared(in.Declared) {
-		if d.File {
-			lines = append(lines, positioned(d.Pos, fmt.Sprintf("%s holds the path %s.tmp/%s, not the value", d.Name, dir, d.Name)))
+	return ref.Value == "true"
+}
+
+func (in *VarsInput) hides(d DeclaredVar) bool {
+	return d.Protected && !in.refProtected()
+}
+
+func (in *VarsInput) stated(name string) bool {
+	v, ok := in.Chain.Lookup(name)
+
+	return ok && v.Level < vars.LevelSecret && v.Source != vars.SourceAsked
+}
+
+func runVarFile(e *Env, in *VarsInput) Result {
+	p := e.opts.Pipeline
+	dir := fileVarProjectDir(p, in)
+	holds := func(name string) string {
+		return fmt.Sprintf("%s holds the path %s.tmp/%s, not the value", name, dir, name)
+	}
+	files, values := jobSecrets(p)
+
+	lines := map[string]string{}
+	for _, d := range in.Declared {
+		if !d.File || in.hides(d) || in.stated(d.Name) {
+			continue
+		}
+		line := holds(d.Name)
+		if x, ok := values.byName[d.Name]; ok {
+			line += ", except in " + strings.Join(x.wheres, ", ")
+		}
+		lines[d.Name] = positioned(d.Pos, line)
+	}
+	s := newVarScope(p, in)
+	for name, x := range files.byName {
+		if _, typed := lines[name]; typed {
+			continue
+		}
+		line := holds(name)
+		// A job of run gets no entry of secrets.enc that config.yml does not declare
+		given := s.secrets[name] || slices.ContainsFunc(in.Chain.Stack(name), func(v vars.Var) bool { return v.Level != vars.LevelSecret })
+		if !given {
+			if s.hidden[name] {
+				continue
+			}
+			line = name + " gets no file in glci run, because config.yml declares no secret " + name
+		}
+		lines[name] = positioned(x.pos, line+", in "+strings.Join(x.wheres, ", "))
+	}
+
+	sorted := make([]string, 0, len(lines))
+	for _, name := range slices.Sorted(maps.Keys(lines)) {
+		sorted = append(sorted, lines[name])
+	}
+
+	return findingsResult(sorted, "no variable is a file")
+}
+
+func jobSecrets(p *model.Pipeline) (files, values *nameFindings) {
+	files, values = newNameFindings(), newNameFindings()
+	for _, name := range p.Order {
+		j := p.Jobs[name]
+		if !visibleJob(name, j) {
+			continue
+		}
+		for secret, s := range j.Secrets {
+			to := files
+			if s.File != nil && !*s.File {
+				to = values
+			}
+			to.add(secret, modelPos(j.Pos, model.Position{}), "jobs:"+name+":secrets")
 		}
 	}
 
-	return findingsResult(lines, "no type: file variable is declared")
+	return files, values
 }
 
 func runVarProtected(_ *Env, in *VarsInput) Result {
-	ref, _ := in.Predefined.Lookup(refProtectedVar)
-	if ref.Value == "true" {
+	if in.refProtected() {
 		return passed("the ref of the profile is protected")
 	}
 
 	var lines []string
 	for _, d := range sortedDeclared(in.Declared) {
-		if d.Protected {
-			lines = append(lines, positioned(d.Pos, d.Name+" is marked protected, while the ref of the profile is not"))
+		if !d.Protected {
+			continue
 		}
+		from := config.ConfigFileName
+		if d.Secret {
+			from = config.SecretsFileName
+		}
+		lines = append(lines, positioned(d.Pos, d.Name+" is protected and the ref of the profile is not, so its value from "+from+" is not used"))
+	}
+	res := findingsResult(lines, "no variable is marked protected")
+	if len(lines) > 0 {
+		res.Long += "\nset protected: true in the profile to resolve for a protected ref, or pass --var NAME=VALUE"
 	}
 
-	return findingsResult(lines, "no variable is marked protected")
+	return res
 }
 
 func sortedDeclared(declared []DeclaredVar) []DeclaredVar {

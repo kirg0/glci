@@ -394,7 +394,7 @@ func (c Collection) definitions(name string) int {
 	return 1 + len(c.below[name])
 }
 
-func (c Collection) stack(name string) []Var {
+func (c Collection) Stack(name string) []Var {
 	v, ok := c.vars[name]
 	if !ok {
 		return nil

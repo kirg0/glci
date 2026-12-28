@@ -253,6 +253,24 @@ From the highest to the lowest:
 Values on levels 1 to 5 expand references to other variables, as values of `variables:` do.
 The environment of the host and predefined variables are taken as they are.
 
+On a ref that is not protected, a variable or secret marked `protected: true` in
+`.glci/config.yml` does not exist. `rules`, `workflow:rules`, `include`, references to it,
+the jobs of `glci run` and child pipelines see neither its value nor a mask, and the next level
+that defines the name wins. This covers levels 4 and 5 and a secret typed into the form of
+`check` or `run`. `--var`, `--var-file` and the variables of the profile stay, because you state
+them yourself. The mark is read per section: a name in both `variables:` and `secrets:` is judged
+separately in each. Whether the ref is protected comes from `protected` of the profile, or from
+the environment under `GITLAB_CI=true`; setting `CI_COMMIT_REF_PROTECTED` with `--var` or in the
+variables of a profile does not change it. A secret that `gitlab.token_secret`,
+`includes[].token_secret` or `@secret:` names is still sent, and a hidden secret value stays
+masked in job logs.
+
+A job can name a variable in `secrets:`. glci talks to no vault: `glci run` takes the value the
+name has on levels 1 to 5 (a secret only if `.glci/config.yml` declares it) and passes it to the
+job as the runner would, masked and with references not expanded. It is a file unless
+`secrets:<name>:file` is `false`, whatever `type` `.glci/config.yml` states. A value that comes
+from YAML or a dotenv report is left as it is.
+
 Under `GITLAB_CI=true` the predefined variables that GitLab sets come from the environment of
 the job glci runs in. A `CI_*` name that glci does not know as predefined stays undefined in
 this mode as well. `CI_DISPOSABLE_ENVIRONMENT` and `CI_SHARED_ENVIRONMENT` do not come from there
@@ -401,7 +419,7 @@ variables:
 | `variables.<name>.description` | free text |
 | `variables.<name>.required` | marks the variable as one the pipeline needs; glci does not act on it in this release |
 | `variables.<name>.default` | the value, on level 5 of the precedence. The input form of `glci check` saves answers here |
-| `variables.<name>.protected` | the variable is protected in GitLab; `var.protected` reports it when the ref of the profile is not protected |
+| `variables.<name>.protected` | the variable is protected in GitLab: on a ref that is not protected its `default` is not used (see [variable precedence](#variable-precedence)), and `var.protected` reports it |
 
 ### secrets
 
@@ -420,9 +438,9 @@ secrets:
 |---|---|
 | `secrets[].name` | variable name of the secret; required and unique |
 | `secrets[].description` | free text |
-| `secrets[].type` | empty for a value, `file` for a file variable |
+| `secrets[].type` | empty for a value, `file` for a file variable. A job that names the secret in `secrets:` decides by its own `file` |
 | `secrets[].masked` | mask the value in job logs |
-| `secrets[].protected` | the secret is protected in GitLab, as `variables.<name>.protected` |
+| `secrets[].protected` | the secret is protected in GitLab, as `variables.<name>.protected`. On a ref that is not protected `sec.missing` does not ask for it, unless `gitlab` or `includes` sends it |
 
 `gitlab.token_secret` and `includes[].token_secret` must name a declared secret.
 
@@ -483,7 +501,7 @@ profiles:
 | `profiles.<name>.source` | `CI_PIPELINE_SOURCE`. It also decides which predefined variables exist, as in GitLab: a merge request pipeline has no `CI_COMMIT_BRANCH`, for example |
 | `profiles.<name>.ref` | branch or tag |
 | `profiles.<name>.tag` | the ref is a tag: `CI_COMMIT_TAG` is set and `CI_COMMIT_BRANCH` is not. Refused with `merge_request_event` and `external_pull_request_event` |
-| `profiles.<name>.protected` | the ref is protected; for a merge request, both branches are |
+| `profiles.<name>.protected` | the ref is protected, so values marked `protected` are used. For a merge request it means that both branches are protected and the project setting that gives merge request pipelines protected variables is on. Otherwise leave it `false` and set `CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED` or `CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED` in `variables` |
 | `profiles.<name>.base_ref` | the same as `--base-ref` |
 | `profiles.<name>.changes` | the changed files, instead of asking git |
 | `profiles.<name>.variables` | variables of the profile, on level 3 of the precedence |
@@ -619,7 +637,7 @@ E, jobs of a profile.
 | `sec.leak` | D | block | `config.yml` holds nothing that looks like a secret |
 | `var.undefined` | D | warn | variables used by the configuration but defined nowhere are reported |
 | `var.empty` | D | info | variables that are defined but empty are reported |
-| `var.file` | D | info | `type: file` variables and the container paths they are written to are listed |
+| `var.file` | D | info | variables that become files, by `type: file` or `secrets:` of a job, and their container paths are listed |
 | `var.shadow` | D | warn | a user variable overrides a predefined `CI_*` one |
 | `var.protected` | D | info | a variable is marked protected while the ref of the profile is not |
 | `var.expand` | D | block | the variables of every included job expand with no circular reference |
@@ -897,7 +915,7 @@ people" means the value may change in any release.
 | `level` | string | the level of [variable precedence](#variable-precedence) the value comes from: `--var`, `--var-file`, `profile`, `secret`, `config`, `dotenv`, `rules:variables`, `job`, `global`, `host environment` or `predefined` |
 | `source` | string | where `glci` took the value from: `declared`, `constant`, `git`, `profile`, `flag`, `environment`, `local.yml`, `config`, `asked`, `default`, `derived`, `state`, `clock`, `job`, `synthetic`, `synthesized merge request`, `secrets.enc` or `dotenv report` |
 | `origin` | string | where the value is declared, such as a file or `profile <name>`; text for people |
-| `reason` | string | for a predefined variable: how the value was derived or why it is undefined; text for people; absent when empty |
+| `reason` | string | for a predefined variable: how the value was derived or why it is undefined. For a protected variable that no level defines: `protected, and the ref of the profile is not`. Text for people; absent when empty |
 
 #### `profile_listed`
 

@@ -274,6 +274,7 @@ type jobTables struct {
 	host        []vars.Var
 	saved       []vars.Var
 	secrets     []vars.Var
+	hidden      []vars.Var
 	fileSecrets map[string]bool
 	profile     ProfileInput
 	files       []vars.Var
@@ -283,13 +284,16 @@ type jobTables struct {
 
 // SPEC §24.5: a decrypted secret reaches a job only when config.yml declares it
 func newJobTables(res CheckResult, opts LintOptions, facts vars.Facts) jobTables {
+	predef, _ := vars.ConfigPredefined(facts)
+	hides := protectedIn(res.loaded.Config).hiding(predef)
 	t := jobTables{
 		facts:       facts,
-		saved:       res.saved,
+		saved:       shown(res.saved, hides),
+		hidden:      hiddenSecrets(slices.Concat(res.stored, opts.Vars), hides),
 		fileSecrets: map[string]bool{},
 		profile:     opts.ProfileInput,
 		files:       res.variables.files,
-		cli:         opts.Vars,
+		cli:         shown(opts.Vars, hides),
 	}
 	if opts.HostEnv {
 		t.host = vars.HostEnv(opts.Environ)
@@ -301,7 +305,7 @@ func newJobTables(res CheckResult, opts LintOptions, facts vars.Facts) jobTables
 			t.fileSecrets[s.Name] = true
 		}
 	}
-	for _, v := range res.stored {
+	for _, v := range shown(res.stored, hides) {
 		if declared[v.Name] {
 			t.secrets = append(t.secrets, v)
 		}
@@ -323,6 +327,7 @@ func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVari
 	facts := t.jobFacts(rj, environment)
 	facts.Job.ID, facts.Job.StartedAt = id, started
 	store, predef := t.store(rj, facts, vars.MomentJob)
+	layJobSecrets(store, rj)
 	store.MaskOnly(inName...)
 	expanded, list := store.Raw().RunnerVariables()
 	defs, replaced, warnings := vars.LayRunner(expanded, predef, exec.TempProjectDir)
@@ -353,6 +358,21 @@ func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVari
 	}
 
 	return out, list
+}
+
+// Not a part of store: expandName reads that one for the server, which knows nothing of secrets:
+func layJobSecrets(store *vars.Store, rj *model.ResolvedJob) {
+	if rj.Job == nil {
+		return
+	}
+	for name, s := range rj.Secrets {
+		v, ok := store.Lookup(name)
+		if !ok || v.Level > vars.LevelSaved {
+			continue
+		}
+		v.File, v.Masked, v.Raw = s.File == nil || *s.File, true, true
+		store.Set(v)
+	}
 }
 
 // A service gets only what GitLab Runner marks public or internal: YAML and predefined variables, never a credential
@@ -438,6 +458,7 @@ func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Mo
 	predef, _ := vars.Synthesize(facts, moment)
 
 	store := vars.NewStore()
+	store.MaskOnly(t.hidden...)
 	predef.Put(store)
 	for _, v := range t.host {
 		store.Set(v)
@@ -458,6 +479,9 @@ func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Mo
 		store.Set(v)
 	}
 	for _, v := range t.cli {
+		if fromFormSecret(v) {
+			v.File = t.fileSecrets[v.Name]
+		}
 		store.Set(v)
 	}
 

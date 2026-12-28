@@ -93,7 +93,7 @@ E, jobs of a profile.
 | `sec.leak` | D | block | `config.yml` holds nothing that looks like a secret |
 | `var.undefined` | D | warn | variables used by the configuration but defined nowhere are reported |
 | `var.empty` | D | info | variables that are defined but empty are reported |
-| `var.file` | D | info | `type: file` variables and the container paths they are written to are listed |
+| `var.file` | D | info | variables that become files, by `type: file` or `secrets:` of a job, and their container paths are listed |
 | `var.shadow` | D | warn | a user variable overrides a predefined `CI_*` one |
 | `var.protected` | D | info | a variable is marked protected while the ref of the profile is not |
 | `var.expand` | D | block | the variables of every included job expand with no circular reference |

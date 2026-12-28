@@ -405,7 +405,7 @@ func (r *runVariables) pipelineVars() []vars.Var {
 		return r.downstream.pipeline
 	}
 
-	return slices.Concat(r.opts.Variables, r.files, withoutFormSecrets(r.opts.Vars))
+	return slices.Concat(r.opts.Variables, r.files, shown(withoutFormSecrets(r.opts.Vars), r.hiding()))
 }
 
 func yamlForwarded(b bridge) []vars.Var {

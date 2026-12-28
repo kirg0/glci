@@ -17,6 +17,7 @@ type SecretsState struct {
 	FormPassword bool
 	Declared     []string
 	Session      []string
+	NotNeeded    []string
 	File         *secrets.File
 	Vault        *secrets.Vault
 	Err          error

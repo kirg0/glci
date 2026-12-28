@@ -329,7 +329,7 @@ rows:
     status: fail
     detail: "3 jobs with keys taken without effect: written-start, written-stop, unwritten"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       written-start: environment
       written-stop: environment
       unwritten: environment
@@ -352,7 +352,7 @@ rows:
     status: fail
     detail: "1 job with keys taken without effect: ship"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       ship: release
 
   - name: keys of one job in the order of the dictionary
@@ -379,7 +379,7 @@ rows:
     status: fail
     detail: "1 job with keys taken without effect: deploy"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       deploy: artifacts:reports:sast, dast_configuration, environment, id_tokens, release, secrets
 
   - name: string forms of image and services
@@ -405,7 +405,7 @@ rows:
     status: fail
     detail: "1 job with keys taken without effect: build"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       build: services:ports
 
   - name: pages false does not make a pages job
@@ -427,7 +427,7 @@ rows:
     status: fail
     detail: "1 job with keys taken without effect: deploy"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       deploy: pages
 
   - name: pages true makes a pages job
@@ -439,5 +439,5 @@ rows:
     status: fail
     detail: "1 job with keys taken without effect: deploy"
     long: |-
-      GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:
+      GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:
       deploy: pages

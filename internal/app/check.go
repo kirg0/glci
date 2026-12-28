@@ -74,6 +74,9 @@ func gatherSecrets(ctx context.Context, opts LintOptions, flags CheckFlags, secr
 		var err error
 		in.Secrets, err = secrets.take(lint.root, declaredSecrets(lint.loaded.Config))
 		withEgress(&in.Secrets, lint.loaded)
+		if lint.variables != nil {
+			in.Secrets.NotNeeded = lint.variables.secretsNotNeeded(lint.loaded.Config)
+		}
 		in.Secrets.Session = askedNames(opts.Vars)
 		warnings := saveSession(ctx, lint.root, in.Secrets.Vault, flags.Session)
 		// A pipeline means phase 3 ran, and it has already reported every --var-file error

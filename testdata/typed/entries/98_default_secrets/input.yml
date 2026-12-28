@@ -1,0 +1,6 @@
+default:
+  secrets:
+    S:
+      vault: a/b@c
+j:
+  script: [echo]

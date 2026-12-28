@@ -1,0 +1,53 @@
+{
+  "signature": {
+    "case": "mr.history-common",
+    "trigger": "mr",
+    "source": "merge_request_event",
+    "ref": "oracle-mr-history-common-src",
+    "target_ref": "oracle-mr-history-common-dst",
+    "topology": {
+      "history": "common"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/646"
+  },
+  "jobs": [
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_BASE_SHA:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_BASE_SHA:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_ID:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_DIFF_ID:value",
+      "stage": "test"
+    },
+    {
+      "name": "control:commit-is-source-head",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    }
+  ],
+  "merge_request": {
+    "diff_base": "other",
+    "diff_start": "target_head",
+    "commits": 1,
+    "protect_merge_request_pipelines": true
+  }
+}

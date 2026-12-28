@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/kirg0/glci/internal/errs"
@@ -60,6 +61,7 @@ func presenceNote(predef vars.Result) (errs.Error, bool) {
 
 func listedVariables(lint LintResult, predef vars.Result) []events.VariableListed {
 	r := lint.variables
+	hides := r.protected.hiding(predef)
 	store := vars.NewStore()
 	predef.Put(store)
 	if r.opts.HostEnv {
@@ -70,22 +72,29 @@ func listedVariables(lint LintResult, predef vars.Result) []events.VariableListe
 	for _, v := range globalVariables(lint.Pipeline.Variables, r.opts.File) {
 		store.Set(v)
 	}
-	for _, v := range lint.saved {
+	for _, v := range shown(lint.saved, hides) {
 		store.Set(v)
 	}
 	secrets, _ := r.stored()
-	for _, v := range secrets {
+	for _, v := range shown(secrets, hides) {
 		store.Set(v)
 	}
 	r.opts.setOn(store)
 	for _, v := range r.files {
 		store.Set(v)
 	}
-	for _, v := range withoutFormSecrets(r.opts.Vars) {
+	for _, v := range shown(withoutFormSecrets(r.opts.Vars), hides) {
 		store.Set(v)
 	}
 
-	names := store.Names()
+	hidden := map[string]vars.Var{}
+	for _, v := range slices.Concat(lint.saved, secrets) {
+		if hides(v) {
+			hidden[v.Name] = v
+		}
+	}
+
+	names := slices.AppendSeq(store.Names(), maps.Keys(hidden))
 	for _, p := range predef.Vars {
 		if !p.Defined {
 			names = append(names, p.Name)
@@ -111,6 +120,17 @@ func listedVariables(lint LintResult, predef vars.Result) []events.VariableListe
 				Level:  level.String(),
 				Source: vars.SourceProfile.String(),
 				Origin: origin,
+			})
+
+			continue
+		}
+		if v, ok := hidden[name]; ok {
+			out = append(out, events.VariableListed{
+				Name:   name,
+				Level:  v.Level.String(),
+				Source: v.Source.String(),
+				Origin: v.Origin,
+				Reason: "protected, and the ref of the profile is not",
 			})
 
 			continue

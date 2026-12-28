@@ -371,6 +371,12 @@ Where glci knowingly behaves differently from GitLab:
   refused unless an include strategy (`skip`, `pinned`, `local_file` or `mirror`) keeps the address off
   the network. GitLab uses the value in both places. Pass `--var S=VALUE` to use it in glci too. The
   jobs of `glci run` get the real value.
+- A name that `.glci/config.yml` declares under `secrets:` only so that the `secrets:` of a job can
+  take its value is also visible to `rules`, `workflow:rules` and `include`, as `[MASKED]`. The
+  GitLab server does not know such a name. glci cannot tell it from a masked project variable.
+- GitLab creates no pipeline for a merge request without new commits. glci resolves it, with
+  `CI_MERGE_REQUEST_DIFF_BASE_SHA` equal to `HEAD`, so that you can run a merge request profile
+  before you commit.
 - When an `include:remote` fails on TLS, glci reports Go's TLS error and GitLab prints OpenSSL's.
 - glci retries a proxy `CONNECT` failure of an `include:remote`. What GitLab answers to it is not measured.
 

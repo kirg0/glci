@@ -2415,7 +2415,7 @@ func keyData() data {
 			Forms:    FormMap,
 			Freeform: true,
 			Doc:      "secrets the instance fetches from an external vault",
-			Note:     "no local semantics: glci talks to no vault (SPEC §9.8, §24.2)",
+			Note:     "glci talks to no vault; run takes the value of the name from secrets.enc",
 		},
 		{
 			Path:  "job.secrets.vault",
@@ -2429,7 +2429,7 @@ func keyData() data {
 			State: StateAccepted,
 			Forms: FormScalar,
 			Doc:   "whether the secret is exposed as a file",
-			Note:  "no local semantics (SPEC §9.8, §24.2)",
+			Note:  "run and var.file read it: a file unless false",
 		},
 		{
 			Path:  "job.secrets.token",

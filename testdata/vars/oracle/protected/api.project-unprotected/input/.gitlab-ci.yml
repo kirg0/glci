@@ -1,0 +1,137 @@
+# Probes of a protected project variable PV: which value rules, workflow and include see.
+include:
+  - local: inc/at-$PV.yml
+  - local: rules/value.yml
+    rules:
+      - if: '$PV'
+  - local: rules/null.yml
+    rules:
+      - if: '$PV == null'
+  - local: rules/empty.yml
+    rules:
+      - if: '$PV == ""'
+  - local: rules/project.yml
+    rules:
+      - if: '$PV == "project"'
+
+workflow:
+  rules:
+    - if: '$PV == "project"'
+      variables: {WF: "project"}
+    - if: '$PV == "yaml"'
+      variables: {WF: "yaml"}
+    - if: '$PV == "group"'
+      variables: {WF: "group"}
+    - if: '$PV == null'
+      variables: {WF: "null"}
+    - if: '$PV == ""'
+      variables: {WF: "empty"}
+    - if: '$PV'
+      variables: {WF: "other"}
+    - when: always
+      variables: {WF: "none"}
+
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+
+"PV:null":
+  script: ["true"]
+  rules:
+    - if: '$PV == null'
+
+"PV:empty":
+  script: ["true"]
+  rules:
+    - if: '$PV == ""'
+
+"PV:value":
+  script: ["true"]
+  rules:
+    - if: '$PV'
+
+"PV:notnull":
+  script: ["true"]
+  rules:
+    - if: '$PV != null'
+
+"PV:eq:project":
+  script: ["true"]
+  rules:
+    - if: '$PV == "project"'
+
+"PV:eq:yaml":
+  script: ["true"]
+  rules:
+    - if: '$PV == "yaml"'
+
+"PV:eq:group":
+  script: ["true"]
+  rules:
+    - if: '$PV == "group"'
+
+"workflow:project":
+  script: ["true"]
+  rules:
+    - if: '$WF == "project"'
+
+"workflow:yaml":
+  script: ["true"]
+  rules:
+    - if: '$WF == "yaml"'
+
+"workflow:group":
+  script: ["true"]
+  rules:
+    - if: '$WF == "group"'
+
+"workflow:null":
+  script: ["true"]
+  rules:
+    - if: '$WF == "null"'
+
+"workflow:empty":
+  script: ["true"]
+  rules:
+    - if: '$WF == "empty"'
+
+"workflow:other":
+  script: ["true"]
+  rules:
+    - if: '$WF == "other"'
+
+"workflow:none":
+  script: ["true"]
+  rules:
+    - if: '$WF == "none"'
+
+"CI_COMMIT_REF_PROTECTED:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == null'
+
+"CI_COMMIT_REF_PROTECTED:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == ""'
+
+"CI_COMMIT_REF_PROTECTED:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED'
+
+"CI_COMMIT_REF_PROTECTED:notnull":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED != null'
+
+"CI_COMMIT_REF_PROTECTED:true":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true"'
+
+"CI_COMMIT_REF_PROTECTED:false":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "false"'

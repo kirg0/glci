@@ -1,0 +1,77 @@
+{
+  "signature": {
+    "case": "api.group-unprotected",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api-group-unprotected",
+    "project_variables": [
+      {
+        "key": "PV",
+        "value": "project",
+        "masked": false,
+        "raw": false,
+        "protected": true
+      }
+    ],
+    "topology": {},
+    "group_variables": [
+      {
+        "key": "PV",
+        "value": "group",
+        "masked": false,
+        "raw": false
+      }
+    ],
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/glci-oracle-group/glci-oracle/-/pipelines/577"
+  },
+  "jobs": [
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:false",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:value",
+      "stage": "test"
+    },
+    {
+      "name": "PV:eq:group",
+      "stage": "test"
+    },
+    {
+      "name": "PV:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "PV:value",
+      "stage": "test"
+    },
+    {
+      "name": "include:local:group",
+      "stage": "test"
+    },
+    {
+      "name": "include:rules:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    },
+    {
+      "name": "workflow:group",
+      "stage": "test"
+    }
+  ]
+}

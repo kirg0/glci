@@ -1,0 +1,28 @@
+{
+  "signature": {
+    "case": "mr.history-same",
+    "trigger": "mr",
+    "source": "merge_request_event",
+    "ref": "oracle-mr-history-same-src",
+    "target_ref": "oracle-mr-history-same-dst",
+    "topology": {
+      "history": "same"
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "refusal": {
+    "persisted": false,
+    "reason": "merge_request_pipeline_refused",
+    "message": "HTTP 405: {\"message\":\"405 Method Not Allowed\"}"
+  },
+  "jobs": [],
+  "merge_request": {
+    "diff_base": "source_and_target_head",
+    "diff_start": "source_and_target_head",
+    "commits": 0,
+    "protect_merge_request_pipelines": true
+  }
+}

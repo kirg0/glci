@@ -480,7 +480,7 @@ func TestVarChecksRunOverTheRegistry(t *testing.T) {
 	want := map[check.ID]string{
 		check.VarUndefined: "fail",
 		check.VarEmpty:     "pass",
-		check.VarFile:      "fail",
+		check.VarFile:      "pass",
 		check.VarShadow:    "fail",
 		check.VarProtected: "fail",
 	}

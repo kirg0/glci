@@ -1,0 +1,2 @@
+"include:rules:project":
+  script: ["true"]

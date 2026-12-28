@@ -110,7 +110,12 @@ func runSecMissing(_ context.Context, e *Env) Result {
 	have := sec.present()
 	var missing []string
 	typed := false
+	needed := 0
 	for _, name := range sec.Declared {
+		if slices.Contains(sec.NotNeeded, name) {
+			continue
+		}
+		needed++
 		switch {
 		case slices.Contains(have, name) || slices.Contains(missing, name):
 		case slices.Contains(sec.Session, name):
@@ -119,11 +124,19 @@ func runSecMissing(_ context.Context, e *Env) Result {
 			missing = append(missing, name)
 		}
 	}
-	switch {
-	case len(missing) == 0 && typed:
-		return passed("every one of " + count(len(sec.Declared), "declared secret") + " is in secrets.enc or typed in this session")
-	case len(missing) == 0:
-		return passed("every one of " + count(len(sec.Declared), "declared secret") + " is in secrets.enc")
+	if len(missing) == 0 {
+		pass := "every one of " + count(needed, "declared secret") + " is in secrets.enc"
+		switch {
+		case needed == 0:
+			pass = "every declared secret is marked protected"
+		case typed:
+			pass += " or typed in this session"
+		}
+		if len(sec.NotNeeded) > 0 {
+			pass += "; not needed on an unprotected ref: " + shortList(sec.NotNeeded)
+		}
+
+		return passed(pass)
 	}
 
 	return Result{

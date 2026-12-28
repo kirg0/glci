@@ -232,6 +232,7 @@ func resolveRun(
 	variables.server(loaded.Config.GitLab)
 	variables.configPath = configPathFact(root, opts.File, res.asTemplate)
 	variables.saved = res.saved
+	variables.protected = protectedIn(loaded.Config)
 	st.Noted = variables.opts.noted
 	res.mask = variables.mask
 	res.variables = variables

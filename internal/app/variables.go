@@ -32,6 +32,7 @@ type runVariables struct {
 	serverURL     string
 	serverVersion string
 	configPath    string
+	protected     protectedNames
 	downstream    *downstreamVars
 
 	secrets func() ([]vars.Var, error)
@@ -255,6 +256,7 @@ func (r *runVariables) stored() ([]vars.Var, error) {
 
 func (r *runVariables) collection() vars.Collection {
 	predef, _ := vars.ConfigPredefined(r.facts())
+	hides := r.protected.hiding(predef)
 	store := vars.NewStore()
 	for _, v := range r.opts.Vars {
 		if fromFormSecret(v) {
@@ -267,11 +269,11 @@ func (r *runVariables) collection() vars.Collection {
 			store.Set(v)
 		}
 	}
-	for _, v := range r.saved {
+	for _, v := range shown(r.saved, hides) {
 		store.Set(v)
 	}
 	secrets, _ := r.stored()
-	for _, v := range secrets {
+	for _, v := range shown(secrets, hides) {
 		store.Set(v)
 	}
 	if r.downstream != nil {
@@ -285,7 +287,7 @@ func (r *runVariables) collection() vars.Collection {
 	for _, v := range r.files {
 		store.Set(v)
 	}
-	for _, v := range withoutFormSecrets(r.opts.Vars) {
+	for _, v := range shown(withoutFormSecrets(r.opts.Vars), hides) {
 		store.Set(v)
 	}
 

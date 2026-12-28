@@ -814,3 +814,63 @@
     the first profile includes a file that does not exist, the second one
     that does; the second gets its own composition, not the failure of the
     first.
+
+- name: a protected variable read by include rules splits the profiles
+  why: an unprotected profile has no value of level 5 and includes less
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $ZZZ_PV
+      build:
+        script: [x]
+    a.yml: |
+      gated:
+        script: [x]
+    .glci/config.yml: |
+      variables:
+        ZZZ_PV:
+          default: zzz-value
+          protected: true
+      profiles:
+        p:
+          protected: true
+        u:
+          protected: false
+  profiles: [p, u]
+  resolves: 2
+  invariant: false
+  jobs:
+    p: [build, gated]
+    u: [build]
+
+- name: a protected variable read by include rules of two protected profiles
+  why: control of the row above, the same protection is one resolve
+  files:
+    .gitlab-ci.yml: |
+      include:
+        - local: a.yml
+          rules:
+            - if: $ZZZ_PV
+      build:
+        script: [x]
+    a.yml: |
+      gated:
+        script: [x]
+    .glci/config.yml: |
+      variables:
+        ZZZ_PV:
+          default: zzz-value
+          protected: true
+      profiles:
+        p:
+          protected: true
+        u:
+          protected: true
+  profiles: [p, u]
+  resolves: 1
+  invariant: true
+  jobs:
+    p: [build, gated]
+    u: [build, gated]

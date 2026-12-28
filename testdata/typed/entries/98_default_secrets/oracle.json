@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "98_default_secrets",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "default:\n  secrets:\n    S:\n      vault: a/b@c\nj:\n  script: [echo]\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "default config contains unknown keys: secrets"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\ndefault:\n  secrets:\n    S:\n      vault: a/b@c\nj:\n  script:\n  - echo\n",
+    "includes": []
+  }
+}

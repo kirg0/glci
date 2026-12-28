@@ -1,0 +1,77 @@
+{
+  "signature": {
+    "case": "api.yaml-protected",
+    "trigger": "api",
+    "source": "api",
+    "ref": "oracle-api-yaml-protected",
+    "project_variables": [
+      {
+        "key": "PV",
+        "value": "project",
+        "masked": false,
+        "raw": false,
+        "protected": true
+      }
+    ],
+    "topology": {
+      "protected": [
+        "source"
+      ]
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/584"
+  },
+  "jobs": [
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:true",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:value",
+      "stage": "test"
+    },
+    {
+      "name": "PV:eq:project",
+      "stage": "test"
+    },
+    {
+      "name": "PV:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "PV:value",
+      "stage": "test"
+    },
+    {
+      "name": "include:local:project",
+      "stage": "test"
+    },
+    {
+      "name": "include:rules:project",
+      "stage": "test"
+    },
+    {
+      "name": "include:rules:value",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    },
+    {
+      "name": "workflow:project",
+      "stage": "test"
+    }
+  ]
+}

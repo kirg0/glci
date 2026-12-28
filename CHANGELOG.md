@@ -23,6 +23,17 @@ which change needs a major, minor or patch release, is described in
 
 ### Changed
 
+- A variable or secret marked `protected: true` in `.glci/config.yml` no longer exists on a ref
+  that is not protected, as in GitLab. This includes a local `main`, because glci takes a ref as
+  protected only when the profile says so. `rules`, `include` and `glci run` stop seeing such
+  values, so the jobs of a pipeline and the result of `glci baseline check` can change. To get the
+  old behaviour, set `profiles.default.protected: true`. `--var`, `--var-file` and the variables
+  of a profile are not affected. On such a ref `sec.missing` no longer asks for a protected secret,
+  unless `gitlab` or `includes` sends it.
+- In `glci run`, a name in `secrets:` of a job whose value comes from a flag, the profile or
+  `.glci/` reaches that job as the runner would pass it: a file unless `secrets:<name>:file` is
+  `false`, masked, with references not expanded. It used to follow `type` of `.glci/config.yml`.
+- `var.file` also lists the names that `secrets:` of jobs turn into files.
 - `glci run` masks every default token prefix in job logs, such as `glrt-` and `gldt-`, and not
   only `glpat-`, unless `FF_MASK_ALL_DEFAULT_TOKENS` is false. This is the default of the runner.
   An empty value or one that is no boolean now means true as well.
@@ -41,6 +52,10 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- A secret of `type: file` typed into the form of `glci run` reached the job as its value. The
+  job now gets the path of a file.
+- `var.file` promised a path for a `type: file` variable set with `--var`, `--var-file` or a
+  profile, while the job got the value. It no longer lists such a variable.
 - `var.undefined` no longer reports the feature flags of the runner and `RUNNER_TEMP_PROJECT_DIR`
   in the fields of a job. In `rules`, `only` and `except` they are undefined, and it still
   reports them there.

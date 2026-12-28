@@ -1,0 +1,97 @@
+{
+  "signature": {
+    "case": "mr.protected-target",
+    "trigger": "mr",
+    "source": "merge_request_event",
+    "ref": "oracle-mr-protected-target-src",
+    "target_ref": "oracle-mr-protected-target-dst",
+    "project_variables": [
+      {
+        "key": "PV",
+        "value": "project",
+        "masked": false,
+        "raw": false,
+        "protected": true
+      }
+    ],
+    "topology": {
+      "history": "common",
+      "protected": [
+        "target"
+      ]
+    },
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    }
+  },
+  "pipeline": {
+    "name": null,
+    "before_sha": "0000000000000000000000000000000000000000",
+    "web_url": "http://localhost:8929/root/glci-oracle/-/pipelines/666"
+  },
+  "jobs": [
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:false",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_COMMIT_REF_PROTECTED:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED:false",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED:value",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED:notnull",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED:true",
+      "stage": "test"
+    },
+    {
+      "name": "CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED:value",
+      "stage": "test"
+    },
+    {
+      "name": "PV:null",
+      "stage": "test"
+    },
+    {
+      "name": "include:local:undefined",
+      "stage": "test"
+    },
+    {
+      "name": "include:rules:null",
+      "stage": "test"
+    },
+    {
+      "name": "probe:anchor",
+      "stage": "test"
+    },
+    {
+      "name": "workflow:null",
+      "stage": "test"
+    }
+  ],
+  "merge_request": {
+    "diff_base": "other",
+    "diff_start": "target_head",
+    "commits": 1,
+    "protect_merge_request_pipelines": true
+  }
+}

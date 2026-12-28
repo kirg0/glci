@@ -108,7 +108,7 @@ func (r LintResult) variablesFor(opts LintOptions, p ProfileInput) *runVariables
 	v := newRunVariables(r.variables.ctx, r.root, base, localFacts(r.loaded.Local))
 	git := r.variables.gitContext()
 	v.files, v.saved, v.git = r.variables.files, r.variables.saved, &git
-	v.secrets = r.variables.secrets
+	v.secrets, v.protected = r.variables.secrets, r.variables.protected
 	v.serverURL, v.serverVersion = r.variables.serverURL, r.variables.serverVersion
 	v.configPath, v.memo = r.variables.configPath, r.variables.memo
 

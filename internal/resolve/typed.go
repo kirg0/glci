@@ -400,7 +400,7 @@ func (t *typer) key(entry yamlutil.Entry, k *schema.Key, loc string, underAccept
 	accepted := underAccepted
 	if k.State == schema.StateAccepted && !underAccepted {
 		t.warns.Add(errs.Newf(checkAccepted, position(entry.Pos),
-			"%s is accepted by GitLab and has no effect locally", here))
+			"%s is accepted, but glci does not do what GitLab does for it", here))
 		accepted = true
 	}
 

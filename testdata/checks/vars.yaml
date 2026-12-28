@@ -738,6 +738,116 @@
   detail: no user variable shadows a predefined one
   long: []
 
+- name: undefined protected names are a note
+  check: var.undefined
+  why: a hidden name is a note in Long and never a finding, with or without a default
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: ZZZ_A, protected: true}
+    - {name: ZZZ_B, secret: true, protected: true}
+  ci: |
+    build:
+      script: echo $ZZZ_B $ZZZ_A
+  status: pass
+  reason: none
+  detail: "every variable used is defined; 2 variables are protected and undefined on this ref"
+  long:
+    - at: "build:"
+      text: "ZZZ_A is protected and the ref of the profile is not, so it is undefined here, used in jobs:build:script"
+    - at: "build:"
+      text: "ZZZ_B is protected and the ref of the profile is not, so it is undefined here, used in jobs:build:script"
+
+- name: undefined declaration without default on a protected ref
+  check: var.undefined
+  why: a protected ref keeps the old verdict, a variables declaration without default defines nothing
+  profile: {source: push, ref: main, protected: true}
+  declared:
+    - {name: ZZZ_A, protected: true}
+    - {name: ZZZ_B, secret: true, protected: true}
+  ci: |
+    build:
+      script: echo $ZZZ_B $ZZZ_A
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: ZZZ_A"
+  long:
+    - at: "build:"
+      text: "ZZZ_A is used but defined nowhere, in jobs:build:script"
+
+- name: undefined protected name that the YAML defines
+  check: var.undefined
+  why: the next level wins and there is nothing to note
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: ZZZ_A, protected: true}
+    - {name: ZZZ_B, secret: true, protected: true}
+  ci: |
+    variables:
+      ZZZ_A: a
+      ZZZ_B: b
+    build:
+      script: echo $ZZZ_B $ZZZ_A
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long: []
+
+- name: undefined protected name that --var gives
+  check: var.undefined
+  why: level 1 stays
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: ZZZ_A, protected: true}
+    - {name: ZZZ_B, secret: true, protected: true}
+  chain:
+    - {name: ZZZ_A, value: a, level: --var}
+    - {name: ZZZ_B, value: b, level: --var}
+  ci: |
+    build:
+      script: echo $ZZZ_B $ZZZ_A
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long: []
+
+- name: undefined hidden name that secrets of the job names
+  check: var.undefined
+  why: the secrets key of the job does not define a hidden name
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: X, secret: true, protected: true}
+  ci: |
+    build:
+      script: echo $X
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: pass
+  reason: none
+  detail: "every variable used is defined; 1 variable is protected and undefined on this ref"
+  long:
+    - at: "build:"
+      text: "X is protected and the ref of the profile is not, so it is undefined here, used in jobs:build:script"
+
+- name: undefined hidden name that variables of the job give too
+  check: var.undefined
+  why: the YAML value of the job defines it, so there is no note
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: X, secret: true, protected: true}
+  ci: |
+    build:
+      script: echo $X
+      secrets:
+        X:
+          vault: zzz/path@engine
+      variables:
+        X: yaml
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long: []
+
 # --- var.file ---
 
 - name: file paths without CI_PROJECT_DIR
@@ -848,8 +958,254 @@
     - {name: DEPLOY_TARGET}
   status: pass
   reason: none
-  detail: "no type: file variable is declared"
+  detail: no variable is a file
   long: []
+
+- name: file of secrets of two jobs is one line
+  check: var.file
+  why: one line per name with every visible job, placed at the first job
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+    b:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "<pos>: X gets no file in glci run, because config.yml declares no secret X, in jobs:a:secrets, jobs:b:secrets"
+  long:
+    - at: "a:"
+      text: "X gets no file in glci run, because config.yml declares no secret X, in jobs:a:secrets, jobs:b:secrets"
+
+- name: file of a secrets key with a declaration in config.yml
+  check: var.file
+  why: a declared name gets no suffix
+  declared:
+    - {name: X, secret: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "<pos>: X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+  long:
+    - at: "a:"
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+
+- name: file of a secrets key that the chain defines
+  check: var.file
+  why: a value of the chain lifts the suffix
+  chain:
+    - {name: X, value: zzz, level: --var}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+          file: true
+  status: fail
+  reason: none
+  detail: "<pos>: X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+  long:
+    - at: "a:"
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+
+- name: file of type file in config.yml against file false of a job
+  check: var.file
+  why: the job that says file false is excepted
+  declared:
+    - {name: X, secret: true, file: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+    c:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+          file: false
+  status: fail
+  reason: none
+  detail: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, except in jobs:c:secrets"
+  long:
+    - at: ""
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, except in jobs:c:secrets"
+
+- name: file false of every job and no type file
+  check: var.file
+  why: file false is no file
+  declared:
+    - {name: X, secret: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+          file: false
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of a hidden job
+  check: var.file
+  why: a hidden job is not visible
+  ci: |
+    .x:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+    a:
+      script: [x]
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of a protected name on an unprotected ref
+  check: var.file
+  why: a name hidden on this ref is not listed
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: X, secret: true, file: true, protected: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of a protected name on a protected ref
+  check: var.file
+  why: control of the row above
+  profile: {source: push, ref: main, protected: true}
+  declared:
+    - {name: X, secret: true, file: true, protected: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value"
+  long:
+    - at: ""
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value"
+
+- name: file of an undeclared name that the YAML variables give
+  check: var.file
+  why: a YAML value does not make glci run give a file, the line stays
+  ci: |
+    variables:
+      X: yaml
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "<pos>: X gets no file in glci run, because config.yml declares no secret X, in jobs:a:secrets"
+  long:
+    - at: "a:"
+      text: "X gets no file in glci run, because config.yml declares no secret X, in jobs:a:secrets"
+
+- name: file of type file that --var gives
+  check: var.file
+  why: a value of levels 1 to 3 stays a value, so no path is promised
+  declared:
+    - {name: X, secret: true, file: true}
+  chain:
+    - {name: X, value: zzz, level: --var}
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of type file that --var-file gives
+  check: var.file
+  why: a value of levels 1 to 3 stays a value, so no path is promised
+  declared:
+    - {name: X, secret: true, file: true}
+  chain:
+    - {name: X, value: zzz, level: --var-file}
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of type file that profile gives
+  check: var.file
+  why: a value of levels 1 to 3 stays a value, so no path is promised
+  declared:
+    - {name: X, secret: true, file: true}
+  chain:
+    - {name: X, value: zzz, level: profile}
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: file of type file that --var gives to a job naming it
+  check: var.file
+  why: the secrets key of the job makes any value of levels 1 to 5 a file
+  declared:
+    - {name: X, secret: true, file: true}
+  chain:
+    - {name: X, value: zzz, level: --var}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "<pos>: X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+  long:
+    - at: "a:"
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+
+- name: file of a hidden name that --var gives to a job naming it
+  check: var.file
+  why: the hidden secret leaves but the value of --var reaches the job as a file
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: X, secret: true, protected: true}
+  chain:
+    - {name: X, value: zzz, level: --var}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        X:
+          vault: zzz/path@engine
+  status: fail
+  reason: none
+  detail: "<pos>: X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
+  long:
+    - at: "a:"
+      text: "X holds the path $CI_PROJECT_DIR.tmp/X, not the value, in jobs:a:secrets"
 
 # --- var.protected ---
 
@@ -863,12 +1219,14 @@
     - {name: PLAIN}
   status: fail
   reason: none
-  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not and 1 more
+  detail: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used and 1 more
   long:
     - at: ""
-      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+      text: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used
     - at: ""
-      text: TOKEN_SECRET is marked protected, while the ref of the profile is not
+      text: TOKEN_SECRET is protected and the ref of the profile is not, so its value from secrets.enc is not used
+    - at: ""
+      text: "set protected: true in the profile to resolve for a protected ref, or pass --var NAME=VALUE"
 
 - name: protected marks with no protected in the profile
   check: var.protected
@@ -878,10 +1236,12 @@
     - {name: DEPLOY_TARGET, protected: true}
   status: fail
   reason: none
-  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+  detail: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used
   long:
     - at: ""
-      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+      text: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used
+    - at: ""
+      text: "set protected: true in the profile to resolve for a protected ref, or pass --var NAME=VALUE"
 
 - name: protected marks on a protected ref
   check: var.protected
@@ -914,10 +1274,12 @@
     - {name: DEPLOY_TARGET, protected: true}
   status: fail
   reason: none
-  detail: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+  detail: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used
   long:
     - at: ""
-      text: DEPLOY_TARGET is marked protected, while the ref of the profile is not
+      text: DEPLOY_TARGET is protected and the ref of the profile is not, so its value from config.yml is not used
+    - at: ""
+      text: "set protected: true in the profile to resolve for a protected ref, or pass --var NAME=VALUE"
 
 - name: protected nothing marked
   check: var.protected

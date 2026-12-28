@@ -22,23 +22,25 @@ func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded co
 	r := newRunVariables(ctx, root, opts, localFacts(loaded.Local))
 	r.server(loaded.Config.GitLab)
 	r.configPath = configPathFact(root, opts.File, asTemplateOf(opts, loaded.Config.Template))
+	r.protected = protectedIn(loaded.Config)
 	diags, _ := r.readFiles()
 	facts := r.facts()
 	predef, _ := vars.ConfigPredefined(facts)
+	hides := r.protected.hiding(predef)
 
 	cfg, keys := loaded.Config, loaded.ConfigKeys
 	store := vars.NewStore()
-	for _, v := range savedVars(loaded) {
+	for _, v := range shown(savedVars(loaded), hides) {
 		store.Set(v)
 	}
-	for _, v := range stored {
+	for _, v := range shown(stored, hides) {
 		store.Set(v)
 	}
 	opts.setOn(store)
 	for _, v := range r.files {
 		store.Set(v)
 	}
-	for _, v := range opts.Vars {
+	for _, v := range shown(opts.Vars, hides) {
 		store.Set(v)
 	}
 

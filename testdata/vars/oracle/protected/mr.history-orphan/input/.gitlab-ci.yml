@@ -1,0 +1,70 @@
+# Probes of CI_MERGE_REQUEST_DIFF_BASE_SHA and _DIFF_ID; ORACLE_*_SHA are the branch heads, set by the tool.
+"probe:anchor":
+  script: ["true"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA == null'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA == ""'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:notnull":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA != null'
+
+"CI_MERGE_REQUEST_DIFF_ID:null":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_ID == null'
+
+"CI_MERGE_REQUEST_DIFF_ID:empty":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_ID == ""'
+
+"CI_MERGE_REQUEST_DIFF_ID:value":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_ID'
+
+"CI_MERGE_REQUEST_DIFF_ID:notnull":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_ID != null'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:eq:CI_COMMIT_SHA":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA == $CI_COMMIT_SHA'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:eq:ORACLE_SOURCE_SHA":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA == $ORACLE_SOURCE_SHA'
+
+"CI_MERGE_REQUEST_DIFF_BASE_SHA:eq:ORACLE_TARGET_SHA":
+  script: ["true"]
+  rules:
+    - if: '$CI_MERGE_REQUEST_DIFF_BASE_SHA == $ORACLE_TARGET_SHA'
+
+"control:heads-equal":
+  script: ["true"]
+  rules:
+    - if: '$ORACLE_SOURCE_SHA == $ORACLE_TARGET_SHA'
+
+"control:commit-is-source-head":
+  script: ["true"]
+  rules:
+    - if: '$CI_COMMIT_SHA == $ORACLE_SOURCE_SHA'

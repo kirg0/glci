@@ -2014,7 +2014,7 @@ keys:
     forms: [map]
     freeform: true
     doc: "secrets the instance fetches from an external vault"
-    note: "no local semantics: glci talks to no vault (SPEC §9.8, §24.2)"
+    note: "glci talks to no vault; run takes the value of the name from secrets.enc"
     children:
       - path: job.secrets.vault
         state: accepted
@@ -2025,7 +2025,7 @@ keys:
         state: accepted
         forms: [scalar]
         doc: "whether the secret is exposed as a file"
-        note: "no local semantics (SPEC §9.8, §24.2)"
+        note: "run and var.file read it: a file unless false"
       - path: job.secrets.token
         state: accepted
         forms: [scalar]

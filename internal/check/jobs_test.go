@@ -478,7 +478,7 @@ type unsupportedRow struct {
 	Long   string `yaml:"long"`
 }
 
-const unsupportedHeader = "GitLab acts on these keys; glci accepts them and does nothing locally. Job and keys:"
+const unsupportedHeader = "GitLab acts on these keys; glci accepts them but does not do the same. Job and keys:"
 
 func loadUnsupported(t *testing.T) unsupportedFile {
 	t.Helper()
