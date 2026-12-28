@@ -14,6 +14,7 @@ import (
 type VarsInput struct {
 	Chain      vars.Collection
 	Predefined vars.Result
+	ProjectDir string
 	Declared   []DeclaredVar
 	Ignore     []string
 	IfNames    func(expr string) ([]string, error)
@@ -33,13 +34,6 @@ const (
 	pipelineSourceVar = "CI_PIPELINE_SOURCE"
 	commitTagVar      = "CI_COMMIT_TAG"
 )
-
-func runnerSetNames() []string {
-	return []string{
-		"CI_DISPOSABLE_ENVIRONMENT", "CI_RUNNER_EXECUTABLE_ARCH", "CI_RUNNER_REVISION",
-		"CI_RUNNER_VERSION", "CI_SHARED_ENVIRONMENT", "RUNNER_TEMP_PROJECT_DIR",
-	}
-}
 
 func VarChecks() []Check {
 	rows := []struct {
@@ -343,6 +337,7 @@ type varScope struct {
 	jobVars  map[string]map[string]bool
 	dotenv   map[string][]string
 	predef   map[string]bool
+	runner   map[string]bool
 	source   string
 	rules    vars.Filter
 	job      vars.Filter
@@ -357,6 +352,7 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 		jobVars:  map[string]map[string]bool{},
 		dotenv:   map[string][]string{},
 		predef:   map[string]bool{},
+		runner:   map[string]bool{},
 	}
 	for _, d := range yamlDefs(p) {
 		switch d.kind {
@@ -391,6 +387,9 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 	}
 	for _, name := range vars.Names() {
 		s.predef[name] = true
+	}
+	for _, name := range vars.RunnerNames() {
+		s.runner[name] = true
 	}
 
 	source, _ := in.Predefined.Lookup(pipelineSourceVar)
@@ -432,14 +431,18 @@ func (s *varScope) defined(name, job string) bool {
 }
 
 func (s *varScope) predefined(name, field string) (present, judged bool) {
+	atRules := slices.ContainsFunc([]string{"rules:", "only:", "except:", "workflow:"}, func(prefix string) bool {
+		return strings.HasPrefix(field, prefix)
+	})
+	if s.runner[name] {
+		return !atRules, true
+	}
 	if !s.predef[name] {
 		return false, true
 	}
 	f := s.job
-	for _, prefix := range []string{"rules:", "only:", "except:", "workflow:"} {
-		if strings.HasPrefix(field, prefix) {
-			f = s.rules
-		}
+	if atRules {
+		f = s.rules
 	}
 	if !f.Measured() && f.Listed(name) {
 		return false, false
@@ -578,7 +581,7 @@ func runVarShadow(e *Env, in *VarsInput) Result {
 	for _, name := range vars.Names() {
 		predef[name] = true
 	}
-	runnerSet := runnerSetNames()
+	runnerSet := vars.RunnerOverrides()
 
 	shadow, overridden := newNameFindings(), newNameFindings()
 	note := func(name string, pos errs.Position, where string) {
@@ -606,11 +609,26 @@ func runVarShadow(e *Env, in *VarsInput) Result {
 	return findingsResult(lines, "no user variable shadows a predefined one")
 }
 
-func runVarFile(_ *Env, in *VarsInput) Result {
-	dir := "$" + projectDirVar
-	if v, ok := in.Predefined.Lookup(projectDirVar); ok && v.Defined && v.Value != "" {
-		dir = strings.TrimSuffix(v.Value, "/")
+func fileVarProjectDir(p *model.Pipeline, in *VarsInput) string {
+	const reference = "$" + projectDirVar
+	dir := in.ProjectDir
+	if v, ok := in.Chain.Lookup(projectDirVar); ok {
+		dir = v.Value
+		if v.Withheld || !v.Raw && strings.Contains(v.Value, "$") {
+			return reference
+		}
+	} else if slices.ContainsFunc(yamlDefs(p), func(d varDef) bool { return d.name == projectDirVar }) {
+		return reference
 	}
+	if dir == "" {
+		return reference
+	}
+
+	return strings.TrimRight(dir, "/")
+}
+
+func runVarFile(e *Env, in *VarsInput) Result {
+	dir := fileVarProjectDir(e.opts.Pipeline, in)
 
 	var lines []string
 	for _, d := range sortedDeclared(in.Declared) {

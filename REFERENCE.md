@@ -255,10 +255,20 @@ The environment of the host and predefined variables are taken as they are.
 
 Under `GITLAB_CI=true` the predefined variables that GitLab sets come from the environment of
 the job glci runs in. A `CI_*` name that glci does not know as predefined stays undefined in
-this mode as well. Six names that the runner sets after the job variables
-(`CI_DISPOSABLE_ENVIRONMENT`, `CI_SHARED_ENVIRONMENT`, `CI_RUNNER_VERSION`,
-`CI_RUNNER_REVISION`, `CI_RUNNER_EXECUTABLE_ARCH`, `RUNNER_TEMP_PROJECT_DIR`) cannot be
-overridden. `var.shadow` warns when a variable overrides another predefined name.
+this mode as well. `CI_DISPOSABLE_ENVIRONMENT` and `CI_SHARED_ENVIRONMENT` do not come from there
+either: they describe the container of the job, and glci creates that one itself.
+
+Five names that the runner sets after the job variables (`CI_DISPOSABLE_ENVIRONMENT`,
+`CI_RUNNER_VERSION`, `CI_RUNNER_REVISION`, `CI_RUNNER_EXECUTABLE_ARCH`,
+`RUNNER_TEMP_PROJECT_DIR`) cannot be overridden in the environment of a job. `rules`,
+`environment:name` and `resource_group` still see your value. `var.shadow` warns about a
+definition of these names, and about a variable that overrides another predefined name.
+
+A job and its services also get every feature flag (`FF_*`) of GitLab Runner 18.11, as `true` or
+`false`. A variable from any level above sets the flag if its value is a boolean such as `1` or
+`false`. With an empty value, or one that is no boolean, the flag keeps its default and the job
+gets a warning. `rules` do not see the defaults of the flags: a flag is defined there only if a
+variable of yours sets it, with the value you gave it.
 
 ## .glci/config.yml
 
@@ -981,7 +991,7 @@ value of that key.
 |---|---|---|
 | `name` | string | the name of the instance |
 | `instance` | integer | as in `job_shown` |
-| `image` | string | the image, variables expanded; empty when the job could not be prepared |
+| `image` | string | the image, variables expanded and secrets masked; empty when the job could not be prepared |
 
 #### `job_log`
 

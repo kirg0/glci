@@ -13,8 +13,8 @@ import (
 
 // Ratchets: a row moving between groups is a decision, changed in the same diff as the table
 const (
-	wantEnvRows          = 147
-	wantEnvFirstRows     = 75
+	wantEnvRows          = 145
+	wantEnvFirstRows     = 73
 	wantProfileFirstRows = 69
 	wantDeclaredRefRows  = 3
 )
@@ -26,6 +26,7 @@ var declaredRefRows = map[string]bool{
 }
 
 var modelledJobRows = []string{
+	"CI_DISPOSABLE_ENVIRONMENT",
 	"CI_ENVIRONMENT_ACTION",
 	"CI_ENVIRONMENT_ID",
 	"CI_ENVIRONMENT_NAME",
@@ -46,6 +47,7 @@ var modelledJobRows = []string{
 	"CI_JOB_URL",
 	"CI_NODE_INDEX",
 	"CI_NODE_TOTAL",
+	"CI_SHARED_ENVIRONMENT",
 }
 
 var ciSources = []string{

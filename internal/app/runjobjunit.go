@@ -86,6 +86,18 @@ func testSuiteName(rj *model.ResolvedJob) string {
 	return rj.Name
 }
 
+func (rc jobRunContext) hideInReport(rep transfer.JUnitReport) transfer.JUnitReport {
+	for i := range rep.Cases {
+		c := &rep.Cases[i]
+		for _, text := range []*string{&c.Classname, &c.Name, &c.File, &c.Message, &c.Text, &c.SystemOut, &c.SystemErr} {
+			*text = rc.hide(*text)
+		}
+	}
+	rep.SuiteError = rc.hide(rep.SuiteError)
+
+	return rep
+}
+
 func (rc jobRunContext) saveJUnit(ctx context.Context, rj *model.ResolvedJob, a *model.Artifacts, dir string, verdict error) error {
 	if a.Reports == nil || len(a.Reports.JUnit) == 0 {
 		return verdict
@@ -108,6 +120,7 @@ func (rc jobRunContext) saveJUnit(ctx context.Context, rj *model.ResolvedJob, a 
 		var warnings []string
 		rep, warnings, err = transfer.ReadJUnit(dir, collected.Names)
 		rc.warnJob(rj.Name, warnings...)
+		rep = rc.hideInReport(rep)
 	}
 	if err == nil && !rep.Empty() {
 		err = root.MkdirAll(rc.artifactStore(), 0o755)

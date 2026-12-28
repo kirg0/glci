@@ -23,7 +23,8 @@ func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded co
 	r.server(loaded.Config.GitLab)
 	r.configPath = configPathFact(root, opts.File, asTemplateOf(opts, loaded.Config.Template))
 	diags, _ := r.readFiles()
-	predef, _ := vars.ConfigPredefined(r.facts())
+	facts := r.facts()
+	predef, _ := vars.ConfigPredefined(facts)
 
 	cfg, keys := loaded.Config, loaded.ConfigKeys
 	store := vars.NewStore()
@@ -46,6 +47,7 @@ func varsInputWith(ctx context.Context, root string, opts LintOptions, loaded co
 	return &check.VarsInput{
 		Chain:      store.Raw(),
 		Predefined: predef,
+		ProjectDir: vars.ProjectDir(facts),
 		Declared:   declaredVars(cfg, keys),
 		Ignore:     append(slices.Clone(cfg.IgnoreVars), flags.IgnoreVars...),
 		IfNames:    ifNames(target),

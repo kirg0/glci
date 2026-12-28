@@ -23,6 +23,10 @@ func FileVarRef(projectDir, name string) string {
 	return FileVarPath(ShellBash, projectDir, name)
 }
 
+func TempProjectDir(projectDir string) string {
+	return fileVarDir(ShellBash, projectDir)
+}
+
 func fileVarDir(shell Shell, projectDir string) string {
 	if shell == ShellPowerShell {
 		return strings.TrimRight(strings.ReplaceAll(projectDir, "/", `\`), `\`) + ".tmp"

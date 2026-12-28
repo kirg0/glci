@@ -19,6 +19,7 @@ import (
 	"github.com/kirg0/glci/internal/gitctx"
 	"github.com/kirg0/glci/internal/graph"
 	"github.com/kirg0/glci/internal/model"
+	"github.com/kirg0/glci/internal/secrets"
 	"github.com/kirg0/glci/internal/transfer"
 	"github.com/kirg0/glci/internal/vars"
 )
@@ -57,6 +58,8 @@ type jobRunContext struct {
 	junit      *junitReports
 	kept       *keptLog
 
+	mask func(text string) string
+
 	cacheLockTimeout time.Duration
 	noCache          bool
 	noArtifacts      bool
@@ -70,9 +73,38 @@ func (rc jobRunContext) clock() time.Time {
 	return rc.now()
 }
 
+func (rc jobRunContext) hide(text string) string {
+	if rc.mask == nil {
+		return text
+	}
+
+	return rc.mask(text)
+}
+
+type maskedError struct {
+	err  error
+	text string
+}
+
+func (e maskedError) Error() string { return e.text }
+
+func (e maskedError) Unwrap() error { return e.err }
+
+func (rc jobRunContext) hideIn(err error) error {
+	if err == nil {
+		return nil
+	}
+	text := err.Error()
+	if hidden := rc.hide(text); hidden != text {
+		return maskedError{err: err, text: hidden}
+	}
+
+	return err
+}
+
 func (rc jobRunContext) warnJob(job string, msgs ...string) {
 	for _, m := range msgs {
-		rc.warn(fmt.Sprintf("job %q: %s", job, m))
+		rc.warn(fmt.Sprintf("job %q: %s", job, rc.hide(m)))
 	}
 }
 
@@ -287,17 +319,19 @@ type jobVariables struct {
 }
 
 func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVariables, errs.List) {
-	facts := t.jobFacts(rj, t.environment(rj))
+	environment, inName := t.environment(rj)
+	facts := t.jobFacts(rj, environment)
 	facts.Job.ID, facts.Job.StartedAt = id, started
-	expanded, list := t.store(rj, facts, vars.MomentJob).Raw().RunnerVariables()
-	defs := expanded.Vars()
-	for i, v := range defs {
-		if v.Level == vars.LevelPredefined && (v.Name == "CI_ENVIRONMENT_URL" || v.Name == "CI_JOB_IMAGE") {
-			defs[i].Raw = false
-		}
-	}
+	store, predef := t.store(rj, facts, vars.MomentJob)
+	store.MaskOnly(inName...)
+	expanded, list := store.Raw().RunnerVariables()
+	defs, replaced, warnings := vars.LayRunner(expanded, predef, exec.TempProjectDir)
+	list.Append(warnings)
 	dir := jobValue(vars.NewCollection(vars.RunnerPass(defs, nil)), "CI_PROJECT_DIR")
-	passed := vars.RunnerPass(defs, func(name string) string { return exec.FileVarRef(dir, name) })
+	fromServer := slices.Concat(replaced, defs)
+	passed := vars.RunnerPass(fromServer, func(name string) string { return exec.FileVarRef(dir, name) })
+	masked := vars.SecretValues(slices.Concat(passed, fromServer))
+	passed = passed[len(replaced):]
 	refs := make([]vars.Var, 0, len(passed))
 	for _, v := range passed {
 		if v.File {
@@ -305,14 +339,10 @@ func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVari
 		}
 		refs = append(refs, v)
 	}
-	out := jobVariables{values: vars.NewCollection(refs)}
+	out := jobVariables{values: vars.NewCollection(refs), masked: masked}
 	for _, v := range passed {
-		if v.Masked {
-			out.masked = append(out.masked, v.Value)
-		}
 		if v.File {
 			out.fileVars = append(out.fileVars, exec.FileVar{Name: v.Name, Value: v.Value})
-			out.masked = append(out.masked, v.Value)
 
 			continue
 		}
@@ -356,7 +386,8 @@ func (t jobTables) resourceGroup(rj *model.ResolvedJob) string {
 	if rj.Job == nil || rj.ResourceGroup == "" {
 		return ""
 	}
-	saved, _ := vars.Synthesize(t.jobFacts(rj, t.environment(rj)), vars.MomentJob)
+	environment, _ := t.environment(rj)
+	saved, _ := vars.Synthesize(t.jobFacts(rj, environment), vars.MomentJob)
 	var over []vars.Var
 	for _, name := range []string{"CI_ENVIRONMENT_NAME", "CI_ENVIRONMENT_SLUG", "CI_ENVIRONMENT_ID"} {
 		if p, _ := saved.Lookup(name); p.Defined {
@@ -364,19 +395,21 @@ func (t jobTables) resourceGroup(rj *model.ResolvedJob) string {
 		}
 	}
 
-	return t.expandName(rj, rj.ResourceGroup, over)
+	group, _ := t.expandName(rj, rj.ResourceGroup, over)
+
+	return group
 }
 
 // The server expands both names while it creates the pipeline, before the job has an id or a runner
-func (t jobTables) expandName(rj *model.ResolvedJob, name string, over []vars.Var) string {
-	store := t.store(rj, t.jobFacts(rj, vars.Environment{}), vars.MomentRules)
+func (t jobTables) expandName(rj *model.ResolvedJob, name string, over []vars.Var) (string, []vars.Var) {
+	store, _ := t.store(rj, t.jobFacts(rj, vars.Environment{}), vars.MomentRules)
 	for _, v := range over {
 		store.Set(v)
 	}
 	c, _ := store.Expanded(vars.Options{})
 	expanded, _, _ := c.Expand(name, vars.SideGitLab, vars.Options{})
 
-	return expanded
+	return expanded, c.SecretsWithin(expanded)
 }
 
 func (t jobTables) jobFacts(rj *model.ResolvedJob, env vars.Environment) vars.Facts {
@@ -401,7 +434,7 @@ func (t jobTables) jobFacts(rj *model.ResolvedJob, env vars.Environment) vars.Fa
 	return f
 }
 
-func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Moment) *vars.Store {
+func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Moment) (*vars.Store, vars.Result) {
 	predef, _ := vars.Synthesize(facts, moment)
 
 	store := vars.NewStore()
@@ -428,16 +461,17 @@ func (t jobTables) store(rj *model.ResolvedJob, facts vars.Facts, moment vars.Mo
 		store.Set(v)
 	}
 
-	return store
+	return store, predef
 }
 
-func (t jobTables) environment(rj *model.ResolvedJob) vars.Environment {
+func (t jobTables) environment(rj *model.ResolvedJob) (vars.Environment, []vars.Var) {
 	e := rj.Environment
 	if e == nil || e.Name == "" {
-		return vars.Environment{}
+		return vars.Environment{}, nil
 	}
+	name, secrets := t.expandName(rj, e.Name, nil)
 
-	return vars.Environment{Name: t.expandName(rj, e.Name, nil), URL: e.URL, Tier: e.DeploymentTier, Action: e.Action}
+	return vars.Environment{Name: name, URL: e.URL, Tier: e.DeploymentTier, Action: e.Action}, secrets
 }
 
 func jobTimeout(rj *model.ResolvedJob) (timeout time.Duration, stated bool) {
@@ -510,16 +544,12 @@ func (rc jobRunContext) plan(rj *model.ResolvedJob, started time.Time) (jobPlan,
 	}
 	tables := rc.tables
 	tables.dotenv = dotenv
-	v, cycle := tables.of(rj, rc.ids[rj], started)
-	for _, e := range cycle.Errs {
+	v, found := tables.of(rj, rc.ids[rj], started)
+	for _, e := range found.Errs {
 		p.warnings = append(p.warnings, e.Msg)
 	}
 	p.masked = v.masked
-	maskAll, err := maskAllDefaultTokens(v.values)
-	if err != nil {
-		p.warnings = append(p.warnings, err.Error())
-	}
-	p.maskAll = maskAll
+	p.maskAll = jobValue(v.values, "FF_MASK_ALL_DEFAULT_TOKENS") == "true"
 
 	ws, warnings, err := rc.workspace(rj.Name, v.values)
 	p.warnings = append(p.warnings, warnings...)
@@ -561,19 +591,6 @@ func (rc jobRunContext) plan(rj *model.ResolvedJob, started time.Time) (jobPlan,
 	}
 
 	return p, nil
-}
-
-func maskAllDefaultTokens(c vars.Collection) (bool, error) {
-	raw := jobValue(c, "FF_MASK_ALL_DEFAULT_TOKENS")
-	if raw == "" {
-		return false, nil
-	}
-	on, err := strconv.ParseBool(raw)
-	if err != nil {
-		return false, fmt.Errorf("FF_MASK_ALL_DEFAULT_TOKENS %q is not a boolean, only glpat- tokens are masked", raw)
-	}
-
-	return on, nil
 }
 
 // ADR-0304 D5: GIT_SUBMODULE_STRATEGY is read only where a checkout happens
@@ -804,6 +821,7 @@ func (rc jobRunContext) cleanup(job string, err, cleanupErr error) error {
 }
 
 func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open openJobRuntime) (err error) {
+	defer func() { err = rc.hideIn(err) }()
 	var started time.Time
 	defer func() {
 		if !started.IsZero() {
@@ -823,7 +841,8 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 
 	p, err := rc.plan(rj, time.Now())
 	started = time.Now()
-	rc.events.Emit(events.TypeJobStarted, events.JobStarted{Name: rj.Name, Instance: rj.Instance, Image: p.container.Image})
+	rc.mask = secrets.NewTextMasker(p.masked, p.maskAll)
+	rc.events.Emit(events.TypeJobStarted, events.JobStarted{Name: rj.Name, Instance: rj.Instance, Image: rc.hide(p.container.Image)})
 	rc.warnJob(rj.Name, p.warnings...)
 	if err != nil {
 		return err

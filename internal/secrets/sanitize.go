@@ -31,6 +31,29 @@ func NewLogWriter(w io.WriteCloser, values []string, maskAllDefaultTokens bool) 
 	return &logWriter{mask: NewMaskWriter(url, values), url: url}
 }
 
+func NewTextMasker(values []string, maskAllDefaultTokens bool) func(text string) string {
+	phrases, prefixes := MaskPhrases(values), DefaultTokenPrefixes(maskAllDefaultTokens)
+	return func(text string) string {
+		if text == "" {
+			return ""
+		}
+		for _, p := range phrases {
+			text = strings.ReplaceAll(text, p, MaskText)
+		}
+		var out textSink
+		w := NewURLSanitizer(NewTokenSanitizer(&out, prefixes))
+		_, _ = io.WriteString(w, text)
+		_ = w.Close()
+		return out.String()
+	}
+}
+
+type textSink struct {
+	bytes.Buffer
+}
+
+func (*textSink) Close() error { return nil }
+
 type logWriter struct {
 	mask   io.WriteCloser
 	url    io.WriteCloser

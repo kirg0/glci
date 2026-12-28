@@ -376,7 +376,8 @@ Where glci knowingly behaves differently from GitLab:
 
 In `glci run`:
 
-- File variables are written to another path than the runner's `<CI_PROJECT_DIR>.tmp/<KEY>`.
+- Jobs see the feature flags of GitLab Runner 18.11, with the default values or those your
+  variables give them. Only `FF_MASK_ALL_DEFAULT_TOKENS` changes how glci runs a job.
 - A retry keeps the `CI_JOB_ID` and the workspace of the job; in GitLab it is a new job.
 - A `runner_system_failure` after the last retry cancels the whole run with code 3, even
   under `allow_failure`. In GitLab it is a failed job, and `allow_failure` forgives it.

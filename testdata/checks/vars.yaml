@@ -9,7 +9,7 @@
 #   no_vars   check.EnvOptions.Vars left nil.
 #   profile   source, ref, tag, protected of the profile; source push and
 #             ref main when absent.
-#   project_dir  a value of CI_PROJECT_DIR put into the predefined variables.
+#   project_dir  check.VarsInput.ProjectDir, the directory the job gets; absent: unknown.
 #   chain     variables of the configuration chain: name, value, level
 #             (--var, --var-file, profile, config, host, predefined), origin.
 #   declared  variables of config.yml: name, secret, file, protected.
@@ -224,6 +224,94 @@
   reason: none
   detail: every variable used is defined
   long: []
+
+- name: undefined runner names are defined in the fields of a job
+  check: var.undefined
+  why: the runner adds its feature flags and RUNNER_TEMP_PROJECT_DIR to the environment of a job
+  ci: |
+    build:
+      image: $FF_USE_FASTZIP
+      script: echo $FF_TIMESTAMPS $FF_USE_FASTZIP $RUNNER_TEMP_PROJECT_DIR $FF_TEST_FEATURE
+  status: pass
+  reason: none
+  detail: every variable used is defined
+  long: []
+
+- name: undefined runner names are not there while rules are evaluated
+  check: var.undefined
+  why: the server evaluates rules before any runner has the job
+  ci: |
+    workflow:
+      rules:
+        - if: $FF_SCRIPT_SECTIONS
+        - when: always
+    build:
+      rules:
+        - if: $FF_TIMESTAMPS
+        - if: $RUNNER_TEMP_PROJECT_DIR
+      script: echo
+  status: fail
+  reason: none
+  detail: "3 variables used but defined nowhere: FF_SCRIPT_SECTIONS, FF_TIMESTAMPS, RUNNER_TEMP_PROJECT_DIR"
+  long:
+    - at: "if:"
+      text: FF_SCRIPT_SECTIONS is used but defined nowhere, in workflow:rules:if
+    - at: "if:"
+      text: FF_TIMESTAMPS is used but defined nowhere, in jobs:build:rules:if
+    - at: "if:"
+      text: RUNNER_TEMP_PROJECT_DIR is used but defined nowhere, in jobs:build:rules:if
+
+- name: undefined runner names are not there for only and except
+  check: var.undefined
+  why: only and except are evaluated by the server too
+  ci: |
+    build:
+      only:
+        variables:
+          - $FF_TIMESTAMPS
+      except:
+        variables:
+          - $RUNNER_TEMP_PROJECT_DIR
+      script: echo
+  status: fail
+  reason: none
+  detail: "2 variables used but defined nowhere: FF_TIMESTAMPS, RUNNER_TEMP_PROJECT_DIR"
+  long:
+    - at: "build:"
+      text: FF_TIMESTAMPS is used but defined nowhere, in jobs:build:only:variables
+    - at: "build:"
+      text: RUNNER_TEMP_PROJECT_DIR is used but defined nowhere, in jobs:build:except:variables
+
+- name: undefined runner names are judged for a source outside the oracle
+  check: var.undefined
+  why: the table of the runner does not depend on the pipeline source
+  profile: {source: chat, ref: main}
+  ci: |
+    build:
+      rules:
+        - if: $FF_TIMESTAMPS
+      script: echo $FF_USE_FASTZIP
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: FF_TIMESTAMPS"
+  long:
+    - at: "if:"
+      text: FF_TIMESTAMPS is used but defined nowhere, in jobs:build:rules:if
+
+- name: undefined a name outside the runner of the reference version
+  check: var.undefined
+  why: CI_BUILD_NETWORK_NAME comes with GitLab Runner 19.0, and a flag outside the registry is no name of the runner
+  ci: |
+    build:
+      script: echo $CI_BUILD_NETWORK_NAME $FF_ZZZ_UNKNOWN
+  status: fail
+  reason: none
+  detail: "2 variables used but defined nowhere: CI_BUILD_NETWORK_NAME, FF_ZZZ_UNKNOWN"
+  long:
+    - at: "build:"
+      text: CI_BUILD_NETWORK_NAME is used but defined nowhere, in jobs:build:script
+    - at: "build:"
+      text: FF_ZZZ_UNKNOWN is used but defined nowhere, in jobs:build:script
 
 - name: undefined dotenv of an earlier stage is a note
   check: var.undefined
@@ -588,7 +676,7 @@
 
 - name: shadow names the runner sets after the job variables
   check: var.shadow
-  why: decision of the item, the runner writes these names after the job variables, so a definition has no effect
+  why: the runner writes five names after the job variables; CI_SHARED_ENVIRONMENT it does not set for a container of its own, so that one is an ordinary shadow
   ci: |
     build:
       variables:
@@ -601,8 +689,10 @@
       script: echo
   status: fail
   reason: none
-  detail: "<pos>: CI_DISPOSABLE_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect and 5 more"
+  detail: "<pos>: CI_SHARED_ENVIRONMENT shadows the predefined variable, in jobs:build:variables and 5 more"
   long:
+    - at: "CI_SHARED_ENVIRONMENT:"
+      text: CI_SHARED_ENVIRONMENT shadows the predefined variable, in jobs:build:variables
     - at: "CI_DISPOSABLE_ENVIRONMENT:"
       text: CI_DISPOSABLE_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
     - at: "CI_RUNNER_EXECUTABLE_ARCH:"
@@ -611,8 +701,6 @@
       text: CI_RUNNER_REVISION is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
     - at: "CI_RUNNER_VERSION:"
       text: CI_RUNNER_VERSION is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
-    - at: "CI_SHARED_ENVIRONMENT:"
-      text: CI_SHARED_ENVIRONMENT is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
     - at: "RUNNER_TEMP_PROJECT_DIR:"
       text: RUNNER_TEMP_PROJECT_DIR is set by the runner after the job variables, so the definition in jobs:build:variables has no effect
 
@@ -680,6 +768,77 @@
   long:
     - at: ""
       text: SSH_PRIVATE_KEY holds the path /builds/group/app.tmp/SSH_PRIVATE_KEY, not the value
+
+- name: file path of --var CI_PROJECT_DIR over the known directory
+  check: var.file
+  why: the chain stands over the directory glci mounts
+  project_dir: /builds/group/app
+  chain:
+    - {name: CI_PROJECT_DIR, value: /zzz/var, level: --var}
+  declared:
+    - {name: ZZZ_KEY, secret: true, file: true}
+  ci: |
+    build:
+      variables:
+        CI_PROJECT_DIR: /zzz/yaml
+      script: echo
+  status: fail
+  reason: none
+  detail: ZZZ_KEY holds the path /zzz/var.tmp/ZZZ_KEY, not the value
+  long:
+    - at: ""
+      text: ZZZ_KEY holds the path /zzz/var.tmp/ZZZ_KEY, not the value
+
+- name: file path when a job redefines CI_PROJECT_DIR
+  check: var.file
+  why: the configuration decides the directory per job, so the reference is printed
+  project_dir: /builds/group/app
+  declared:
+    - {name: ZZZ_KEY, secret: true, file: true}
+  ci: |
+    build:
+      variables:
+        CI_PROJECT_DIR: /zzz/yaml
+      script: echo
+  status: fail
+  reason: none
+  detail: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
+  long:
+    - at: ""
+      text: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
+
+- name: file path when a global variable redefines CI_PROJECT_DIR
+  check: var.file
+  why: every definition of the YAML counts, a global one too
+  project_dir: /builds/group/app
+  declared:
+    - {name: ZZZ_KEY, secret: true, file: true}
+  ci: |
+    variables:
+      CI_PROJECT_DIR: /zzz/yaml
+    build:
+      script: echo
+  status: fail
+  reason: none
+  detail: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
+  long:
+    - at: ""
+      text: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
+
+- name: file path when CI_PROJECT_DIR of the chain holds a reference
+  check: var.file
+  why: a value with a reference is not the directory, and the known one is overridden by it
+  project_dir: /builds/group/app
+  chain:
+    - {name: CI_PROJECT_DIR, value: /zzz/$CI_JOB_ID, level: --var}
+  declared:
+    - {name: ZZZ_KEY, secret: true, file: true}
+  status: fail
+  reason: none
+  detail: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
+  long:
+    - at: ""
+      text: ZZZ_KEY holds the path $CI_PROJECT_DIR.tmp/ZZZ_KEY, not the value
 
 - name: file none declared
   check: var.file

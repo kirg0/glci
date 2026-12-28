@@ -387,7 +387,7 @@ func (o *Overlay) expand(raw Collection, effective []string) (Collection, bool) 
 		return Collection{}, false
 	}
 
-	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...), maskOnly: raw.maskOnly, under: raw.under.flattened()}
+	res := Collection{vars: maps.Clone(o.expanded.vars), order: append([]string(nil), raw.order...), maskOnly: o.expanded.maskOnly, under: raw.under.flattened()}
 	for n := range affected {
 		v, ok := raw.vars[n]
 		if !ok {

@@ -476,3 +476,28 @@ func TestJobFactsAskForTheEnvironmentOnlyWhenRead(t *testing.T) {
 		t.Errorf("the environment was asked for %d times, want once", asked)
 	}
 }
+
+func TestOverlayMasksTheDefinitionUnderAnOverrideAsAFreshStore(t *testing.T) {
+	t.Parallel()
+
+	const secret = "zzz-under-override"
+	s := vars.NewStore()
+	s.Set(vars.Var{Name: "S", Value: secret, Masked: true, Level: vars.LevelSecret})
+	s.Set(vars.Var{Name: "S", Value: "x$S", Level: vars.LevelCLI})
+	base := s.Raw()
+	layer := ovLayer{origin: "job", entries: []ovEntry{{name: "LINK", value: "$S"}}}
+
+	_, expanded := vars.NewOverlay(base, vars.LevelJob).Over(nil, layer.declared())
+	_, fresh := storeAnswer(base, vars.LevelJob, nil, []ovLayer{layer})
+	text := `invalid regular expression "x` + secret + `"`
+	want := fresh.Mask(text)
+	if want == text {
+		t.Fatalf("a fresh store masks nothing in %s, the fixture proves nothing", text)
+	}
+	if v, _ := expanded().Value("LINK"); v != "x"+secret {
+		t.Fatalf("LINK = %q, the fixture proves nothing", v)
+	}
+	if got := expanded().Mask(text); got != want {
+		t.Errorf("the overlay shows %s, a fresh store %s", got, want)
+	}
+}

@@ -32,6 +32,29 @@ func (c Collection) HasSecrets() bool {
 	return len(secretsIn(c.masking())) > 0
 }
 
+func (c Collection) SecretsWithin(text string) []Var {
+	var out []Var
+	for _, v := range c.masking() {
+		if (v.Masked || v.File) && v.Value != "" && strings.Contains(text, v.Value) {
+			v.Masked = true
+			out = append(out, v)
+		}
+	}
+
+	return out
+}
+
+func SecretValues(defs []Var) []string {
+	var out []string
+	for _, v := range defs {
+		if (v.Masked || v.File) && v.Value != "" && !slices.Contains(out, v.Value) {
+			out = append(out, v.Value)
+		}
+	}
+
+	return out
+}
+
 func serverMask(value string) string {
 	if len(value) < len(MaskText) {
 		return strings.Repeat("x", len(value))

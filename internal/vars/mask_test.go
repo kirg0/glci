@@ -88,3 +88,38 @@ func TestCollectionMaskAsServer(t *testing.T) {
 		})
 	}
 }
+
+func TestExpandedCollectionHidesTheDefinitionUnderAnOverride(t *testing.T) {
+	t.Parallel()
+
+	const content = "s3cr3t-content"
+	tests := []struct {
+		name       string
+		under      vars.Var
+		hasSecrets bool
+		why        string
+	}{
+		{"masked", vars.Var{Name: "S", Value: content, Masked: true, Level: vars.LevelSecret}, true, "control: the override holds a masked value"},
+		{"file", vars.Var{Name: "S", Value: content, File: true, Level: vars.LevelSecret}, false, "a file variable is no masked variable for the server"},
+		{"plain", vars.Var{Name: "S", Value: content, Level: vars.LevelSecret}, false, "control: nothing to hide"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s := vars.NewStore()
+			s.Set(tt.under)
+			s.Set(plain("S", "x$S"))
+			c, _ := s.Raw().ExpandAll(vars.Options{})
+			if v, _ := c.Value("S"); v != "x"+content {
+				t.Fatalf("S = %q, the fixture proves nothing", v)
+			}
+			if got := c.HasSecrets(); got != tt.hasSecrets {
+				t.Errorf("HasSecrets = %v, want %v (%s)", got, tt.hasSecrets, tt.why)
+			}
+			if got, want := len(c.SecretsWithin("x"+content)) > 0, tt.name != "plain"; got != want {
+				t.Errorf("SecretsWithin finds the content: %v, want %v (%s)", got, want, tt.why)
+			}
+		})
+	}
+}

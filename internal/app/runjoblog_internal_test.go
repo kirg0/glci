@@ -269,20 +269,24 @@ func TestRunJobMasksDefaultTokensByTheFeatureFlag(t *testing.T) {
 		warns []string
 		why   string
 	}{
-		{"unset", nil, "glpat-[MASKED] glrt-zzzRunnerMarker3\n", nil, "ADR-0318 D9: only glpat- by default"},
-		{"empty", []string{"FF_MASK_ALL_DEFAULT_TOKENS", ""}, "glpat-[MASKED] glrt-zzzRunnerMarker3\n", nil, "ADR-0322 D1: empty is false and silent"},
+		{"unset", nil, "glpat-[MASKED] glrt-[MASKED]\n", nil, "the default of the runner is true"},
+		{
+			"empty", []string{"FF_MASK_ALL_DEFAULT_TOKENS", ""}, "glpat-[MASKED] glrt-[MASKED]\n",
+			[]string{`job "build": FF_MASK_ALL_DEFAULT_TOKENS "" is not a boolean, the default true is used`},
+			"an empty value is no boolean for the runner",
+		},
 		{"true", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "true"}, "glpat-[MASKED] glrt-[MASKED]\n", nil, "ADR-0322 D1: true masks every default prefix"},
 		{"TRUE", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "TRUE"}, "glpat-[MASKED] glrt-[MASKED]\n", nil, "strconv.ParseBool takes TRUE"},
 		{"1", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "1"}, "glpat-[MASKED] glrt-[MASKED]\n", nil, "strconv.ParseBool takes 1"},
 		{"false", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "false"}, "glpat-[MASKED] glrt-zzzRunnerMarker3\n", nil, "false is false"},
 		{
-			"not a boolean", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "x"}, "glpat-[MASKED] glrt-zzzRunnerMarker3\n",
-			[]string{`job "build": FF_MASK_ALL_DEFAULT_TOKENS "x" is not a boolean, only glpat- tokens are masked`},
-			"ADR-0322 D1: unparsable is false with a job warning",
+			"not a boolean", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "x"}, "glpat-[MASKED] glrt-[MASKED]\n",
+			[]string{`job "build": FF_MASK_ALL_DEFAULT_TOKENS "x" is not a boolean, the default true is used`},
+			"unparsable is the default with a job warning",
 		},
 		{
-			"yes is not a boolean", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "yes"}, "glpat-[MASKED] glrt-zzzRunnerMarker3\n",
-			[]string{`job "build": FF_MASK_ALL_DEFAULT_TOKENS "yes" is not a boolean, only glpat- tokens are masked`},
+			"yes is not a boolean", []string{"FF_MASK_ALL_DEFAULT_TOKENS", "yes"}, "glpat-[MASKED] glrt-[MASKED]\n",
+			[]string{`job "build": FF_MASK_ALL_DEFAULT_TOKENS "yes" is not a boolean, the default true is used`},
 			"strconv.ParseBool does not read yes",
 		},
 	}

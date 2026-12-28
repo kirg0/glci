@@ -15,9 +15,21 @@ which change needs a major, minor or patch release, is described in
 - `CI_MERGE_REQUEST_DIFF_BASE_SHA` in a synthesized merge request: the merge base of `HEAD` and
   the base ref, or `origin/<default branch>` without one. It is undefined when a full clone
   shows that the histories do not meet, and unknown when git cannot tell.
+- The jobs of `glci run` and their services get the feature flags of GitLab Runner 18.11 (`FF_*`)
+  as `true` or `false`, and `RUNNER_TEMP_PROJECT_DIR`. A flag takes the value of your variable,
+  so `"1"` reaches the job as `true`. With an empty value, or one that is no boolean, it keeps the
+  default and the job gets a warning. Apart from `FF_MASK_ALL_DEFAULT_TOKENS`, the flags do not
+  change how glci runs a job.
 
 ### Changed
 
+- `glci run` masks every default token prefix in job logs, such as `glrt-` and `gldt-`, and not
+  only `glpat-`, unless `FF_MASK_ALL_DEFAULT_TOKENS` is false. This is the default of the runner.
+  An empty value or one that is no boolean now means true as well.
+- In the environment of a job, `CI_DISPOSABLE_ENVIRONMENT`, `CI_RUNNER_VERSION`,
+  `CI_RUNNER_REVISION`, `CI_RUNNER_EXECUTABLE_ARCH` and `RUNNER_TEMP_PROJECT_DIR` always have the
+  value of the runner, whatever level defines them. `rules`, `environment:name` and
+  `resource_group` still see your value.
 - A tag together with the source `merge_request_event` or `external_pull_request_event` is
   refused with code 3, whether flags, a profile or a fixture state them: GitLab creates no such
   pipeline. When the environment of a CI job states one half and glci is told the other, the
@@ -26,6 +38,26 @@ which change needs a major, minor or patch release, is described in
   ref that names a tag, a SHA or a revision such as `HEAD~1` gives `CI_DEFAULT_BRANCH`, and
   `upstream/main` gives `main`; both used to be copied as written. A name git does not know
   (`--no-git`, an incomplete clone) is still copied as written.
+
+### Fixed
+
+- `var.undefined` no longer reports the feature flags of the runner and `RUNNER_TEMP_PROJECT_DIR`
+  in the fields of a job. In `rules`, `only` and `except` they are undefined, and it still
+  reports them there.
+- `var.file` prints the path a job gets, such as `/builds/group/project.tmp/KEY`. It used to print
+  `$CI_PROJECT_DIR.tmp/KEY` even when the directory was known.
+- `var.shadow` says that a definition of `CI_SHARED_ENVIRONMENT` shadows a predefined variable. It
+  said that the definition has no effect, but the job does get it.
+- Inside a CI job, `glci run` no longer hands `CI_SHARED_ENVIRONMENT` and
+  `CI_DISPOSABLE_ENVIRONMENT` of that job on to its own jobs. They could get both names, while
+  the runner sets one.
+- The job logs of `glci run` could show a secret when its value contained a reference to another
+  variable and the variables of the job formed a cycle, or when `environment:name` or
+  `environment:url` used the secret. A secret of any value was shown when a variable of the same
+  name overrode it and referred to it, as in `--var TOKEN='x$TOKEN'`. All of these are masked now.
+- `glci run` masked secrets in job logs only. Its warnings and errors about the containers of a job
+  and its services, the image in `job_started` and the test reports of the jobs in `--junit` could
+  show one, for example in the name of an image that cannot be pulled. They are masked as the log is.
 
 ## [1.3.0] - 2026-12-26
 

@@ -819,6 +819,9 @@ func TestLogWriter(t *testing.T) {
 			t.Parallel()
 
 			checkStream(t, logCtor(tc.values, tc.maskAll), tc.input, tc.want, tc.why)
+			if got := secrets.NewTextMasker(tc.values, tc.maskAll)(strings.ReplaceAll(tc.input, "|", "")); got != tc.want {
+				t.Errorf("NewTextMasker = %q, want %q as in the log (%s)", got, tc.want, tc.why)
+			}
 		})
 	}
 }

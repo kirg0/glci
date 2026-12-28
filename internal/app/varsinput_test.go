@@ -13,6 +13,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/testfs"
 	"github.com/kirg0/glci/internal/vars"
 )
@@ -315,6 +316,63 @@ func TestVarChecksRunOverTheAppRegistry(t *testing.T) {
 			}
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("verdicts (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestVarsInputForKnowsTheProjectDirOfTheJob(t *testing.T) {
+	t.Parallel()
+	skipWithoutGit(t)
+
+	const remote = "https://gitlab.zzz.example/grp/sub/proj.git"
+	tests := []struct {
+		name    string
+		why     string
+		origin  bool
+		cli     []vars.Var
+		dir     string
+		wantDir string
+	}{
+		{"origin", "no CI_PROJECT_DIR at the moment of the configuration, the job gets /builds/<path>", true, nil, "/builds/grp/sub/proj", "/builds/grp/sub/proj"},
+		{"--var", "the chain stands over the derived directory", true, []vars.Var{{Name: "CI_PROJECT_DIR", Value: "/zzz/var", Level: vars.LevelCLI}}, "/zzz/var", "/builds/grp/sub/proj"},
+		{"no remote", "an unknown directory prints the reference", false, nil, "$CI_PROJECT_DIR", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeVarsRepo(t, map[string]string{
+				varsConfigFile: "version: 1\nsecrets:\n  - name: ZZZ_KEY\n    type: file\n",
+			})
+			mustGit(t, root, "init", "-q")
+			if tc.origin {
+				mustGit(t, root, "remote", "add", "origin", remote)
+			}
+			opts := app.LintOptions{
+				Root:          root,
+				ProfileInput:  app.ProfileInput{Source: "push", Ref: "main"},
+				Vars:          tc.cli,
+				GitLabVersion: pinnedVersion,
+			}
+			in, diags := app.VarsInputFor(context.Background(), root, opts, loadVarsConfig(t, root), app.CheckFlags{})
+			if !diags.IsEmpty() {
+				t.Fatalf("VarsInputFor diagnostics: %v", diags)
+			}
+			if in.ProjectDir != tc.wantDir {
+				t.Errorf("ProjectDir = %q, want %q (%s)", in.ProjectDir, tc.wantDir, tc.why)
+			}
+
+			var file check.Check
+			for _, c := range check.VarChecks() {
+				if c.ID == check.VarFile {
+					file = c
+				}
+			}
+			got := file.Run(t.Context(), check.NewEnv(check.EnvOptions{Vars: in, Pipeline: &model.Pipeline{}}))
+			want := "ZZZ_KEY holds the path " + tc.dir + ".tmp/ZZZ_KEY, not the value"
+			if !strings.HasSuffix(got.Detail, ": "+want) {
+				t.Errorf("var.file = %q, want %q (%s)", got.Detail, want, tc.why)
 			}
 		})
 	}

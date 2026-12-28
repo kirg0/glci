@@ -268,6 +268,7 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		at   int
 	}
 	lowerOut := map[lowerKey]string{}
+	var hidden []Var
 	var visit func(name string) (string, bool)
 	var lower func(name string, at int) (string, bool)
 	lookupIn := func(name string, at int) Lookup {
@@ -296,16 +297,21 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		if at >= len(defs) {
 			return "", false
 		}
-		if v := defs[at]; v.Raw {
-			return v.Value, true
-		}
 		key := lowerKey{name: name, at: at}
 		if val, ok := lowerOut[key]; ok {
 			return val, true
 		}
-		val := expandOne(defs[at], lookupIn(name, at+1))
-		lowerOut[key] = val
-		return val, true
+		v := defs[at]
+		if !v.Raw {
+			v.Value = expandOne(v, lookupIn(name, at+1))
+		}
+		lowerOut[key] = v.Value
+		// The winner now holds the value of the secret under it, and carries no mark of one
+		v.Masked = v.Masked || maskedName(name)
+		if v.Masked || v.File {
+			hidden = append(hidden, v)
+		}
+		return v.Value, true
 	}
 	visit = func(name string) (string, bool) {
 		v, ok := c.vars[name]
@@ -339,7 +345,7 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		cycles = c.cycles(nil)
 	}
 	if len(cycles) == 0 {
-		return c.expanded(out, nil), list
+		return c.expanded(out, nil, hidden), list
 	}
 	if m.wholeOnCycle {
 		var one errs.List
@@ -353,11 +359,11 @@ func (c Collection) expandAll(opt Options, m expandMode) (Collection, errs.List)
 		}
 	}
 	list.Add(c.cycleError(cycles))
-	return c.expanded(out, onCycle), list
+	return c.expanded(out, onCycle, hidden), list
 }
 
-func (c Collection) expanded(out map[string]string, onCycle map[string]bool) Collection {
-	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), maskOnly: c.maskOnly}
+func (c Collection) expanded(out map[string]string, onCycle map[string]bool, hidden []Var) Collection {
+	res := Collection{vars: make(map[string]Var, len(c.vars)), order: append([]string(nil), c.order...), maskOnly: slices.Concat(c.maskOnly, hidden)}
 	for _, n := range c.order {
 		v := c.vars[n]
 		if !onCycle[n] {

@@ -197,11 +197,9 @@ func Table() []Def {
 		{"CI_BUILDS_DIR", "CI_PROJECT_DIR without CI_PROJECT_PATH, else /builds", (*synth).buildsDir},
 		{"CI_CONCURRENT_ID", "synthetic, local", func(s *synth) Predef { return s.envOr("CI_CONCURRENT_ID", synthetic("0")) }},
 		{"CI_CONCURRENT_PROJECT_ID", "synthetic, local", func(s *synth) Predef { return s.envOr("CI_CONCURRENT_PROJECT_ID", synthetic("0")) }},
-		{"CI_DISPOSABLE_ENVIRONMENT", "synthetic, local: every job runs in a container of its own", func(s *synth) Predef {
-			return s.envOr("CI_DISPOSABLE_ENVIRONMENT", synthetic("true"))
-		}},
-		{"CI_SHARED_ENVIRONMENT", "synthetic, local: undefined, no job runs in a shared environment", func(s *synth) Predef {
-			return s.envOr("CI_SHARED_ENVIRONMENT", Predef{Source: SourceSynthetic, Reason: "every job runs in a container of its own, not in a shared environment"})
+		{"CI_DISPOSABLE_ENVIRONMENT", "synthetic, local: every job runs in a container of its own", func(*synth) Predef { return synthetic("true") }},
+		{"CI_SHARED_ENVIRONMENT", "synthetic, local: undefined, no job runs in a shared environment", func(*synth) Predef {
+			return Predef{Source: SourceSynthetic, Reason: "every job runs in a container of its own, not in a shared environment"}
 		}},
 		{"CI_SERVER_TLS_CA_FILE", "the runner's TLS files for the server: none locally", func(s *synth) Predef { return s.runnerTLS("CI_SERVER_TLS_CA_FILE") }},
 		{"CI_SERVER_TLS_CERT_FILE", "the runner's TLS files for the server: none locally", func(s *synth) Predef { return s.runnerTLS("CI_SERVER_TLS_CERT_FILE") }},
@@ -882,6 +880,10 @@ func stableID(text string) string {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(text))
 	return strconv.FormatUint(uint64(h.Sum32()%1_000_000_000)+1, 10)
+}
+
+func ProjectDir(f Facts) string {
+	return newSynth(f).get("CI_PROJECT_DIR").Value
 }
 
 func (s *synth) projectDir() Predef {

@@ -229,12 +229,6 @@ func (c varCase) input(t *testing.T) *check.VarsInput {
 		profile.Ref = c.Profile.Ref
 	}
 	predef, _ := vars.ConfigPredefined(vars.Facts{Profile: profile})
-	if c.ProjectDir != "" {
-		predef.Vars = slices.DeleteFunc(slices.Clone(predef.Vars), func(p vars.Predef) bool { return p.Name == "CI_PROJECT_DIR" })
-		predef.Vars = append(predef.Vars, vars.Predef{Name: "CI_PROJECT_DIR", Value: c.ProjectDir, Defined: true})
-		slices.SortFunc(predef.Vars, func(a, b vars.Predef) int { return strings.Compare(a.Name, b.Name) })
-	}
-
 	store := vars.NewStore()
 	for _, ch := range c.Chain {
 		store.Set(vars.Var{Name: ch.Name, Value: ch.Value, Level: varLevels[ch.Level], Origin: ch.Origin})
@@ -247,6 +241,7 @@ func (c varCase) input(t *testing.T) *check.VarsInput {
 	return &check.VarsInput{
 		Chain:      store.Raw(),
 		Predefined: predef,
+		ProjectDir: c.ProjectDir,
 		Declared:   declared,
 		Ignore:     c.Ignore,
 		IfNames:    lexIfNames(t),

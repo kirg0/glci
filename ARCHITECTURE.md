@@ -320,6 +320,7 @@ checklist, JSON and JUnit are built by walking the registry.
 | Table | Package | What it gives |
 |---|---|---|
 | predefined variables + presence matrix by source | `vars` | adding a variable is one row; the matrix is recorded from a GitLab instance into `testdata/presence/<source>.json` |
+| names GitLab Runner sets itself: feature flags with their defaults, the names it puts over the job variables | `vars` (`runner.go`) | a flag is one row, without `since`: the table follows the runner of the reference version; `var.undefined`, `var.shadow` and `run` read the same table |
 | `rules:if` tokens and operators | `rules` | operator = token + node + `Feature`; parsing is a port of the shunting-yard `parser.rb`, about 300 lines, not recursive descent |
 | `$[[ ]]` interpolation functions | `resolve/interp` | function = an entry `{name, arity, since, fn}` |
 | `include` forms | `resolve/include` | form = a `Fetcher` implementation + a registry entry |
