@@ -5,23 +5,23 @@ class Glci < Formula
 
   on_macos do
     on_intel do
-      url "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_darwin_amd64.tar.gz"
-      sha256 "03e8b4d5f27bf21a1b75a9c9c28c3f0fe0e24a76f5a1361cb670a2ebc5acd372"
+      url "https://github.com/kirg0/glci/releases/download/v1.4.0/glci_1.4.0_darwin_amd64.tar.gz"
+      sha256 "c1c599ca007fb5ce55c0d11e5f1cf5a1eee6a6a0a85b2a0b0808ed716d7a3c14"
     end
     on_arm do
-      url "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_darwin_arm64.tar.gz"
-      sha256 "f392876554f295713c092e22e445d418730c2d4c9ee30a9a015db115538de566"
+      url "https://github.com/kirg0/glci/releases/download/v1.4.0/glci_1.4.0_darwin_arm64.tar.gz"
+      sha256 "5c859e1d557b7b9f7a7e5c56f3bed5f2e28ee7131f23a6abbbdb594e86eb71c5"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_linux_amd64.tar.gz"
-      sha256 "ec11fe5f4fb356eb7c2e4d5474639be63efc56e68661076c78eb0a5e6cc8df6f"
+      url "https://github.com/kirg0/glci/releases/download/v1.4.0/glci_1.4.0_linux_amd64.tar.gz"
+      sha256 "0ef48d37529b0a34f45c0ad79e5aec8872e0b28decc24df28ddb3b8e11a37efb"
     end
     on_arm do
-      url "https://github.com/kirg0/glci/releases/download/v1.2.0/glci_1.2.0_linux_arm64.tar.gz"
-      sha256 "d69fe44920934cea4bd37433aa3ef3ee924038d80b6a3f3de82e9fcb4ec88608"
+      url "https://github.com/kirg0/glci/releases/download/v1.4.0/glci_1.4.0_linux_arm64.tar.gz"
+      sha256 "5425f922ac7c83569d2896bf42a1678550dc3ed1733b85d034584a74533d2e31"
     end
   end
 
