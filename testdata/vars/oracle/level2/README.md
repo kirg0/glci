@@ -24,7 +24,7 @@ The golden is never written or edited by hand.
 ```
 
 `<source>` is `push`, `mr`, `api`, `schedule`, `trigger` or `web`. A case without `merge-request.json`
-gets a merge request with an empty description and no assignees.
+gets a merge request with no description (`null`, which is not `""`) and no assignees.
 
 ## Probe names
 
