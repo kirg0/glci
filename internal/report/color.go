@@ -132,6 +132,7 @@ func originColors() []originColor {
 		{model.OriginReference, glyphColor{0, purple16, purple256, purpleTrue}},
 		{model.OriginDefault, glyphColor{0, green16, green256, greenTrue}},
 		{model.OriginGlobal, glyphColor{0, gray16, gray256, grayTrue}},
+		{model.OriginWorkflow, glyphColor{0, gray16, gray256, grayTrue}},
 		{model.OriginFlag, glyphColor{0, cyan16, cyan256, cyanTrue}},
 		{model.OriginEnv, glyphColor{0, cyan16, cyan256, cyanTrue}},
 	}

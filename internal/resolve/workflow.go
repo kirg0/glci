@@ -68,7 +68,7 @@ func (p workflowPhase) Run(_ context.Context, st *State) errs.List {
 
 	if res.Decision.Matched {
 		res.Variables = wf.Rules[res.Decision.Index].Variables
-		applyWorkflowVariables(pipe, st.Prov, res.Variables)
+		res.JobVariables = applyWorkflowVariables(pipe, st.Prov, res.Variables)
 	}
 
 	return p.name(res, wf, env)
@@ -253,13 +253,14 @@ func decisionRules(wfRules []model.WorkflowRule) []model.Rule {
 	return out
 }
 
-func applyWorkflowVariables(pipe *model.Pipeline, prov *provenance.Builder, wv model.Variables) {
+func applyWorkflowVariables(pipe *model.Pipeline, prov *provenance.Builder, wv model.Variables) map[string][]string {
 	if len(wv.Order) == 0 {
-		return
+		return nil
 	}
 	putVariables(&pipe.Variables, wv, wv.Order)
 	pipe.Variables.Order = leading(pipe.Variables.Order, nil, wv.Order)
 
+	taken := map[string][]string{}
 	for _, name := range pipe.Order {
 		job := pipe.Jobs[name]
 		if job == nil || strings.HasPrefix(name, ".") {
@@ -279,7 +280,12 @@ func applyWorkflowVariables(pipe *model.Pipeline, prov *provenance.Builder, wv m
 		}
 		putVariables(&job.Variables, wv, names)
 		job.Variables.Order = leading(job.Variables.Order, own, names)
+		if len(names) > 0 {
+			taken[name] = names
+		}
 	}
+
+	return taken
 }
 
 // Variables::Helpers.merge_variables keeps the newer list in its order, then what is left of the older one

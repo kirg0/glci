@@ -76,11 +76,9 @@ func matrixRun(ctx context.Context, cmd *cobra.Command, opts app.LintOptions, fl
 	if res.Err != nil {
 		outcomes = append(outcomes, runOutcome(res.Err))
 	}
-	var writeErr error
+	var traces setTraces
 	for _, col := range res.Columns {
-		if col.Resolve == events.ResolveRun {
-			writeErr = errors.Join(writeErr, writeExplain(cmd, col.Explain))
-		}
+		traces.add(profileLabel(col.Profile), col.Explain)
 		outcomes = append(outcomes, checkOutcomes(col.CheckResult, col.Err)...)
 		counters["checks_failed"] += checksFailed(col.CheckResult)
 		counters["errors"] += col.Diags.Len()
@@ -88,7 +86,7 @@ func matrixRun(ctx context.Context, cmd *cobra.Command, opts app.LintOptions, fl
 	}
 	outcomes = append(outcomes, checkOutcomes(res.Set, res.SetErr)...)
 	counters["checks_failed"] += checksFailed(res.Set)
-	writeErr = errors.Join(writeErr, junit.write(app.CheckResultCrosses(res.FailOn()), app.BaselineDiffDrifts(app.BaselineVerdict{}), res.Mask()))
+	writeErr := errors.Join(writeExplain(cmd, traces.text()), junit.write(app.CheckResultCrosses(res.FailOn()), app.BaselineDiffDrifts(app.BaselineVerdict{}), res.Mask()))
 	if writeErr != nil {
 		outcomes = append(outcomes, OutcomeEnvironment)
 	}

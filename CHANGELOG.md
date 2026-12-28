@@ -20,6 +20,10 @@ which change needs a major, minor or patch release, is described in
   so `"1"` reaches the job as `true`. With an empty value, or one that is no boolean, it keeps the
   default and the job gets a warning. Apart from `FF_MASK_ALL_DEFAULT_TOKENS`, the flags do not
   change how glci runs a job.
+- `glci vars` lists the `variables:` of the matching `workflow:rules` entry, and `reason` names the
+  rule. When `workflow:rules` create no pipeline, it says so and lists the rest.
+- `workflow:rules:variables` in `origins[].kind` of `job_shown`, and the same label in the trace of
+  `--explain`.
 
 ### Changed
 
@@ -49,9 +53,15 @@ which change needs a major, minor or patch release, is described in
   ref that names a tag, a SHA or a revision such as `HEAD~1` gives `CI_DEFAULT_BRANCH`, and
   `upstream/main` gives `main`; both used to be copied as written. A name git does not know
   (`--no-git`, an incomplete clone) is still copied as written.
+- `glci vars` evaluates `workflow:rules` and exits with 2 when they cannot be evaluated, as
+  `glci list` does.
+- `--explain` of `matrix`, `diff` and `baseline` prints the trace of every profile. Profiles with the
+  same trace share one copy, and when traces differ, each starts with the names of its profiles.
 
 ### Fixed
 
+- `--explain` gave the global value for a variable that a `workflow:rules` entry replaces, and left
+  out the names that only the rule sets. `origins` of `job_shown` had the same gap.
 - A secret of `type: file` typed into the form of `glci run` reached the job as its value. The
   job now gets the path of a file.
 - `var.file` promised a path for a `type: file` variable set with `--var`, `--var-file` or a

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"io"
 	"sync"
 	"time"
@@ -73,11 +72,9 @@ func diffRun(ctx context.Context, cmd *cobra.Command, opts app.LintOptions, a, b
 	if res.Err != nil {
 		outcomes = append(outcomes, runOutcome(res.Err))
 	}
-	var writeErr error
+	var traces setTraces
 	for _, col := range res.Columns {
-		if col.Resolve == events.ResolveRun {
-			writeErr = errors.Join(writeErr, writeExplain(cmd, col.Explain))
-		}
+		traces.add(profileLabel(col.Profile), col.Explain)
 		if col.Err != nil {
 			outcomes = append(outcomes, runOutcome(col.Err))
 		}
@@ -87,6 +84,7 @@ func diffRun(ctx context.Context, cmd *cobra.Command, opts app.LintOptions, a, b
 		counters["errors"] += col.Diags.Len()
 		counters["warnings"] += col.Warnings.Len()
 	}
+	writeErr := writeExplain(cmd, traces.text())
 	if writeErr != nil {
 		outcomes = append(outcomes, OutcomeEnvironment)
 	}

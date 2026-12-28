@@ -2,9 +2,13 @@ package cli_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/kirg0/glci/internal/testfs"
 )
@@ -213,6 +217,233 @@ func explainRun(t *testing.T, src string, args ...string) cliRun {
 	got.stderr = strings.ReplaceAll(got.stderr, path, "CI")
 
 	return got
+}
+
+const workflowExplainPipeline = "" +
+	"workflow:\n" +
+	"  rules:\n" +
+	"    - if: $CI_PIPELINE_SOURCE == \"schedule\"\n" +
+	"      when: never\n" +
+	"    - variables:\n" +
+	"        STAGE: prod\n" +
+	"        EXTRA: e\n" +
+	"variables:\n" +
+	"  STAGE: dev\n" +
+	"  PLAIN: p\n" +
+	"build:\n" +
+	"  script:\n" +
+	"    - make\n" +
+	"own:\n" +
+	"  variables:\n" +
+	"    STAGE: mine\n" +
+	"  script:\n" +
+	"    - make\n"
+
+const workflowBuildTrace = "" +
+	"build\n" +
+	"  variables.STAGE  prod  ← workflow:rules:variables  CI:6\n" +
+	"  variables.PLAIN  p     ← global                    CI:10\n" +
+	"  variables.EXTRA  e     ← workflow:rules:variables  CI:7\n"
+
+const workflowOwnTrace = "" +
+	"own\n" +
+	"  variables.PLAIN  p  ← global                    CI:10\n" +
+	"  variables.EXTRA  e  ← workflow:rules:variables  CI:7\n"
+
+const workflowRootTrace = "" +
+	"variables\n" +
+	"  STAGE  prod  ← workflow:rules:variables  CI:6\n" +
+	"  EXTRA  e     ← workflow:rules:variables  CI:7\n"
+
+const workflowUntouchedTrace = "" +
+	"build\n" +
+	"  variables.STAGE  dev  ← global  CI:9\n" +
+	"  variables.PLAIN  p    ← global  CI:10\n" +
+	"own\n" +
+	"  variables.PLAIN  p  ← global  CI:10\n"
+
+func TestExplainShowsTheVariablesOfTheMatchedWorkflowRule(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want string
+		why  string
+	}{
+		{"list", []string{"list"}, workflowRootTrace + workflowBuildTrace + workflowOwnTrace, "a command past phase 9 names the rule, not the global block it covers"},
+		{"vars", []string{"vars"}, workflowRootTrace + workflowBuildTrace + workflowOwnTrace, "vars runs phase 9"},
+		{"show", []string{"show", "own"}, workflowOwnTrace, "show keeps to its job, whose own value stays above the rule"},
+		{"lint", []string{"lint"}, workflowUntouchedTrace, "lint stops before phase 9"},
+		{"no pipeline", []string{"list", "--source", "schedule"}, workflowUntouchedTrace, "a rule that creates no pipeline gives it no variables"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := explainRun(t, workflowExplainPipeline, append(tt.args, "--explain", "--no-git")...)
+			if got.code != 0 {
+				t.Fatalf("exit code = %d, want 0 (stderr: %q)", got.code, got.stderr)
+			}
+			if !strings.HasSuffix(got.stderr, tt.want) || strings.Count(got.stderr, arrow) != strings.Count(tt.want, arrow) {
+				t.Errorf("stderr:\n%s\nwant the trace:\n%s\nthe row is for: %s", got.stderr, tt.want, tt.why)
+			}
+		})
+	}
+}
+
+const setExplainConfig = "" +
+	"profiles:\n" +
+	"  default: {source: push, ref: main}\n" +
+	"  again: {source: push, ref: main}\n" +
+	"  dev: {source: push, ref: dev}\n"
+
+func setExplainPipeline(rules string) string {
+	return "" +
+		"workflow:\n" +
+		"  rules:\n" +
+		rules +
+		"build:\n" +
+		"  image: alpine\n" +
+		"  script: [make]\n" +
+		"default:\n" +
+		"  tags: [x]\n"
+}
+
+func TestSetCommandsPrintEachTraceOnce(t *testing.T) {
+	t.Parallel()
+
+	perBranch := setExplainPipeline("" +
+		"    - if: $CI_COMMIT_BRANCH == \"main\"\n" +
+		"      variables: {STAGE: prod}\n" +
+		"    - variables: {STAGE: dev}\n")
+	trace := func(stage string, line int) string {
+		row := fmt.Sprintf("← workflow:rules:variables  .gitlab-ci.yml:%d\n", line)
+
+		return "" +
+			"build\n" +
+			"  tags[0]" + strings.Repeat(" ", len("variables.STAGE")-len("tags[0]")) + "  x" + strings.Repeat(" ", len(stage)-1) +
+			"  ← default                   .gitlab-ci.yml:10\n" +
+			"  variables.STAGE  " + stage + "  " + row +
+			"variables\n" +
+			"  STAGE  " + stage + "  " + row
+	}
+	plain := "build\n  tags[0]  x  ← default  .gitlab-ci.yml:8\n"
+
+	tests := []struct {
+		name string
+		src  string
+		args []string
+		want string
+		why  string
+	}{
+		{
+			name: "matrix with two traces", src: perBranch, args: []string{"matrix", "default", "again", "dev"},
+			want: "profile \"default\", profile \"again\":\n" + trace("prod", 4) + "\nprofile \"dev\":\n" + trace("dev", 5),
+			why:  "profiles of one trace share it, and the names tell whose it is",
+		},
+		{
+			name: "diff with two traces", src: perBranch, args: []string{"diff", "again", "dev"},
+			want: "profile \"again\":\n" + trace("prod", 4) + "\nprofile \"dev\":\n" + trace("dev", 5),
+			why:  "the forked side has a trace of its own",
+		},
+		{
+			name: "baseline write with two traces", src: perBranch, args: []string{"baseline", "write", "--to", "baseline.json"},
+			want: "profile \"default\", profile \"again\":\n" + trace("prod", 4) + "\nprofile \"dev\":\n" + trace("dev", 5),
+			why:  "baseline runs the declared set",
+		},
+		{
+			name: "matrix with one trace", src: setExplainPipeline("    - when: always\n"), args: []string{"matrix"},
+			want: plain,
+			why:  "one trace for the whole set carries no label",
+		},
+		{
+			name: "profiles suggest", src: perBranch, args: []string{"profiles", "suggest"},
+			want: "",
+			why:  "suggest prints no trace",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := treeDir(t, map[string]string{".gitlab-ci.yml": tt.src, ".glci/config.yml": setExplainConfig})
+
+			args := slices.Concat(tt.args, []string{"-C", dir, "--no-git", "--gitlab-version=" + pinnedVersion})
+			without := runCLI(t, args)
+			got := runCLI(t, append(args, "--explain"))
+			if got.code != 0 || without.code != 0 {
+				t.Fatalf("exit codes = %d, %d, want 0 (stderr: %q)", got.code, without.code, got.stderr)
+			}
+			if diff := cmp.Diff(without.stderr+tt.want, got.stderr); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s\nthe row is for: %s", diff, tt.why)
+			}
+		})
+	}
+}
+
+func TestBaselineLabelsTheTraceWithItsFixture(t *testing.T) {
+	t.Parallel()
+
+	dir := treeDir(t, map[string]string{
+		"ci/a.yml": "default: {image: a}\nbuild:\n  script: [make]\n",
+		"ci/b.yml": "default: {image: b}\nbuild:\n  script: [make]\n",
+	})
+
+	got := runCLI(t, []string{"baseline", "write", "--to", "baseline.json", "-C", dir, "--no-git", "--gitlab-version=" + pinnedVersion,
+		"--file", "ci/a.yml", "--file", "ci/b.yml", "--explain"})
+	if got.code != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr: %q)", got.code, got.stderr)
+	}
+	want := "" +
+		"fixture \"ci/a.yml\" profile \"default\":\n" +
+		"build\n" +
+		"  image  a  ← default  ci/a.yml:1\n" +
+		"\n" +
+		"fixture \"ci/b.yml\" profile \"default\":\n" +
+		"build\n" +
+		"  image  b  ← default  ci/b.yml:1\n"
+	if !strings.HasSuffix(got.stderr, want) {
+		t.Errorf("stderr:\n%s\nwant it to end with:\n%s", got.stderr, want)
+	}
+}
+
+func TestShowOriginsNameTheMatchedWorkflowRule(t *testing.T) {
+	t.Parallel()
+
+	got := explainRun(t, workflowExplainPipeline, "show", "build", "--no-git", "--output", "json")
+	if got.code != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr: %q)", got.code, got.stderr)
+	}
+	type origin struct {
+		Path, Kind string
+		Line       int
+	}
+	kinds := map[string]string{}
+	for _, line := range nonEmptyLines(got.stdout) {
+		var ev struct {
+			Data struct {
+				Origins []origin `json:"origins"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatalf("stdout line does not parse: %v\n%s", err, line)
+		}
+		for _, o := range ev.Data.Origins {
+			kinds[o.Path] = o.Kind
+			if o.Line == 0 {
+				t.Errorf("origin %s stands at no line of config, and the typed job holds the variable", o.Path)
+			}
+		}
+	}
+	want := map[string]string{
+		"variables.STAGE": "workflow:rules:variables",
+		"variables.PLAIN": "global",
+		"variables.EXTRA": "workflow:rules:variables",
+	}
+	if diff := cmp.Diff(want, kinds); diff != "" {
+		t.Errorf("origins of build (-want +got):\n%s", diff)
+	}
 }
 
 func TestShowExplainNarrowsTheTraceToTheJob(t *testing.T) {

@@ -189,3 +189,119 @@
     with git not asked, default_branch of .glci/local.yml names the default
     branch, and vars attributes CI_DEFAULT_BRANCH to it; before it reached
     vars.Facts the value fell through to main
+
+- name: workflow_rule
+  src: |
+    include: ci/wf.yml
+    variables:
+      STAGE: dev
+      PLAIN: kept
+      FLAGGED: from-global
+    build:
+      script: [make]
+  files:
+    ci/wf.yml: |
+      workflow:
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+            variables: {SKIPPED: other-rule}
+          - variables:
+              STAGE: prod
+              ADDED: new
+              FLAGGED: from-rule
+              CI_COMMIT_REF_NAME: forced
+  args: [--var, FLAGGED=from-flag]
+  code: 0
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+  warnings: 1
+  errors:
+    - {code: "", at: ""}
+  lines:
+    - 'ADDED  new  global (ci/wf.yml): set by rule 2 of workflow:rules'
+    - 'CI_COMMIT_REF_NAME  forced  global (ci/wf.yml): set by rule 2 of workflow:rules'
+    - 'FLAGGED  from-flag  --var'
+    - 'PLAIN  kept  global (.gitlab-ci.yml)'
+    - 'STAGE  prod  global (ci/wf.yml): set by rule 2 of workflow:rules'
+  listed:
+    - {name: STAGE, value: prod, defined: true, masked: false, level: global, source: declared, origin: ci/wf.yml, reason: "set by rule 2 of workflow:rules"}
+    - {name: FLAGGED, value: from-flag, defined: true, masked: false, level: --var, source: flag, origin: --var}
+  why: >
+    the variables of the matching rule stand on the level of the global block,
+    over a global and a predefined variable of the same name and under --var
+    (SPEC §11.1); reason names the rule, counted from 1
+
+- name: workflow_no_pipeline
+  src: |
+    workflow:
+      rules:
+        - when: never
+          variables: {STAGE: prod}
+    variables:
+      STAGE: dev
+    build:
+      script: [make]
+  files: {}
+  args: []
+  code: 0
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+    glci: workflow:rules created no pipeline for this profile, so the list has no workflow:rules:variables
+  warnings: 2
+  errors:
+    - {code: "", at: ""}
+    - {code: "", at: ""}
+  lines:
+    - 'STAGE  dev  global (.gitlab-ci.yml)'
+  listed:
+    - {name: STAGE, value: dev, defined: true, masked: false, level: global, source: declared, origin: .gitlab-ci.yml}
+  why: >
+    a rule that creates no pipeline sets nothing: the table is printed without
+    its variables, code 0, and a note says why
+
+- name: workflow_unmatched
+  src: |
+    workflow:
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "schedule"
+          variables: {ADDED: new}
+    build:
+      trigger: {include: missing.yml}
+  files: {}
+  args: []
+  code: 0
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+    glci: workflow:rules created no pipeline for this profile, so the list has no workflow:rules:variables
+  warnings: 2
+  errors:
+    - {code: "", at: ""}
+    - {code: "", at: ""}
+  lines:
+    - 'CI  true  predefined (constant)'
+  listed: []
+  why: no rule matched, and vars resolves no child pipeline
+
+- name: workflow_child_not_resolved
+  src: |
+    workflow:
+      rules:
+        - variables: {ADDED: new}
+    build:
+      trigger: {include: missing.yml}
+  files: {}
+  args: []
+  code: 0
+  stderr: |
+    glci: CI_DEFAULT_BRANCH could not be determined, assuming main
+    hint: set default_branch in .glci/local.yml
+  warnings: 1
+  errors:
+    - {code: "", at: ""}
+  lines:
+    - 'ADDED  new  global (.gitlab-ci.yml): set by rule 1 of workflow:rules'
+  listed: []
+  why: vars stops after phase 9, so the missing child configuration is not its failure (SPEC §13.4)

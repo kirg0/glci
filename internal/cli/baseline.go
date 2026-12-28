@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -88,12 +89,17 @@ func runComposition(cmd *cobra.Command, command string, source compositionSource
 
 	counters := map[string]int{"errors": run.Diags.Len(), "warnings": run.Warnings.Len()}
 	outcomes := compositionOutcomes(run)
-	var writeErr error
+	var traces setTraces
 	for _, sec := range run.Sections {
-		writeErr = errors.Join(writeErr, writeExplain(cmd, sec.Explain))
+		label := profileLabel(sec.Profile)
+		if sec.Fixture != "" {
+			label = "fixture " + strconv.Quote(sec.Fixture) + " " + label
+		}
+		traces.add(label, sec.Explain)
 		counters["errors"] += sec.Diags.Len()
 		counters["warnings"] += sec.Warnings.Len()
 	}
+	writeErr := writeExplain(cmd, traces.text())
 	if writeErr != nil {
 		outcomes = append(outcomes, OutcomeEnvironment)
 	}

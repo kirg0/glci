@@ -123,6 +123,8 @@ type WorkflowResult struct {
 	When      When
 	Decision  RuleDecision
 	Variables Variables
+	// The names each job took from Variables: not all of them, a job's own value and inherit: stay above
+	JobVariables map[string][]string
 	// Unmasked: it is the value of CI_PIPELINE_NAME, and masking is the display's job
 	Name    string
 	HasName bool

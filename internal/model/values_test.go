@@ -28,6 +28,7 @@ func TestOriginKindLabels(t *testing.T) {
 		{model.OriginFlag, "flag"},
 		{model.OriginEnv, "env"},
 		{model.OriginIncludeProject, "include:project"},
+		{model.OriginWorkflow, "workflow:rules:variables"},
 	}
 
 	for _, tt := range tests {

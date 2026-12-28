@@ -71,7 +71,8 @@ Command notes:
   runtime. `glci matrix` also runs `cfg.unreachable` over its set of profiles.
 - `glci vars` prints the value of every variable as it is declared, without expanding the
   references inside it, and covers the pipeline level only: variables of jobs and of `rules`
-  are not listed. A variable that the profile removes is listed as `<not defined>`.
+  are not listed. The `variables:` of the matching `workflow:rules` entry are, so the list depends
+  on the profile. A variable that the profile removes is listed as `<not defined>`.
 - `glci clean` never removes `config.yml`, `local.yml`, `secrets.enc` and `secrets.serial`.
   `--all` also removes the cached includes under `.glci/includes/`, except the pinned copies
   in `.glci/includes/manual/`. On Linux it cannot remove a job directory that a killed `run`
@@ -134,7 +135,7 @@ code 3.
 | `--offline` | no network: includes come from the cache whatever their age; together with `--refresh-includes` is code 3 |
 | `--refresh-includes` | fetch includes again past the cache and overwrite it |
 | `--allow-unknown-keys` | an unknown key of the pipeline configuration warns instead of failing |
-| `--explain` | print the resolution trace: where every key came from |
+| `--explain` | print the resolution trace: where every key came from. `matrix`, `diff` and `baseline` print the trace of every profile, and profiles with the same trace share one copy |
 | `--gitlab-version` | target GitLab version; overrides `gitlab.version` |
 
 ### Running jobs
@@ -871,7 +872,7 @@ people" means the value may change in any release.
 | `origins` | array of objects | where each key of the job comes from, the same lines that `--explain` prints; always an array |
 | `origins[].path` | string | the path of the key inside the job |
 | `origins[].line` | integer | the 1-based line of the key in `config`; `0` when it is not found there |
-| `origins[].kind` | string | `root`, `include:local`, `include:remote`, `include:template`, `include:project`, `extends`, `!reference`, `default`, `global`, `flag` or `env` |
+| `origins[].kind` | string | `root`, `include:local`, `include:remote`, `include:template`, `include:project`, `extends`, `!reference`, `default`, `global`, `workflow:rules:variables`, `flag` or `env` |
 | `origins[].where` | string | `file:line` the key comes from |
 | `rule_decision` | object | as in `pipeline_resolved.jobs[]`, with the conditions and the values of their variables |
 | `rule_decision.kind` | string | as in `pipeline_resolved.jobs[]` |
@@ -915,7 +916,7 @@ people" means the value may change in any release.
 | `level` | string | the level of [variable precedence](#variable-precedence) the value comes from: `--var`, `--var-file`, `profile`, `secret`, `config`, `dotenv`, `rules:variables`, `job`, `global`, `host environment` or `predefined` |
 | `source` | string | where `glci` took the value from: `declared`, `constant`, `git`, `profile`, `flag`, `environment`, `local.yml`, `config`, `asked`, `default`, `derived`, `state`, `clock`, `job`, `synthetic`, `synthesized merge request`, `secrets.enc` or `dotenv report` |
 | `origin` | string | where the value is declared, such as a file or `profile <name>`; text for people |
-| `reason` | string | for a predefined variable: how the value was derived or why it is undefined. For a protected variable that no level defines: `protected, and the ref of the profile is not`. Text for people; absent when empty |
+| `reason` | string | for a predefined variable: how the value was derived or why it is undefined. For a protected variable that no level defines: `protected, and the ref of the profile is not`. For a variable of the matching `workflow:rules` entry: `set by rule 2 of workflow:rules`, counted from 1. Text for people; absent when empty |
 
 #### `profile_listed`
 

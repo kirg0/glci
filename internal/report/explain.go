@@ -19,6 +19,8 @@ const (
 	gap    = "  "
 )
 
+const variablesGroup = "variables"
+
 const emptyTrace = "nothing to explain: every value stands where it was written"
 
 // Path is relative to the group: empty when the group's own node carries the origin
@@ -34,19 +36,28 @@ type traceGroup struct {
 	Rows []TraceRow
 }
 
-func Explain(file string, doc yamlutil.Node, prov *provenance.Builder) ([]byte, error) {
-	return explain(file, doc, prov, func(string) bool { return true })
+// Trace is what a run knows of its origins. Phase 9 writes workflow:rules:variables into the model alone, since
+// the profiles of a set share the tree and the table: Workflow carries them, nil for a run that stopped before it
+type Trace struct {
+	File     string
+	Doc      yamlutil.Node
+	Prov     *provenance.Builder
+	Workflow *model.WorkflowResult
 }
 
-func ExplainGroups(file string, doc yamlutil.Node, prov *provenance.Builder, names []string) ([]byte, error) {
-	return explain(file, doc, prov, func(group string) bool { return slices.Contains(names, group) })
+func (t Trace) Explain() ([]byte, error) {
+	return t.explain(func(string) bool { return true })
 }
 
-func GroupTrace(file string, doc yamlutil.Node, prov *provenance.Builder, group string) []TraceRow {
-	if prov == nil {
+func (t Trace) ExplainGroups(names []string) ([]byte, error) {
+	return t.explain(func(group string) bool { return slices.Contains(names, group) })
+}
+
+func (t Trace) Group(group string) []TraceRow {
+	if t.Prov == nil {
 		return nil
 	}
-	groups := traceGroups(file, doc, prov, func(name string) bool { return name == group })
+	groups := t.groups(func(name string) bool { return name == group })
 	if len(groups) == 0 {
 		return nil
 	}
@@ -54,12 +65,12 @@ func GroupTrace(file string, doc yamlutil.Node, prov *provenance.Builder, group 
 	return groups[0].Rows
 }
 
-func explain(file string, doc yamlutil.Node, prov *provenance.Builder, keep func(string) bool) ([]byte, error) {
-	if prov == nil {
+func (t Trace) explain(keep func(string) bool) ([]byte, error) {
+	if t.Prov == nil {
 		return nil, errors.New("cannot explain the resolution: the run recorded no origins")
 	}
 
-	groups := traceGroups(file, doc, prov, keep)
+	groups := t.groups(keep)
 	if len(groups) == 0 {
 		return []byte(emptyTrace + "\n"), nil
 	}
@@ -75,8 +86,8 @@ func explain(file string, doc yamlutil.Node, prov *provenance.Builder, keep func
 	return []byte(b.String()), nil
 }
 
-func traceGroups(file string, doc yamlutil.Node, prov *provenance.Builder, keep func(string) bool) []traceGroup {
-	entries, isMapping := yamlutil.Mapping(file, doc)
+func (t Trace) groups(keep func(string) bool) []traceGroup {
+	entries, isMapping := yamlutil.Mapping(t.File, t.Doc)
 	if !isMapping {
 		return nil
 	}
@@ -89,45 +100,86 @@ func traceGroups(file string, doc yamlutil.Node, prov *provenance.Builder, keep 
 		}
 		seen[entry.Key] = true
 
-		rows := traceRows(file, entry.Key, "", entry.Value, prov, nil)
+		placed := t.workflowRows(entry.Key)
+		rows := withPlaced(t.rows(entry.Key, "", entry.Value, placed, nil), placed)
 		if len(rows) == 0 {
 			continue
 		}
 		out = append(out, traceGroup{Name: entry.Key, Rows: rows})
 	}
+	if placed := t.workflowRows(variablesGroup); len(placed) > 0 && !seen[variablesGroup] && keep(variablesGroup) {
+		out = append(out, traceGroup{Name: variablesGroup, Rows: placed})
+	}
 
 	return out
 }
 
-func traceRows(
-	file, group, rel string,
-	n yamlutil.Node,
-	prov *provenance.Builder,
-	out []TraceRow,
-) []TraceRow {
-	if entries, isMapping := yamlutil.Mapping(file, n); isMapping && len(entries) > 0 {
+func (t Trace) workflowRows(group string) []TraceRow {
+	if t.Workflow == nil {
+		return nil
+	}
+	rel, names := variablesGroup, t.Workflow.JobVariables[group]
+	if group == variablesGroup {
+		rel, names = "", t.Workflow.Variables.Order
+	}
+	out := make([]TraceRow, 0, len(names))
+	for _, name := range names {
+		v, ok := t.Workflow.Variables.Values[name]
+		if !ok {
+			continue
+		}
+		out = append(out, TraceRow{
+			Path:  childKey(rel, name),
+			Value: quoted(v.Value),
+			Kind:  model.OriginWorkflow.String(),
+			Where: whereText(v.Pos),
+		})
+	}
+
+	return out
+}
+
+func withPlaced(rows, placed []TraceRow) []TraceRow {
+	at := len(rows)
+	for i, row := range rows {
+		if strings.HasPrefix(row.Path, variablesGroup+".") {
+			at = i + 1
+		}
+	}
+	added := slices.DeleteFunc(placed, func(p TraceRow) bool {
+		return slices.ContainsFunc(rows, func(row TraceRow) bool { return row.Path == p.Path })
+	})
+
+	return slices.Insert(rows, at, added...)
+}
+
+func (t Trace) rows(group, rel string, n yamlutil.Node, placed, out []TraceRow) []TraceRow {
+	if i := slices.IndexFunc(placed, func(p TraceRow) bool { return p.Path == rel }); i >= 0 {
+		return append(out, placed[i])
+	}
+	if entries, isMapping := yamlutil.Mapping(t.File, n); isMapping && len(entries) > 0 {
 		for _, entry := range entries {
-			out = traceRows(file, group, childKey(rel, entry.Key), entry.Value, prov, out)
+			out = t.rows(group, childKey(rel, entry.Key), entry.Value, placed, out)
 		}
 
 		return out
 	}
 	if items, isSequence := yamlutil.Sequence(n); isSequence && len(items) > 0 {
 		for i, item := range items {
-			out = traceRows(file, group, indexKey(rel, i), item, prov, out)
+			out = t.rows(group, indexKey(rel, i), item, placed, out)
 		}
 
 		return out
 	}
 
-	origin, recorded := prov.Lookup(joinKey(group, rel))
+	origin, recorded := t.Prov.Lookup(joinKey(group, rel))
 	if !recorded {
 		return out
 	}
 
 	return append(out, TraceRow{
 		Path:  rel,
-		Value: valueText(file, n),
+		Value: valueText(t.File, n),
 		Kind:  origin.Kind.String(),
 		Where: whereText(origin.Position),
 	})
@@ -197,11 +249,7 @@ func rowPath(group, rel string) string {
 
 func valueText(file string, n yamlutil.Node) string {
 	if text, isScalar := yamlutil.Scalar(n); isScalar {
-		if text == "" || strings.ContainsAny(text, "\n\r\t") || strings.TrimSpace(text) != text {
-			return strconv.Quote(text)
-		}
-
-		return text
+		return quoted(text)
 	}
 	if _, isMapping := yamlutil.Mapping(file, n); isMapping {
 		return "{}"
@@ -211,6 +259,14 @@ func valueText(file string, n yamlutil.Node) string {
 	}
 
 	return ""
+}
+
+func quoted(text string) string {
+	if text == "" || strings.ContainsAny(text, "\n\r\t") || strings.TrimSpace(text) != text {
+		return strconv.Quote(text)
+	}
+
+	return text
 }
 
 func whereText(p model.Position) string {

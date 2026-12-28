@@ -343,6 +343,20 @@ func TestVarsExitCodes(t *testing.T) {
 			stderrHas: "cfg.yaml: YAML syntax error",
 		},
 		{
+			name: "a workflow rule that cannot be evaluated",
+			why:  "vars runs phase 9 and judges it as list does: code 2 and no table",
+			config: "" +
+				"variables: {B: \"1\"}\n" +
+				"workflow:\n" +
+				"  rules:\n" +
+				"    - if: '$B && \"x\" =~ true'\n" +
+				"build:\n" +
+				"  script: [make]\n",
+			code:      2,
+			stdout:    "glci: failed, errors 1\n",
+			stderrHas: "pipe.rules: workflow:rules:rule if cannot be evaluated",
+		},
+		{
 			name:      "a file that is not there",
 			why:       "SPEC §4.6: an unreadable configuration is an environment error",
 			missing:   true,

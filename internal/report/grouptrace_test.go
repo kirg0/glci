@@ -67,7 +67,7 @@ func TestGroupTraceRowsOfOneGroup(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := report.GroupTrace(explainFile, doc, table, tt.group)
+			got := report.Trace{File: explainFile, Doc: doc, Prov: table}.Group(tt.group)
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("rows (-want +got):\n%s\nthe row is for: %s", diff, tt.why)
 			}
@@ -85,7 +85,7 @@ func TestGroupTraceAgreesWithExplainGroups(t *testing.T) {
 		t.Run(group, func(t *testing.T) {
 			t.Parallel()
 
-			text, err := report.ExplainGroups(explainFile, doc, table, []string{group})
+			text, err := report.Trace{File: explainFile, Doc: doc, Prov: table}.ExplainGroups([]string{group})
 			if err != nil {
 				t.Fatalf("ExplainGroups: %v", err)
 			}
@@ -94,9 +94,9 @@ func TestGroupTraceAgreesWithExplainGroups(t *testing.T) {
 				t.Fatalf("setup: first line = %q, want the group name %q", lines[0], group)
 			}
 			body := lines[1:]
-			rows := report.GroupTrace(explainFile, doc, table, group)
+			rows := report.Trace{File: explainFile, Doc: doc, Prov: table}.Group(group)
 			if len(rows) == 0 || len(rows) != len(body) {
-				t.Fatalf("GroupTrace gives %d rows, ExplainGroups prints %d lines\nwhy: ADR-0285 D2, the same set of rows", len(rows), len(body))
+				t.Fatalf("Group gives %d rows, ExplainGroups prints %d lines\nwhy: ADR-0285 D2, the same set of rows", len(rows), len(body))
 			}
 			for i, row := range rows {
 				line := body[i]
@@ -116,8 +116,8 @@ func TestGroupTraceWithoutATable(t *testing.T) {
 	t.Parallel()
 
 	doc := explainDoc(t, explainFile, groupTraceSrc)
-	if got := report.GroupTrace(explainFile, doc, nil, "other"); got != nil {
-		t.Errorf("GroupTrace with no table = %+v, want nothing: a run that recorded no origins has no rows", got)
+	if got := (report.Trace{File: explainFile, Doc: doc}).Group("other"); got != nil {
+		t.Errorf("Group with no table = %+v, want nothing: a run that recorded no origins has no rows", got)
 	}
 }
 

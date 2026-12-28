@@ -356,9 +356,10 @@ run.
 **The shape arrived together with phase 7**:
 `Phase`, `Pipeline`, `Hook` and `State` live in `internal/resolve` (`pipeline.go`, `state.go`).
 `resolveRun` in `internal/app` assembles a pipeline of eight phases, 1–8 (phases 9–12 only when
-`stopAfter` is past `PhaseTyped`; `Lint` and `Dump` stop at phase 8; `app.List` runs phases 9–12),
-and runs it. The `--form merged` snapshot is taken by `internal/app.mergedSnapshot`, a
-`resolve.Hook` implementation that picks the seam by the name `resolve.PhaseReference`;
+`stopAfter` is past `PhaseTyped`; `Lint` and `Dump` stop at phase 8, `app.ListVariables` at phase 9;
+`app.List` runs phases 9–12), and runs it. The `--form merged` snapshot is taken by
+`internal/app.mergedSnapshot`, a `resolve.Hook` implementation that picks the seam by the name
+`resolve.PhaseReference`;
 `dump --form merged` also stops the pipeline there (`PipelineOptions.StopAfter`), so that phase 8
 diagnostics do not turn a correct snapshot into exit code 2.
 There are no adapters: each phase is a type with `New*Phase`, an ID and `Run(ctx, *State)` in the

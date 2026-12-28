@@ -20,13 +20,13 @@ type VariablesResult struct {
 }
 
 func ListVariables(ctx context.Context, opts LintOptions, em *events.Emitter) (VariablesResult, error) {
-	lint, err := resolveRun(ctx, "vars", opts, em, nil, resolve.PhaseTyped)
+	lint, err := resolveRun(ctx, "vars", opts, em, nil, resolve.PhaseWorkflow)
 	res := VariablesResult{LintResult: lint}
 	if err != nil || lint.Failed() {
 		return res, err
 	}
-	if lint.Pipeline == nil || lint.variables == nil {
-		return res, errors.New("vars: phase 8 never ran, so there are no pipeline variables to list")
+	if lint.Pipeline == nil || lint.variables == nil || lint.trace == nil {
+		return res, errors.New("vars: phase 9 never ran, so there are no pipeline variables to list")
 	}
 
 	predef, guesses := vars.ConfigPredefined(lint.variables.facts())
@@ -36,6 +36,12 @@ func ListVariables(ctx context.Context, opts LintOptions, em *events.Emitter) (V
 	res.Warnings.Append(notes)
 	emitWarnings(em, notes)
 	if note, ok := presenceNote(predef); ok {
+		res.Warnings.Add(note)
+		emitWarning(em, note)
+	}
+	if wf := lint.trace.Workflow; wf != nil && !wf.Created {
+		note := errs.New("", errs.Position{},
+			"workflow:rules created no pipeline for this profile, so the list has no workflow:rules:variables")
 		res.Warnings.Add(note)
 		emitWarning(em, note)
 	}
@@ -110,7 +116,11 @@ func listedVariables(lint LintResult, predef vars.Result) []events.VariableListe
 	out := make([]events.VariableListed, 0, len(names))
 	for _, name := range names {
 		if v, ok := store.Lookup(name); ok {
-			out = append(out, definedRow(v, predef, mask))
+			row := definedRow(v, predef, mask)
+			if v.Level == vars.LevelGlobal {
+				row.Reason = workflowReason(lint.trace.Workflow, name)
+			}
+			out = append(out, row)
 
 			continue
 		}
@@ -167,6 +177,17 @@ func definedRow(v vars.Var, predef vars.Result, mask func(string) string) events
 	}
 
 	return row
+}
+
+func workflowReason(wf *model.WorkflowResult, name string) string {
+	if wf == nil {
+		return ""
+	}
+	if _, ok := wf.Variables.Values[name]; !ok {
+		return ""
+	}
+
+	return fmt.Sprintf("set by rule %d of workflow:rules", wf.Decision.Index+1)
 }
 
 func absentOrigin(p vars.Predef, profile string) string {

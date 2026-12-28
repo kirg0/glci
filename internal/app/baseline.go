@@ -232,13 +232,9 @@ func compose(ctx context.Context, command string, opts LintOptions, em *events.E
 	return sec
 }
 
-// A fork writes no explain trace again: it is that of the first profile
 func composePair(ctx context.Context, command, kind string, pr ProfileResult, runErr error, em *events.Emitter) CompositionSection {
 	comp := &compositionSnapshot{}
 	list, err := resolveColumn(ctx, command, kind, pr, runErr, comp, em)
-	if kind == events.ResolveFork {
-		list.Explain = nil
-	}
 	profile := pr.Profile.CanonicalName()
 	sec := CompositionSection{Profile: profile, ListResult: list, Err: err}
 	if err != nil || list.Failed() {

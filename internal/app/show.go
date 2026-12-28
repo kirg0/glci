@@ -51,8 +51,8 @@ func Show(ctx context.Context, opts LintOptions, name string, em *events.Emitter
 		if err != nil {
 			return res, err
 		}
-		if lint.traceOf != nil {
-			shown.Origins = shownOrigins(lint.traceOf(rj.Job.Name), shown.Config)
+		if lint.trace != nil {
+			shown.Origins = shownOrigins(lint.trace.Group(rj.Job.Name), shown.Config)
 		}
 		res.Shown = append(res.Shown, shown)
 		em.Emit(events.TypeJobShown, shown)
@@ -113,7 +113,7 @@ func instanceIndexes(jobs []model.ResolvedJob, name string) []int {
 }
 
 func narrowExplain(res *ShowResult, found []*model.ResolvedJob) error {
-	if res.explainOf == nil {
+	if res.trace == nil || res.Explain == nil {
 		return nil
 	}
 	groups := make([]string, 0, len(found))
@@ -122,7 +122,7 @@ func narrowExplain(res *ShowResult, found []*model.ResolvedJob) error {
 			groups = append(groups, rj.Job.Name)
 		}
 	}
-	trace, err := res.explainOf(groups)
+	trace, err := res.trace.ExplainGroups(groups)
 	if err != nil {
 		return err
 	}

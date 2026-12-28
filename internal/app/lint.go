@@ -93,8 +93,7 @@ type LintResult struct {
 	runLevel      errs.List
 	variables     *runVariables
 	saved         []vars.Var
-	explainOf     func(groups []string) ([]byte, error)
-	traceOf       func(group string) []report.TraceRow
+	trace         *report.Trace
 	missing       resolve.MissingInputs
 	inputSpec     *model.Spec
 	offline       bool
@@ -355,28 +354,31 @@ func resolveRun(
 		return res, canceled(ctx, em, nil)
 	}
 
-	if st.Tree != nil {
-		file, body, prov := st.File, st.Body(), st.Prov
-		res.traceOf = func(group string) []report.TraceRow {
-			return report.GroupTrace(file, body, prov, group)
-		}
-	}
-	if opts.Explain && st.Tree != nil {
-		file, body, prov := st.File, st.Body(), st.Prov
-		trace, err := report.Explain(file, body, prov)
-		if err != nil {
-			return res, err
-		}
-		res.Explain = trace
-		res.explainOf = func(groups []string) ([]byte, error) {
-			return report.ExplainGroups(file, body, prov, groups)
-		}
+	if err := res.traced(st, opts.Explain); err != nil {
+		return res, err
 	}
 
 	emitWarnings(em, children.shown(res.Warnings))
 	EmitDiags(em, children.shown(res.Diags))
 
 	return res, nil
+}
+
+func (r *LintResult) traced(st *resolve.State, explain bool) error {
+	if st.Tree == nil {
+		return nil
+	}
+	r.trace = &report.Trace{File: st.File, Doc: st.Body(), Prov: st.Prov, Workflow: st.Workflow}
+	if !explain {
+		return nil
+	}
+	text, err := r.trace.Explain()
+	if err != nil {
+		return err
+	}
+	r.Explain = text
+
+	return nil
 }
 
 func (res LintResult) configFailed(em *events.Emitter, loaded config.Result, diags errs.List) (LintResult, error) {

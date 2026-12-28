@@ -514,6 +514,48 @@ func TestWorkflowVariablesLeaveHiddenJobsAlone(t *testing.T) {
 	}
 }
 
+func TestWorkflowRecordsTheNamesEachJobTook(t *testing.T) {
+	t.Parallel()
+
+	const src = `workflow:
+  rules:
+    - if: $NONE
+      variables: {SKIPPED: s}
+    - variables: {A: rule, B: rule}
+variables: {A: global}
+.hidden:
+  script: make
+all:
+  script: make
+own:
+  variables: {A: job}
+  script: make
+listed:
+  inherit: {variables: [A]}
+  script: make
+none:
+  inherit: {variables: false}
+  script: make
+`
+	st := typedState(t, src)
+	origins := st.Prov.Entries()
+	if diags := runPhase(t, resolve.NewWorkflowPhase(resolve.WorkflowOptions{}), st); !diags.IsEmpty() {
+		t.Fatalf("phase 9 reported errors: %v", diagMessages(diags))
+	}
+	if diff := cmp.Diff(origins, st.Prov.Entries()); diff != "" {
+		t.Errorf("phase 9 wrote into the table of origins, which the profiles of a set share (-before +after):\n%s", diff)
+	}
+	want := map[string][]string{"all": {"A", "B"}, "own": {"B"}, "listed": {"A"}}
+	if diff := cmp.Diff(want, st.Workflow.JobVariables); diff != "" {
+		t.Errorf("names taken (-want +got):\n%s", diff)
+	}
+
+	fork := st.Fork()
+	if fork.Workflow != nil {
+		t.Errorf("a fork carries the workflow result of another profile: %+v", fork.Workflow)
+	}
+}
+
 func TestWorkflowAsksForTheCollectionOnce(t *testing.T) {
 	t.Parallel()
 

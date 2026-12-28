@@ -55,7 +55,8 @@ Notes:
   `job.needs.excluded` and `pipe.empty`, and `glci matrix` adds `cfg.unreachable`. They touch
   neither the network nor the container runtime.
 - `glci vars` prints each value as declared, without expanding the references inside it, and
-  covers the pipeline level only: variables of jobs and of `rules` are not listed.
+  covers the pipeline level only: variables of jobs and of `rules` are not listed, those of the
+  matching `workflow:rules` entry are.
 - `glci run` starts no job if the configuration does not resolve, the secret store fails, or a
   check fails at the `--fail-on` level.
 - Any command exits with 5 on an internal error.
@@ -122,7 +123,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 | `--offline` | no network: includes come from the cache whatever their age; together with `--refresh-includes` is code 3 |
 | `--refresh-includes` | fetch includes again past the cache and overwrite it |
 | `--allow-unknown-keys` | an unknown key of the pipeline configuration warns instead of failing |
-| `--explain` | print the resolution trace: where every key came from |
+| `--explain` | print the resolution trace: where every key came from. `matrix`, `diff` and `baseline` print the trace of every profile, and profiles with the same trace share one copy |
 | `--gitlab-version` | target GitLab version; overrides `gitlab.version` |
 
 ### Checks

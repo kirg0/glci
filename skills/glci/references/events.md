@@ -140,7 +140,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `origins` | array of objects | where each key of the job comes from, the same lines that `--explain` prints; always an array |
 | `origins[].path` | string | the path of the key inside the job |
 | `origins[].line` | integer | the 1-based line of the key in `config`; `0` when it is not found there |
-| `origins[].kind` | string | `root`, `include:local`, `include:remote`, `include:template`, `include:project`, `extends`, `!reference`, `default`, `global`, `flag` or `env` |
+| `origins[].kind` | string | `root`, `include:local`, `include:remote`, `include:template`, `include:project`, `extends`, `!reference`, `default`, `global`, `workflow:rules:variables`, `flag` or `env` |
 | `origins[].where` | string | `file:line` the key comes from |
 | `rule_decision` | object | as in `pipeline_resolved.jobs[]`, with the conditions and the values of their variables |
 | `rule_decision.kind` | string | as in `pipeline_resolved.jobs[]` |

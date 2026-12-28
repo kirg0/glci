@@ -46,6 +46,7 @@ const (
 	OriginFlag
 	OriginEnv
 	OriginIncludeProject
+	OriginWorkflow
 )
 
 func OriginKindLabels() []string {
@@ -61,6 +62,7 @@ func OriginKindLabels() []string {
 		OriginFlag:           "flag",
 		OriginEnv:            "env",
 		OriginIncludeProject: "include:project",
+		OriginWorkflow:       "workflow:rules:variables",
 	}
 }
 

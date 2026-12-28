@@ -23,7 +23,7 @@ func TestExplainRendersTheTrace(t *testing.T) {
 
 			doc := explainDoc(t, tc.file, tc.src)
 
-			got, err := report.Explain(tc.file, doc, explainTable(t, tc.origins))
+			got, err := report.Trace{File: tc.file, Doc: doc, Prov: explainTable(t, tc.origins)}.Explain()
 			if err != nil {
 				t.Fatalf("Explain: %v", err)
 			}
@@ -31,7 +31,7 @@ func TestExplainRendersTheTrace(t *testing.T) {
 				t.Errorf("trace (-want +got):\n%s\nthe row is for: %s", diff, tc.why)
 			}
 
-			again, err := report.Explain(tc.file, doc, explainTable(t, tc.origins))
+			again, err := report.Trace{File: tc.file, Doc: doc, Prov: explainTable(t, tc.origins)}.Explain()
 			if err != nil {
 				t.Fatalf("Explain, second run: %v", err)
 			}
@@ -45,13 +45,107 @@ func TestExplainRendersTheTrace(t *testing.T) {
 func TestExplainRefusesARunThatRecordedNothing(t *testing.T) {
 	t.Parallel()
 
-	got, err := report.Explain(explainFile, explainDoc(t, explainFile, "job:\n  script: echo job\n"), nil)
+	got, err := report.Trace{File: explainFile, Doc: explainDoc(t, explainFile, "job:\n  script: echo job\n")}.Explain()
 
 	if err == nil {
 		t.Fatalf("Explain with no table = %q, want an error: a run that recorded no origins cannot be explained", got)
 	}
 	if got != nil {
 		t.Errorf("Explain returned %q beside the error, want nothing", got)
+	}
+}
+
+func TestTracePlacesTheVariablesOfTheMatchedWorkflowRule(t *testing.T) {
+	t.Parallel()
+
+	at := func(line int) model.Position { return model.Position{File: explainFile, Line: line} }
+	matched := func(jobs map[string][]string) *model.WorkflowResult {
+		return &model.WorkflowResult{
+			Variables: model.Variables{
+				Order:  []string{"STAGE", "NEW"},
+				Values: map[string]model.Variable{"STAGE": {Value: "prod", Pos: at(4)}, "NEW": {Value: " x ", Pos: at(5)}},
+			},
+			JobVariables: jobs,
+		}
+	}
+
+	tests := []struct {
+		name    string
+		src     string
+		origins []explainOrigin
+		wf      *model.WorkflowResult
+		want    string
+		why     string
+	}{
+		{
+			name: "over a global value and after the last variable",
+			src:  "variables: {STAGE: dev}\njob:\n  variables: {STAGE: dev, OTHER: o}\n  image: alpine\n",
+			origins: []explainOrigin{
+				{Path: "job.variables.STAGE", Kind: "global", File: explainFile, Line: 1},
+				{Path: "job.variables.OTHER", Kind: "global", File: explainFile, Line: 1},
+				{Path: "job.image", Kind: "default", File: explainFile, Line: 9},
+			},
+			wf: matched(map[string][]string{"job": {"STAGE", "NEW"}}),
+			want: "" +
+				"variables\n" +
+				"  STAGE  prod   ← workflow:rules:variables  .gitlab-ci.yml:4\n" +
+				"  NEW    \" x \"  ← workflow:rules:variables  .gitlab-ci.yml:5\n" +
+				"job\n" +
+				"  variables.STAGE  prod    ← workflow:rules:variables  .gitlab-ci.yml:4\n" +
+				"  variables.OTHER  o       ← global                    .gitlab-ci.yml:1\n" +
+				"  variables.NEW    \" x \"   ← workflow:rules:variables  .gitlab-ci.yml:5\n" +
+				"  image            alpine  ← default                   .gitlab-ci.yml:9\n",
+			why: "the overridden row keeps its place, a new name follows the variables, and the root block shows a value written in place",
+		},
+		{
+			name: "a document without variables",
+			src:  "job:\n  script: make\nbare:\n  script: make\n",
+			wf:   matched(map[string][]string{"job": {"NEW"}}),
+			want: "" +
+				"job\n" +
+				"  variables.NEW  \" x \"  ← workflow:rules:variables  .gitlab-ci.yml:5\n" +
+				"variables\n" +
+				"  STAGE  prod   ← workflow:rules:variables  .gitlab-ci.yml:4\n" +
+				"  NEW    \" x \"  ← workflow:rules:variables  .gitlab-ci.yml:5\n",
+			why: "the root group comes last when the document has none, and a job that took nothing has no group",
+		},
+		{
+			name: "the long form of a root variable is one row",
+			src:  "variables:\n  STAGE: {value: dev, description: where}\n  STAGE.SUB: s\n",
+			origins: []explainOrigin{
+				{Path: "variables.STAGE.value", Kind: "root", File: explainFile, Line: 2},
+				{Path: "variables.STAGE.description", Kind: "root", File: explainFile, Line: 2},
+				{Path: "variables.STAGE.SUB", Kind: "root", File: explainFile, Line: 3},
+			},
+			wf: matched(nil),
+			want: "" +
+				"variables\n" +
+				"  STAGE      prod   ← workflow:rules:variables  .gitlab-ci.yml:4\n" +
+				"  STAGE.SUB  s      ← root                      .gitlab-ci.yml:3\n" +
+				"  NEW        \" x \"  ← workflow:rules:variables  .gitlab-ci.yml:5\n",
+			why: "the value and the description of the overridden variable are gone, a name that merely starts with it is not",
+		},
+		{
+			name: "no rule matched",
+			src:  "job:\n  script: make\n",
+			wf:   &model.WorkflowResult{Created: true},
+			want: "nothing to explain: every value stands where it was written\n",
+			why:  "a result without variables places nothing",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			trace := report.Trace{File: explainFile, Doc: explainDoc(t, explainFile, tt.src), Prov: explainTable(t, tt.origins), Workflow: tt.wf}
+			got, err := trace.Explain()
+			if err != nil {
+				t.Fatalf("Explain: %v", err)
+			}
+			if diff := cmp.Diff(tt.want, string(got)); diff != "" {
+				t.Errorf("trace (-want +got):\n%s\nthe row is for: %s", diff, tt.why)
+			}
+		})
 	}
 }
 
