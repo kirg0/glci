@@ -19,6 +19,7 @@ type CheckFlags struct {
 	Prompt         bool
 	Session        *SessionSecrets
 	Strategies     *StrategyAnswers
+	RestrictStore  bool
 	DockerHost     string
 	Pull           config.Pull
 	NoCache        bool

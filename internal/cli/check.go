@@ -61,11 +61,15 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		opts := opts
 		opts.Vars = append(slices.Clone(opts.Vars), sessionVars(answers)...)
 		opts.AskedInputs = sessionInputs(answers)
+		opts.AskedHosts = sessionHosts(answers)
 		flags := flags
 		flags.Session = written.session(answers)
 		defer written.mark(flags.Session)
 		flags.Strategies = rules.pending(answers)
 		defer rules.mark(flags.Strategies)
+		flags.RestrictStore = slices.ContainsFunc(answers, func(a tui.Answer) bool {
+			return a.Store == events.StoreSecrets && a.Field == app.SecretsPermsField && a.Value == tui.ActionApply
+		})
 		if patterns == nil && opts.Files == nil && !app.HasConfiguredFixtures(ctx, opts) {
 			return runChecked(cmd, "check", sink, src, func(em *events.Emitter) (app.CheckResult, error) {
 				return app.Check(ctx, opts, flags, term, em)
@@ -122,6 +126,22 @@ func sessionInputs(answers []tui.Answer) map[string]string {
 			out = map[string]string{}
 		}
 		out[name] = a.Value
+	}
+
+	return out
+}
+
+func sessionHosts(answers []tui.Answer) map[string][]string {
+	var out map[string][]string
+	for _, a := range answers {
+		secret, host, ok := app.ParseEgressField(a.Field)
+		if !ok || a.Store != events.StoreSession || a.Value != app.EgressAllow {
+			continue
+		}
+		if out == nil {
+			out = map[string][]string{}
+		}
+		out[secret] = append(out[secret], host)
 	}
 
 	return out

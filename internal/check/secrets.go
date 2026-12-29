@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
+	"net/url"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/vars"
 )
 
 const (
@@ -76,7 +79,12 @@ func runSecPerms(ctx context.Context, e *Env) Result {
 	case p.Status == StatusFail:
 		return failed(p.Detail, "")
 	case p.Status == StatusWarn:
-		return Result{Status: StatusWarn, Detail: "secrets.enc is readable by others: " + p.Detail, Long: e.permsHint()}
+		return Result{
+			Status: StatusWarn,
+			Detail: "secrets.enc is readable by others: " + p.Detail,
+			Long:   e.permsHint(),
+			Fixes:  []Fix{e.permsFix()},
+		}
 	default:
 		return passed("secrets.enc is readable by its owner only")
 	}
@@ -88,6 +96,21 @@ func (e *Env) permsHint() string {
 	}
 
 	return "chmod 0600 " + config.DefaultDir + "/" + config.SecretsFileName
+}
+
+func (e *Env) permsFix() Fix {
+	hint := "sets its mode to 0600"
+	if e.goos() == windowsGOOS {
+		hint = "replaces its ACL with a single entry for the current user; entries of SYSTEM and Administrators go away"
+	}
+
+	return Fix{
+		Kind:  FixRunAction,
+		Field: SecretsPermsField,
+		Label: "restrict " + config.DefaultDir + "/" + config.SecretsFileName + " to its owner",
+		Hint:  hint,
+		Store: StoreSecrets,
+	}
 }
 
 func (s SecretsState) present() []string {
@@ -236,14 +259,34 @@ func runSecLeak(_ context.Context, e *Env) Result {
 	}
 
 	short := make([]string, len(leaks))
-	long := make([]string, len(leaks), len(leaks)+1)
+	long := make([]string, len(leaks), len(leaks)+2)
+	fixes := make([]Fix, len(leaks))
+	var hints []string
 	for i, l := range leaks {
+		at := fmt.Sprintf("%s:%d:%d", file, l.Line, l.Column)
+		hint := leakHint(l.Kind)
 		short[i] = fmt.Sprintf("%s:%d (%s)", file, l.Line, l.Kind)
-		long[i] = fmt.Sprintf("%s:%d:%d: %s", file, l.Line, l.Column, l.Kind)
+		long[i] = fmt.Sprintf("%s: %s", at, l.Kind)
+		fixes[i] = Fix{Kind: FixManual, Field: at, Label: fmt.Sprintf("%s in %s", l.Kind, config.ConfigFileName), Hint: hint, Store: StoreSecrets}
+		if !slices.Contains(hints, hint) {
+			hints = append(hints, hint)
+		}
 	}
-	long = append(long, "move each value into the secret store with glci secrets set NAME and refer to it from "+file+" as @secret:NAME")
 
-	return failed(count(len(leaks), "secret-like value")+": "+shortList(short), strings.Join(long, "\n"))
+	res := failed(count(len(leaks), "secret-like value")+": "+shortList(short), strings.Join(append(long, hints...), "\n"))
+	res.Fixes = fixes
+
+	return res
+}
+
+func leakHint(kind secrets.LeakKind) string {
+	set := "glci secrets set NAME"
+	if kind == secrets.LeakPEMPrivateKey {
+		set += " --from-file FILE"
+	}
+
+	return "revoke the value if config.yml was ever committed: git history keeps it. Then delete it here, declare a name under secrets: and set the new value with " +
+		set + "; a job gets it as the variable NAME, a header of an http or mirror include takes it as @secret:NAME"
 }
 
 func runSecEgress(_ context.Context, e *Env) Result {
@@ -256,7 +299,8 @@ func runSecEgress(_ context.Context, e *Env) Result {
 	if sec.AllowlistIgnored {
 		long = append(long, "allow_secret_hosts of local.yml is ignored: whether git tracks the file is unknown")
 	}
-	unknownHost, unlisted, plain := false, false, false
+	var refused []refusedEgress
+	unknownHost, unlisted, plain, inSession := false, false, false, false
 	for _, eg := range sec.Egress {
 		dest := eg.Host
 		switch refusal := config.SecretRefusal(sec.AllowHosts, eg.Secret, eg.Addr); {
@@ -264,6 +308,8 @@ func runSecEgress(_ context.Context, e *Env) Result {
 			unknownHost, unlisted = true, true
 			dest = config.RedactAddr(eg.Addr) + " (host unknown before expansion)"
 		case refusal == config.EgressAllowed:
+			inSession = inSession || config.HostAllowed(sec.SessionHosts, eg.Secret, eg.Host)
+
 			continue
 		case refusal == config.EgressPlainHTTP:
 			plain = true
@@ -273,9 +319,18 @@ func runSecEgress(_ context.Context, e *Env) Result {
 		}
 		short = append(short, eg.Secret+" → "+dest)
 		long = append(long, eg.Key+": "+eg.Secret+" → "+dest)
+		if eg.Host == "" {
+			dest = "unknown host"
+		}
+		refused = append(refused, refusedEgress{SecretEgress: eg, label: eg.Secret + " → " + dest})
 	}
 	if len(short) == 0 {
-		return passed("every one of " + count(len(sec.Egress), "secret destination") + " is in allow_secret_hosts of local.yml")
+		pass := "every one of " + count(len(sec.Egress), "secret destination") + " is in allow_secret_hosts of local.yml"
+		if inSession {
+			pass += " or allowed until glci exits"
+		}
+
+		return passed(pass)
 	}
 
 	switch {
@@ -300,5 +355,129 @@ func runSecEgress(_ context.Context, e *Env) Result {
 		where = " outside allow_secret_hosts of local.yml or over plain http: "
 	}
 
-	return failed(count(len(short), "secret destination")+where+shortList(short), strings.Join(long, "\n"))
+	res := failed(count(len(short), "secret destination")+where+shortList(short), strings.Join(long, "\n"))
+	res.Fixes = egressFixes(refused)
+	if e.opts.Prompt && !slices.ContainsFunc(refused, func(r refusedEgress) bool { return !r.offered() }) {
+		res.Status = StatusNeedsInput
+	}
+
+	return res
+}
+
+const (
+	EgressAllow  = "allow"
+	EgressRefuse = "refuse"
+
+	egressFieldPrefix = "allow_secret_hosts."
+)
+
+func EgressField(secret, host string) string {
+	return egressFieldPrefix + secret + ":" + host
+}
+
+func ParseEgressField(field string) (secret, host string, ok bool) {
+	rest, ok := strings.CutPrefix(field, egressFieldPrefix)
+	if !ok {
+		return "", "", false
+	}
+	secret, host, ok = strings.Cut(rest, ":")
+	if !ok || !vars.ValidName(secret) || host == "" {
+		return "", "", false
+	}
+
+	return secret, host, true
+}
+
+type refusedEgress struct {
+	config.SecretEgress
+	label string
+}
+
+func egressFixes(refused []refusedEgress) []Fix {
+	var fixes []Fix
+	asked := map[string]bool{}
+	for _, r := range refused {
+		// A token pasted in place of its name must not reach fixes[], which nothing masks
+		if !vars.ValidName(r.Secret) {
+			continue
+		}
+		if hint, store := r.manualStep(); hint != "" {
+			fixes = append(fixes, Fix{Kind: FixManual, Field: r.Key, Label: r.label, Hint: hint, Store: store})
+
+			continue
+		}
+		if field := EgressField(r.Secret, r.Host); !asked[field] {
+			asked[field] = true
+			fixes = append(fixes, egressChoice(field, r, refused))
+		}
+	}
+
+	return fixes
+}
+
+func egressChoice(field string, pair refusedEgress, refused []refusedEgress) Fix {
+	var keys, origins []string
+	for _, r := range refused {
+		if !r.offered() || r.Secret != pair.Secret || r.Host != pair.Host {
+			continue
+		}
+		keys = append(keys, r.Key)
+		if origin := config.EgressOrigin(r.Addr); !slices.Contains(origins, origin) {
+			origins = append(origins, origin)
+		}
+	}
+
+	return Fix{
+		Kind:  FixPromptChoice,
+		Field: field,
+		Label: pair.Secret + " → " + pair.Host,
+		Hint:  shortList(keys) + " of " + config.ConfigFileName + " sends it to " + strings.Join(origins, ", "),
+		Store: StoreSession,
+		Choices: []Choice{
+			{Value: EgressAllow, Label: "Allow", Hint: "until glci exits; to keep it, list the host under " + allowlistEntry(pair.Secret)},
+			{Value: EgressRefuse, Label: "Do not send", Hint: SecEgress.String() + " stays failed"},
+		},
+	}
+}
+
+func allowlistEntry(secret string) string {
+	return egressFieldPrefix + secret + " in " + config.DefaultDir + "/" + config.LocalFileName
+}
+
+func (r refusedEgress) offered() bool {
+	hint, _ := r.manualStep()
+
+	return hint == "" && vars.ValidName(r.Secret)
+}
+
+func (r refusedEgress) manualStep() (string, StoreTarget) {
+	switch {
+	case r.Host == "":
+		return "write the address without variables or wildcards in its host so the allowlist can match it", StoreConfig
+	case !config.SchemeCarriesSecret(r.Addr):
+		return "switch the address to https: a secret leaves over plain http only to localhost or a loopback address", StoreConfig
+	case !plainHost(r.Addr):
+		return "the host is neither a plain ASCII name nor an IP address, so it is not offered here: check it, then list it under " + allowlistEntry(r.Secret), StoreLocal
+	default:
+		return "", 0
+	}
+}
+
+func plainHost(addr string) bool {
+	u, err := url.Parse(addr)
+	if err != nil {
+		return false
+	}
+	if ip, err := netip.ParseAddr(u.Hostname()); err == nil {
+		return ip.Zone() == ""
+	}
+
+	return !strings.ContainsFunc(u.Hostname(), func(c rune) bool {
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '.', c == '_', c == '-':
+			return false
+		default:
+			return true
+		}
+	})
 }

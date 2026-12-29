@@ -111,6 +111,10 @@ func TestSecretChecksAreTheirCatalogRows(t *testing.T) {
 	}
 }
 
+func permsFix(hint string) check.Fix {
+	return check.Fix{Kind: check.FixRunAction, Field: "@secrets_perms", Label: "restrict .glci/secrets.enc to its owner", Hint: hint, Store: check.StoreSecrets}
+}
+
 func TestSecPerms(t *testing.T) {
 	t.Parallel()
 
@@ -148,17 +152,19 @@ func TestSecPerms(t *testing.T) {
 			present:  true,
 			goos:     "linux",
 			probe:    func(string) (bool, string, error) { return false, "mode 0644", nil },
-			want:     check.Result{Status: check.StatusWarn, Detail: "secrets.enc is readable by others: mode 0644"},
+			want:     check.Result{Status: check.StatusWarn, Detail: "secrets.enc is readable by others: mode 0644", Fixes: []check.Fix{permsFix("sets its mode to 0600")}},
 			longHas:  "chmod 0600 .glci/secrets.enc",
 			wantAsks: 1,
 		},
 		{
-			name:     "readable by others on windows",
-			why:      "chmod does not exist on windows, so the hint is rotate",
-			present:  true,
-			goos:     "windows",
-			probe:    func(string) (bool, string, error) { return false, "ACL grants Everyone", nil },
-			want:     check.Result{Status: check.StatusWarn, Detail: "secrets.enc is readable by others: ACL grants Everyone"},
+			name:    "readable by others on windows",
+			why:     "chmod does not exist on windows, so the hint is rotate",
+			present: true,
+			goos:    "windows",
+			probe:   func(string) (bool, string, error) { return false, "ACL grants Everyone", nil },
+			want: check.Result{Status: check.StatusWarn, Detail: "secrets.enc is readable by others: ACL grants Everyone", Fixes: []check.Fix{
+				permsFix("replaces its ACL with a single entry for the current user; entries of SYSTEM and Administrators go away"),
+			}},
 			longHas:  "glci secrets rotate",
 			wantAsks: 1,
 		},

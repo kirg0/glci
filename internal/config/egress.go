@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type SecretEgress struct {
@@ -51,15 +53,15 @@ func ExpandSecretRefs(value string, secret func(name string) ([]byte, error)) (s
 
 func (c *Config) SecretEgress() []SecretEgress {
 	var out []SecretEgress
-	add := func(secret, addr, key string) {
-		e := SecretEgress{Secret: secret, Host: egressHost(addr), Addr: addr, Key: key}
+	add := func(secret string, to egressAddr, key string) {
+		e := SecretEgress{Secret: secret, Host: to.host(), Addr: to.text, Key: key}
 		if !slices.Contains(out, e) {
 			out = append(out, e)
 		}
 	}
 
 	if c.GitLab.TokenSecret != "" {
-		add(c.GitLab.TokenSecret, c.GitLab.URL, "gitlab.token_secret")
+		add(c.GitLab.TokenSecret, egressAddr{text: c.GitLab.URL}, "gitlab.token_secret")
 	}
 
 	for i, inc := range c.Includes {
@@ -81,26 +83,40 @@ func (c *Config) SecretEgress() []SecretEgress {
 	return out
 }
 
-func (inc Include) egressAddrs() (token, headers string, ok bool) {
+type egressAddr struct {
+	text    string
+	pattern bool
+}
+
+func (inc Include) egressAddrs() (token, headers egressAddr, ok bool) {
+	target, match := egressAddr{text: inc.URL}, egressAddr{text: inc.Match, pattern: true}
 	switch inc.Strategy {
 	case StrategyGitLabAPI, StrategyMirror:
-		return inc.URL, inc.URL, true
+		return target, target, true
 	case StrategyHTTP, StrategyDirect, "":
-		return inc.Match, inc.Match, true
+		return match, match, true
 	case StrategyProxy:
-		return inc.Proxy, inc.Match, true
+		return egressAddr{text: inc.Proxy}, match, true
 	default:
-		return "", "", false
+		return egressAddr{}, egressAddr{}, false
 	}
 }
 
-func egressHost(addr string) string {
-	u, err := url.Parse(addr)
-	if err != nil || u.Scheme == "" || u.Host == "" || strings.ContainsAny(writtenAuthority(addr), "$*?[]{}") {
+func (a egressAddr) host() string {
+	u, err := url.Parse(a.text)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	glyphs := "$*?[]{}"
+	// The brackets of an IPv6 literal are a character class in a pattern
+	if ip, err := netip.ParseAddr(u.Hostname()); err == nil && ip.Is6() && !a.pattern {
+		glyphs = "$*?{}"
+	}
+	if strings.ContainsAny(writtenAuthority(a.text), glyphs) {
 		return ""
 	}
 
-	return normalHost(u.Hostname())
+	return NormalHost(u.Hostname())
 }
 
 // url.Parse ends the host at "?", so a glyph is looked for as written; userinfo counts too, since
@@ -112,17 +128,24 @@ func writtenAuthority(addr string) string {
 	return authority
 }
 
-func normalHost(h string) string {
-	return strings.ToLower(strings.TrimSuffix(h, "."))
+// A letter outside ASCII never folds into an ASCII one: "gİtlab.corp" is dialed as xn--gitlab-qyd.corp, not as gitlab.corp
+func NormalHost(h string) string {
+	return strings.Map(func(r rune) rune {
+		if l := unicode.ToLower(r); r < utf8.RuneSelf || l >= utf8.RuneSelf {
+			return l
+		}
+
+		return r
+	}, strings.TrimSuffix(h, "."))
 }
 
 func HostAllowed(allow map[string][]string, secret, host string) bool {
-	host = normalHost(host)
+	host = NormalHost(host)
 	if host == "" {
 		return false
 	}
 
-	return slices.ContainsFunc(allow[secret], func(h string) bool { return normalHost(h) == host })
+	return slices.ContainsFunc(allow[secret], func(h string) bool { return NormalHost(h) == host })
 }
 
 type EgressRefusal int
@@ -152,12 +175,21 @@ func SchemeCarriesSecret(addr string) bool {
 	if err != nil {
 		return false
 	}
-	if strings.EqualFold(u.Scheme, "https") || normalHost(u.Hostname()) == "localhost" {
+	if strings.EqualFold(u.Scheme, "https") || NormalHost(u.Hostname()) == "localhost" {
 		return true
 	}
 	ip, err := netip.ParseAddr(u.Hostname())
 
 	return err == nil && ip.Unmap().IsLoopback()
+}
+
+func EgressOrigin(addr string) string {
+	u, err := url.Parse(addr)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+
+	return u.Scheme + "://" + u.Host
 }
 
 // Cut as written: url.Parse rejects many unexpanded addresses

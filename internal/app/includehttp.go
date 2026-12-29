@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/resolve"
 )
 
@@ -94,7 +95,7 @@ func (g *includeHTTP) withoutCrossHostRedirects() *includeHTTP {
 		}
 		hops := make([]resolve.RemoteHop, 0, len(via)+1)
 		for _, r := range append(slices.Clone(via), req) {
-			hops = append(hops, resolve.RemoteHop{Scheme: strings.ToLower(r.URL.Scheme), Host: strings.ToLower(r.URL.Host)})
+			hops = append(hops, resolve.RemoteHop{Scheme: strings.ToLower(r.URL.Scheme), Host: config.NormalHost(r.URL.Host)})
 		}
 
 		return &resolve.RemoteError{Failure: resolve.RemoteSecretRedirect, Hops: hops}
@@ -112,7 +113,7 @@ func urlOrigin(u *url.URL) string {
 		port = map[string]string{"http": "80", "https": "443"}[scheme]
 	}
 
-	return scheme + "://" + strings.ToLower(strings.TrimSuffix(u.Hostname(), ".")) + ":" + port
+	return scheme + "://" + config.NormalHost(u.Hostname()) + ":" + port
 }
 
 func (g *includeHTTP) withTransport(change func(*http.Transport)) *includeHTTP {
@@ -229,7 +230,7 @@ func (g *includeHTTP) attempt(parent context.Context, addr string, header http.H
 func hops(last *http.Request) []resolve.RemoteHop {
 	var out []resolve.RemoteHop
 	for req := last; req != nil; {
-		out = append(out, resolve.RemoteHop{Scheme: strings.ToLower(req.URL.Scheme), Host: strings.ToLower(req.URL.Hostname())})
+		out = append(out, resolve.RemoteHop{Scheme: strings.ToLower(req.URL.Scheme), Host: config.NormalHost(req.URL.Hostname())})
 		if req.Response == nil {
 			break
 		}

@@ -9,7 +9,10 @@ import (
 	"github.com/kirg0/glci/internal/secrets"
 )
 
-const MasterPasswordField = "@master_password"
+const (
+	MasterPasswordField = "@master_password"
+	SecretsPermsField   = "@secrets_perms"
+)
 
 type SecretsState struct {
 	StorePresent bool
@@ -25,6 +28,8 @@ type SecretsState struct {
 	Egress           []config.SecretEgress
 	AllowHosts       map[string][]string
 	AllowlistIgnored bool
+	// Already part of AllowHosts
+	SessionHosts map[string][]string
 }
 
 func (s *SecretsState) Wipe() {

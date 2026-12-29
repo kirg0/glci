@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -20,6 +21,7 @@ import (
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/report"
 	"github.com/kirg0/glci/internal/secrets"
 	"github.com/kirg0/glci/internal/testfs"
@@ -99,7 +101,7 @@ func initRoutes(settings, plan string) map[string]initRoute {
 	}
 }
 
-var initAllLimits = initRoutes(`{"ci_max_includes":150,"ci_max_total_yaml_size_bytes":314572800,"max_yaml_size_bytes":2097152,"max_yaml_depth":100,"zzz_other":1}`, `{"ci_needs_size_limit":50}`)
+var initAllLimits = initRoutes(`{"ci_max_includes":150,"ci_max_total_yaml_size_bytes":314572800,"max_artifacts_size":250,"max_yaml_size_bytes":2097152,"max_yaml_depth":100,"zzz_other":1}`, `{"ci_needs_size_limit":50,"dotenv_variables":150,"dotenv_size":6000}`)
 
 type initGit struct {
 	t     *testing.T
@@ -336,7 +338,7 @@ func TestInitNewProjectInteractive(t *testing.T) {
 	if doc.Version != 1 || doc.url() != api.URL || doc.tokenSecret() != "GITLAB_TOKEN" {
 		t.Errorf("version %d, url %q, token_secret %q; want 1, %q, GITLAB_TOKEN", doc.Version, doc.url(), doc.tokenSecret(), api.URL)
 	}
-	wantLimits := map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100}
+	wantLimits := map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "dotenv_variables": 150, "dotenv_size": 6000, "max_artifacts_size": 250, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100}
 	if diff := cmp.Diff(wantLimits, doc.limits()); diff != "" {
 		t.Errorf("gitlab.limits (-want +got):\n%s", diff)
 	}
@@ -430,9 +432,9 @@ func TestInitLimits(t *testing.T) {
 	}{
 		{
 			name:   "every key arrives",
-			why:    "control for the rows below: the same fixture with answers that give all five limits",
+			why:    "control for the rows below: the same fixture with answers that give all eight limits",
 			routes: initAllLimits,
-			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100},
+			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "dotenv_variables": 150, "dotenv_size": 6000, "max_artifacts_size": 250, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100},
 		},
 		{
 			name: "settings forbidden",
@@ -443,7 +445,7 @@ func TestInitLimits(t *testing.T) {
 			},
 			want: map[string]int64{"ci_needs_size_limit": 50},
 			stderrIn: []string{
-				"glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: answered 403 Forbidden\n",
+				"glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_artifacts_size, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: answered 403 Forbidden\n",
 			},
 		},
 		{
@@ -455,7 +457,7 @@ func TestInitLimits(t *testing.T) {
 			},
 			stderrIn: []string{
 				"GET /api/v4/application/settings: answered 403 Forbidden\n",
-				"glci: plan limit ci_needs_size_limit not received, the default stays: GET /api/v4/application/plan_limits: answered 403 Forbidden\n",
+				"glci: plan limits ci_needs_size_limit, dotenv_variables, dotenv_size not received, the defaults stay: GET /api/v4/application/plan_limits: answered 403 Forbidden\n",
 			},
 		},
 		{
@@ -475,7 +477,9 @@ func TestInitLimits(t *testing.T) {
 			want:   map[string]int64{"ci_max_includes": 150},
 			stderrIn: []string{
 				"glci: instance settings ci_max_total_yaml_size_bytes not received, the default stays: GET /api/v4/application/settings answered without it\n",
-				"glci: plan limit ci_needs_size_limit not received, the default stays: GET /api/v4/application/plan_limits answered without it\n",
+				"glci: plan limits ci_needs_size_limit not received, the default stays: GET /api/v4/application/plan_limits answered without it\n",
+				"glci: plan limits dotenv_size not received, the default stays: GET /api/v4/application/plan_limits answered without it\n",
+				"glci: instance settings max_artifacts_size not received, the default stays: GET /api/v4/application/settings answered without it\n",
 			},
 		},
 		{
@@ -544,6 +548,36 @@ func TestInitLimits(t *testing.T) {
 	}
 }
 
+func TestInitWritesEveryKeyOfTheLimitTable(t *testing.T) {
+	t.Parallel()
+
+	answers := map[gitlabver.LimitClass][]string{}
+	want := map[string]int64{}
+	for i, d := range gitlabver.LimitDefaults() {
+		n := int64(1000 + i)
+		want[d.Key] = n
+		answers[d.Class] = append(answers[d.Class], fmt.Sprintf("%q:%d", d.Key, n))
+	}
+	if len(answers) != 2 {
+		t.Fatalf("the limit table holds %d classes, want the instance settings and the plan limits", len(answers))
+	}
+	body := func(c gitlabver.LimitClass) string { return "{" + strings.Join(answers[c], ",") + "}" }
+	api := newInitAPI(t, initRoutes(body(gitlabver.ClassInstanceSetting), body(gitlabver.ClassPlanLimit)))
+	r := newInitRig(t).typing(initMaster, initMaster, initToken)
+	r.in = api.URL + "\n"
+	if err := r.run(); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if diff := cmp.Diff(want, r.document().limits()); diff != "" {
+		t.Errorf("why: ADR-0459 D6: init takes every key of gitlabver.LimitDefaults from the endpoint of its class\ngitlab.limits (-want +got):\n%s", diff)
+	}
+	if got := len(api.seen()); got != 2 {
+		t.Errorf("%d requests, want 2: the eight keys need no new request", got)
+	}
+	r.assertLoadable()
+}
+
 func TestInitDoesNotFollowRedirects(t *testing.T) {
 	t.Parallel()
 
@@ -588,7 +622,7 @@ func TestInitUnreachableServerIsNotAnError(t *testing.T) {
 	if doc.url() != addr || doc.tokenSecret() != "GITLAB_TOKEN" || doc.limits() != nil {
 		t.Errorf("url %q, token_secret %q, limits %v; want the address, GITLAB_TOKEN and no limits", doc.url(), doc.tokenSecret(), doc.limits())
 	}
-	if !strings.Contains(r.prompt.String(), "glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: ") {
+	if !strings.Contains(r.prompt.String(), "glci: instance settings ci_max_includes, ci_max_total_yaml_size_bytes, max_artifacts_size, max_yaml_size_bytes, max_yaml_depth not received, the defaults stay: GET /api/v4/application/settings: ") {
 		t.Errorf("stderr lacks the note on the settings:\n%s", r.prompt.String())
 	}
 	if diff := cmp.Diff(map[string]string{"GITLAB_TOKEN": initToken}, ssValues(t, r.root, initMaster)); diff != "" {
@@ -1087,7 +1121,7 @@ func TestInitExistingProject(t *testing.T) {
 				t.Errorf("why: %s\nstderr lacks %q:\n%s", tc.why, tc.wantNote, r.prompt.String())
 			}
 			byHand := strings.Count(r.out.String(), byHandNote)
-			if wantByHand := 5 * (tc.wantHits / 2); byHand != wantByHand {
+			if wantByHand := 8 * (tc.wantHits / 2); byHand != wantByHand {
 				t.Errorf("why: %s\n%d lines %q on stdout, want %d:\n%s", tc.why, byHand, byHandNote, wantByHand, r.out.String())
 			}
 			if tc.wantHits == 2 {
@@ -1095,6 +1129,9 @@ func TestInitExistingProject(t *testing.T) {
 					"limits: gitlab.limits.ci_max_includes: 150 " + byHandNote + "\n" +
 						"limits: gitlab.limits.ci_needs_size_limit: 50 " + byHandNote + "\n" +
 						"limits: gitlab.limits.ci_max_total_yaml_size_bytes: 314572800 " + byHandNote + "\n" +
+						"limits: gitlab.limits.dotenv_variables: 150 " + byHandNote + "\n" +
+						"limits: gitlab.limits.dotenv_size: 6000 " + byHandNote + "\n" +
+						"limits: gitlab.limits.max_artifacts_size: 250 " + byHandNote + "\n" +
 						"limits: gitlab.limits.max_yaml_size_bytes: 2097152 " + byHandNote + "\n" +
 						"limits: gitlab.limits.max_yaml_depth: 100 " + byHandNote + "\n",
 				} {

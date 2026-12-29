@@ -28,6 +28,7 @@ func loadConfig(ctx context.Context, root string, opts LintOptions) (config.Resu
 		Env:          vars.LookupIn(opts.Environ),
 		KnownCheckID: knownCheckID,
 	}.Load()
+	res.Local.AllowSecretHosts = withAskedHosts(res.Local.AllowSecretHosts, opts.AskedHosts)
 	unread := !list.IsEmpty() && res.Config.Profiles == nil
 	profiles, broken := profile.Resolve(res.Config.Profiles, res.ConfigKeys)
 	list.Append(broken)
@@ -38,6 +39,19 @@ func loadConfig(ctx context.Context, root string, opts LintOptions) (config.Resu
 	}
 
 	return res, profiles, list
+}
+
+func withAskedHosts(listed, asked map[string][]string) map[string][]string {
+	if len(asked) == 0 {
+		return listed
+	}
+	out := make(map[string][]string, len(listed)+len(asked))
+	maps.Copy(out, listed)
+	for secret, hosts := range asked {
+		out[secret] = slices.Concat(out[secret], hosts)
+	}
+
+	return out
 }
 
 func undefinedProfile(name string, res config.Result) (errs.Error, bool) {

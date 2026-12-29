@@ -75,6 +75,13 @@ func CheckFixtures(ctx context.Context, opts LintOptions, flags CheckFlags, patt
 	plan := planSections(ctx, "check", opts, patterns, em)
 	suite := CheckSuite{Diags: plan.diags, Warnings: plan.warnings, Err: plan.err, failOn: FailOnFor(plan.checks, flags), asked: flags.Prompt}
 
+	if flags.RestrictStore {
+		flags.RestrictStore = false
+		warnings := restrictStore(opts)
+		suite.Warnings.Append(warnings)
+		emitWarnings(em, warnings)
+	}
+
 	pw := &sharedPassword{read: func(root string) (check.SecretsState, error) {
 		return checkPassword(root, opts.Environ, flags, term)
 	}}

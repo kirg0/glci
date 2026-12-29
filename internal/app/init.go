@@ -10,12 +10,14 @@ import (
 	"io/fs"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/fsguard"
 	"github.com/kirg0/glci/internal/gitctx"
+	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/parser"
 	"github.com/kirg0/glci/internal/report"
 	"github.com/kirg0/glci/internal/secrets"
@@ -36,13 +38,24 @@ type limitSource struct {
 
 func limitSources() []limitSource {
 	return []limitSource{
-		{class: "instance settings", path: settingsPath, keys: []string{"ci_max_includes", "ci_max_total_yaml_size_bytes", "max_yaml_size_bytes", "max_yaml_depth"}},
-		{class: "plan limit", path: planLimitsPath, keys: []string{"ci_needs_size_limit"}},
+		{class: "instance settings", path: settingsPath, keys: limitKeys(gitlabver.ClassInstanceSetting)},
+		{class: "plan limits", path: planLimitsPath, keys: limitKeys(gitlabver.ClassPlanLimit)},
 	}
 }
 
+func limitKeys(classes ...gitlabver.LimitClass) []string {
+	var out []string
+	for _, d := range gitlabver.LimitDefaults() {
+		if slices.Contains(classes, d.Class) {
+			out = append(out, d.Key)
+		}
+	}
+
+	return out
+}
+
 func limitOrder() []string {
-	return []string{"ci_max_includes", "ci_needs_size_limit", "ci_max_total_yaml_size_bytes", "max_yaml_size_bytes", "max_yaml_depth"}
+	return limitKeys(gitlabver.ClassInstanceSetting, gitlabver.ClassPlanLimit)
 }
 
 type Init struct {

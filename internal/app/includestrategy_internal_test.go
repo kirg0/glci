@@ -1293,6 +1293,46 @@ func TestStrategyCredentialsStayWithTheOriginTheyWereWrittenFor(t *testing.T) {
 	})
 }
 
+func TestURLOriginKeepsALookalikeHostApart(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		why  string
+		from string
+		to   string
+		same bool
+	}{
+		{"control: another case", "the same host", "https://gitlab.corp/a", "https://GitLab.corp/b", true},
+		{"capital I with a dot above", "U+0130 lowers to ASCII i, yet Go dials xn--gitlab-qyd.corp", "https://gitlab.corp/a", "https://g\u0130tlab.corp/a", false},
+		{"Kelvin sign", "U+212A lowers to ASCII k", "https://k.corp/a", "https://\u212a.corp/a", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			from, err := url.Parse(tt.from)
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tt.from, err)
+			}
+			to, err := url.Parse(tt.to)
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tt.to, err)
+			}
+			if got := urlOrigin(from) == urlOrigin(to); got != tt.same {
+				t.Errorf("why: %s\na redirect from %q to %q is of one origin = %v, want %v", tt.why, tt.from, tt.to, got, tt.same)
+			}
+			chain := hops(&http.Request{URL: to, Response: &http.Response{Request: &http.Request{URL: from}}})
+			if len(chain) != 2 {
+				t.Fatalf("hops = %+v, want 2", chain)
+			}
+			if got := chain[0].Host == chain[1].Host; got != tt.same {
+				t.Errorf("why: %s\nhops of a redirect from %q to %q name one host = %v, want %v", tt.why, tt.from, tt.to, got, tt.same)
+			}
+		})
+	}
+}
+
 func TestURLOriginNormalizes(t *testing.T) {
 	t.Parallel()
 

@@ -391,7 +391,9 @@ includes:
 A key that the strategy does not read is a configuration error. `path` and `file` must point
 inside the repository. A secret is sent only to a host listed for it under
 `allow_secret_hosts` of `.glci/local.yml`, and only over `https` or to the loopback address.
-`glci includes pin` and the input form of `glci check` write these rules for you.
+`glci includes pin` and the input form of `glci check` write these rules for you. They do not
+write `allow_secret_hosts`. For a host that is not listed, the form can allow the secret to go
+there until `glci` exits.
 
 ### runtime
 
@@ -811,7 +813,7 @@ people" means the value may change in any release.
 | `duration_ms` | integer | how long the check ran, in milliseconds |
 | `fixes` | array of objects | what would fix the check, the way `glci check` offers it in a terminal; always an array |
 | `fixes[].kind` | string | `prompt_value` asks for a value, `prompt_secret` for a secret, `prompt_choice` offers a menu, `run_action` runs an action, `manual` is a step to take by hand |
-| `fixes[].field` | string | the name of what the fix asks for, such as a variable |
+| `fixes[].field` | string | the name of what the fix asks for, such as a variable; for `manual`, the place to change: `<file>:<line>:<column>` or a key of the configuration |
 | `fixes[].label` | string | text for people |
 | `fixes[].hint` | string | text for people |
 | `fixes[].store` | string | where the answer goes: `config` (`.glci/config.yml`), `secrets` (`.glci/secrets.enc`), `local` (`.glci/local.yml`) or `session` (this run only) |

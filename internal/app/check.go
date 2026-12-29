@@ -59,7 +59,7 @@ func Check(ctx context.Context, opts LintOptions, flags CheckFlags, term secrets
 }
 
 func checkWith(ctx context.Context, opts LintOptions, flags CheckFlags, em *events.Emitter, password func(root string) (check.SecretsState, error)) (CheckResult, error) {
-	secrets := &secretSource{ctx: ctx, password: password}
+	secrets := &secretSource{ctx: ctx, password: password, typed: typedSecrets(opts.Vars)}
 
 	return checkedRun(ctx, opts, flags, em, checkedCommand{
 		name:      "check",
@@ -73,7 +73,7 @@ func gatherSecrets(ctx context.Context, opts LintOptions, flags CheckFlags, secr
 	return func(lint LintResult, in *CheckInputs) (errs.List, error) {
 		var err error
 		in.Secrets, err = secrets.take(lint.root, declaredSecrets(lint.loaded.Config))
-		withEgress(&in.Secrets, lint.loaded)
+		withEgress(&in.Secrets, lint.loaded, opts.AskedHosts)
 		if lint.variables != nil {
 			in.Secrets.NotNeeded = lint.variables.secretsNotNeeded(lint.loaded.Config)
 		}
@@ -111,6 +111,9 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		opts.session.secrets = cmd.secrets
 	}
 	written := saveStrategies(opts, flags.Strategies)
+	if flags.RestrictStore {
+		written.Append(restrictStore(opts))
+	}
 	opts.pinnedSources = !cmd.offline
 	opts.storeReported = cmd.secrets != nil
 	lint, err := resolveRun(ctx, cmd.name, opts, em, append(hookChain{snap, jobs, comp}, cmd.hooks...), resolve.PhaseGraph)

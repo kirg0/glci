@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"slices"
 	"strings"
 	"time"
@@ -15,7 +16,16 @@ import (
 	"github.com/kirg0/glci/internal/vars"
 )
 
-const MasterPasswordField = check.MasterPasswordField
+const (
+	MasterPasswordField = check.MasterPasswordField
+	SecretsPermsField   = check.SecretsPermsField
+	EgressAllow         = check.EgressAllow
+	EgressRefuse        = check.EgressRefuse
+)
+
+func ParseEgressField(field string) (secret, host string, ok bool) {
+	return check.ParseEgressField(field)
+}
 
 type SessionSecrets struct {
 	Password []byte
@@ -63,6 +73,19 @@ func SecretsStorePresent(opts LintOptions) bool {
 	present, err := config.SecretsStorePresent(root)
 
 	return err == nil && present
+}
+
+func restrictStore(opts LintOptions) errs.List {
+	var warnings errs.List
+	root, err := fsguard.ProjectRoot(opts.Root)
+	if err == nil {
+		err = config.RestrictToOwner(config.SecretsStorePath(root))
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		warnings.Addf(string(check.SecPerms), errs.Position{}, "permissions of %s/%s are not changed: %s", config.DefaultDir, config.SecretsFileName, oneLine(err.Error()))
+	}
+
+	return warnings
 }
 
 // The form writes nothing until the store is open: a value typed before the password stays in the session
@@ -159,6 +182,21 @@ func fromFormSecret(v vars.Var) bool {
 	return v.Source == vars.SourceAsked && v.Masked
 }
 
+func typedSecrets(list []vars.Var) map[string][]byte {
+	var out map[string][]byte
+	for _, v := range list {
+		if !fromFormSecret(v) {
+			continue
+		}
+		if out == nil {
+			out = map[string][]byte{}
+		}
+		out[v.Name] = []byte(v.Value)
+	}
+
+	return out
+}
+
 func withoutFormSecrets(list []vars.Var) []vars.Var {
 	out := slices.Clone(list)
 	for i, v := range out {
@@ -215,10 +253,11 @@ func declaredSecrets(cfg config.Config) []string {
 	return names
 }
 
-func withEgress(st *check.SecretsState, loaded config.Result) {
+func withEgress(st *check.SecretsState, loaded config.Result, asked map[string][]string) {
 	st.Egress = loaded.Config.SecretEgress()
 	st.AllowHosts = loaded.Local.AllowSecretHosts
 	st.AllowlistIgnored = loaded.AllowSecretHostsIgnored
+	st.SessionHosts = asked
 }
 
 func StdTerminal(ctx context.Context) secrets.Terminal {

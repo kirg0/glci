@@ -278,6 +278,9 @@ const (
 )
 
 func vaultSecret(root string, secrets *secretSource, name string) ([]byte, secretFault, error) {
+	if value, ok := secrets.typed[name]; ok {
+		return slices.Clone(value), secretRead, nil
+	}
 	st, err := secrets.open(root)
 	switch {
 	case err != nil, st.Err != nil, st.StorePresent && st.Vault == nil:
@@ -300,6 +303,7 @@ func vaultSecret(root string, secrets *secretSource, name string) ([]byte, secre
 type secretSource struct {
 	ctx      context.Context
 	password func(root string) (check.SecretsState, error)
+	typed    map[string][]byte
 	opened   bool
 	taken    bool
 	state    check.SecretsState
@@ -339,10 +343,16 @@ func (s *secretSource) take(root string, declared []string) (check.SecretsState,
 }
 
 func (s *secretSource) wipe() {
-	if s == nil || s.taken {
+	if s == nil {
 		return
 	}
-	s.state.Wipe()
+	for _, value := range s.typed {
+		clear(value)
+	}
+	s.typed = nil
+	if !s.taken {
+		s.state.Wipe()
+	}
 }
 
 // One per command run, however many profiles or fixtures it resolves: the token, its scopes and the commits are read once

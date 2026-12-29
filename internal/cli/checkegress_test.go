@@ -61,7 +61,7 @@ func TestCheckSecEgressFollowsTheAllowlistOfLocalYml(t *testing.T) {
 		},
 		{
 			name:   "host not allowed, interactive",
-			why:    "ROADMAP tail 345: there is no prompt form for sec.egress, the status stays fail",
+			why:    "ADR-0459 D4: the permission is given in the TUI form only, a plain run stays fail",
 			local:  "allow_secret_hosts:\n  CORP_TOKEN: [other.corp]\n",
 			code:   4,
 			want:   "fail",

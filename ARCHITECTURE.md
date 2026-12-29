@@ -282,8 +282,8 @@ The check contract (`Check`, `Result`, `Fix`, `Env.Resource`) is the public API 
 (`resource.go`, `cache.go`).
 Cache persistence: the storage port is declared here, the disk adapter is `internal/config`,
 assembly is `app.NewCheckEnv`, and saving is an explicit `Env` method.
-Group A (lite) exists, without `Result.Fixes`, and is not wired to commands. Still ahead:
-`Result.Fixes` and the remaining check groups.
+A `Fix` in `Result.Fixes` only describes what would help. `app` carries it out after the input
+form has been answered, so a check writes nothing to disk.
 Group D (`secrets.go`): `sec.perms`, `sec.missing`, `sec.weak` and opening the store in
 `sec.store` read `EnvOptions.Secrets` (`SecretsState`: the file, `Vault`, the open error; `app`
 assembles it, and `Wipe` erases the password) and the `EnvOptions.OwnerOnly` port; `app` reads the

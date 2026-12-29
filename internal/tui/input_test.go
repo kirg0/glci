@@ -134,7 +134,7 @@ func TestInputFieldsFromFixKinds(t *testing.T) {
 		{"prompt_value", events.FixPromptValue, true, "SPEC §5.8: a value prompt is a form field"},
 		{"prompt_secret", events.FixPromptSecret, true, "SPEC §5.8: a secret prompt is a form field"},
 		{"prompt_choice", events.FixPromptChoice, true, "SPEC §5.8: a choice prompt is a form field"},
-		{"run_action", events.FixRunAction, false, "ADR-0278: an action is not something to type into"},
+		{"run_action", events.FixRunAction, true, "ADR-0459 D2: an action is a menu of one item, claimed as a choice is"},
 		{"manual", events.FixManual, false, "ADR-0278: a manual step is not something to type into"},
 	}
 	for _, c := range table {

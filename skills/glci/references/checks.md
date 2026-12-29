@@ -145,7 +145,8 @@ the network and, for private projects, a token that is the user's business. When
 are skipped as `offline`, report the include as not verified; do not rewrite or remove the
 `include`. `inc.inputs` means a required input is missing or wrong: pass it (recipe R3).
 `inc.local` means a local include is missing, matches no file, or points outside the repository.
-`sec.store` and `sec.egress` concern secrets: stop and report.
+`sec.store` and `sec.egress` concern secrets: stop and report, and do not add the host to
+`allow_secret_hosts` yourself.
 
 ### D, variables and secrets
 

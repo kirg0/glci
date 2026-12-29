@@ -34,6 +34,7 @@ type LintOptions struct {
 	InputsOrder      []string
 	InputFiles       []string
 	AskedInputs      map[string]string
+	AskedHosts       map[string][]string
 	AllowUnknownKeys bool
 	// Nil leaves the mode to template.as_template of the configuration
 	AsTemplate      *bool

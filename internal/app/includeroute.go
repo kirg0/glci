@@ -210,9 +210,9 @@ func (s *routeSecret) permit(addr string) error {
 	case config.EgressAllowed:
 		return nil
 	case config.EgressPlainHTTP:
-		return &resolve.RemoteError{Failure: resolve.RemoteSecretPlainHTTP, Secret: s.name, Host: strings.ToLower(hostOf(addr))}
+		return &resolve.RemoteError{Failure: resolve.RemoteSecretPlainHTTP, Secret: s.name, Host: config.NormalHost(hostOf(addr))}
 	default:
-		return &resolve.RemoteError{Failure: resolve.RemoteSecretDenied, Secret: s.name, Host: strings.ToLower(hostOf(addr))}
+		return &resolve.RemoteError{Failure: resolve.RemoteSecretDenied, Secret: s.name, Host: config.NormalHost(hostOf(addr))}
 	}
 }
 

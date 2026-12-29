@@ -75,7 +75,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `duration_ms` | integer | how long the check ran, in milliseconds |
 | `fixes` | array of objects | what would fix the check, the way `glci check` offers it in a terminal; always an array |
 | `fixes[].kind` | string | `prompt_value` asks for a value, `prompt_secret` for a secret, `prompt_choice` offers a menu, `run_action` runs an action, `manual` is a step to take by hand |
-| `fixes[].field` | string | the name of what the fix asks for, such as a variable |
+| `fixes[].field` | string | the name of what the fix asks for, such as a variable; for `manual`, the place to change: `<file>:<line>:<column>` or a key of the configuration |
 | `fixes[].label` | string | text for people |
 | `fixes[].hint` | string | text for people |
 | `fixes[].store` | string | where the answer goes: `config` (`.glci/config.yml`), `secrets` (`.glci/secrets.enc`), `local` (`.glci/local.yml`) or `session` (this run only) |

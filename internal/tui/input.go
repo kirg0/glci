@@ -17,6 +17,8 @@ import (
 	"github.com/kirg0/glci/internal/report"
 )
 
+const ActionApply = "apply"
+
 type rowKey struct{ store, field, check string }
 
 type inputRow struct {
@@ -194,7 +196,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 			if f.Kind == events.FixPromptSecret {
 				hide(rows, k)
 			}
-			if f.Kind == events.FixPromptChoice {
+			if menuKind(f.Kind) {
 				rehint(rows, k, report.EscapeControl(f.Hint))
 			}
 			s.sent = s.refuse(rows, k, report.EscapeControl(r.Detail))
@@ -210,7 +212,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 			key: k, check: r.ID, severity: r.Severity, group: r.Group, seq: s.seq,
 			label: label, hint: report.EscapeControl(f.Hint), editable: true, savable: savable(f),
 			field:  field{secret: f.Kind == events.FixPromptSecret},
-			choice: f.Kind == events.FixPromptChoice, choices: choiceItems(f.Choices), picked: -1,
+			choice: menuKind(f.Kind), choices: menuItems(f), picked: -1,
 		})
 		s.seq++
 	}
@@ -239,12 +241,18 @@ func asking(r events.CheckResult) (events.CheckResult, bool) {
 	case "needs_input":
 		return r, true
 	case "fail":
-		r.Fixes = slices.DeleteFunc(slices.Clone(r.Fixes), func(f events.Fix) bool { return f.Kind != events.FixPromptChoice })
-
-		return r, len(r.Fixes) > 0
+		return onlyKind(r, events.FixPromptChoice)
+	case "warn":
+		return onlyKind(r, events.FixRunAction)
 	default:
 		return r, false
 	}
+}
+
+func onlyKind(r events.CheckResult, kind string) (events.CheckResult, bool) {
+	r.Fixes = slices.DeleteFunc(slices.Clone(r.Fixes), func(f events.Fix) bool { return f.Kind != kind })
+
+	return r, len(r.Fixes) > 0
 }
 
 func savable(f events.Fix) bool {
@@ -279,6 +287,18 @@ func (s inputScreen) refuse(rows []inputRow, k rowKey, detail string) []digest {
 	return sent
 }
 
+func menuKind(kind string) bool {
+	return kind == events.FixPromptChoice || kind == events.FixRunAction
+}
+
+func menuItems(f events.Fix) []choiceItem {
+	if f.Kind == events.FixRunAction {
+		return []choiceItem{{value: ActionApply, label: "Apply"}}
+	}
+
+	return choiceItems(f.Choices)
+}
+
 func choiceItems(choices []events.FixChoice) []choiceItem {
 	out := make([]choiceItem, 0, len(choices))
 	for _, c := range choices {
@@ -311,7 +331,7 @@ func hide(rows []inputRow, k rowKey) {
 
 func promptKind(kind string) bool {
 	switch kind {
-	case events.FixPromptValue, events.FixPromptSecret, events.FixPromptChoice:
+	case events.FixPromptValue, events.FixPromptSecret, events.FixPromptChoice, events.FixRunAction:
 		return true
 	default:
 		return false

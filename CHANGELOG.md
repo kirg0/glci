@@ -31,11 +31,21 @@ which change needs a major, minor or patch release, is described in
   why a file was skipped or not fetched.
 - `hidden_job_listed` in the stream of `list`, `tree`, `check` and `run` with `--as-template`: the
   hidden jobs of the template, after `pipeline_resolved`.
+- The input form of `glci check` can restrict `.glci/secrets.enc` to its owner when `sec.perms`
+  warns. Nothing changes until you choose `Apply`.
+- The input form can allow a secret to go to a host that is not in `allow_secret_hosts`, until
+  `glci` exits. `.glci/local.yml` is not written.
+- `sec.perms`, `sec.egress` and `sec.leak` list what would fix them in `fixes[]`. Steps that you
+  take by hand have the kind `manual`.
 
 ### Changed
 
 - `glci graph` says on stderr when `workflow:rules` created no pipeline. The empty graph and exit
   code 0 are the same.
+- `glci init` takes all eight limits of `gitlab.limits` from the instance, including
+  `max_artifacts_size`, `dotenv_variables` and `dotenv_size`.
+- The hint of `sec.leak` tells you to revoke the value, and no longer suggests `@secret:NAME`
+  for places where it has no effect.
 - `check_result` is written as soon as its check and the checks before it are done. Until now all
   of them came together after the last check. The order is the same.
 
@@ -43,6 +53,13 @@ which change needs a major, minor or patch release, is described in
 
 - Exit code 5 stays 5 when the `--json` file cannot be written. `glci includes` ended with code 3.
 - The `error` event with code `sec.store` in the stream of `glci includes` has its `severity`.
+- A secret typed in the input form of `glci check` now reaches the includes that need it.
+  `sec.missing` passed, while the include still failed because the store did not hold the secret.
+- `sec.egress` reads an IPv6 address in `gitlab.url`, and in `url` and `proxy` of an `includes`
+  rule. List it in `allow_secret_hosts` without brackets, as `"::1"`. Such a host always failed.
+- Security: a host with a letter outside ASCII could pass `allow_secret_hosts`. `gİtlab.corp`
+  matched `gitlab.corp`, although the request goes to another host. A redirect to such a host
+  also kept the headers that hold secrets.
 
 ## [1.4.0] - 2026-12-28
 
