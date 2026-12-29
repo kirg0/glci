@@ -68,6 +68,8 @@ const (
 	triggerIncludePath    = schema.SectionJob + "." + triggerKey + ".include"
 	triggerIncludeMaximum = 3
 	triggerRulesPath      = triggerIncludePath + "." + rulesKey
+	triggerStrategyPath   = schema.SectionJob + "." + triggerKey + ".strategy"
+	strategyMirror        = "mirror"
 	tagsKey               = "tags"
 	jobTagsPath           = schema.SectionJob + "." + tagsKey
 	defaultTagsPath       = schema.SectionTop + "." + defaultKey + "." + tagsKey
@@ -547,6 +549,10 @@ func (t *typer) below(value yamlutil.Node, k *schema.Key, here string, accepted 
 			defer t.within(t.entries.item(t.diags.at, 0))()
 			t.triggerArtifact(fields, here)
 		}
+		if ruleNeedsEntry(k) || jobNeedsEntry(k) {
+			defer t.within(t.entries.item(t.diags.at, 0))()
+			here = locate(here, needElement)
+		}
 		t.mapping(fields, k.Path, here, textUnknownKeys, accepted)
 
 		return
@@ -1004,12 +1010,33 @@ func distinctTags(items []yamlutil.Node) int {
 
 func (t *typer) valueShouldBe(entry yamlutil.Entry, k *schema.Key, loc string) {
 	text, isScalar := scalarText(entry.Value)
-	if !isScalar || k.AllowsValue(text) {
+	if !isScalar {
 		return
 	}
-	last := len(k.Values) - 1
-	t.diags.Add(errs.New(checkSchema, position(entry.Pos),
-		entryText(loc, entry.Key, textShouldBe+strings.Join(k.Values[:last], ", ")+", or "+k.Values[last])))
+	values := k.Values
+	if k.Path == triggerStrategyPath {
+		if gate := t.target.Require(gitlabver.FeatTriggerStrategyMirror); gate != nil {
+			if text == strategyMirror {
+				t.diags.Add(errs.New(checkSchema, position(entry.Pos), gate.Error()))
+
+				return
+			}
+			values = slices.DeleteFunc(slices.Clone(values), func(v string) bool { return v == strategyMirror })
+		}
+	}
+	if slices.Contains(values, text) {
+		return
+	}
+	t.diags.Add(errs.New(checkSchema, position(entry.Pos), entryText(loc, entry.Key, textShouldBe+orList(values))))
+}
+
+func orList(values []string) string {
+	if len(values) <= 2 {
+		return strings.Join(values, " or ")
+	}
+	last := len(values) - 1
+
+	return strings.Join(values[:last], ", ") + ", or " + values[last]
 }
 
 func (t *typer) valueUnknown(entry yamlutil.Entry, k *schema.Key, loc string) {

@@ -179,3 +179,51 @@ func TestJobPoliciesMapsBridge(t *testing.T) {
 		t.Errorf("Bridge per node (-want +got):\n%s", diff)
 	}
 }
+
+func TestScheduleBridgeWithAnUpstreamNeedWaitsForTheStage(t *testing.T) {
+	t.Parallel()
+
+	upstream := model.Need{Pipeline: "zzz/up"}
+	tests := []struct {
+		name  string
+		needs []model.Need
+		want  JobStatus
+	}{
+		{name: "an upstream pipeline need", needs: []model.Need{upstream}, want: JobSkipped},
+		{name: "an upstream pipeline need beside a job need", needs: []model.Need{upstream, {Job: "passes"}}, want: JobSkipped},
+		{name: "an empty needs", needs: []model.Need{}, want: JobResolvedNotRun},
+		{name: "a job need", needs: []model.Need{{Job: "passes"}}, want: JobResolvedNotRun},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var jobs []model.ResolvedJob
+			add := func(j *model.Job) {
+				jobs = append(jobs, model.ResolvedJob{Job: j, Name: j.Name, Included: true, EffectiveWhen: model.WhenOnSuccess, EffectiveNeeds: j.Needs})
+			}
+			add(&model.Job{Name: "passes", Stage: "a", Script: []string{"x"}})
+			add(&model.Job{Name: "fails", Stage: "a", Script: []string{"x"}})
+			add(&model.Job{Name: "down", Stage: "b", Trigger: &model.Trigger{}, Needs: tc.needs})
+			g := graph.Build(graph.ComposeStages([]string{"a", "b"}), jobs)
+			plan := Plan{Concurrency: 1, Jobs: make([]JobPolicy, len(g.Nodes))}
+			for i := range plan.Jobs {
+				plan.Jobs[i] = JobPolicy{When: model.WhenOnSuccess, Bridge: g.Nodes[i].Name == "down"}
+			}
+
+			st, err := whenSchedule(t, g, plan, func(_ context.Context, node int) error {
+				if g.Nodes[node].Name == "fails" {
+					return ErrJobFailed
+				}
+
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("Schedule: %v", err)
+			}
+			if got := whenByName(g, st)["down"]; got != tc.want {
+				t.Errorf("status of the bridge = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

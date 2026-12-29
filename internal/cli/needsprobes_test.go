@@ -16,7 +16,7 @@ import (
 
 const (
 	needsProbesDir             = "../../testdata/needs/oracle/extra"
-	knownNeedsProbeDivergences = 6
+	knownNeedsProbeDivergences = 7
 )
 
 var needsProbeDivergences = map[string]string{
@@ -24,6 +24,7 @@ var needsProbeDivergences = map[string]string{
 	"t191_needs_pipeline_bridge_with_job_need":          "tail 618: the EE source takes needs: [{pipeline: X}] on a bridge, the CE instance refuses it as an unsupported type, glci says nothing",
 	"t203_needs_project_job_ref":                        "tail 618: the EE source takes a need with project, job and ref, the CE instance refuses it as an unsupported type, glci says nothing",
 	"t203_needs_project_job_ref_artifacts":              "tail 618: the EE source takes a need with project, job and ref, the CE instance refuses it as an unsupported type, glci says nothing",
+	"t203_needs_project_job_ref_hash":                   "the EE source takes a need with project, job and ref written as one hash, the CE instance refuses it as an unsupported type, glci says nothing",
 	"t203_needs_project_with_local_need":                "tail 618: the EE source takes a need with project, job and ref beside a local need, the CE instance refuses it as an unsupported type, glci says nothing",
 	"t204_bridge_needs_pipeline_only_with_dependencies": "tail 601: a bridge with dependencies is one error in glci, two in the static answer",
 }

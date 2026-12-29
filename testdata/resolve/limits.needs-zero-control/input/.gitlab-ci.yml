@@ -1,0 +1,15 @@
+stages: [build, test]
+build:
+  stage: build
+  script: [echo]
+empty:
+  stage: test
+  script: [echo]
+  needs: []
+none:
+  stage: test
+  script: [echo]
+cross:
+  stage: test
+  script: [echo]
+  needs: [{pipeline: $PARENT_PIPELINE_ID, job: build}]

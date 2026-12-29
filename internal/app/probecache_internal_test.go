@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -623,6 +624,7 @@ func TestProbeCacheUnderAHeldLockStaysSilent(t *testing.T) {
 	w.check(CheckFlags{}, false)
 	w.take()
 
+	freeSpace := regexp.MustCompile(`[0-9]+(\.[0-9]+)? GiB`)
 	run := func() ([]string, time.Duration) {
 		t.Helper()
 		sink := &pcSink{}
@@ -635,7 +637,8 @@ func TestProbeCacheUnderAHeldLockStaysSilent(t *testing.T) {
 		}
 		out := []string{"code crosses " + map[bool]string{true: "yes", false: "no"}[CrossesThreshold(res.Checks, res.FailOn)]}
 		for _, o := range res.Checks {
-			out = append(out, o.Spec.ID.String()+" "+o.Result.Status.String()+" "+o.Result.Detail)
+			detail := freeSpace.ReplaceAllString(o.Result.Detail, "X GiB")
+			out = append(out, o.Spec.ID.String()+" "+o.Result.Status.String()+" "+detail)
 		}
 		for _, warning := range res.Warnings.Errs {
 			out = append(out, "warning "+warning.Msg)

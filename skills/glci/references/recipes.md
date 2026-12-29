@@ -47,7 +47,7 @@ glci baseline check --from "$tmp/before.json" --output json-brief; echo "exit=$?
 - For a template, give both commands the same `--as-template`, `-f` and `--fixtures` as the
   check.
 
-The baseline records the jobs with their stages, `needs`, `when`, `allow_failure` and `parallel`,
+The baseline records the jobs with their stages, `needs`, `scheduling_type`, `when`, `allow_failure` and `parallel`,
 but not `script`. To
 compare scripts and the other keys, diff the typed dump:
 

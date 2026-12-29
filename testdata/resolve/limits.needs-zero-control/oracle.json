@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "limits.needs-zero-control",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-29T13:04:54Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - echo\nempty:\n  stage: test\n  script:\n  - echo\n  needs: []\nnone:\n  stage: test\n  script:\n  - echo\ncross:\n  stage: test\n  script:\n  - echo\n  needs:\n  - pipeline: \"$PARENT_PIPELINE_ID\"\n    job: build\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - echo\nempty:\n  stage: test\n  script:\n  - echo\n  needs: []\nnone:\n  stage: test\n  script:\n  - echo\ncross:\n  stage: test\n  script:\n  - echo\n  needs:\n  - pipeline: \"$PARENT_PIPELINE_ID\"\n    job: build\n",
+    "includes": []
+  }
+}

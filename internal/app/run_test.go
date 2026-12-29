@@ -514,7 +514,12 @@ func TestListTellsStageOrderFromNeeds(t *testing.T) {
 		"from rules:\n  stage: two\n  script: [x]\n  rules: [{when: always, needs: [plain]}]\n" +
 		"bridge:\n  stage: two\n  trigger: zzz/child\n" +
 		"bridge empty:\n  stage: two\n  trigger: zzz/child\n  needs: []\n" +
-		"bridge upstream:\n  stage: two\n  trigger: zzz/child\n  needs: [{pipeline: zzz/upstream}]\n"
+		"bridge upstream:\n  stage: two\n  trigger: zzz/child\n  needs: [{pipeline: zzz/upstream}]\n" +
+		"bridge upstream beside job:\n  stage: two\n  trigger: zzz/child\n  needs: [{pipeline: zzz/upstream}, {job: plain}]\n" +
+		"hash:\n  stage: two\n  script: [x]\n  needs: {job: plain}\n" +
+		"bridge hash:\n  stage: two\n  trigger: zzz/child\n  needs: {job: plain}\n" +
+		"bridge hash upstream:\n  stage: two\n  trigger: zzz/child\n  needs: {pipeline: zzz/upstream}\n" +
+		"rule hash:\n  stage: two\n  script: [x]\n  rules: [{when: always, needs: {job: plain}}]\n"
 	opts := app.LintOptions{
 		File:          ".gitlab-ci.yml",
 		Root:          writeRepo(t, map[string]string{".gitlab-ci.yml": src}),
@@ -534,6 +539,7 @@ func TestListTellsStageOrderFromNeeds(t *testing.T) {
 	want := map[string]string{
 		"plain": "stage", "empty": "dag", "needs": "dag", "from rules": "dag",
 		"bridge": "stage", "bridge empty": "dag", "bridge upstream": "stage",
+		"bridge upstream beside job": "stage", "hash": "dag", "bridge hash": "dag", "bridge hash upstream": "stage", "rule hash": "dag",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("scheduling_type (-want +got):\n%s", diff)

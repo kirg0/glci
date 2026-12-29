@@ -35,7 +35,7 @@ func mandatoryKeys() []mandatoryKey {
 		{name: "image:entrypoint", sections: both, since: "9.4", forms: schema.FormSeq},
 		{name: "image:docker:user", sections: both, since: "16.8", forms: schema.FormScalar},
 		{name: "image:docker:platform", sections: both, since: "16.7", forms: schema.FormScalar},
-		{name: "rules:needs", sections: job, since: "16.2", forms: schema.FormSeq},
+		{name: "rules:needs", sections: job, since: "16.2", forms: schema.FormSeq | schema.FormMap},
 		{name: "rules:allow_failure", sections: job, since: "12.8", forms: schema.FormScalar | schema.FormMap},
 		{name: "rules:interruptible", sections: job, since: "16.10", forms: schema.FormScalar},
 		{name: "run", sections: job, since: "17.4", forms: schema.FormSeq},
@@ -415,5 +415,26 @@ func TestNewYieldsIndependentDictionaries(t *testing.T) {
 	}
 	if mustLookup(t, newDict(t), "job.script").Doc == a.Doc {
 		t.Error("mutating an entry of one dictionary changed every dictionary built afterwards")
+	}
+}
+
+func TestTriggerStrategyClosesItsList(t *testing.T) {
+	t.Parallel()
+
+	k := mustLookup(t, newDict(t), "job.trigger.strategy")
+	if diff := cmp.Diff([]string{"depend", "mirror"}, k.Values); diff != "" {
+		t.Errorf("values of job.trigger.strategy (-want +got):\n%s", diff)
+	}
+}
+
+func TestNeedsKeysTakeAHashAndAList(t *testing.T) {
+	t.Parallel()
+
+	d := newDict(t)
+	for _, path := range []string{"job.needs", "job.rules.needs", "top.workflow.rules.needs"} {
+		k := mustLookup(t, d, path)
+		if !k.Accepts(schema.FormSeq) || !k.Accepts(schema.FormMap) || k.Accepts(schema.FormScalar) {
+			t.Errorf("%s takes %q, want a sequence and a mapping and no scalar", path, k.Forms)
+		}
 	}
 }

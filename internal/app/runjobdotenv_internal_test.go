@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/exec"
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/testfs"
@@ -633,5 +634,28 @@ func TestDotenvVariablesNameTheirSourceAndTheirProducer(t *testing.T) {
 	producer, err := rc.dotenvOf(&jobs[jobNamed(t, jobs, "producer")])
 	if err != nil || len(producer) != 0 {
 		t.Errorf("the producer sees %v, %v of its own report; want nothing: no job of an earlier stage", producer, err)
+	}
+}
+
+func TestDotenvLimitsOfConfigKeepAStatedZero(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		limits config.Limits
+		want   transfer.DotenvLimits
+	}{
+		{"keys left out", config.Limits{}, gitlabDotenvLimits},
+		{"zero stated", config.Limits{DotenvVariables: new(0), DotenvSize: new(int64(0))}, transfer.DotenvLimits{}},
+		{"numbers stated", config.Limits{DotenvVariables: new(3), DotenvSize: new(int64(7))}, transfer.DotenvLimits{Variables: 3, Size: 7}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tc.want, dotenvLimits(tc.limits)); diff != "" {
+				t.Errorf("dotenv limits (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

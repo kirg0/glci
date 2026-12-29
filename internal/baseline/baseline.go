@@ -26,6 +26,11 @@ const (
 	stagePost = ".post"
 )
 
+const (
+	schedulingStage = "stage"
+	schedulingDAG   = "dag"
+)
+
 type File struct {
 	Schema      string  `json:"schema"`
 	Kind        string  `json:"kind"`
@@ -51,6 +56,8 @@ type Job struct {
 	AllowFailure bool      `json:"allow_failure"`
 	Needs        []Need    `json:"needs"`
 	Parallel     *Parallel `json:"parallel"`
+
+	SchedulingType string `json:"scheduling_type"`
 }
 
 type Need struct {
@@ -161,6 +168,11 @@ func jobOf(rj *model.ResolvedJob) Job {
 		When:         string(rj.EffectiveWhen),
 		AllowFailure: rj.EffectiveAllowFailure.Allowed,
 		Needs:        needsOf(rj.EffectiveNeeds),
+
+		SchedulingType: schedulingStage,
+	}
+	if rj.DAG() {
+		job.SchedulingType = schedulingDAG
 	}
 	if rj.Instance > 0 && rj.Parallel != nil {
 		if len(rj.Parallel.Matrix) == 0 {

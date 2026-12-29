@@ -265,8 +265,9 @@ func TestBaselineDriftEndsWithCode6(t *testing.T) {
 			why:      "ADR-0015: a lost needs edge is valid and still a regression",
 			recorded: needsConfig,
 			changed:  strings.Replace(needsConfig, "  needs:\n    - job: build\n      optional: true\n", "", 1),
-			event:    bothPair(nil, []diffItem{{Job: "deploy", Field: "needs", Value: "build"}}, nil),
-			lines:    []string{`  - needs "build" of "deploy"`},
+			event: bothPair(nil, []diffItem{{Job: "deploy", Field: "needs", Value: "build"}},
+				[]diffChange{{Job: "deploy", Field: "scheduling_type", From: "dag", To: "stage"}}),
+			lines: []string{`  - needs "build" of "deploy"`, `  ~ job "deploy": scheduling_type dag -> stage`},
 		},
 		{
 			name:     "when changed",
@@ -275,6 +276,14 @@ func TestBaselineDriftEndsWithCode6(t *testing.T) {
 			changed:  okConfig,
 			event:    bothPair(nil, nil, []diffChange{{Job: "test", Field: "when", From: "manual", To: "on_success"}}),
 			lines:    []string{`  ~ job "test": when manual -> on_success`},
+		},
+		{
+			name:     "an empty needs against no needs",
+			why:      "scheduling_type tells stage order from needs, the list of needs stays empty",
+			recorded: okConfig,
+			changed:  strings.Replace(okConfig, "test:\n  stage: test\n", "test:\n  stage: test\n  needs: []\n", 1),
+			event:    bothPair(nil, nil, []diffChange{{Job: "test", Field: "scheduling_type", From: "stage", To: "dag"}}),
+			lines:    []string{`  ~ job "test": scheduling_type stage -> dag`},
 		},
 		{
 			name:     "matrix axes permuted",

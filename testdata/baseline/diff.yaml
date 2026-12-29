@@ -595,3 +595,82 @@
         - {job: build, field: when, from: on_success, to: manual}
   compared: 2
   drift: true
+
+- name: stage order replaced by needs
+  why: 'scheduling_type is part of the composition'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: stage}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false, scheduling_type: stage}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: dag}
+  pairs:
+    - profile: default
+      pair: both
+      changed: [{job: unit, field: scheduling_type, from: stage, to: dag}]
+  compared: 1
+  drift: true
+
+- name: a baseline without scheduling_type
+  why: 'a field the file lacks is not compared'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false, scheduling_type: stage}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: dag}
+  pairs: []
+  compared: 1
+  drift: false
+
+- name: the same scheduling_type
+  why: 'control of the row that changes it'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: dag}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false, scheduling_type: stage}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: dag}
+  pairs: []
+  compared: 1
+  drift: false
+
+- name: scheduling_type beside a need added
+  why: 'both lines are printed, neither swallows the other'
+  base:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: stage}
+  run:
+    - profile: default
+      stages: [build, test]
+      jobs:
+        - {name: build, stage: build, when: on_success, allow_failure: false, scheduling_type: stage}
+        - {name: unit, stage: test, when: on_success, allow_failure: false, scheduling_type: dag, needs: [{job: build, optional: false, artifacts: true}]}
+  pairs:
+    - profile: default
+      pair: both
+      added: [{job: unit, field: needs, value: build}]
+      changed: [{job: unit, field: scheduling_type, from: stage, to: dag}]
+  compared: 1
+  drift: true

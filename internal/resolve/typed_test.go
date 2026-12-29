@@ -655,3 +655,43 @@ func equal(got, want []string) bool {
 
 	return true
 }
+
+func TestNeedsHashAnswersAsAListOfOne(t *testing.T) {
+	t.Parallel()
+
+	entries := []string{
+		"{job: build}", "{job: ghost}", "{job: build, artifacts: false}", "{foo: bar}",
+		"{pipeline: zzz/up}", "{project: g/p, job: b, ref: main, artifacts: true}",
+	}
+	answers := func(t *testing.T, src string) []string {
+		t.Helper()
+
+		parsed, diags := resolve.Parse("ci.yml", []byte(src))
+		if !diags.IsEmpty() {
+			t.Fatalf("parse: %v", diags.Error())
+		}
+		res, diags := runTyped(t, "ci.yml", parsed.Body, typedOptions{})
+		var out []string
+		for _, e := range diags.Errs {
+			out = append(out, e.Code+": "+e.Msg)
+		}
+		for _, n := range res.Pipeline.Jobs["j"].Needs {
+			artifacts := n.Artifacts == nil || *n.Artifacts
+			out = append(out, fmt.Sprintf("need job=%q pipeline=%q project=%q artifacts=%v", n.Job, n.Pipeline, n.Project, artifacts))
+		}
+
+		return out
+	}
+	for _, body := range []string{"  script: [make]\n", "  trigger: g/p\n"} {
+		for _, key := range []string{"  needs: %s\n", "  rules:\n    - needs: %s\n"} {
+			for _, entry := range entries {
+				head := "build:\n  stage: build\n  script: [make]\nj:\n" + body
+				hash := head + fmt.Sprintf(key, entry)
+				list := head + fmt.Sprintf(key, "["+entry+"]")
+				if diff := cmp.Diff(answers(t, list), answers(t, hash)); diff != "" {
+					t.Errorf("%q (-list +hash):\n%s", hash, diff)
+				}
+			}
+		}
+	}
+}

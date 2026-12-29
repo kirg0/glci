@@ -17,6 +17,8 @@ const (
 	textExistsItems     = "config " + textArrayOfStrings
 	textMissingKeys     = "config missing required keys: "
 	textUnsupportedType = "has an unsupported type"
+	textNeedsForm       = "config can only be a hash or an array"
+	textNeedsEmptyHash  = "config can not be an empty hash"
 	textInvalidTypes    = "config uses invalid types: "
 	textVariableValue   = "variable definition must be either a string or a hash"
 	textEnvironmentName = "name can contain only letters, digits, '-', '_', '/', '$', '{', '}', '.', and spaces, but it cannot start or end with '/'"
@@ -92,7 +94,7 @@ func (t *typer) exists(entry yamlutil.Entry, k *schema.Key, here string) bool {
 }
 
 func ruleNeedsEntry(k *schema.Key) bool {
-	return k.Path == schema.SectionJob+"."+rulesKey+"."+needsKey
+	return k.Path == schema.SectionJob+"."+rulesKey+"."+needsKey || k.Path == workflowRulesPath+"."+needsKey
 }
 
 func jobNeedsEntry(k *schema.Key) bool {
@@ -190,10 +192,35 @@ func (t *typer) jobNeeds(entry yamlutil.Entry, here string) bool {
 	return t.needForms(entry, here, func(k needKeys) needVerdict { return k.jobVerdict(bridge) })
 }
 
+func (t *typer) needItems(n yamlutil.Node) ([]yamlutil.Node, bool) {
+	if items, isSequence := yamlutil.Sequence(n); isSequence {
+		return items, true
+	}
+	fields, isMapping := t.files.Mapping(t.file, n)
+	if !isMapping || len(fields) == 0 {
+		return nil, isMapping
+	}
+
+	return []yamlutil.Node{n}, true
+}
+
 func (t *typer) needForms(entry yamlutil.Entry, here string, verdict func(needKeys) needVerdict) bool {
-	items, isSeq := yamlutil.Sequence(entry.Value)
-	if !isSeq {
-		return true
+	items, isNeeds := t.needItems(entry.Value)
+	if !isNeeds {
+		if isNull(entry.Value) {
+			return true
+		}
+		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textNeedsForm)))
+
+		return false
+	}
+	if len(items) == 0 {
+		if _, isSeq := yamlutil.Sequence(entry.Value); isSeq {
+			return true
+		}
+		t.diags.Add(errs.New(checkSchema, position(entry.Pos), serverText(here, textNeedsEmptyHash)))
+
+		return false
 	}
 
 	cross := false
@@ -228,7 +255,7 @@ func (t *typer) upstreamNeed(fields []yamlutil.Entry) bool {
 	if !written {
 		return false
 	}
-	items, _ := yamlutil.Sequence(needs.Value)
+	items, _ := t.needItems(needs.Value)
 	for _, item := range items {
 		entries, isMapping := t.files.Mapping(t.file, item)
 		if !isMapping {

@@ -1,0 +1,12 @@
+mirrored:
+  trigger:
+    project: group/project
+    strategy: mirror
+depended:
+  trigger:
+    project: group/project
+    strategy: depend
+unset:
+  trigger:
+    project: group/project
+    strategy: null

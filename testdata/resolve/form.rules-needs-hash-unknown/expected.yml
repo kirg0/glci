@@ -1,0 +1,18 @@
+---
+stages:
+- ".pre"
+- build
+- test
+- ".post"
+build:
+  stage: build
+  script:
+  - echo
+j:
+  stage: test
+  script:
+  - echo
+  rules:
+  - if: "$CI_COMMIT_BRANCH"
+    needs:
+      foo: bar

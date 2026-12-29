@@ -74,9 +74,9 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				}
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"build", "deploy"}, Jobs: []baseline.Job{
-				{Name: "alpha", Stage: "build", When: "on_success", Needs: []baseline.Need{}},
-				{Name: "zeta", Stage: "build", When: "on_success", Needs: []baseline.Need{}},
-				{Name: "deploy", Stage: "deploy", When: "on_success", Needs: []baseline.Need{}},
+				{Name: "alpha", Stage: "build", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
+				{Name: "zeta", Stage: "build", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
+				{Name: "deploy", Stage: "deploy", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
 			}},
 		},
 		{
@@ -91,7 +91,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				return []model.ResolvedJob{rj}
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"test"}, Jobs: []baseline.Job{
-				{Name: "review", Stage: "test", When: "manual", AllowFailure: true, Needs: []baseline.Need{}},
+				{Name: "review", Stage: "test", When: "manual", AllowFailure: true, SchedulingType: "stage", Needs: []baseline.Need{}},
 			}},
 		},
 		{
@@ -100,7 +100,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 			created: true,
 			jobs:    func() []model.ResolvedJob { return countInstances(plainJob("build", "build"), 3, model.WhenOnSuccess) },
 			want: baseline.Entry{Key: key, Stages: []string{"build"}, Jobs: []baseline.Job{
-				{Name: "build", Stage: "build", When: "on_success", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "count", Total: 3}},
+				{Name: "build", Stage: "build", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "count", Total: 3}},
 			}},
 		},
 		{
@@ -111,7 +111,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				return matrixInstances(plainJob("unit", "test"), []string{"[mac, arm64]", "[linux, arm64]", "[linux, amd64]"}, map[string]bool{"[linux, arm64]": true})
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"test"}, Jobs: []baseline.Job{
-				{Name: "unit", Stage: "test", When: "on_success", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[mac, arm64]", "[linux, amd64]"}}},
+				{Name: "unit", Stage: "test", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[mac, arm64]", "[linux, amd64]"}}},
 			}},
 		},
 		{
@@ -122,7 +122,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				return matrixInstances(plainJob("unit", "test"), []string{"[mac]", "[linux]"}, map[string]bool{"[mac]": true})
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"test"}, Jobs: []baseline.Job{
-				{Name: "unit", Stage: "test", When: "on_success", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[linux]"}}},
+				{Name: "unit", Stage: "test", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[linux]"}}},
 			}},
 		},
 		{
@@ -143,7 +143,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				return []model.ResolvedJob{rj}
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"deploy"}, Jobs: []baseline.Job{
-				{Name: "deploy", Stage: "deploy", When: "on_success", Needs: []baseline.Need{
+				{Name: "deploy", Stage: "deploy", When: "on_success", SchedulingType: "dag", Needs: []baseline.Need{
 					{Job: "build 1/2", Artifacts: true},
 					{Job: "build 2/2", Artifacts: false},
 					{Job: "unit: [mac]", Optional: true, Artifacts: true},
@@ -161,7 +161,7 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				return []model.ResolvedJob{resolved(plainJob("build", "build"), model.WhenOnSuccess), nightly}
 			},
 			want: baseline.Entry{Key: key, Stages: []string{"build"}, Jobs: []baseline.Job{
-				{Name: "build", Stage: "build", When: "on_success", Needs: []baseline.Need{}},
+				{Name: "build", Stage: "build", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
 			}},
 		},
 		{
@@ -175,8 +175,8 @@ func TestSnapshotRecordsTheComposition(t *testing.T) {
 				}
 			},
 			want: baseline.Entry{Key: key, Stages: []string{".pre", "build"}, Jobs: []baseline.Job{
-				{Name: "prepare", Stage: ".pre", When: "on_success", Needs: []baseline.Need{}},
-				{Name: "build", Stage: "build", When: "on_success", Needs: []baseline.Need{}},
+				{Name: "prepare", Stage: ".pre", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
+				{Name: "build", Stage: "build", When: "on_success", SchedulingType: "stage", Needs: []baseline.Need{}},
 			}},
 		},
 		{
@@ -297,10 +297,10 @@ func sampleFile() baseline.File {
 			Key:    baseline.Key{Fixture: ptr("fx/mr <eu>.yml"), Profile: "src=merge_request_event,ref=main"},
 			Stages: []string{"build", "test"},
 			Jobs: []baseline.Job{
-				{Name: "build", Stage: "build", When: "on_success", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "count", Total: 2}},
+				{Name: "build", Stage: "build", When: "on_success", Needs: []baseline.Need{}, Parallel: &baseline.Parallel{Kind: "count", Total: 2}, SchedulingType: "stage"},
 				{Name: "unit & lint", Stage: "test", When: "manual", AllowFailure: true,
 					Needs:    []baseline.Need{{Job: "build 1/2", Optional: true, Artifacts: false}},
-					Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[linux, amd64]", "[linux, arm64]"}}},
+					Parallel: &baseline.Parallel{Kind: "matrix", Instances: []string{"[linux, amd64]", "[linux, arm64]"}}, SchedulingType: "dag"},
 			},
 		},
 		emptyEntry(nil, "default"),
@@ -335,7 +335,8 @@ const sampleText = `{
           "parallel": {
             "kind": "count",
             "total": 2
-          }
+          },
+          "scheduling_type": "stage"
         },
         {
           "name": "unit & lint",
@@ -355,7 +356,8 @@ const sampleText = `{
               "[linux, amd64]",
               "[linux, arm64]"
             ]
-          }
+          },
+          "scheduling_type": "dag"
         }
       ]
     }

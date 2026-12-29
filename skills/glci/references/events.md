@@ -213,7 +213,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `removed` | array of objects | what the baseline has and the run does not, with the fields of `added`; always an array |
 | `changed` | array of objects | what differs; always an array |
 | `changed[].job` | string | the job; absent for `stages` |
-| `changed[].field` | string | `stages`, `stage`, `when`, `allow_failure`, `parallel`, `needs.optional` or `needs.artifacts` |
+| `changed[].field` | string | `stages`, `stage`, `when`, `allow_failure`, `parallel`, `scheduling_type`, `needs.optional` or `needs.artifacts`. A baseline written without `scheduling_type` is not compared on it |
 | `changed[].need` | string | `needs.optional` and `needs.artifacts`: the job that is needed; absent otherwise |
 | `changed[].from` | string | the value in the baseline |
 | `changed[].to` | string | the value in the run |

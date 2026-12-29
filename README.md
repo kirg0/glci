@@ -172,7 +172,8 @@ flags.
 ### Composition baseline
 
 Validity does not catch a renamed job or a lost `needs` edge: both are valid. The baseline
-records which jobs every fixture gets, with their stages, `needs`, `when` and `allow_failure`,
+records which jobs every fixture gets, with their stages, `needs`, `scheduling_type`, `when` and
+`allow_failure`,
 and a later run compares against it.
 
 ```sh

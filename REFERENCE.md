@@ -324,12 +324,12 @@ checks:
 | `gitlab.token_secret` | secret name | the token for that instance, by its name in `secrets:`; without it the requests are anonymous |
 | `gitlab.version` | string | target GitLab version: decides which keywords and limits apply. Without it glci uses the newest version it knows and `cfg.version` says so. `--gitlab-version` overrides it |
 | `gitlab.limits.ci_max_includes` | integer | maximum number of includes, default 150 |
-| `gitlab.limits.ci_needs_size_limit` | integer | maximum number of `needs` of a job, default 50 |
+| `gitlab.limits.ci_needs_size_limit` | integer | maximum number of `needs` of a job, default 50; `0` allows none |
 | `gitlab.limits.ci_max_total_yaml_size_bytes` | integer | maximum total size of all included files |
 | `gitlab.limits.max_yaml_size_bytes` | integer | maximum size of one YAML document in bytes, default 2097152 |
 | `gitlab.limits.max_yaml_depth` | integer | maximum nesting depth of one YAML document, default 100 |
-| `gitlab.limits.dotenv_variables` | integer | maximum number of variables in `reports:dotenv`, default 20 |
-| `gitlab.limits.dotenv_size` | integer | maximum size of `reports:dotenv` in bytes, default 5120 |
+| `gitlab.limits.dotenv_variables` | integer | maximum number of variables in `reports:dotenv`, default 20; `0` allows none |
+| `gitlab.limits.dotenv_size` | integer | maximum size of `reports:dotenv` in bytes, default 5120; `0` allows none |
 | `gitlab.limits.max_artifacts_size` | integer | maximum artifact archive of a job in MB, default 100 |
 
 The limits are settings of an instance; set them when yours differ from the defaults of the
@@ -1022,7 +1022,7 @@ value of that key.
 | `removed` | array of objects | what the baseline has and the run does not, with the fields of `added`; always an array |
 | `changed` | array of objects | what differs; always an array |
 | `changed[].job` | string | the job; absent for `stages` |
-| `changed[].field` | string | `stages`, `stage`, `when`, `allow_failure`, `parallel`, `needs.optional` or `needs.artifacts` |
+| `changed[].field` | string | `stages`, `stage`, `when`, `allow_failure`, `parallel`, `scheduling_type`, `needs.optional` or `needs.artifacts`. A baseline written without `scheduling_type` is not compared on it |
 | `changed[].need` | string | `needs.optional` and `needs.artifacts`: the job that is needed; absent otherwise |
 | `changed[].from` | string | the value in the baseline |
 | `changed[].to` | string | the value in the run |

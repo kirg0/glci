@@ -17,7 +17,8 @@
           "when": "on_success",
           "allow_failure": false,
           "needs": [],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "stage"
         },
         {
           "name": "test",
@@ -31,7 +32,8 @@
               "artifacts": true
             }
           ],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "dag"
         }
       ]
     },
@@ -49,7 +51,8 @@
           "when": "on_success",
           "allow_failure": false,
           "needs": [],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "stage"
         },
         {
           "name": "test",
@@ -63,7 +66,8 @@
               "artifacts": true
             }
           ],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "dag"
         }
       ]
     },
@@ -81,7 +85,8 @@
           "when": "on_success",
           "allow_failure": false,
           "needs": [],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "stage"
         },
         {
           "name": "test",
@@ -95,7 +100,8 @@
               "artifacts": true
             }
           ],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "dag"
         }
       ]
     }

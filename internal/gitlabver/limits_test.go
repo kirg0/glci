@@ -16,10 +16,10 @@ func TestDefaultLimitsAreTheDocumentedNumbers(t *testing.T) {
 
 	want := gitlabver.Limits{
 		CIMaxIncludes:           150,
-		CINeedsSizeLimit:        50,
+		CINeedsSizeLimit:        new(50),
 		CIMaxTotalYAMLSizeBytes: 314_572_800,
-		DotenvVariables:         20,
-		DotenvSize:              5120,
+		DotenvVariables:         new(20),
+		DotenvSize:              new(int64(5120)),
 		MaxArtifactsSize:        100,
 		MaxYAMLSizeBytes:        2_097_152,
 		MaxYAMLDepth:            100,
@@ -74,10 +74,10 @@ func TestLimitDefaultsCarryTheirClassAndTheirProvenance(t *testing.T) {
 		limits := gitlabver.DefaultLimits()
 		byKey := map[string]int64{
 			"ci_max_includes":              int64(limits.CIMaxIncludes),
-			"ci_needs_size_limit":          int64(limits.CINeedsSizeLimit),
+			"ci_needs_size_limit":          int64(*limits.CINeedsSizeLimit),
 			"ci_max_total_yaml_size_bytes": limits.CIMaxTotalYAMLSizeBytes,
-			"dotenv_variables":             int64(limits.DotenvVariables),
-			"dotenv_size":                  limits.DotenvSize,
+			"dotenv_variables":             int64(*limits.DotenvVariables),
+			"dotenv_size":                  *limits.DotenvSize,
 			"max_artifacts_size":           int64(limits.MaxArtifactsSize),
 			"max_yaml_size_bytes":          limits.MaxYAMLSizeBytes,
 			"max_yaml_depth":               int64(limits.MaxYAMLDepth),
@@ -166,7 +166,7 @@ func TestMatrixLimitIsAConstantOfGitLabAndNotAKeyOfGitlabLimits(t *testing.T) {
 
 		target, failures := gitlabver.Resolve(gitlabver.Sources{
 			Flag:   "17.11",
-			Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: 1, CIMaxTotalYAMLSizeBytes: 1},
+			Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: new(1), CIMaxTotalYAMLSizeBytes: 1},
 		})
 		if len(failures) != 0 {
 			t.Fatalf("Resolve reported %s", renderFailures(failures))
@@ -193,7 +193,7 @@ func TestRulePathsLimitIsAConstantOfGitLabAndNotAKeyOfGitlabLimits(t *testing.T)
 
 	target, failures := gitlabver.Resolve(gitlabver.Sources{
 		Flag:   "17.11",
-		Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: 1, CIMaxTotalYAMLSizeBytes: 1},
+		Limits: gitlabver.Limits{CIMaxIncludes: 1, CINeedsSizeLimit: new(1), CIMaxTotalYAMLSizeBytes: 1},
 	})
 	if len(failures) != 0 {
 		t.Fatalf("Resolve reported %s", renderFailures(failures))
@@ -229,18 +229,18 @@ func TestWithDefaultsFillsInWhatTheProjectDidNotState(t *testing.T) {
 		},
 		{
 			name:   "everything_stated",
-			stated: gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: 10, CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: 5, DotenvSize: 2048, MaxArtifactsSize: 7, MaxYAMLSizeBytes: 4096, MaxYAMLDepth: 20},
-			want:   gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: 10, CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: 5, DotenvSize: 2048, MaxArtifactsSize: 7, MaxYAMLSizeBytes: 4096, MaxYAMLDepth: 20},
+			stated: gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: new(10), CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: new(5), DotenvSize: new(int64(2048)), MaxArtifactsSize: 7, MaxYAMLSizeBytes: 4096, MaxYAMLDepth: 20},
+			want:   gitlabver.Limits{CIMaxIncludes: 30, CINeedsSizeLimit: new(10), CIMaxTotalYAMLSizeBytes: 1024, DotenvVariables: new(5), DotenvSize: new(int64(2048)), MaxArtifactsSize: 7, MaxYAMLSizeBytes: 4096, MaxYAMLDepth: 20},
 		},
 		{
 			name:   "dotenv_keys_stated_the_rest_defaulted",
-			stated: gitlabver.Limits{DotenvVariables: 40, DotenvSize: 10240, MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
-			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: 40, DotenvSize: 10240, MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
+			stated: gitlabver.Limits{DotenvVariables: new(40), DotenvSize: new(int64(10240)), MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: new(40), DotenvSize: new(int64(10240)), MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
 		},
 		{
 			name:   "one_key_stated_the_rest_defaulted",
-			stated: gitlabver.Limits{CINeedsSizeLimit: 7},
-			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: 7, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
+			stated: gitlabver.Limits{CINeedsSizeLimit: new(7)},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: new(7), CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
 		},
 		{
 			name:   "a_larger_number_than_the_default_is_the_corporate_instance_case",
@@ -249,7 +249,7 @@ func TestWithDefaultsFillsInWhatTheProjectDidNotState(t *testing.T) {
 		},
 		{
 			name:   "a_negative_number_is_not_stated",
-			stated: gitlabver.Limits{CIMaxIncludes: -1, CINeedsSizeLimit: -50, CIMaxTotalYAMLSizeBytes: -1, DotenvVariables: -1, DotenvSize: -1, MaxArtifactsSize: -1, MaxYAMLSizeBytes: -1, MaxYAMLDepth: -1},
+			stated: gitlabver.Limits{CIMaxIncludes: -1, CINeedsSizeLimit: new(-50), CIMaxTotalYAMLSizeBytes: -1, DotenvVariables: new(-1), DotenvSize: new(int64(-1)), MaxArtifactsSize: -1, MaxYAMLSizeBytes: -1, MaxYAMLDepth: -1},
 			want:   defaults,
 		},
 		{
@@ -258,9 +258,14 @@ func TestWithDefaultsFillsInWhatTheProjectDidNotState(t *testing.T) {
 			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: defaults.CINeedsSizeLimit, CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: defaults.DotenvVariables, DotenvSize: defaults.DotenvSize, MaxArtifactsSize: 1, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
 		},
 		{
-			name:   "zero_is_not_stated_either",
-			stated: gitlabver.Limits{CIMaxIncludes: 0, CINeedsSizeLimit: 0, CIMaxTotalYAMLSizeBytes: 0},
+			name:   "zero_is_not_stated_for_the_instance_settings",
+			stated: gitlabver.Limits{CIMaxIncludes: 0, CIMaxTotalYAMLSizeBytes: 0, MaxArtifactsSize: 0, MaxYAMLSizeBytes: 0, MaxYAMLDepth: 0},
 			want:   defaults,
+		},
+		{
+			name:   "zero_forbids_the_three_plan_limits",
+			stated: gitlabver.Limits{CINeedsSizeLimit: new(0), DotenvVariables: new(0), DotenvSize: new(int64(0))},
+			want:   gitlabver.Limits{CIMaxIncludes: defaults.CIMaxIncludes, CINeedsSizeLimit: new(0), CIMaxTotalYAMLSizeBytes: defaults.CIMaxTotalYAMLSizeBytes, DotenvVariables: new(0), DotenvSize: new(int64(0)), MaxArtifactsSize: defaults.MaxArtifactsSize, MaxYAMLSizeBytes: defaults.MaxYAMLSizeBytes, MaxYAMLDepth: defaults.MaxYAMLDepth},
 		},
 	}
 

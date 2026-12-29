@@ -1,0 +1,4 @@
+j:
+  trigger:
+    project: group/project
+    strategy: other

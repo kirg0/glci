@@ -62,3 +62,47 @@ func TestJobBridge(t *testing.T) {
 		})
 	}
 }
+
+func TestResolvedJobDAG(t *testing.T) {
+	t.Parallel()
+
+	upstream := model.Need{Pipeline: "zzz/up"}
+	local := model.Need{Job: "a"}
+	cross := model.Need{Job: "a", Pipeline: "$X"}
+	tests := []struct {
+		name    string
+		trigger bool
+		script  bool
+		needs   []model.Need
+		want    bool
+	}{
+		{name: "a job without needs", script: true},
+		{name: "a job with an empty needs", script: true, needs: []model.Need{}, want: true},
+		{name: "a job with a need", script: true, needs: []model.Need{local}, want: true},
+		{name: "a job with a cross pipeline need alone", script: true, needs: []model.Need{cross}, want: true},
+		{name: "a job that is no bridge with a pipeline need", script: true, needs: []model.Need{upstream}, want: true},
+		{name: "a bridge without needs", trigger: true},
+		{name: "a bridge with an empty needs", trigger: true, needs: []model.Need{}, want: true},
+		{name: "a bridge with a need", trigger: true, needs: []model.Need{local}, want: true},
+		{name: "a bridge with a pipeline need", trigger: true, needs: []model.Need{upstream}},
+		{name: "a bridge with a pipeline need and a job need", trigger: true, needs: []model.Need{upstream, local}},
+		{name: "a bridge by its pipeline need alone", needs: []model.Need{upstream}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			job := &model.Job{Needs: tc.needs}
+			if tc.trigger {
+				job.Trigger = &model.Trigger{}
+			}
+			if tc.script {
+				job.Script = []string{"make"}
+			}
+			rj := model.ResolvedJob{Job: job, EffectiveNeeds: tc.needs}
+			if got := rj.DAG(); got != tc.want {
+				t.Errorf("DAG() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

@@ -17,10 +17,10 @@ const rulePathsLimit = 50
 
 type Limits struct {
 	CIMaxIncludes           int
-	CINeedsSizeLimit        int
+	CINeedsSizeLimit        *int
 	CIMaxTotalYAMLSizeBytes int64
-	DotenvVariables         int
-	DotenvSize              int64
+	DotenvVariables         *int
+	DotenvSize              *int64
 	MaxArtifactsSize        int
 	MaxYAMLSizeBytes        int64
 	MaxYAMLDepth            int
@@ -29,10 +29,10 @@ type Limits struct {
 func DefaultLimits() Limits {
 	return Limits{
 		CIMaxIncludes:           defaultCIMaxIncludes,
-		CINeedsSizeLimit:        defaultCINeedsSizeLimit,
+		CINeedsSizeLimit:        new(defaultCINeedsSizeLimit),
 		CIMaxTotalYAMLSizeBytes: defaultCIMaxTotalYAMLSizeBytes,
-		DotenvVariables:         defaultDotenvVariables,
-		DotenvSize:              defaultDotenvSize,
+		DotenvVariables:         new(defaultDotenvVariables),
+		DotenvSize:              new(int64(defaultDotenvSize)),
 		MaxArtifactsSize:        defaultMaxArtifactsSize,
 		MaxYAMLSizeBytes:        defaultMaxYAMLSizeBytes,
 		MaxYAMLDepth:            defaultMaxYAMLDepth,
@@ -44,16 +44,16 @@ func (l Limits) WithDefaults() Limits {
 	if l.CIMaxIncludes > 0 {
 		out.CIMaxIncludes = l.CIMaxIncludes
 	}
-	if l.CINeedsSizeLimit > 0 {
+	if stated(l.CINeedsSizeLimit) {
 		out.CINeedsSizeLimit = l.CINeedsSizeLimit
 	}
 	if l.CIMaxTotalYAMLSizeBytes > 0 {
 		out.CIMaxTotalYAMLSizeBytes = l.CIMaxTotalYAMLSizeBytes
 	}
-	if l.DotenvVariables > 0 {
+	if stated(l.DotenvVariables) {
 		out.DotenvVariables = l.DotenvVariables
 	}
-	if l.DotenvSize > 0 {
+	if stated(l.DotenvSize) {
 		out.DotenvSize = l.DotenvSize
 	}
 	if l.MaxArtifactsSize > 0 {
@@ -66,6 +66,11 @@ func (l Limits) WithDefaults() Limits {
 		out.MaxYAMLDepth = l.MaxYAMLDepth
 	}
 	return out
+}
+
+// Zero in a plan limit is GitLab's own ban, not an absent key
+func stated[T int | int64](limit *T) bool {
+	return limit != nil && *limit >= 0
 }
 
 type LimitClass int

@@ -294,3 +294,49 @@ func TestNeedNameLength(t *testing.T) {
 		})
 	}
 }
+
+func TestNeedsLimitOfZeroForbidsNeeds(t *testing.T) {
+	t.Parallel()
+
+	const refusal = "j: one job can only need 0 others, but you have listed 1. See needs keyword documentation for more details"
+	const zero = "version: 1\ngitlab:\n  limits:\n    ci_needs_size_limit: 0\n"
+	tests := []struct {
+		name   string
+		config string
+		needs  string
+		want   string
+	}{
+		{name: "one need under zero", config: zero, needs: "  needs: [build]\n", want: refusal},
+		{name: "an empty needs under zero", config: zero, needs: "  needs: []\n"},
+		{name: "a cross pipeline need alone under zero", config: zero, needs: "  needs: [{pipeline: $PARENT_PIPELINE_ID, job: x}]\n"},
+		{name: "the key left out keeps the default", config: "version: 1\ngitlab:\n  limits:\n    ci_max_includes: 100\n", needs: "  needs: [build]\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeRepo(t, map[string]string{
+				".glci/config.yml": tc.config,
+				needsFile:          "stages: [build, test]\nbuild:\n  stage: build\n  script: [make]\nj:\n  stage: test\n  script: [make]\n" + tc.needs,
+			})
+			res, err := app.List(context.Background(), app.LintOptions{
+				File: needsFile, Root: root, NoGit: true,
+				ProfileInput: app.ProfileInput{Profile: "default", Source: "push", Ref: "main"},
+			}, emitter(&recorder{}))
+			if err != nil {
+				t.Fatalf("List returned an environment error: %v", err)
+			}
+			var got []string
+			for _, e := range res.Diags.Errs {
+				got = append(got, e.Msg)
+			}
+			var want []string
+			if tc.want != "" {
+				want = []string{tc.want}
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("errors of list (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

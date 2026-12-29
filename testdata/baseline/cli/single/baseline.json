@@ -19,7 +19,8 @@
           "when": "on_success",
           "allow_failure": false,
           "needs": [],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "stage"
         },
         {
           "name": "compile",
@@ -30,7 +31,8 @@
           "parallel": {
             "kind": "count",
             "total": 2
-          }
+          },
+          "scheduling_type": "stage"
         },
         {
           "name": "check-style",
@@ -54,7 +56,8 @@
               "artifacts": true
             }
           ],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "dag"
         },
         {
           "name": "unit",
@@ -69,7 +72,8 @@
               "[mac, amd64]",
               "[linux, arm64]"
             ]
-          }
+          },
+          "scheduling_type": "stage"
         },
         {
           "name": "deploy",
@@ -88,7 +92,8 @@
               "artifacts": true
             }
           ],
-          "parallel": null
+          "parallel": null,
+          "scheduling_type": "dag"
         }
       ]
     }

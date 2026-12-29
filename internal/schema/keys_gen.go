@@ -1259,7 +1259,7 @@ func keyData() data {
 		{
 			Path:  "top.workflow.rules.needs",
 			State: StateAccepted,
-			Forms: FormSeq,
+			Forms: FormSeq | FormMap,
 			Doc:   "needs a workflow rule takes and does nothing with",
 			Note:  "allowed by workflow.rb at v18.11.9-ee because the rule shares the job rule's keys (issue 436473); no effect on the pipeline; see ADR-0175",
 		},
@@ -1963,7 +1963,7 @@ func keyData() data {
 		{
 			Path:    "job.needs",
 			State:   StateSupported,
-			Forms:   FormSeq,
+			Forms:   FormSeq | FormMap,
 			Element: "need",
 			Bridge:  true,
 			Doc:     "jobs this one waits for, which also takes it out of stage order",
@@ -2326,7 +2326,7 @@ func keyData() data {
 		{
 			Path:    "job.rules.needs",
 			State:   StateSupported,
-			Forms:   FormSeq,
+			Forms:   FormSeq | FormMap,
 			Since:   gitlabver.New(16, 2, 0),
 			Element: "need",
 			Doc:     "needs replaced by the matching rule",
@@ -2593,10 +2593,15 @@ func keyData() data {
 			Doc:   "branch of the downstream pipeline",
 		},
 		{
-			Path:  "job.trigger.strategy",
-			State: StateSupported,
-			Forms: FormScalar,
-			Doc:   "whether this job waits for the downstream pipeline",
+			Path:      "job.trigger.strategy",
+			State:     StateSupported,
+			Forms:     FormScalar,
+			Values:    []string{"depend", "mirror"},
+			ValueText: ValueShouldBe,
+			ValueType: TypeString,
+			Attribute: true,
+			Doc:       "whether this job waits for the downstream pipeline",
+			Note:      "lib/gitlab/ci/config/entry/trigger.rb: type: String and inclusion in %w[depend mirror], measured on 18.11.9; mirror is gated by gitlabver.FeatTriggerStrategyMirror",
 		},
 		{
 			Path:    "job.trigger.include",

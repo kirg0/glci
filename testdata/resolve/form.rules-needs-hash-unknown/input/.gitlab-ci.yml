@@ -1,0 +1,10 @@
+stages: [build, test]
+build:
+  stage: build
+  script: [echo]
+j:
+  stage: test
+  script: [echo]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      needs: {foo: bar}

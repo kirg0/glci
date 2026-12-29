@@ -1066,7 +1066,7 @@ keys:
             note: "allowed by workflow.rb at v18.11.9-ee because the rule shares the job rule's keys (issue 436473); no effect on the pipeline; see ADR-0175"
           - path: top.workflow.rules.needs
             state: accepted
-            forms: [seq]
+            forms: [seq, map]
             doc: "needs a workflow rule takes and does nothing with"
             note: "allowed by workflow.rb at v18.11.9-ee because the rule shares the job rule's keys (issue 436473); no effect on the pipeline; see ADR-0175"
           - path: top.workflow.rules.auto_cancel
@@ -1614,7 +1614,7 @@ keys:
 
   - path: job.needs
     state: supported
-    forms: [seq]
+    forms: [seq, map]
     bridge: true
     element: need
     doc: "jobs this one waits for, which also takes it out of stage order"
@@ -1946,7 +1946,7 @@ keys:
         doc: "variables set for the job when the rule matches"
       - path: job.rules.needs
         state: supported
-        forms: [seq]
+        forms: [seq, map]
         element: need
         since: "16.2"
         doc: "needs replaced by the matching rule"
@@ -2151,7 +2151,12 @@ keys:
       - path: job.trigger.strategy
         state: supported
         forms: [scalar]
+        values: [depend, mirror]
+        value_text: should_be
+        value_type: string
+        attribute: true
         doc: "whether this job waits for the downstream pipeline"
+        note: "lib/gitlab/ci/config/entry/trigger.rb: type: String and inclusion in %w[depend mirror], measured on 18.11.9; mirror is gated by gitlabver.FeatTriggerStrategyMirror"
       - path: job.trigger.include
         state: supported
         forms: [scalar, seq, map]

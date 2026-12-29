@@ -27,7 +27,7 @@ type graphCase struct {
 	Src        string           `yaml:"src"`
 	Vars       []workflowVar    `yaml:"vars"`
 	Phase9     bool             `yaml:"phase9"`
-	Limit      int              `yaml:"limit"`
+	Limit      *int             `yaml:"limit"`
 	Upstream   *[]graphDiagWant `yaml:"upstream"`
 	Rules      []graphDiagWant  `yaml:"rules"`
 	Want       graphWant        `yaml:"want"`

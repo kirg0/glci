@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/yamlutil"
@@ -364,4 +366,29 @@ func sequenceOfStrings(t *testing.T, value any) []string {
 	}
 
 	return out
+}
+
+func TestDumpMergedKeepsAHashOfNeedsAHash(t *testing.T) {
+	t.Parallel()
+
+	file := write(t, "ci.yml", "stages: [build, test]\na:\n  stage: build\n  script: [x]\nj:\n  stage: test\n  script: [x]\n  needs: {job: a}\n  rules:\n    - when: always\n      needs: {job: a, artifacts: false}\n")
+
+	res, err := app.Dump(context.Background(), app.DumpOptions{
+		LintOptions: app.LintOptions{File: file},
+		Form:        app.FormMerged,
+	}, emitter(&recorder{}))
+	if err != nil {
+		t.Fatalf("Dump: %v", err)
+	}
+	if res.Failed() {
+		t.Fatalf("diagnostics = %v, want none", res.Diags.Error())
+	}
+	j := mappingAt(t, reparse(t, res.Document), "j")
+	if diff := cmp.Diff(map[string]any{"job": "a"}, j["needs"]); diff != "" {
+		t.Errorf("needs of the job (-want +got):\n%s", diff)
+	}
+	want := []any{map[string]any{"when": "always", "needs": map[string]any{"job": "a", "artifacts": false}}}
+	if diff := cmp.Diff(want, j["rules"]); diff != "" {
+		t.Errorf("rules of the job (-want +got):\n%s", diff)
+	}
 }

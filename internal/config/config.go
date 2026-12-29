@@ -30,14 +30,14 @@ type GitLab struct {
 }
 
 type Limits struct {
-	CIMaxIncludes           int   `yaml:"ci_max_includes"`
-	CINeedsSizeLimit        int   `yaml:"ci_needs_size_limit"`
-	CIMaxTotalYAMLSizeBytes int64 `yaml:"ci_max_total_yaml_size_bytes"`
-	DotenvVariables         int   `yaml:"dotenv_variables"`
-	DotenvSize              int64 `yaml:"dotenv_size"`
-	MaxArtifactsSize        int   `yaml:"max_artifacts_size"`
-	MaxYAMLSizeBytes        int64 `yaml:"max_yaml_size_bytes"`
-	MaxYAMLDepth            int   `yaml:"max_yaml_depth"`
+	CIMaxIncludes           int    `yaml:"ci_max_includes"`
+	CINeedsSizeLimit        *int   `yaml:"ci_needs_size_limit"`
+	CIMaxTotalYAMLSizeBytes int64  `yaml:"ci_max_total_yaml_size_bytes"`
+	DotenvVariables         *int   `yaml:"dotenv_variables"`
+	DotenvSize              *int64 `yaml:"dotenv_size"`
+	MaxArtifactsSize        int    `yaml:"max_artifacts_size"`
+	MaxYAMLSizeBytes        int64  `yaml:"max_yaml_size_bytes"`
+	MaxYAMLDepth            int    `yaml:"max_yaml_depth"`
 }
 
 type Include struct {

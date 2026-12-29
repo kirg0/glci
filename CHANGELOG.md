@@ -18,6 +18,9 @@ which change needs a major, minor or patch release, is described in
 - `jobs[].scheduling_type` in `pipeline_resolved`: `dag` or `stage`, as in GitLab. It tells a job
   with `needs: []`, which starts at once, from a job without `needs`, which waits for the earlier
   stages.
+- `jobs[].scheduling_type` in the composition baseline, and `scheduling_type` as a value of
+  `changed[].field` in `baseline_diff`. A change between `needs: []` and no `needs` is now a
+  difference, with code 6. A baseline written by an earlier release is not compared on the field.
 - `glci graph --format ascii`: the graph as a text list, a line per job with the jobs it waits
   for. The edges are the ones `dot` and `mermaid` draw.
 - `--output json`, `--output json-brief` and `--json PATH` with `glci graph`. The graph stays on
@@ -67,6 +70,16 @@ which change needs a major, minor or patch release, is described in
 - Security: a host with a letter outside ASCII could pass `allow_secret_hosts`. `gİtlab.corp`
   matched `gitlab.corp`, although the request goes to another host. A redirect to such a host
   also kept the headers that hold secrets.
+- A trigger job with `needs:pipeline` waits for the earlier stages in `glci graph` and
+  `glci run`, as in GitLab. It used to count as a `needs` job.
+- `gitlab.limits.ci_needs_size_limit`, `dotenv_variables` and `dotenv_size` set to `0` allow
+  nothing, as in GitLab. `0` used to mean the default.
+- `trigger:strategy` accepts only `depend` and `mirror`, and `mirror` only from GitLab 18.2.
+  Other values used to pass.
+- `needs` written as a mapping, such as `needs: {job: build}`, is one need, also in
+  `rules:needs` and `workflow:rules:needs`. `glci` used to refuse it.
+- `workflow:rules:needs` refuses the entries that GitLab refuses, as `rules:needs` does. Any list
+  used to pass.
 
 ## [1.4.0] - 2026-12-28
 

@@ -1,0 +1,28 @@
+stages: [build, test]
+build:
+  stage: build
+  script: [echo]
+job:
+  stage: test
+  script: [echo]
+  needs: {job: build}
+bridge:
+  stage: test
+  trigger: group/project
+  needs: {job: build}
+job_artifacts:
+  stage: test
+  script: [echo]
+  needs: {job: build, artifacts: false}
+bridge_artifacts:
+  stage: test
+  trigger: group/project
+  needs: {job: build, artifacts: false}
+job_null:
+  stage: test
+  script: [echo]
+  needs: null
+bridge_null:
+  stage: test
+  trigger: group/project
+  needs: null

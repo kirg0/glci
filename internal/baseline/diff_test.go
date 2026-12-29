@@ -37,6 +37,8 @@ type jobRow struct {
 	AllowFailure bool         `yaml:"allow_failure"`
 	Needs        []needRow    `yaml:"needs"`
 	Parallel     *parallelRow `yaml:"parallel"`
+
+	SchedulingType string `yaml:"scheduling_type"`
 }
 
 type needRow struct {
@@ -117,7 +119,7 @@ func entriesOf(rows []entryRow) []baseline.Entry {
 			e.Stages = []string{}
 		}
 		for _, j := range r.Jobs {
-			job := baseline.Job{Name: j.Name, Stage: j.Stage, When: j.When, AllowFailure: j.AllowFailure, Needs: []baseline.Need{}}
+			job := baseline.Job{Name: j.Name, Stage: j.Stage, When: j.When, AllowFailure: j.AllowFailure, Needs: []baseline.Need{}, SchedulingType: j.SchedulingType}
 			for _, n := range j.Needs {
 				job.Needs = append(job.Needs, baseline.Need{Job: n.Job, Optional: n.Optional, Artifacts: n.Artifacts})
 			}

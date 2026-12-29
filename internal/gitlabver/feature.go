@@ -19,6 +19,7 @@ const (
 	FeatInputsRules
 	FeatInputsStringAnyValue
 	FeatComponentNameDot
+	FeatTriggerStrategyMirror
 
 	featureCount
 )
@@ -100,6 +101,11 @@ func featureTable() []FeatureInfo {
 			Syntax: "a dot in a CI/CD component name",
 			Since:  New(19, 2, 0),
 			Note:   `gitlab-org/gitlab 8baf5438 "Allow dots in CI/CD component template filenames", !243843, merged 2026-07-06; no feature flag; first tag carrying it v19.2.0-ee; v18.11.9-ee components_project.rb:10 TEMPLATE_PATH_REGEX '^templates\/[\w-]+(?:\/template)?\.yml$'`,
+		},
+		FeatTriggerStrategyMirror: {
+			Syntax: "trigger:strategy: mirror",
+			Since:  New(18, 2, 0),
+			Note:   "lib/gitlab/ci/config/entry/trigger.rb: at v18.1.0-ee the entry takes depend alone, at v18.2.0-ee it takes depend and mirror",
 		},
 	}
 }

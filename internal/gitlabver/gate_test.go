@@ -192,6 +192,14 @@ func TestEveryEstablishedBoundaryGatesBelowItselfAndNotAtItself(t *testing.T) {
 			at:      "19.2",
 			wantMsg: "a dot in a CI/CD component name is available since GitLab 19.2, target version is 18.11",
 		},
+		{
+			name:    "trigger_strategy_mirror",
+			feature: gitlabver.FeatTriggerStrategyMirror,
+			since:   "18.2",
+			below:   "18.1",
+			at:      "18.2",
+			wantMsg: "trigger:strategy: mirror is available since GitLab 18.2, target version is 18.1",
+		},
 	}
 
 	if len(cases) != len(gitlabver.Features()) {
@@ -407,6 +415,7 @@ func TestFeaturesIsTheWholeTableAndNothingElse(t *testing.T) {
 		gitlabver.FeatInputsRules,
 		gitlabver.FeatInputsStringAnyValue,
 		gitlabver.FeatComponentNameDot,
+		gitlabver.FeatTriggerStrategyMirror,
 	}
 	if diff := cmp.Diff(want, gitlabver.Features()); diff != "" {
 		t.Errorf("Features() (-want +got): the list is the feature table of feature.go, in declaration order.\n"+

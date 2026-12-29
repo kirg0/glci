@@ -1,6 +1,7 @@
 package gitlabver_test
 
 import (
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -171,7 +172,7 @@ func TestResolveAlwaysReturnsAUsableTarget(t *testing.T) {
 		if target.Version.IsZero() {
 			t.Errorf("Resolve(%+v) returned the zero version; a caller would then gate everything away silently", sources)
 		}
-		if target.Limits != gitlabver.DefaultLimits() {
+		if !reflect.DeepEqual(target.Limits, gitlabver.DefaultLimits()) {
 			t.Errorf("Resolve(%+v) returned limits %+v, want the defaults %+v even when no version could be read",
 				sources, target.Limits, gitlabver.DefaultLimits())
 		}
@@ -189,7 +190,7 @@ func TestResolveMergesTheStatedLimitsWithTheDefaults(t *testing.T) {
 
 	want := gitlabver.DefaultLimits()
 	want.CIMaxIncludes = 20
-	if target.Limits != want {
+	if !reflect.DeepEqual(target.Limits, want) {
 		t.Errorf("Resolve merged the limits into %+v, want %+v: what the project stated wins, the rest comes from the defaults (SPEC §9.9)",
 			target.Limits, want)
 	}

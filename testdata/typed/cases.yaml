@@ -2607,3 +2607,512 @@
   warnings:
     - {code: cfg.accepted, line: 3}
     - {code: cfg.accepted, line: 6}
+
+# --- needs written as one hash ---
+
+- name: needs of a job written as a hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {job: build}
+
+- name: needs of a job written as a hash with artifacts
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {job: build, artifacts: false}
+
+- name: needs of a job written as an empty hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can not be an empty hash"}
+
+- name: needs of a job written as a string
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: build
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can only be a hash or an array"}
+
+- name: needs of a job written as a number
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: 5
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can only be a hash or an array"}
+
+- name: needs of a job written as null
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: null
+
+- name: needs of a job written as a hash of a key that is no need
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {foo: bar}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs:need has an unsupported type"}
+
+- name: rule needs of a job written as a hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {job: build}
+
+- name: rule needs of a job written as a hash with artifacts
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {job: build, artifacts: false}
+
+- name: rule needs of a job written as an empty hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {}
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can not be an empty hash"}
+
+- name: rule needs of a job written as a string
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: build
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can only be a hash or an array"}
+
+- name: rule needs of a job written as a number
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: 5
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can only be a hash or an array"}
+
+- name: rule needs of a job written as a hash of a key that is no need
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {foo: bar}
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs:need has an unsupported type"}
+
+- name: rule needs of a job written as a hash of a pipeline
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {pipeline: other/project}
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs:need has an unsupported type"}
+
+- name: rule needs of a job written as null
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: null
+
+- name: needs of a bridge written as a hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {job: build}
+
+- name: needs of a bridge written as a hash with artifacts
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {job: build, artifacts: false}
+
+- name: needs of a bridge written as an empty hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can not be an empty hash"}
+
+- name: needs of a bridge written as a string
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: build
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can only be a hash or an array"}
+
+- name: needs of a bridge written as a number
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: 5
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs config can only be a hash or an array"}
+
+- name: needs of a bridge written as null
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: null
+
+- name: needs of a bridge written as a hash of a key that is no need
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {foo: bar}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs:need has an unsupported type"}
+
+- name: rule needs of a bridge written as a hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {job: build}
+
+- name: rule needs of a bridge written as a hash with artifacts
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {job: build, artifacts: false}
+
+- name: rule needs of a bridge written as an empty hash
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {}
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can not be an empty hash"}
+
+- name: rule needs of a bridge written as a string
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: build
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can only be a hash or an array"}
+
+- name: rule needs of a bridge written as a number
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: 5
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs config can only be a hash or an array"}
+
+- name: rule needs of a bridge written as a hash of a key that is no need
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {foo: bar}
+  errors:
+    - {code: cfg.schema, line: 8, msg: "jobs:j:rules:rule:needs:need has an unsupported type"}
+
+- name: rule needs of a bridge written as null
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: null
+
+- name: needs of a job written as a hash of a pipeline
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {pipeline: other/project}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs:need has an unsupported type"}
+
+- name: needs of a bridge written as a hash of a pipeline
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {pipeline: other/project}
+
+- name: needs of a job written as a hash of a project stays silent as in a list
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {project: g/p, job: b, ref: main, artifacts: true}
+
+- name: needs of a bridge written as a hash of a project
+  src: |
+    build:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {project: g/p, job: b, ref: main, artifacts: true}
+  errors:
+    - {code: cfg.schema, line: 7, msg: "jobs:j:needs:need has an unsupported type"}
+
+- name: trigger strategy mirror is accepted
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: mirror
+
+- name: trigger strategy depend is accepted
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: depend
+
+- name: trigger strategy null is accepted
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: null
+
+- name: trigger strategy outside the list is refused
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: other
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:j:trigger strategy should be depend or mirror"}
+
+- name: trigger strategy of a number is refused twice
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: 5
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:j:trigger strategy should be a string"}
+    - {code: cfg.schema, line: 4, msg: "jobs:j:trigger strategy should be depend or mirror"}
+
+- name: trigger strategy mirror is accepted by the release that brought it
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: mirror
+  target: "18.2"
+
+- name: trigger strategy mirror is gated below its release
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: mirror
+  target: "18.1"
+  errors:
+    - {code: cfg.schema, line: 4, msg: "trigger:strategy: mirror is available since GitLab 18.2, target version is 18.1"}
+
+- name: trigger strategy depend is accepted below the release of mirror
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: depend
+  target: "18.1"
+
+- name: trigger strategy outside the list below the release of mirror names depend alone
+  src: |
+    j:
+      trigger:
+        project: g/p
+        strategy: other
+  target: "18.1"
+  errors:
+    - {code: cfg.schema, line: 4, msg: "jobs:j:trigger strategy should be depend"}
+
+- name: workflow rule needs written as a list is accepted
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_COMMIT_BRANCH'
+          needs: [build]
+    build:
+      script: [make]
+  warnings:
+    - {code: cfg.accepted, line: 4}
+
+- name: workflow rule needs written as a hash is accepted
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_COMMIT_BRANCH'
+          needs: {job: build}
+    build:
+      script: [make]
+  warnings:
+    - {code: cfg.accepted, line: 4}
+
+- name: workflow rule needs written as an empty hash
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_COMMIT_BRANCH'
+          needs: {}
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "workflow:rules:rule:needs config can not be an empty hash"}
+  warnings:
+    - {code: cfg.accepted, line: 4}
+
+- name: workflow rule needs written as a string
+  src: |
+    workflow:
+      rules:
+        - if: '$CI_COMMIT_BRANCH'
+          needs: build
+    build:
+      script: [make]
+  errors:
+    - {code: cfg.schema, line: 4, msg: "workflow:rules:rule:needs config can only be a hash or an array"}
+  warnings:
+    - {code: cfg.accepted, line: 4}

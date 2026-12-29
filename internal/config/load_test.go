@@ -26,10 +26,10 @@ func TestParseFullConfig(t *testing.T) {
 			Version:     "17.11",
 			Limits: config.Limits{
 				CIMaxIncludes:           150,
-				CINeedsSizeLimit:        50,
+				CINeedsSizeLimit:        new(50),
 				CIMaxTotalYAMLSizeBytes: 314572800,
-				DotenvVariables:         20,
-				DotenvSize:              5120,
+				DotenvVariables:         new(20),
+				DotenvSize:              new(int64(5120)),
 				MaxArtifactsSize:        100,
 				MaxYAMLSizeBytes:        2097152,
 				MaxYAMLDepth:            100,
@@ -601,6 +601,31 @@ func TestParseConfigAliasesFollowTheScalarRules(t *testing.T) {
 			}
 			if e.Pos.File != ".glci/config.yml" || e.Pos.Line != line || e.Pos.Col != col {
 				t.Errorf("the error is at %v, want .glci/config.yml:%d:%d (the alias %s)\nwhy: %s", e.Pos, line, col, tc.alias, tc.why)
+			}
+		})
+	}
+}
+
+func TestParseKeepsAZeroPlanLimitApartFromAnAbsentOne(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		src  string
+		want config.Limits
+	}{
+		{name: "zero stated", src: "version: 1\ngitlab:\n  limits:\n    ci_needs_size_limit: 0\n    dotenv_variables: 0\n    dotenv_size: 0\n",
+			want: config.Limits{CINeedsSizeLimit: new(0), DotenvVariables: new(0), DotenvSize: new(int64(0))}},
+		{name: "keys left out", src: "version: 1\ngitlab:\n  limits:\n    ci_max_includes: 10\n", want: config.Limits{CIMaxIncludes: 10}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg, _, d := config.ParseConfig(".glci/config.yml", []byte(tc.src))
+			wantNoDiagnostics(t, "errors", d.Errors)
+			if diff := cmp.Diff(tc.want, cfg.GitLab.Limits); diff != "" {
+				t.Errorf("gitlab.limits (-want +got):\n%s", diff)
 			}
 		})
 	}

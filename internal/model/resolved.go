@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 type ResolvedJob struct {
 	*Job
@@ -25,6 +28,17 @@ type ResolvedJob struct {
 	// May be the typed job's own block, Values map included: never mutate it
 	Env Variables
 	Err error
+}
+
+// A need on an upstream pipeline keeps a bridge in stage order
+func (rj *ResolvedJob) DAG() bool {
+	if rj.EffectiveNeeds == nil {
+		return false
+	}
+
+	return !rj.Bridge() || !slices.ContainsFunc(rj.EffectiveNeeds, func(n Need) bool {
+		return n.Pipeline != "" && n.Job == ""
+	})
 }
 
 type RuleDecision struct {

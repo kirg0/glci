@@ -1,0 +1,38 @@
+{
+  "signature": {
+    "case": "form.trigger-strategy-hash",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-29T13:04:54Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": false,
+    "errors": [
+      "jobs:j:trigger strategy should be a string",
+      "jobs:j:trigger strategy should be depend or mirror"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  trigger:\n    project: group/project\n    strategy:\n      a: b\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": false,
+    "errors": [
+      "jobs:j:trigger strategy should be a string"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nj:\n  trigger:\n    project: group/project\n    strategy:\n      a: b\n",
+    "includes": []
+  }
+}

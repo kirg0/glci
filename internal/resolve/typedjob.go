@@ -371,8 +371,8 @@ func (t *typer) servicesOf(n yamlutil.Node) []model.Service {
 }
 
 func (t *typer) needsOf(n yamlutil.Node) []model.Need {
-	items, isSequence := yamlutil.Sequence(n)
-	if !isSequence {
+	items, isNeeds := t.needItems(n)
+	if !isNeeds {
 		return nil
 	}
 

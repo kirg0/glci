@@ -848,3 +848,492 @@
     preds: {test: ["build: [linux, amd64]", "build: [linux, arm64]"]}
     diags: []
   source: P (P5 of testdata/matrix/cases.yaml)
+
+# --- stage order or needs; a needs limit of zero ----------------------------------
+
+- name: a bridge with an upstream pipeline need keeps the stage order
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: [{pipeline: zzz/up}]
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: a bridge with an upstream pipeline need stays in stage order
+
+- name: an upstream pipeline need of a bridge takes the job need beside it out of the edges
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: [{pipeline: zzz/up}, {job: build}]
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: a bridge with an upstream pipeline need stays in stage order
+
+- name: a bridge with an empty needs waits for nothing
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: []
+  want:
+    preds: {j: []}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: a bridge without needs waits for the earlier stage
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: a bridge with a job need follows it
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: [{job: build}]
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: a job with only a cross pipeline need waits for nothing
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [{pipeline: $PARENT_PIPELINE_ID, job: x}]
+  want:
+    preds: {j: []}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: needs of a job written as a hash is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {job: build}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: needs of a job written as a hash with artifacts is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {job: build, artifacts: false}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a job written as a hash is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {job: build}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a job written as a hash with artifacts is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: {job: build, artifacts: false}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a job written as a hash replaces the needs of the job
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [build]
+      rules:
+        - needs: {job: other}
+  want:
+    preds: {j: [other]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a job written as null keeps the stage order
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      rules:
+        - needs: null
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: needs of a bridge written as a hash is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {job: build}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: needs of a bridge written as a hash with artifacts is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: {job: build, artifacts: false}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a bridge written as a hash is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {job: build}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a bridge written as a hash with artifacts is one edge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: {job: build, artifacts: false}
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a bridge written as a hash replaces the needs of the job
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: [build]
+      rules:
+        - needs: {job: other}
+  want:
+    preds: {j: [other]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: rule needs of a bridge written as null keeps the stage order
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      rules:
+        - needs: null
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: needs take a job out of stage order
+
+- name: a limit of zero refuses one need
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [build]
+  limit: 0
+  want:
+    preds: {j: [build]}
+    diags:
+      - {code: cfg.needs, msg: "j: one job can only need 0 others, but you have listed 1. See needs keyword documentation for more details"}
+  source: a limit of zero forbids needs
+
+- name: a limit of zero refuses one need of a job hash
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: {job: build}
+  limit: 0
+  want:
+    preds: {j: [build]}
+    diags:
+      - {code: cfg.needs, msg: "j: one job can only need 0 others, but you have listed 1. See needs keyword documentation for more details"}
+  source: a limit of zero forbids needs
+
+- name: a limit of zero refuses one need of a bridge
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      trigger: g/p
+      needs: [build]
+  limit: 0
+  want:
+    preds: {j: [build]}
+    diags:
+      - {code: cfg.needs, msg: "j: one job can only need 0 others, but you have listed 1. See needs keyword documentation for more details"}
+  source: a limit of zero forbids needs
+
+- name: a limit of zero counts the local need beside a cross pipeline one
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [build, {pipeline: $PARENT_PIPELINE_ID, job: x}]
+  limit: 0
+  want:
+    preds: {j: [build]}
+    diags:
+      - {code: cfg.needs, msg: "j: one job can only need 0 others, but you have listed 1. See needs keyword documentation for more details"}
+  source: a limit of zero forbids needs
+
+- name: a limit of zero passes an empty needs
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: []
+  limit: 0
+  want:
+    preds: {j: []}
+    diags: []
+  source: a limit of zero forbids needs
+
+- name: a limit of zero passes a job without needs
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+  limit: 0
+  want:
+    preds: {j: [build, other]}
+    diags: []
+  source: a limit of zero forbids needs
+
+- name: a limit of zero passes a cross pipeline need alone
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [{pipeline: $PARENT_PIPELINE_ID, job: x}]
+  limit: 0
+  want:
+    preds: {j: []}
+    diags: []
+  source: a limit of zero forbids needs
+
+- name: no limit stated allows one need
+  src: |
+    stages: [build, test]
+    build:
+      stage: build
+      script: [make]
+    other:
+      stage: build
+      script: [make]
+    j:
+      stage: test
+      script: [make]
+      needs: [build]
+  want:
+    preds: {j: [build]}
+    diags: []
+  source: control under the default limit

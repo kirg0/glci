@@ -1,0 +1,11 @@
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      needs: [{pipeline: "$PARENT_PIPELINE_ID", job: build}]
+stages: [build, test]
+build:
+  stage: build
+  script: [echo]
+j:
+  stage: test
+  script: [echo]

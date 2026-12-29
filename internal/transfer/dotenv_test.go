@@ -680,3 +680,31 @@ func TestDotenvOracleCaseListMatchesDisk(t *testing.T) {
 	}
 	fmt.Printf("dotenv oracle cases: %d listed, %d on disk\n", len(listed), len(onDisk))
 }
+
+func TestDotenvLimitOfZeroForbidsAFile(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		limits transfer.DotenvLimits
+		want   string
+	}{
+		{"variables", transfer.DotenvLimits{Variables: 0, Size: 5120}, "dotenv files cannot have more than 0 variables"},
+		{"size", transfer.DotenvLimits{Variables: 20, Size: 0}, "dotenv artifact too big: maximum allowable size: 0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeDotenv(t, map[string][]byte{"d.env": []byte("K=v\n")})
+			if _, err := transfer.ReadDotenv(root, []string{"d.env"}, gitlabDotenvLimits); err != nil {
+				t.Fatalf("control under the default limits: %v", err)
+			}
+			_, err := transfer.ReadDotenv(root, []string{"d.env"}, tc.limits)
+			var de *transfer.DotenvError
+			if !errors.As(err, &de) || de.Msg != tc.want {
+				t.Errorf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

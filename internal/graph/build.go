@@ -77,7 +77,7 @@ func Build(stages []string, jobs []model.ResolvedJob) *Graph {
 			Job:   i,
 			Name:  rj.Name,
 			Stage: stage,
-			DAG:   rj.EffectiveNeeds != nil,
+			DAG:   rj.DAG(),
 		})
 	}
 

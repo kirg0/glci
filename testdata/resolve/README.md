@@ -638,6 +638,37 @@ least one visible job"`, снятые ровно затем, чтобы отде
 | `form.norm-release-assets` | зонд: `release` с `assets:links` | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` ничего видимого не меняется |
 | `form.coverage-regex` | зонд: `coverage` со слэшами и спецсимволами | эталон снят (GitLab 18.11.9); принят в обоих режимах; в `merged_yaml` `coverage` остаётся строкой `/Total: \d+\.\d+%/` |
 | `form.pages-publish` | зонд: `pages:publish` у джобы `pages` и у иной джобы | эталон снят (GitLab 18.11.9); принят в обоих режимах; `publish: dist` у `pages` и `pages: {publish: out}` у `site` остаются как написаны |
+| `form.needs-hash-empty` | `needs: {}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-hash-pipeline` | `needs: {pipeline: other/project}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-hash-unknown` | `needs: {foo: bar}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-hash` | `needs` хешем `{job}`, с `artifacts: false` и `null`, у джобы и бриджа; хеш остаётся хешем в `merged_yaml` | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.needs-int` | `needs: 5` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-only-empty-hash` | джоба без `script` и `trigger`, только `needs: {}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-only-hash` | джоба без `script` и `trigger`, только `needs: {job: build}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-only-null` | джоба без `script` и `trigger`, только `needs: null` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-only-string` | джоба без `script` и `trigger`, только `needs: build` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-only-unknown` | джоба без `script` и `trigger`, только `needs: [{foo: bar}]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.needs-string` | `needs: build` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-hash-empty` | `rules:needs: {}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-hash-pipeline` | `rules:needs: {pipeline: other/project}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-hash-unknown` | `rules:needs: {foo: bar}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-hash` | то же для `rules:needs`, и хеш в правиле поверх `needs` джобы списком | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.rules-needs-int` | `rules:needs: 5` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.rules-needs-string` | `rules:needs: build` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.trigger-strategy-array` | `trigger:strategy: [mirror]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.trigger-strategy-hash` | `trigger:strategy: {a: b}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.trigger-strategy-int` | `trigger:strategy: 5` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.trigger-strategy-other` | `trigger:strategy: other` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.trigger-strategy` | `trigger:strategy`: `mirror`, `depend`, `null`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.workflow-rules-needs-empty-hash` | `workflow:rules:needs: {}` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.workflow-rules-needs-hash` | `workflow:rules:needs: {job: build}` | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.workflow-rules-needs-list` | `workflow:rules:needs: [build]` | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `form.workflow-rules-needs-string` | `workflow:rules:needs: build` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.workflow-rules-needs-unknown` | `workflow:rules:needs: [{foo: bar}]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `form.workflow-rules-needs-cross-dependency` | `workflow:rules:needs: [{pipeline: "$PARENT_PIPELINE_ID", job: build}]` | эталон снят (GitLab 18.11.9); отвергнут в обоих режимах |
+| `limits.needs-zero-bridge` | `ci_needs_size_limit: 0`, бридж с одним `needs` | эталон снят (GitLab 18.11.9); отвергнут только как пайплайн (simulated) |
+| `limits.needs-zero-control` | `ci_needs_size_limit: 0`: `needs: []`, без `needs` и только `{pipeline, job}`, контроль | эталон снят (GitLab 18.11.9); принят в обоих режимах |
+| `limits.needs-zero` | `ci_needs_size_limit: 0`, джоба с одним `needs` | эталон снят (GitLab 18.11.9); отвергнут только как пайплайн (simulated) |
 
 ## Взаимоисключения, пределы и бриджи
 

@@ -1,0 +1,21 @@
+{
+  "signature": {
+    "case": "t203_needs_project_job_ref_hash",
+    "ref": "ci/lint",
+    "instance": {
+      "version": "18.11.9"
+    }
+  },
+  "request": {
+    "content": "stages: [build, test]\nbuild:\n  stage: build\n  script: [echo]\nj:\n  stage: test\n  script: [echo]\n  needs: {project: group/project, job: build, ref: main, artifacts: true}\n"
+  },
+  "response": {
+    "valid": false,
+    "errors": [
+      "jobs:j:needs:need has an unsupported type"
+    ],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - echo\nj:\n  stage: test\n  script:\n  - echo\n  needs:\n    project: group/project\n    job: build\n    ref: main\n    artifacts: true\n",
+    "includes": []
+  }
+}

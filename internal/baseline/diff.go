@@ -25,6 +25,7 @@ const (
 	FieldParallel       = "parallel"
 	FieldNeedsOptional  = "needs.optional"
 	FieldNeedsArtifacts = "needs.artifacts"
+	FieldSchedulingType = "scheduling_type"
 )
 
 type Item struct {
@@ -158,6 +159,9 @@ func diffJob(d *PairDiff, b, r Job) {
 	changed(FieldWhen, b.When, r.When)
 	changed(FieldAllowFailure, strconv.FormatBool(b.AllowFailure), strconv.FormatBool(r.AllowFailure))
 	changed(FieldParallel, ParallelText(b.Parallel), ParallelText(r.Parallel))
+	if b.SchedulingType != "" {
+		changed(FieldSchedulingType, b.SchedulingType, r.SchedulingType)
+	}
 
 	for _, bn := range b.Needs {
 		i := slices.IndexFunc(r.Needs, func(n Need) bool { return n.Job == bn.Job })

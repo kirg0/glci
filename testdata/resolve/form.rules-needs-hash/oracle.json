@@ -1,0 +1,33 @@
+{
+  "signature": {
+    "case": "form.rules-needs-hash",
+    "ref": "oracle",
+    "instance": {
+      "version": "18.11.9",
+      "revision": "7d3d034bc81"
+    },
+    "taken_at": "2026-12-29T13:04:54Z"
+  },
+  "request_static": {
+    "ref": "",
+    "dry_run": false
+  },
+  "response_static": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - echo\nother:\n  stage: build\n  script:\n  - echo\njob:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\nbridge:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\njob_artifacts:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n      artifacts: false\nbridge_artifacts:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n      artifacts: false\njob_null:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\nbridge_null:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\njob_override:\n  stage: test\n  script:\n  - echo\n  needs:\n  - other\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\nbridge_override:\n  stage: test\n  trigger: group/project\n  needs:\n  - other\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n",
+    "includes": []
+  },
+  "request_simulated": {
+    "ref": "oracle",
+    "dry_run": true
+  },
+  "response_simulated": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "merged_yaml": "---\nstages:\n- \".pre\"\n- build\n- test\n- \".post\"\nbuild:\n  stage: build\n  script:\n  - echo\nother:\n  stage: build\n  script:\n  - echo\njob:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\nbridge:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\njob_artifacts:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n      artifacts: false\nbridge_artifacts:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n      artifacts: false\njob_null:\n  stage: test\n  script:\n  - echo\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\nbridge_null:\n  stage: test\n  trigger: group/project\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\njob_override:\n  stage: test\n  script:\n  - echo\n  needs:\n  - other\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\nbridge_override:\n  stage: test\n  trigger: group/project\n  needs:\n  - other\n  rules:\n  - if: \"$CI_COMMIT_BRANCH\"\n    needs:\n      job: build\n",
+    "includes": []
+  }
+}

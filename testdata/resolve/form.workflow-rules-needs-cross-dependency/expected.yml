@@ -1,0 +1,20 @@
+---
+workflow:
+  rules:
+  - if: "$CI_COMMIT_BRANCH"
+    needs:
+    - pipeline: "$PARENT_PIPELINE_ID"
+      job: build
+stages:
+- ".pre"
+- build
+- test
+- ".post"
+build:
+  stage: build
+  script:
+  - echo
+j:
+  stage: test
+  script:
+  - echo

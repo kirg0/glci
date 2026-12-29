@@ -41,7 +41,7 @@ func (graphPhase) Run(_ context.Context, st *State) errs.List {
 	base := baseNeeds(jobs, instanceGroups(st.Typed, jobs))
 	stages := graph.ComposeStages(stagesOf(st.Typed))
 
-	limit := st.Target.Limits.WithDefaults().CINeedsSizeLimit
+	limit := *st.Target.Limits.WithDefaults().CINeedsSizeLimit
 	for i := range jobs {
 		rj := &jobs[i]
 		if rj.Job == nil || !rj.Included {

@@ -284,3 +284,100 @@ func refusalAtTheKey(t *testing.T, stream, config, command string) {
 		t.Errorf("%s: the stream holds %d error events starting with %q, want 1:\n%s", command, found, fragment, stream)
 	}
 }
+
+func TestBaselineWithoutSchedulingTypeStaysClean(t *testing.T) {
+	t.Parallel()
+
+	old, err := os.ReadFile(filepath.FromSlash("../../testdata/baseline/without-scheduling-type.json"))
+	if err != nil {
+		t.Fatalf("reading the old baseline: %v", err)
+	}
+	if strings.Contains(string(old), "scheduling_type") {
+		t.Fatal("the old baseline holds scheduling_type; the test is about a file without it")
+	}
+	row := baselineGoldens()[0]
+	dir, written := writeGoldenBaseline(t, row)
+	if !strings.Contains(written, `"scheduling_type": "dag"`) {
+		t.Fatalf("control: the run records no dag job, nothing would be skipped:\n%s", written)
+	}
+	writeFile(t, filepath.Join(dir, "old.json"), string(old))
+
+	args := append([]string{"baseline", "check", "-C", dir, "--no-git", "--gitlab-version=" + pinnedVersion, "--from", "old.json", "--output", "json"}, row.args...)
+	got := runCLI(t, args)
+	if got.code != 0 {
+		t.Errorf("exit code = %d, want 0\nstderr: %s\nstdout: %s", got.code, got.stderr, got.stdout)
+	}
+	if s := summarise(t, got.stdout); len(s.diffs) != 0 {
+		t.Errorf("baseline_diff %v, want none", s.diffs)
+	}
+}
+
+func TestBaselineRecordsTheSchedulingTypeAndNeedsOfList(t *testing.T) {
+	t.Parallel()
+
+	const src = "stages: [one, two]\n" +
+		"plain:\n  stage: one\n  script: [x]\n" +
+		"empty:\n  stage: two\n  script: [x]\n  needs: []\n" +
+		"hash:\n  stage: two\n  script: [x]\n  needs: {job: plain, artifacts: false}\n" +
+		"bridge upstream:\n  stage: two\n  trigger: zzz/child\n  needs: [{pipeline: zzz/up}, {job: plain}]\n"
+	dir := treeDir(t, map[string]string{".gitlab-ci.yml": src})
+	recordBaseline(t, dir)
+
+	var file struct {
+		Entries []struct {
+			Jobs []struct {
+				Name           string `json:"name"`
+				SchedulingType string `json:"scheduling_type"`
+				Needs          []struct {
+					Job       string `json:"job"`
+					Artifacts bool   `json:"artifacts"`
+				} `json:"needs"`
+			} `json:"jobs"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(readFileText(t, filepath.Join(dir, baselineFile))), &file); err != nil {
+		t.Fatalf("the baseline is not JSON: %v", err)
+	}
+	if len(file.Entries) != 1 {
+		t.Fatalf("entries = %d, want 1", len(file.Entries))
+	}
+	recorded := map[string]string{}
+	for _, j := range file.Entries[0].Jobs {
+		recorded[j.Name] = j.SchedulingType
+		if j.Name == "hash" && (len(j.Needs) != 1 || j.Needs[0].Job != "plain" || j.Needs[0].Artifacts) {
+			t.Errorf("needs of the hash job = %+v, want plain without artifacts", j.Needs)
+		}
+	}
+	want := map[string]string{"plain": "stage", "empty": "dag", "hash": "dag", "bridge upstream": "stage"}
+	if diff := cmp.Diff(want, recorded); diff != "" {
+		t.Errorf("scheduling_type of the baseline (-want +got):\n%s", diff)
+	}
+
+	got := runCLI(t, append([]string{"list", "-C", dir, "--gitlab-version=" + pinnedVersion, "--output", "json"}, listProfile...))
+	if got.code != 0 {
+		t.Fatalf("list exits %d\nstderr: %s", got.code, got.stderr)
+	}
+	streamed := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSuffix(got.stdout, "\n"), "\n") {
+		var ev struct {
+			Event string `json:"event"`
+			Data  struct {
+				Jobs []struct {
+					Name           string `json:"name"`
+					SchedulingType string `json:"scheduling_type"`
+				} `json:"jobs"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatalf("line of the stream is not JSON: %v\n%s", err, line)
+		}
+		if ev.Event == "pipeline_resolved" {
+			for _, j := range ev.Data.Jobs {
+				streamed[j.Name] = j.SchedulingType
+			}
+		}
+	}
+	if diff := cmp.Diff(recorded, streamed); diff != "" {
+		t.Errorf("scheduling_type of the events against the baseline (-baseline +events):\n%s", diff)
+	}
+}

@@ -37,17 +37,17 @@ func validateGitLab(cfg Config, keys Keys, d *Diags) {
 	if limits.CIMaxIncludes < 0 {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.ci_max_includes"), "gitlab.limits.ci_max_includes must not be negative"))
 	}
-	if limits.CINeedsSizeLimit < 0 {
+	if negative(limits.CINeedsSizeLimit) {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.ci_needs_size_limit"), "gitlab.limits.ci_needs_size_limit must not be negative"))
 	}
 	if limits.CIMaxTotalYAMLSizeBytes < 0 {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.ci_max_total_yaml_size_bytes"),
 			"gitlab.limits.ci_max_total_yaml_size_bytes must not be negative"))
 	}
-	if limits.DotenvVariables < 0 {
+	if negative(limits.DotenvVariables) {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.dotenv_variables"), "gitlab.limits.dotenv_variables must not be negative"))
 	}
-	if limits.DotenvSize < 0 {
+	if negative(limits.DotenvSize) {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.dotenv_size"), "gitlab.limits.dotenv_size must not be negative"))
 	}
 	if limits.MaxArtifactsSize < 0 {
@@ -59,6 +59,10 @@ func validateGitLab(cfg Config, keys Keys, d *Diags) {
 	if limits.MaxYAMLDepth < 0 {
 		d.Errors.Add(diag(keys.Pos("gitlab.limits.max_yaml_depth"), "gitlab.limits.max_yaml_depth must not be negative"))
 	}
+}
+
+func negative[T int | int64](limit *T) bool {
+	return limit != nil && *limit < 0
 }
 
 func validateIncludes(cfg Config, keys Keys, d *Diags) {

@@ -147,8 +147,9 @@ func TestDiffBaselineAgainstAFileComparesAsBaselineCheck(t *testing.T) {
 			name: "a need removed", why: "ADR-0015: a lost needs edge is valid and still the regression diff exists to show",
 			files: map[string]string{".gitlab-ci.yml": needsConfig}, record: listProfile, run: listProfile,
 			change: map[string]string{".gitlab-ci.yml": strings.Replace(needsConfig, "  needs:\n    - job: build\n      optional: true\n", "", 1)},
-			diffs:  []diffEvent{bothPair(nil, []diffItem{{Job: "deploy", Field: "needs", Value: "build"}}, nil)},
-			lines:  []string{`  - needs "build" of "deploy"`},
+			diffs: []diffEvent{bothPair(nil, []diffItem{{Job: "deploy", Field: "needs", Value: "build"}},
+				[]diffChange{{Job: "deploy", Field: "scheduling_type", From: "dag", To: "stage"}})},
+			lines: []string{`  - needs "build" of "deploy"`, `  ~ job "deploy": scheduling_type dag -> stage`},
 		},
 		{
 			name: "no pair in common", why: "ADR-0255 D4: an empty intersection is 0 for diff, where baseline check gives 6",

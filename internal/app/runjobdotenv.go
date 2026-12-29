@@ -24,7 +24,7 @@ const dotenvFailureReason = exec.ScriptFailure
 func dotenvLimits(l config.Limits) transfer.DotenvLimits {
 	limits := limitsOf(l).WithDefaults()
 
-	return transfer.DotenvLimits{Variables: limits.DotenvVariables, Size: limits.DotenvSize}
+	return transfer.DotenvLimits{Variables: *limits.DotenvVariables, Size: *limits.DotenvSize}
 }
 
 func (rc jobRunContext) artifactStore() string {

@@ -437,6 +437,12 @@ func TestInitLimits(t *testing.T) {
 			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 50, "ci_max_total_yaml_size_bytes": 314572800, "dotenv_variables": 150, "dotenv_size": 6000, "max_artifacts_size": 250, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100},
 		},
 		{
+			name:   "plan limits of zero",
+			why:    "zero is the answer of the server and it forbids: it is written as received",
+			routes: initRoutes(`{"ci_max_includes":150,"ci_max_total_yaml_size_bytes":314572800,"max_artifacts_size":250,"max_yaml_size_bytes":2097152,"max_yaml_depth":100}`, `{"ci_needs_size_limit":0,"dotenv_variables":0,"dotenv_size":0}`),
+			want:   map[string]int64{"ci_max_includes": 150, "ci_needs_size_limit": 0, "ci_max_total_yaml_size_bytes": 314572800, "dotenv_variables": 0, "dotenv_size": 0, "max_artifacts_size": 250, "max_yaml_size_bytes": 2097152, "max_yaml_depth": 100},
+		},
+		{
 			name: "settings forbidden",
 			why:  "an instance setting is admin-only: its refusal leaves the plan limit that came",
 			routes: map[string]initRoute{
