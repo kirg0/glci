@@ -15,15 +15,14 @@ func TestConfigErrorOutranksAMissingFile(t *testing.T) {
 	const warnedConfig = "version: 1\nchecks:\n  fail_on: warn\n  fail_on: block\n"
 
 	commands := []struct {
-		name   string
-		args   []string
-		noJSON bool
+		name string
+		args []string
 	}{
 		{name: "lint", args: []string{"lint"}},
 		{name: "dump", args: []string{"dump", "--form", "merged"}},
 		{name: "list", args: []string{"list"}},
 		{name: "show", args: []string{"show", "zzz_job"}},
-		{name: "graph", args: []string{"graph", "--format", "dot"}, noJSON: true},
+		{name: "graph", args: []string{"graph", "--format", "dot"}},
 		{name: "tree", args: []string{"tree"}},
 		{name: "vars", args: []string{"vars"}},
 	}
@@ -63,7 +62,7 @@ func TestConfigErrorOutranksAMissingFile(t *testing.T) {
 	}
 
 	streamOf := func(command string, r cliRun) string {
-		if command == "dump" {
+		if command == "dump" || command == "graph" {
 			return r.stderr
 		}
 
@@ -104,11 +103,6 @@ func TestConfigErrorOutranksAMissingFile(t *testing.T) {
 				t.Errorf("control: stderr = %q, want the load warning before cfg.file", control.stderr)
 			}
 
-			if c.noJSON {
-				t.Logf("%s has no json output in this release: the stream checks are skipped", c.name)
-
-				return
-			}
 			js := run(t, brokenConfig, "--output", "json")
 			s := read(t, streamOf(c.name, js))
 			if s.hash == nil || *s.hash != "" {

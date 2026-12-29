@@ -1,0 +1,7 @@
+build
+  build-a
+  build-b
+test
+  unit <- build-a
+deploy
+  prod <- build-b, unit

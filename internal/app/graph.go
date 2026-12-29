@@ -10,28 +10,30 @@ import (
 )
 
 type GraphResult struct {
-	LintResult
+	ListResult
 	Graph *graph.Graph
 }
 
 func Graph(ctx context.Context, opts LintOptions, em *events.Emitter) (GraphResult, error) {
-	snap := &graphSnapshot{}
-	lint, err := resolveRun(ctx, "graph", opts, em, snap, "")
-	res := GraphResult{LintResult: lint}
+	snap := &resolvedSnapshot{}
+	drawn := &graphSnapshot{}
+	lint, err := resolveRun(ctx, "graph", opts, em, hookChain{snap, drawn}, "")
+	res := GraphResult{ListResult: ListResult{LintResult: lint}}
 	if err != nil || lint.Failed() {
 		return res, err
 	}
 	if !snap.taken {
 		return res, errors.New("graph: phase 12 never ran, so there is no graph to print")
 	}
-	res.Graph = snap.graph
+	res.Resolved = &snap.payload
+	res.Graph = drawn.graph
+	em.Emit(events.TypePipelineResolved, snap.payload)
 
 	return res, nil
 }
 
 type graphSnapshot struct {
 	graph *graph.Graph
-	taken bool
 }
 
 func (s *graphSnapshot) AfterPhase(id resolve.PhaseID, st *resolve.State) {
@@ -39,5 +41,4 @@ func (s *graphSnapshot) AfterPhase(id resolve.PhaseID, st *resolve.State) {
 		return
 	}
 	s.graph = st.Graph
-	s.taken = true
 }

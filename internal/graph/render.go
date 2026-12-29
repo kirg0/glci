@@ -3,6 +3,7 @@ package graph
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 )
 
@@ -45,6 +46,38 @@ func WriteMermaid(w io.Writer, g *Graph) error {
 	forEachEdge(g, func(from, to int) {
 		fmt.Fprintf(&b, "  j%d --> j%d\n", from, to)
 	})
+
+	_, err := io.WriteString(w, b.String())
+
+	return err
+}
+
+func WriteASCII(w io.Writer, g *Graph) error {
+	var b strings.Builder
+	if g == nil || len(g.Nodes) == 0 {
+		b.WriteString("(no jobs)\n")
+	} else {
+		preds := make([][]string, len(g.Nodes))
+		forEachEdge(g, func(from, to int) {
+			preds[to] = append(preds[to], asciiString(g.Nodes[from].Name))
+		})
+		list := func(title string, nodes []int) {
+			b.WriteString(title + "\n")
+			for _, i := range nodes {
+				b.WriteString("  " + asciiString(g.Nodes[i].Name))
+				if len(preds[i]) > 0 {
+					b.WriteString(" <- " + strings.Join(preds[i], ", "))
+				}
+				b.WriteString("\n")
+			}
+		}
+		forEachCluster(g, func(stage int, nodes []int) {
+			list(asciiString(g.Stages[stage]), nodes)
+		})
+		if nodes := unstaged(g); len(nodes) > 0 {
+			list("(no stage)", nodes)
+		}
+	}
 
 	_, err := io.WriteString(w, b.String())
 
@@ -105,4 +138,14 @@ func dotString(s string) string {
 
 func mermaidString(s string) string {
 	return `"` + strings.ReplaceAll(s, `"`, "#quot;") + `"`
+}
+
+func asciiString(s string) string {
+	bare := s != "" && strings.TrimSpace(s) == s && !strings.ContainsAny(s, `",`) && !strings.Contains(s, "<-") &&
+		!strings.ContainsFunc(s, func(r rune) bool { return !strconv.IsPrint(r) })
+	if bare {
+		return s
+	}
+
+	return strconv.Quote(s)
 }

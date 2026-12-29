@@ -13,10 +13,6 @@ import (
 	"github.com/kirg0/glci/internal/testfs"
 )
 
-var commandsRefusingJSON = map[string]string{
-	"graph": "glci: flag --json is not implemented in this release\n",
-}
-
 type lateFlag struct {
 	name     string
 	args     []string
@@ -71,11 +67,6 @@ func TestUsageErrorLeavesTheOutputFilesUntouched(t *testing.T) {
 	if diff := cmp.Diff(sortedCopy(names), sortedCopy(mapKeys(argsOf))); diff != "" {
 		t.Errorf("wired commands of cli.Commands() against the commands this test has arguments for (-table +args):\n%s", diff)
 	}
-	for name := range commandsRefusingJSON {
-		if !slices.Contains(names, name) {
-			t.Errorf("commandsRefusingJSON holds %q, which is no wired command; the entry is stale", name)
-		}
-	}
 
 	const previous = "zzz-previous-output\nkept byte for byte\n"
 	for _, spec := range wired {
@@ -120,22 +111,12 @@ func TestUsageErrorLeavesTheOutputFilesUntouched(t *testing.T) {
 			dir := failOnDir(t)
 			paths, flags := files(t)
 			control := runCLI(t, append(args(dir), flags...))
-			refusal, refusesJSON := commandsRefusingJSON[spec.Name]
-			switch {
-			case refusesJSON:
-				if control.code != 3 || control.stderr != refusal {
-					t.Errorf("control run: code %d, stderr %q; want 3 and %q, or the entry of commandsRefusingJSON is stale", control.code, control.stderr, refusal)
-				}
-				if diff := cmp.Diff(unchanged, contents(t, paths)); diff != "" {
-					t.Errorf("control run: a command refusing --json touched the file (-before +after):\n%s", diff)
-				}
-			case control.code != 0:
+			if control.code != 0 {
 				t.Fatalf("control run: exit code = %d, want 0\nstderr: %s", control.code, control.stderr)
-			default:
-				for i, got := range contents(t, paths) {
-					if got == previous {
-						t.Fatalf("control run: %s still holds what was there before; the run must rewrite it for the refusal below to mean anything", paths[i])
-					}
+			}
+			for i, got := range contents(t, paths) {
+				if got == previous {
+					t.Fatalf("control run: %s still holds what was there before; the run must rewrite it for the refusal below to mean anything", paths[i])
 				}
 			}
 
@@ -158,12 +139,8 @@ func TestUsageErrorLeavesTheOutputFilesUntouched(t *testing.T) {
 						t.Errorf("stdout = %q, want nothing on a usage error", got.stdout)
 					}
 
-					refused := got
-					if refusesJSON {
-						refused = runCLI(t, slices.Concat(args(failOnDir(t)), bad.args))
-					}
-					if refused.code != 3 || !strings.Contains(refused.stderr, bad.fragment) {
-						t.Errorf("code %d, stderr %q; want 3 and the refusal to name %s: the fixture must fail on the bad flag and nothing else", refused.code, refused.stderr, bad.fragment)
+					if !strings.Contains(got.stderr, bad.fragment) {
+						t.Errorf("stderr = %q, want the refusal to name %s: the fixture must fail on the bad flag and nothing else", got.stderr, bad.fragment)
 					}
 				})
 			}

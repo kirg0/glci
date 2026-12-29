@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph s1["build, test"]
+    j0["test: [linux, amd64]"]
+    j1["a <- b"]
+    j2["red[31m"]
+    j3["x‮y"]
+    j4[" padded "]
+    j5["build app"]
+  end
+  subgraph s2["сборка"]
+    j6["собрать"]
+  end
+  j0 --> j6
+  j1 --> j6
+  j2 --> j6
+  j3 --> j6
+  j4 --> j6
+  j5 --> j6

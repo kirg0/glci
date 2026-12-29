@@ -48,6 +48,20 @@
     ]
   },
   {
+    "name": "ambiguous_names",
+    "why": "names that a text list would misread: a comma of a matrix instance, an arrow, an escape sequence, a bidi override, padding; ascii quotes them and leaves a space and Cyrillic letters alone",
+    "stages": [".pre", "build, test", "сборка", ".post"],
+    "nodes": [
+      {"name": "test: [linux, amd64]", "stage": 1, "dag": false, "needs": []},
+      {"name": "a <- b", "stage": 1, "dag": false, "needs": []},
+      {"name": "red\u001b[31m", "stage": 1, "dag": false, "needs": []},
+      {"name": "x\u202ey", "stage": 1, "dag": false, "needs": []},
+      {"name": " padded ", "stage": 1, "dag": false, "needs": []},
+      {"name": "build app", "stage": 1, "dag": false, "needs": []},
+      {"name": "собрать", "stage": 2, "dag": true, "needs": [0, 1, 2, 3, 4, 5]}
+    ]
+  },
+  {
     "name": "duplicate_names",
     "why": "two nodes of one name are two nodes: the ID is the index, the label repeats",
     "stages": [".pre", "build", "test", ".post"],

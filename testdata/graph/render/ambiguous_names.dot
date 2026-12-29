@@ -1,0 +1,22 @@
+digraph pipeline {
+  rankdir=LR;
+  subgraph "cluster_1" {
+    label="build, test";
+    n0 [label="test: [linux, amd64]"];
+    n1 [label="a <- b"];
+    n2 [label="red[31m"];
+    n3 [label="x‮y"];
+    n4 [label=" padded "];
+    n5 [label="build app"];
+  }
+  subgraph "cluster_2" {
+    label="сборка";
+    n6 [label="собрать"];
+  }
+  n0 -> n6;
+  n1 -> n6;
+  n2 -> n6;
+  n3 -> n6;
+  n4 -> n6;
+  n5 -> n6;
+}

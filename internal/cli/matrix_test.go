@@ -195,7 +195,6 @@ func TestReachableCodesDropsOnlyAnUnwitnessedAwaitingCode(t *testing.T) {
 	}
 }
 
-// graph refuses --output json: its stdout is the graph, the stream stays text on stderr
 func matrixArgs(name, path string) []string {
 	baseline := filepath.Join(filepath.Dir(path), "baseline.json")
 	switch {
@@ -204,7 +203,7 @@ func matrixArgs(name, path string) []string {
 	case name == "baseline check":
 		return append([]string{"baseline", "check", "-f", path, "--from", baseline, "--output", "json"}, listProfile...)
 	case name == "graph":
-		return append([]string{name, "-f", path, "--format", "dot"}, listProfile...)
+		return append([]string{name, "-f", path, "--format", "dot", "--output", "json"}, listProfile...)
 	case name == "diff":
 		return append([]string{name, "default", "web", "-C", filepath.Dir(path), "-f", path, "--output", "json"}, listProfile...)
 	case name == "profiles suggest":

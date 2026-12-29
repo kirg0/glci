@@ -18,9 +18,15 @@ which change needs a major, minor or patch release, is described in
 - `jobs[].scheduling_type` in `pipeline_resolved`: `dag` or `stage`, as in GitLab. It tells a job
   with `needs: []`, which starts at once, from a job without `needs`, which waits for the earlier
   stages.
+- `glci graph --format ascii`: the graph as a text list, a line per job with the jobs it waits
+  for. The edges are the ones `dot` and `mermaid` draw.
+- `--output json`, `--output json-brief` and `--json PATH` with `glci graph`. The graph stays on
+  stdout, the stream goes to stderr, `--format` is still required.
 
 ### Changed
 
+- `glci graph` says on stderr when `workflow:rules` created no pipeline. The empty graph and exit
+  code 0 are the same.
 - `check_result` is written as soon as its check and the checks before it are done. Until now all
   of them came together after the last check. The order is the same.
 

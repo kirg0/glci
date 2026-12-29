@@ -2,8 +2,8 @@
 
 `--output json` prints the `glci.v1` event stream on stdout, and `--json PATH` writes the full
 stream to a file whatever `--output` says. `--output json-brief` prints only some of its lines;
-the last column of the events table below says which. `glci dump` and `glci profiles suggest`
-print a document on stdout and the stream on stderr.
+the last column of the events table below says which. `glci dump`, `glci graph` and
+`glci profiles suggest` print a document on stdout and the stream on stderr.
 
 The stream is NDJSON, one JSON object per line:
 
@@ -39,7 +39,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `run_started` | first, once per run | yes |
 | `check_result` | one per check, in plan order | only with `status` `fail`, `warn` or `needs_input` |
 | `checks_finished` | after the last `check_result` of a section | yes |
-| `pipeline_resolved` | `list`, `show`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
+| `pipeline_resolved` | `list`, `show`, `graph`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
 | `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
 | `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
@@ -253,8 +253,8 @@ The stream has more events and fields than the ones below. Skip those as well.
 |---|---|---|
 | `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store | every command |
 | `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` |
-| `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `tree`, `run`, `check`, without fixtures |
-| `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `tree`, `run`, `check`, without fixtures |
+| `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
+| `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `checks_failed` | checks that give code 4 at the `--fail-on` in effect; with `--fail-on warn` a `warn` counts as well | `check`, `tree`, `run`, `matrix` |
 | `sections` | fixture sections | `check` and `tree` under `--fixtures`, once the set has started |
 | `profiles` | profiles: the columns of `matrix` and `diff`, the profiles of the set, the profiles `suggest` chose | `matrix`, `diff A B`, `profiles list`, `profiles suggest` |

@@ -14,7 +14,7 @@ command from the table below first. `glci --version` prints the version and runs
 | `glci dump` | print the resolved pipeline as YAML | 0, 2, 3 |
 | `glci list` | the jobs with their stage, `when` and `needs` | 0, 2, 3 |
 | `glci show <job>` | one resolved job and the explanation of its `rules` decision | 0, 2, 3 |
-| `glci graph` | the job DAG as DOT or Mermaid | 0, 2, 3 |
+| `glci graph` | the job DAG as DOT, Mermaid or plain text | 0, 2, 3 |
 | `glci tree` | the stages and jobs of a profile, without running them | 0, 2, 3, 4 |
 | `glci matrix [profile...]` | a table of jobs across profiles | 0, 2, 3, 4 |
 | `glci diff A B` | the differences between two profiles, or against a baseline | 0, 2, 3 |
@@ -149,7 +149,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 
 | Flag | Command | Meaning |
 |---|---|---|
-| `--format` | `glci graph` | `dot` or `mermaid`; required |
+| `--format` | `glci graph` | `dot`, `mermaid` or `ascii`; required |
 | `--form` | `glci dump` | `typed` (default) or `merged` |
 | `--to` | `glci baseline write` | path to write the baseline to, relative to `-C` |
 | `--from` | `glci baseline check` | path to read the baseline from, relative to `-C` |
@@ -196,8 +196,6 @@ These flags and values show in `--help`, but using them stops the command with c
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
 | `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
-| `glci graph --format ascii` | `dot` or `mermaid` |
-| `--output json` and `--json` with `glci graph` | `--format dot` or `--format mermaid` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
 | `--output json` with `glci init`, `glci includes` and `glci secrets` | `plain` |
 | `--junit` with a command that runs no checks | `glci check` |

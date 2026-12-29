@@ -17,9 +17,6 @@ func runGraph(cmd *cobra.Command, _ []string) (err error) {
 	if err != nil {
 		return err
 	}
-	if err := graphRefusesStream(cmd); err != nil {
-		return err
-	}
 	if _, err := checkFlags(cmd); err != nil {
 		return err
 	}
@@ -29,7 +26,7 @@ func runGraph(cmd *cobra.Command, _ []string) (err error) {
 		return err
 	}
 
-	sink, stream, err := diagnosticSink(cmd)
+	sink, stream, err := graphSink(cmd)
 	if err != nil {
 		return err
 	}
@@ -63,7 +60,7 @@ func runGraph(cmd *cobra.Command, _ []string) (err error) {
 		Status:     statusOf(outcome),
 		ExitCode:   ExitCode(outcome),
 		DurationMS: time.Since(started).Milliseconds(),
-		Counters:   graphCounters(res),
+		Counters:   listCounters(res.ListResult),
 	})
 
 	switch {
@@ -88,43 +85,26 @@ func graphFormat(cmd *cobra.Command) (func(io.Writer, *graph.Graph) error, error
 	case "mermaid":
 		return graph.WriteMermaid, nil
 	case "ascii":
-		return nil, NotImplementedError{Kind: NotImplementedValue, Name: "format", Value: format}
+		return graph.WriteASCII, nil
 	case "":
-		return nil, UsageError{Msg: "flag --format is required: one of dot, mermaid"}
+		return nil, UsageError{Msg: "flag --format is required: one of dot, mermaid, ascii"}
 	default:
-		return nil, UsageError{Msg: fmt.Sprintf("invalid value %q for --format: one of dot, mermaid", format)}
+		return nil, UsageError{Msg: fmt.Sprintf("invalid value %q for --format: one of dot, mermaid, ascii", format)}
 	}
 }
 
-func graphRefusesStream(cmd *cobra.Command) error {
-	form, err := cmd.Flags().GetString("output")
+func graphSink(cmd *cobra.Command) (events.Sink, *streamFile, error) {
+	form, err := outputForm(cmd)
 	if err != nil {
-		return UsageError{Msg: err.Error()}
+		return nil, nil, err
 	}
-	if ndjson(form) {
-		return NotImplementedError{Kind: NotImplementedValue, Name: "output", Value: form}
-	}
-	path, err := cmd.Flags().GetString("json")
+	sink, err := sinkFor(cmd, form, cmd.ErrOrStderr())
 	if err != nil {
-		return UsageError{Msg: err.Error()}
+		return nil, nil, err
 	}
-	if path != "" {
-		return NotImplementedError{Kind: NotImplementedFlag, Name: "json"}
-	}
-
-	return nil
-}
-
-func graphCounters(res app.GraphResult) map[string]int {
-	var jobs, stages int
-	if g := res.Graph; g != nil {
-		jobs, stages = len(g.Nodes), len(g.Stages)
+	if linear(form) {
+		sink = shownOnly{next: sink}
 	}
 
-	return map[string]int{
-		"errors":   res.Diags.Len(),
-		"warnings": res.Warnings.Len(),
-		"jobs":     jobs,
-		"stages":   stages,
-	}
+	return withStreamFile(cmd, sink)
 }

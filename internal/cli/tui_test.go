@@ -65,6 +65,7 @@ func tuiParityRows() []tuiParityRow {
 		{name: "lint/broken", why: "a YAML syntax error: code 2", command: "lint", config: brokenConfig, args: lintArgs, code: 2},
 		{name: "graph/dot", why: "the DOT graph on stdout, the summary on stderr", command: "graph", config: graphConfig, args: graphAs("dot"), code: 0},
 		{name: "graph/mermaid", why: "the Mermaid graph", command: "graph", config: graphConfig, args: graphAs("mermaid"), code: 0},
+		{name: "graph/ascii", why: "the text list of the graph", command: "graph", config: graphConfig, args: graphAs("ascii"), code: 0},
 		{name: "graph/cycle", why: "a failed graph prints nothing on stdout, code 2", command: "graph", config: cycleConfig, args: graphAs("dot"), code: 2},
 		{name: "dump/merged", why: "dump has no screen either; the document on stdout", command: "dump", config: okConfig, args: dumpArgs, code: 0},
 		{name: "vars/resolves", why: "the variable table and the result line (ADR-0228 D4)", command: "vars", config: varsConfig, args: varsOf, code: 0},

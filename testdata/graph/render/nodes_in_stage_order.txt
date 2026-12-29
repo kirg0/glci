@@ -1,0 +1,5 @@
+build
+  compile
+  lint
+test
+  unit <- compile, lint

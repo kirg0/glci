@@ -105,6 +105,12 @@ func briefRows() []briefRow {
 			args: func(dir string) []string { return append([]string{"list", "-C", dir}, listProfile...) },
 		},
 		{
+			name: "graph", files: base, stream: "stderr", rerunSafe: true, document: "digraph pipeline {", dropped: []string{"pipeline_resolved"},
+			args: func(dir string) []string {
+				return append([]string{"graph", "--format", "dot", "-C", dir}, listProfile...)
+			},
+		},
+		{
 			name: "show", files: base, stream: "stdout", rerunSafe: true, dropped: []string{"pipeline_resolved"},
 			args: func(dir string) []string { return append([]string{"show", "build", "-C", dir}, listProfile...) },
 		},
@@ -245,7 +251,7 @@ func TestJSONBriefIsTheFullStreamWithoutWhatOnlyAccompanies(t *testing.T) {
 				t.Errorf("the other output carries a hint: line; json-brief prints none like json:\n%s", other)
 			}
 			if row.document != "" && !strings.HasPrefix(other, row.document) {
-				t.Errorf("stdout = %q, want the YAML document alone, opening with %q", other, row.document)
+				t.Errorf("stdout = %q, want the document alone, opening with %q", other, row.document)
 			}
 
 			if !row.rerunSafe {
@@ -271,7 +277,6 @@ func TestJSONBriefIsRefusedWhereJSONIs(t *testing.T) {
 		args     []string
 		withFile bool
 	}{
-		{name: "graph", args: []string{"graph", "--format", "dot"}, withFile: true},
 		{name: "secrets list", args: []string{"secrets", "list"}},
 		{name: "secrets set", args: []string{"secrets", "set", "ZZZ_NAME"}},
 		{name: "init", args: []string{"init"}},

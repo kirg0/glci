@@ -39,6 +39,7 @@ func renderForms() []renderForm {
 	return []renderForm{
 		{name: "dot", ext: ".dot", write: graph.WriteDOT, read: readDOT},
 		{name: "mermaid", ext: ".mmd", write: graph.WriteMermaid, read: readMermaid},
+		{name: "ascii", ext: ".txt", write: graph.WriteASCII},
 	}
 }
 
@@ -214,6 +215,9 @@ func TestRenderKeepsTheGraph(t *testing.T) {
 
 	for _, row := range loadRenderCases(t) {
 		for _, form := range renderForms() {
+			if form.read == nil {
+				continue
+			}
 			t.Run(row.Name+"/"+form.name, func(t *testing.T) {
 				t.Parallel()
 
@@ -464,6 +468,9 @@ func TestRenderOfNoGraphIsTheEmptyGraph(t *testing.T) {
 				if diff := cmp.Diff(empty, render(t, form, g)); diff != "" {
 					t.Errorf("render of %s against render of nil (-nil +%s):\n%s", name, name, diff)
 				}
+			}
+			if form.read == nil {
+				return
 			}
 			if got := form.read(t, empty); len(got.Clusters)+len(got.Unstaged)+len(got.Edges)+len(got.Labels) != 0 {
 				t.Errorf("render of nil holds a cluster, a node or an edge: %+v\n%s", got, empty)

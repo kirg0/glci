@@ -1,0 +1,4 @@
+build
+  compile
+(no stage)
+  stray <- compile

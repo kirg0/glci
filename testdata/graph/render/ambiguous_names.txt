@@ -1,0 +1,9 @@
+"build, test"
+  "test: [linux, amd64]"
+  "a <- b"
+  "red\x1b[31m"
+  "x\u202ey"
+  " padded "
+  build app
+сборка
+  собрать <- "test: [linux, amd64]", "a <- b", "red\x1b[31m", "x\u202ey", " padded ", build app

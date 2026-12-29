@@ -1,0 +1,8 @@
+build
+  compile
+  lint
+test
+  unit <- compile
+  e2e <- compile, lint
+deploy
+  prod <- unit, e2e

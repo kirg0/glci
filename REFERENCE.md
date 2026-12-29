@@ -33,7 +33,7 @@ is not in the pipeline stops `run` with code 3 before any job starts.
 | `glci dump` | print the resolved pipeline as YAML | 0, 2, 3 |
 | `glci list` | the jobs with their stage, `when` and `needs` | 0, 2, 3 |
 | `glci show <job>` | one resolved job and the explanation of its `rules` decision | 0, 2, 3 |
-| `glci graph` | the job DAG as DOT or Mermaid | 0, 2, 3 |
+| `glci graph` | the job DAG as DOT, Mermaid or plain text | 0, 2, 3 |
 | `glci tree` | the stages and jobs of a profile, without running them | 0, 2, 3, 4 |
 | `glci matrix [profile...]` | a table of jobs across profiles | 0, 2, 3, 4 |
 | `glci diff A B` | the differences between two profiles, or against a baseline | 0, 2, 3 |
@@ -188,7 +188,7 @@ code 3, and the checks marked (1) below are skipped.
 | Flag | Command | Meaning |
 |---|---|---|
 | `--all` | `glci clean` | also remove the cached includes, except `.glci/includes/manual/` |
-| `--format` | `glci graph` | `dot` or `mermaid`; required |
+| `--format` | `glci graph` | `dot`, `mermaid` or `ascii`; required |
 | `--format` | `glci secrets export` | `dotenv` or `json` |
 | `--form` | `glci dump` | `typed` (default) or `merged` |
 | `--to` | `glci baseline write` | path to write the baseline to, relative to `-C` |
@@ -218,8 +218,6 @@ and `flag --NAME is not implemented in this release`:
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
 | `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
-| `glci graph --format ascii` | `dot` or `mermaid` |
-| `--output json` and `--json` with `glci graph` | `--format dot` or `--format mermaid` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
 | `--output json` with `glci init`, `glci includes` and `glci secrets` | `plain` |
 | `--junit` with a command that runs no checks | `glci check` |
@@ -667,8 +665,8 @@ E, jobs of a profile.
 
 `--output json` prints the `glci.v1` event stream, and `--json PATH` writes it to a file
 whatever `--output` says. The stream is NDJSON: one JSON object per line. It goes to stdout,
-except for `glci dump` and `glci profiles suggest`: they print a document on stdout and the
-stream on stderr. `glci includes` writes the stream only to the `--json` file. `glci graph`,
+except for `glci dump`, `glci graph` and `glci profiles suggest`: they print a document on
+stdout and the stream on stderr. `glci includes` writes the stream only to the `--json` file.
 `glci init` and `glci secrets` do not write it. `--output json-brief` prints some of the lines
 of the stream; the last column of the [events table](#events) says which.
 
@@ -734,7 +732,7 @@ Every line wraps the data of one event:
 | `check_started` | commands that run checks: before the `check_result` of the same check, once all the checks before it have theirs (a cancelled run passes over the interrupted ones). A check skipped without running has none | no |
 | `check_result` | one per check, in plan order | only with `status` `fail`, `warn` or `needs_input` |
 | `checks_finished` | after the last `check_result` of a section | yes |
-| `pipeline_resolved` | `list`, `show`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
+| `pipeline_resolved` | `list`, `show`, `graph`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
 | `hidden_job_listed` | `list`, `tree`, `check` and `run` with `--as-template`: after `pipeline_resolved`, one per hidden job, by name | no |
 | `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
@@ -1127,8 +1125,8 @@ An `error` does not say whether it stopped resolving; the counters `errors` and 
 |---|---|---|
 | `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store | every command |
 | `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` |
-| `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `tree`, `run`, `check`, without fixtures |
-| `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `tree`, `run`, `check`, without fixtures |
+| `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
+| `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `checks_failed` | checks that give code 4 at the `--fail-on` in effect; with `--fail-on warn` a `warn` counts as well | `check`, `tree`, `run`, `matrix` |
 | `sections` | fixture sections | `check` and `tree` under `--fixtures`, once the set has started |
 | `profiles` | profiles: the columns of `matrix` and `diff`, the profiles of the set, the profiles `suggest` chose | `matrix`, `diff A B`, `profiles list`, `profiles suggest` |
@@ -1165,7 +1163,7 @@ The public API is what other tools build on:
 
 Not part of the API: output meant for people (`plain`, `pretty`, the terminal view, `--explain`,
 `--help`), the free-text fields of events (`detail`, `message`, `hint`, the labels of `fixes`),
-error texts, the content of DOT and Mermaid output, anything under `.glci/` beyond the files
+error texts, the content of what `glci graph` draws, anything under `.glci/` beyond the files
 named above (caches and work directories may be reset by a new version), timings, memory use,
 binary size and the Go packages of the module.
 
