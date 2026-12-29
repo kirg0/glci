@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,6 +88,8 @@ type StateFile struct {
 	Now         func() time.Time
 	MaxSkew     time.Duration
 	Keep        func(key string, r StateRecord) bool
+	// Load drops the records not newer than this file: they answer for the credentials it held before
+	CredentialsFile string
 }
 
 func (f StateFile) Load(ctx context.Context) (map[string]StateRecord, error) {
@@ -104,8 +107,23 @@ func (f StateFile) Load(ctx context.Context) (map[string]StateRecord, error) {
 		return nil, err
 	}
 	_, records := decodeState(data)
+	if changed, ok := f.credentialsChanged(); ok {
+		maps.DeleteFunc(records, func(_ string, r StateRecord) bool { return !r.CheckedAt.After(changed) })
+	}
 
 	return records, nil
+}
+
+func (f StateFile) credentialsChanged() (time.Time, bool) {
+	if f.CredentialsFile == "" {
+		return time.Time{}, false
+	}
+	fi, err := os.Stat(f.CredentialsFile)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	return fi.ModTime(), true
 }
 
 func (f StateFile) Save(ctx context.Context, records map[string]StateRecord) error {
@@ -134,19 +152,15 @@ func (f StateFile) Save(ctx context.Context, records map[string]StateRecord) err
 			}
 		}
 	}
-	if f.Keep != nil {
-		for key, old := range merged {
-			if !f.Keep(key, old) {
-				delete(merged, key)
-			}
-		}
-	}
 	for key, rec := range records {
 		rec.CheckedAt = rec.CheckedAt.UTC().Truncate(time.Second)
 		if old, ok := merged[key]; ok && rec.CheckedAt.Before(old.CheckedAt) {
 			continue
 		}
 		merged[key] = rec
+	}
+	if f.Keep != nil {
+		maps.DeleteFunc(merged, func(key string, r StateRecord) bool { return !f.Keep(key, r) })
 	}
 
 	out, err := encodeState(top, merged)

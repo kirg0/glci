@@ -63,8 +63,12 @@ func TestDockerHostReachesTheCheckEnvOnBothPaths(t *testing.T) {
 				NoGit: true, Environ: []string{"DOCKER_HOST=" + environHost}, DockerHost: flag,
 			})
 		}},
-		{name: "NewCheckEnvWithState", env: func(t *testing.T, flag, _ string) *check.Env {
-			return app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{DockerHost: flag}, paths(t))
+		{name: "NewCheckEnvFor with a state store", env: func(t *testing.T, flag, environHost string) *check.Env {
+			dir := paths(t).Dir
+
+			return app.NewCheckEnvFor(config.Checks{}, false, app.CheckInputs{
+				Root: dir, NoGit: true, Environ: []string{"DOCKER_HOST=" + environHost, "GLCI_CACHE_DIR=" + dir}, DockerHost: flag,
+			})
 		}},
 	}
 	for _, tc := range tests {
@@ -158,7 +162,9 @@ func TestDockerHostLeavesTheRuntimeKeyOfStateJSONAlone(t *testing.T) {
 			if tc.fails {
 				flag = "tcp://127.0.0.1:1"
 			}
-			env := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{DockerHost: flag}, paths)
+			env := app.NewCheckEnvFor(config.Checks{}, false, app.CheckInputs{
+				Root: paths.Dir, NoGit: true, Environ: []string{"GLCI_CACHE_DIR=" + paths.Dir}, DockerHost: flag,
+			})
 			if err := env.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore = %v", err)
 			}

@@ -65,6 +65,15 @@ func seedState(t *testing.T, paths config.CachePaths) {
 	}
 }
 
+func stateEnv(c config.Checks, offline, recheck bool, paths config.CachePaths) *check.Env {
+	return app.NewCheckEnvFor(c, offline, app.CheckInputs{
+		Root:    paths.Dir,
+		NoGit:   true,
+		Environ: []string{"GLCI_CACHE_DIR=" + paths.Dir},
+		Recheck: recheck,
+	})
+}
+
 func TestCachePathsFor(t *testing.T) {
 	t.Parallel()
 
@@ -107,7 +116,7 @@ func TestCheckEnvStateAcrossRuns(t *testing.T) {
 	repo := stateTempDir(t)
 	paths := app.CachePathsFor(repo, []string{"GLCI_CACHE_DIR=" + filepath.Join(stateTempDir(t), "cache")})
 
-	first := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+	first := stateEnv(config.Checks{}, false, false, paths)
 	if err := first.Restore(t.Context()); err != nil {
 		t.Fatalf("Restore of the first run = %v", err)
 	}
@@ -128,12 +137,19 @@ func TestCheckEnvStateAcrossRuns(t *testing.T) {
 	}
 
 	for _, offline := range []bool{false, true} {
-		next := app.NewCheckEnvWithState(config.Checks{}, offline, app.CheckFlags{}, paths)
+		next := stateEnv(config.Checks{}, offline, false, paths)
 		if err := next.Restore(t.Context()); err != nil {
 			t.Fatalf("Restore (offline=%v) = %v", offline, err)
 		}
 		p := &stateProbe{}
 		got, err := next.Resource(t.Context(), stateKey, p.fn)
+		if offline {
+			if !errors.Is(err, check.ErrOffline) || p.calls.Load() != 0 {
+				t.Errorf("offline: Resource = %+v, %v, want %v: a kept record is not read", got, err, check.ErrOffline)
+			}
+
+			continue
+		}
 		if err != nil {
 			t.Fatalf("Resource of the kept key (offline=%v) = %v", offline, err)
 		}
@@ -171,7 +187,7 @@ func TestCheckEnvHealsARecordFromTheFuture(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	run := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+	run := stateEnv(config.Checks{}, false, false, paths)
 	if err := run.Restore(t.Context()); err != nil {
 		t.Fatalf("Restore = %v", err)
 	}
@@ -202,7 +218,7 @@ func TestCheckEnvHealsARecordFromTheFuture(t *testing.T) {
 		t.Errorf("checked_at in state.json = %v, want about now", rec.CheckedAt)
 	}
 
-	next := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+	next := stateEnv(config.Checks{}, false, false, paths)
 	if err := next.Restore(t.Context()); err != nil {
 		t.Fatalf("Restore of the next run = %v", err)
 	}
@@ -223,6 +239,9 @@ func TestCheckEnvSweepsJunkFromTheFile(t *testing.T) {
 		notAVerdict  = "registry:registry.gitlab.com"
 		localClass   = "runtime:ping"
 		expired      = "image:golang:1.26@linux/amd64"
+		refused      = "image:alpine:3"
+		keptPass     = "image:busybox:1"
+		registryPass = "registry:quay.io"
 	)
 	entry := func(key, status, checkedAt string) string {
 		return `"` + key + `":{"resource":"` + key + `","status":"` + status +
@@ -234,7 +253,10 @@ func TestCheckEnvSweepsJunkFromTheFile(t *testing.T) {
 		entry(unknownClass, "pass", fresh) + "," +
 		entry(notAVerdict, "maybe", fresh) + "," +
 		entry(localClass, "pass", fresh) + "," +
-		entry(expired, "warn", now.Add(-2*time.Hour).Format(time.RFC3339)) +
+		entry(expired, "pass", now.Add(-2*time.Hour).Format(time.RFC3339)) + "," +
+		entry(refused, "fail", fresh) + "," +
+		entry(keptPass, "pass", fresh) + "," +
+		entry(registryPass, "pass", fresh) +
 		`}}`
 
 	paths := config.ResolveCachePaths(stateTempDir(t), "")
@@ -245,7 +267,7 @@ func TestCheckEnvSweepsJunkFromTheFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	run := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+	run := stateEnv(config.Checks{}, false, false, paths)
 	if err := run.Restore(t.Context()); err != nil {
 		t.Fatalf("Restore = %v", err)
 	}
@@ -265,21 +287,8 @@ func TestCheckEnvSweepsJunkFromTheFile(t *testing.T) {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	if diff := cmp.Diff([]string{expired, string(stateKey)}, keys); diff != "" {
+	if diff := cmp.Diff([]string{keptPass, string(stateKey)}, keys); diff != "" {
 		t.Errorf("keys of state.json after Persist (-want +got):\n%s", diff)
-	}
-
-	offline := app.NewCheckEnvWithState(config.Checks{}, true, app.CheckFlags{}, paths)
-	if err := offline.Restore(t.Context()); err != nil {
-		t.Fatalf("Restore under --offline = %v", err)
-	}
-	p := &stateProbe{}
-	got, err := offline.Resource(t.Context(), expired, p.fn)
-	if err != nil {
-		t.Fatalf("Resource of the expired record under --offline = %v, want it served Stale", err)
-	}
-	if n := p.calls.Load(); n != 0 || !got.Stale || got.Status != check.StatusWarn {
-		t.Errorf("probe called %d times, served %+v: want the expired record, Stale, without a probe", n, got)
 	}
 }
 
@@ -300,7 +309,7 @@ func TestCheckEnvZeroTTLKeepsNothing(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				env := app.NewCheckEnvWithState(config.Checks{NetworkTTL: ttl}, false, app.CheckFlags{}, paths)
+				env := stateEnv(config.Checks{NetworkTTL: ttl}, false, false, paths)
 				if err := env.Restore(t.Context()); err != nil {
 					t.Fatalf("Restore = %v", err)
 				}
@@ -333,7 +342,7 @@ func TestCheckEnvZeroTTLKeepsNothing(t *testing.T) {
 				t.Parallel()
 
 				paths := config.ResolveCachePaths(stateTempDir(t), "")
-				env := app.NewCheckEnvWithState(config.Checks{NetworkTTL: ttl}, false, app.CheckFlags{}, paths)
+				env := stateEnv(config.Checks{NetworkTTL: ttl}, false, false, paths)
 				if err := env.Restore(t.Context()); err != nil {
 					t.Fatalf("Restore = %v", err)
 				}
@@ -353,7 +362,7 @@ func TestCheckEnvZeroTTLKeepsNothing(t *testing.T) {
 
 				paths := config.ResolveCachePaths(stateTempDir(t), "")
 				seedState(t, paths)
-				env := app.NewCheckEnvWithState(config.Checks{NetworkTTL: ttl}, true, app.CheckFlags{}, paths)
+				env := stateEnv(config.Checks{NetworkTTL: ttl}, true, false, paths)
 				if err := env.Restore(t.Context()); err != nil {
 					t.Fatalf("Restore = %v", err)
 				}
@@ -374,7 +383,7 @@ func TestCheckEnvKeepsStateUnlessTTLIsZero(t *testing.T) {
 
 			paths := config.ResolveCachePaths(stateTempDir(t), "")
 			seedState(t, paths)
-			env := app.NewCheckEnvWithState(config.Checks{NetworkTTL: ttl}, false, app.CheckFlags{}, paths)
+			env := stateEnv(config.Checks{NetworkTTL: ttl}, false, false, paths)
 			if err := env.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore = %v", err)
 			}
@@ -393,7 +402,7 @@ func TestCheckEnvKeepsStateUnlessTTLIsZero(t *testing.T) {
 func TestCheckEnvDropsUnknownStatuses(t *testing.T) {
 	t.Parallel()
 
-	for _, status := range []string{"PASS", "skip", "needs_input", "unknown", "maybe", ""} {
+	for _, status := range []string{"PASS", "fail", "warn", "skip", "needs_input", "unknown", "maybe", ""} {
 		t.Run("status="+status, func(t *testing.T) {
 			t.Parallel()
 
@@ -408,7 +417,7 @@ func TestCheckEnvDropsUnknownStatuses(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			env := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+			env := stateEnv(config.Checks{}, false, false, paths)
 			if err := env.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore = %v", err)
 			}

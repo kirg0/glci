@@ -169,6 +169,7 @@ code 3, and the checks marked (1) below are skipped.
 | `--skip-checks` | check IDs to skip, comma-separated, repeatable; adds to `checks.skip` |
 | `--fail-on` | `block` (default): code 4 on a failed blocking check; `warn`: also on warnings. Overrides `checks.fail_on` |
 | `--non-interactive` | never ask; a check that would ask counts at its own severity |
+| `--recheck` | `check` and `run`: ask the network again instead of using the answers kept in `state.json`; the include cache is not touched |
 | `--check-baseline` | `check` only: compare the pipeline composition against this baseline; a difference is code 6 |
 
 ### Output
@@ -216,7 +217,6 @@ and `flag --NAME is not implemented in this release`:
 | Flag or value | Instead |
 |---|---|
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
-| `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
 | `--output json` with `glci init` | `plain` |
@@ -525,7 +525,7 @@ The rest come from the profile or are reported by `var.undefined`.
 | Key | Meaning |
 |---|---|
 | `checks.skip` | check IDs skipped for this project |
-| `checks.network_ttl` | how long a fetched include stays fresh in the cache, default `15m`; `0s` re-fetches on every run |
+| `checks.network_ttl` | how long a fetched include and a successful answer of a network check stay fresh in the cache, default `15m`; `0s` asks the network on every run |
 | `checks.fail_on` | default for `--fail-on`: `block` or `warn` |
 
 ## .glci/local.yml

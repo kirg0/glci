@@ -35,6 +35,13 @@ which change needs a major, minor or patch release, is described in
   warns. Nothing changes until you choose `Apply`.
 - The input form can allow a secret to go to a host that is not in `allow_secret_hosts`, until
   `glci` exits. `.glci/local.yml` is not written.
+- `glci check` and `glci run` keep the successful answers of network checks in `state.json` for
+  `checks.network_ttl`, 15 minutes by default, so a repeated run does not ask again. Failures and
+  registry logins are not kept, and `docker login` or `docker logout` makes the kept answers void.
+  The remaining Docker Hub rate limit is kept too, so a `reg.ratelimit` warning can repeat until the
+  answer expires; `--recheck` asks again.
+- `--recheck`: `glci check` and `glci run` ask the network again and keep the new answers. The cache
+  of includes is not touched. Until now the flag stopped every command with code 3.
 - `sec.perms`, `sec.egress` and `sec.leak` list what would fix them in `fixes[]`. Steps that you
   take by hand have the kind `manual`.
 

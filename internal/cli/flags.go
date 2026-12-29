@@ -77,7 +77,7 @@ func globalFlags() []FlagSpec {
 		{Name: "no-artifacts", Type: FlagBool, Default: false, Usage: "neither save nor restore artifacts", Implemented: true},
 		{Name: "pipeline-id", Type: FlagInt, Default: 0, Usage: "fix CI_PIPELINE_ID and CI_PIPELINE_IID instead of using the counter", Implemented: true},
 
-		{Name: "recheck", Type: FlagBool, Default: false, Usage: "ignore the cached results of the checks"},
+		{Name: "recheck", Type: FlagBool, Default: false, Usage: "ask the network again instead of using the answers kept in state.json", Implemented: true},
 		{Name: "skip-checks", Type: FlagStringArray, Default: []string{}, Usage: "comma-separated check IDs to skip, repeatable", Implemented: true},
 		{Name: "fail-on", Type: FlagString, Default: "block", Usage: "what counts as a failure on exit: block or warn", Implemented: true},
 		{Name: "non-interactive", Type: FlagBool, Default: false, Usage: "never ask; missing input counts at the severity of its check", Implemented: true},

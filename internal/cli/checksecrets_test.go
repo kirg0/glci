@@ -68,6 +68,14 @@ func listingWithoutSecretsLock(t *testing.T, dir string) []string {
 	})
 }
 
+func listingBesideState(t *testing.T, dir string) []string {
+	t.Helper()
+
+	return slices.DeleteFunc(listingWithoutSecretsLock(t, dir), func(entry string) bool {
+		return strings.HasPrefix(entry, ".glci/state.json ") || strings.HasPrefix(entry, ".glci/state.lock ")
+	})
+}
+
 func glciListing(t *testing.T, dir string) []string {
 	t.Helper()
 
@@ -241,7 +249,7 @@ func TestCheckOverARolledBackStoreEndsWithCode5AndWritesNothing(t *testing.T) {
 	if err := config.WriteSecretsSerial(dir, 2); err != nil {
 		t.Fatalf("WriteSecretsSerial = %v", err)
 	}
-	before := listingWithoutSecretsLock(t, dir)
+	before := listingBesideState(t, dir)
 
 	got := runCLI(t, checkArgs(dir, "--output", "json", "--non-interactive"))
 
@@ -252,7 +260,7 @@ func TestCheckOverARolledBackStoreEndsWithCode5AndWritesNothing(t *testing.T) {
 	if v := byID["sec.store"].verdict(); v != "fail" {
 		t.Errorf("sec.store = %s (%q), want fail", v, byID["sec.store"].Detail)
 	}
-	if after := listingWithoutSecretsLock(t, dir); !slices.Equal(before, after) {
+	if after := listingBesideState(t, dir); !slices.Equal(before, after) {
 		t.Errorf("check changed .glci (-before +after):\n%s", cmp.Diff(before, after))
 	}
 	if serial, err := config.ReadSecretsSerial(dir); err != nil || serial != 2 {
@@ -303,7 +311,7 @@ func TestAStoreWithADeletedEntryEndsWithCode5AndWritesNothing(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := checkStoreDir(t, cut)
-			before := listingWithoutSecretsLock(t, dir)
+			before := listingBesideState(t, dir)
 
 			got := runCLI(t, tc.args(dir))
 
@@ -317,7 +325,7 @@ func TestAStoreWithADeletedEntryEndsWithCode5AndWritesNothing(t *testing.T) {
 			} else if !strings.Contains(got.stderr, secrets.ErrIntegrity.Error()) {
 				t.Errorf("why: %s\nstderr %q does not name the integrity failure", tc.why, got.stderr)
 			}
-			if after := listingWithoutSecretsLock(t, dir); !slices.Equal(before, after) {
+			if after := listingBesideState(t, dir); !slices.Equal(before, after) {
 				t.Errorf("why: %s\nthe command changed .glci (-before +after):\n%s", tc.why, cmp.Diff(before, after))
 			}
 

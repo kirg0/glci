@@ -54,17 +54,19 @@ func (k ResourceKey) class() resourceClass {
 const defaultProbeTimeout = 10 * time.Second
 
 type resourceClass struct {
-	name    string
-	network bool
-	host    func(rest string) string
-	timeout time.Duration
+	name     string
+	network  bool
+	unstored bool
+	host     func(rest string) string
+	timeout  time.Duration
 }
 
 func resourceClasses() []resourceClass {
 	return []resourceClass{
 		{name: "url", network: true, host: urlHost, timeout: 10 * time.Second},
 		{name: "gitlab", network: true, host: func(string) string { return "gitlab" }, timeout: 15 * time.Second},
-		{name: "registry", network: true, host: strings.ToLower, timeout: defaultProbeTimeout},
+		// The key names the host, while the answer depends on the image whose credentials were tried
+		{name: "registry", network: true, unstored: true, host: strings.ToLower, timeout: defaultProbeTimeout},
 		{name: "image", network: true, host: imageHost, timeout: 10 * time.Minute},
 		{name: "runtime", network: false, host: noHost, timeout: maxRuntimeCandidates * runtimePingTimeout},
 		{name: "git", network: false, host: noHost, timeout: defaultProbeTimeout},
@@ -126,7 +128,6 @@ type Probe struct {
 	ETag      string
 	CheckedAt time.Time
 	TTL       time.Duration
-	Stale     bool
 }
 
 const offlineDetail = "network resource not touched under --offline"

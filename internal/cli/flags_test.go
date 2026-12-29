@@ -388,6 +388,7 @@ func honouredFlags() map[string]bool {
 		"--allow-unknown-keys": true,
 		"--explain":            true,
 		"--refresh-includes":   true,
+		"--recheck":            true,
 		"--offline":            true,
 		"--fail-on":            true,
 		"--skip-checks":        true,

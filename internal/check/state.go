@@ -14,7 +14,7 @@ type StateStore interface {
 const MaxClockSkew = time.Minute
 
 func (e *Env) Restore(ctx context.Context) error {
-	if e.opts.State == nil || e.opts.Recheck {
+	if e.opts.State == nil || e.opts.Recheck || e.Offline() {
 		return nil
 	}
 	records, err := e.opts.State.Load(ctx)
@@ -38,7 +38,6 @@ func (e *Env) Restore(ctx context.Context) error {
 			continue
 		}
 		p.TTL = min(p.TTL, ttl)
-		p.Stale = false
 		done := make(chan struct{})
 		close(done)
 		if c.entries == nil {
@@ -52,11 +51,12 @@ func (e *Env) Restore(ctx context.Context) error {
 
 func Restorable(key ResourceKey, p Probe, now time.Time) bool {
 	class, ok := knownClass(key)
-	if !ok || !class.network {
+	if !ok || !class.network || class.unstored {
 		return false
 	}
 
-	return isVerdict(p.Status) && p.TTL > 0 && !p.CheckedAt.IsZero() && !p.CheckedAt.After(now.Add(MaxClockSkew))
+	return p.Status == StatusPass && p.TTL > 0 && !p.CheckedAt.IsZero() &&
+		!p.CheckedAt.After(now.Add(MaxClockSkew)) && !now.After(p.CheckedAt.Add(p.TTL))
 }
 
 func isVerdict(s Status) bool {
@@ -91,13 +91,19 @@ func (e *Env) Persist(ctx context.Context) error {
 	c := &e.cache
 	c.mu.Lock()
 	for key, ent := range c.entries {
-		if !ent.finished || ent.restored || ent.err != nil || !isVerdict(ent.probe.Status) {
+		if !ent.finished || ent.restored {
 			continue
 		}
 		if class, ok := knownClass(key); !ok || !class.network {
 			continue
 		}
-		records[key] = ent.probe
+		switch {
+		case ent.err != nil && e.opts.Recheck:
+			// Under Recheck the store was not read, so it may still hold a pass of this key
+			records[key] = Probe{Status: StatusFail, CheckedAt: e.now(), TTL: e.networkTTL()}
+		case ent.err == nil && isVerdict(ent.probe.Status):
+			records[key] = ent.probe
+		}
 	}
 	c.mu.Unlock()
 

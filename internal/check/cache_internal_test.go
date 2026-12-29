@@ -2,6 +2,7 @@ package check
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestOfflineServesRecordedNetworkResources(t *testing.T) {
+func TestOfflineRefusesAnExpiredNetworkResource(t *testing.T) {
 	t.Parallel()
 
 	const key ResourceKey = "url:https://example.com/ci.yml"
@@ -37,20 +38,13 @@ func TestOfflineServesRecordedNetworkResources(t *testing.T) {
 		t.Fatalf("offline Resource within the TTL = %v", err)
 	}
 	if diff := cmp.Diff(recorded, fresh); diff != "" {
-		t.Errorf("offline record within the TTL (-recorded +served):\n%s", diff)
+		t.Errorf("record of this run within the TTL (-recorded +served):\n%s", diff)
 	}
 
 	elapsed.Store(int64(2 * time.Hour))
-	stale, err := env.Resource(t.Context(), key, probe)
-	if err != nil {
-		t.Fatalf("offline Resource past the TTL = %v, want the stale record", err)
+	if got, err := env.Resource(t.Context(), key, probe); !errors.Is(err, ErrOffline) {
+		t.Errorf("offline Resource past the TTL = %+v, %v, want %v", got, err, ErrOffline)
 	}
-	want := recorded
-	want.Stale = true
-	if diff := cmp.Diff(want, stale); diff != "" {
-		t.Errorf("offline record past the TTL (-want +served):\n%s", diff)
-	}
-
 	if n := calls.Load(); n != 1 {
 		t.Errorf("probe called %d times, want 1: only the online call may probe", n)
 	}

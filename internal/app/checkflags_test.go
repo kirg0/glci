@@ -516,7 +516,7 @@ func (c *ranChecks) list() []check.ID {
 	return slices.Clone(c.ran)
 }
 
-func TestCheckEnvWithStateUnderRecheck(t *testing.T) {
+func TestCheckEnvUnderRecheck(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -544,7 +544,7 @@ func TestCheckEnvWithStateUnderRecheck(t *testing.T) {
 				t.Fatalf("seed state.json: %v", err)
 			}
 
-			env := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{Recheck: tc.recheck}, paths)
+			env := stateEnv(config.Checks{}, false, tc.recheck, paths)
 			if err := env.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore = %v", err)
 			}
@@ -563,7 +563,7 @@ func TestCheckEnvWithStateUnderRecheck(t *testing.T) {
 				t.Fatalf("Persist = %v", err)
 			}
 
-			next := app.NewCheckEnvWithState(config.Checks{}, false, app.CheckFlags{}, paths)
+			next := stateEnv(config.Checks{}, false, false, paths)
 			if err := next.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore of the next run = %v", err)
 			}

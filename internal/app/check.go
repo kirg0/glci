@@ -163,6 +163,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		Limits:             lint.loaded.Config.GitLab.Limits,
 		NoCache:            flags.NoCache,
 		NoArtifacts:        flags.NoArtifacts,
+		Recheck:            flags.Recheck,
 		dialer:             opts.Dialer,
 	}
 	defer in.Secrets.Wipe()
@@ -187,7 +188,11 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	runOpts := RunOptionsFor(flags)
 	runOpts.Parallelism = opts.parallelism
 	runOpts.Completed = opts.checkDone
+	restoreErr := env.Restore(ctx)
 	outcomes, err := RunChecks(ctx, plan, env, runOpts, res.Mask, em)
+	if err == nil && restoreErr == nil {
+		_ = env.Persist(ctx)
+	}
 	res.Checks = outcomes
 	res.storeFailed = IsSecretStoreError(in.Secrets.Err) && slices.ContainsFunc(outcomes, func(o check.Outcome) bool {
 		return o.Spec.ID == check.SecStore && o.Result.Status == check.StatusFail

@@ -416,9 +416,10 @@ func TestStateSaveKeep(t *testing.T) {
 	junkRec := config.StateRecord{Status: "maybe", Detail: "junk", CheckedAt: stateAt, TTL: time.Hour}
 
 	tests := []struct {
-		name string
-		keep func(*testing.T) func(string, config.StateRecord) bool
-		want map[string]config.StateRecord
+		name  string
+		keep  func(*testing.T) func(string, config.StateRecord) bool
+		fresh map[string]config.StateRecord
+		want  map[string]config.StateRecord
 	}{
 		{
 			name: "nil keeps everything",
@@ -438,11 +439,19 @@ func TestStateSaveKeep(t *testing.T) {
 			want: map[string]config.StateRecord{good: goodRec, specKey: specRecord},
 		},
 		{
-			name: "rejecting everything still writes what is saved",
+			name: "rejecting everything drops what is saved too",
 			keep: func(*testing.T) func(string, config.StateRecord) bool {
 				return func(string, config.StateRecord) bool { return false }
 			},
-			want: map[string]config.StateRecord{specKey: specRecord},
+			want: map[string]config.StateRecord{},
+		},
+		{
+			name: "a rejected fresh record evicts the previous one of its key",
+			keep: func(*testing.T) func(string, config.StateRecord) bool {
+				return func(_ string, r config.StateRecord) bool { return r.Status != "fail" }
+			},
+			fresh: map[string]config.StateRecord{good: {Status: "fail", CheckedAt: stateAt.Add(time.Second), TTL: time.Hour}},
+			want:  map[string]config.StateRecord{junk: junkRec},
 		},
 	}
 
@@ -457,7 +466,11 @@ func TestStateSaveKeep(t *testing.T) {
 			if tc.keep != nil {
 				f.Keep = tc.keep(t)
 			}
-			if err := f.Save(t.Context(), map[string]config.StateRecord{specKey: specRecord}); err != nil {
+			fresh := tc.fresh
+			if fresh == nil {
+				fresh = map[string]config.StateRecord{specKey: specRecord}
+			}
+			if err := f.Save(t.Context(), fresh); err != nil {
 				t.Fatalf("Save = %v", err)
 			}
 			got, err := f.Load(t.Context())

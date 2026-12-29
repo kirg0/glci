@@ -71,6 +71,9 @@ func parseCheckFlags(cmd *cobra.Command) (app.CheckFlags, error) {
 			return app.CheckFlags{}, UsageError{Msg: err.Error()}
 		}
 	}
+	if flags.Recheck, err = cmd.Flags().GetBool("recheck"); err != nil {
+		return app.CheckFlags{}, UsageError{Msg: err.Error()}
+	}
 	if flags.NoCache, err = cmd.Flags().GetBool("no-cache"); err != nil {
 		return app.CheckFlags{}, UsageError{Msg: err.Error()}
 	}

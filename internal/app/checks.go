@@ -9,6 +9,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/exec/docker/registryauth"
 	"github.com/kirg0/glci/internal/gitctx"
 	"github.com/kirg0/glci/internal/gitlabver"
 	"github.com/kirg0/glci/internal/model"
@@ -198,11 +199,12 @@ type CheckInputs struct {
 	Limits             config.Limits
 	NoCache            bool
 	NoArtifacts        bool
+	Recheck            bool
 	dialer             check.Dialer
 }
 
 func NewCheckEnvFor(c config.Checks, offline bool, in CheckInputs) *check.Env {
-	opts := checkEnvOptions(c, offline, nil, nil)
+	opts := checkEnvOptions(c, offline)
 	if in.dialer != nil {
 		opts.Dialer = in.dialer
 		opts.Registry = newRegistryHTTP().dialing(netDialer(offline, in.dialer))
@@ -227,8 +229,13 @@ func NewCheckEnvFor(c config.Checks, offline bool, in CheckInputs) *check.Env {
 	opts.AsTemplate = in.AsTemplate
 	opts.Prompt = in.Prompt
 	if in.Root != "" {
-		opts.JobCacheDir = CachePathsFor(in.Root, in.Environ).JobCache
+		paths := CachePathsFor(in.Root, in.Environ)
+		opts.JobCacheDir = paths.JobCache
+		if ttl, ok := c.TTL(); !ok || ttl != 0 {
+			opts.State = newStateStore(paths)
+		}
 	}
+	opts.Recheck = in.Recheck
 	opts.ArtifactsMaxSize = int64(limitsOf(in.Limits).WithDefaults().MaxArtifactsSize) << 20
 	opts.ArtifactsSize = artifactsSizeWith(opts.Git)
 	opts.NoCache = in.NoCache
@@ -238,30 +245,7 @@ func NewCheckEnvFor(c config.Checks, offline bool, in CheckInputs) *check.Env {
 }
 
 func NewCheckEnv(c config.Checks, offline bool) *check.Env {
-	return newCheckEnv(c, offline, nil, nil)
-}
-
-func NewCheckEnvWithState(c config.Checks, offline bool, flags CheckFlags, paths config.CachePaths) *check.Env {
-	opts := checkEnvOptions(c, offline, nil, nil)
-	if ttl, ok := c.TTL(); !ok || ttl != 0 {
-		now := time.Now
-		opts = checkEnvOptions(c, offline, now, stateStore{file: config.StateFile{
-			Paths:   paths,
-			Now:     now,
-			MaxSkew: check.MaxClockSkew,
-			Keep: func(key string, r config.StateRecord) bool {
-				return check.Restorable(check.ResourceKey(key), probeOf(r), now())
-			},
-		}})
-	}
-	opts.Recheck = flags.Recheck
-	opts.Runtime = newRuntime()
-	opts.DockerHost = flags.DockerHost
-	opts.JobCacheDir = paths.JobCache
-	opts.NoCache = flags.NoCache
-	opts.NoArtifacts = flags.NoArtifacts
-
-	return check.NewEnv(opts)
+	return check.NewEnv(checkEnvOptions(c, offline))
 }
 
 func CachePathsFor(root string, environ []string) config.CachePaths {
@@ -270,11 +254,7 @@ func CachePathsFor(root string, environ []string) config.CachePaths {
 	return config.ResolveCachePaths(root, dir)
 }
 
-func newCheckEnv(c config.Checks, offline bool, now func() time.Time, store check.StateStore) *check.Env {
-	return check.NewEnv(checkEnvOptions(c, offline, now, store))
-}
-
-func checkEnvOptions(c config.Checks, offline bool, now func() time.Time, store check.StateStore) check.EnvOptions {
+func checkEnvOptions(c config.Checks, offline bool) check.EnvOptions {
 	ttl, _ := c.TTL()
 
 	return check.EnvOptions{
@@ -282,16 +262,31 @@ func checkEnvOptions(c config.Checks, offline bool, now func() time.Time, store 
 		NetworkTTL: ttl,
 		Dialer:     &net.Dialer{},
 		Registry:   newRegistryHTTP().dialing(netDialer(offline, nil)),
-		Now:        now,
-		State:      store,
 		Writable:   config.ProbeWritable,
 		FreeSpace:  config.FreeSpace,
 		OwnerOnly:  config.OwnerOnly,
 	}
 }
 
+const checkStateLockTimeout = time.Second
+
 type stateStore struct {
 	file config.StateFile
+}
+
+func newStateStore(paths config.CachePaths) stateStore {
+	credentials, _ := registryauth.DefaultConfigPath()
+
+	return stateStore{file: config.StateFile{
+		Paths:           paths,
+		LockTimeout:     checkStateLockTimeout,
+		Now:             time.Now,
+		MaxSkew:         check.MaxClockSkew,
+		CredentialsFile: credentials,
+		Keep: func(key string, r config.StateRecord) bool {
+			return check.Restorable(check.ResourceKey(key), probeOf(r), time.Now())
+		},
+	}}
 }
 
 func (s stateStore) Load(ctx context.Context) (map[check.ResourceKey]check.Probe, error) {
@@ -330,19 +325,6 @@ func (s stateStore) Save(ctx context.Context, records map[check.ResourceKey]chec
 	}
 
 	return s.file.Save(ctx, recs)
-}
-
-func (s stateStore) LoadRuntime(ctx context.Context) (check.RuntimeChoice, error) {
-	r, err := s.file.LoadRuntime(ctx)
-	if err != nil {
-		return check.RuntimeChoice{}, err
-	}
-
-	return check.RuntimeChoice(r), nil
-}
-
-func (s stateStore) SaveRuntime(ctx context.Context, c check.RuntimeChoice) error {
-	return s.file.SaveRuntime(ctx, config.RuntimeRecord(c))
 }
 
 func probeStatus(s string) check.Status {

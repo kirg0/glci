@@ -727,7 +727,6 @@ func TestCheckRefusesTheFlagsItDoesNotTake(t *testing.T) {
 		stderr string
 	}{
 		{name: "--privileged", extra: []string{"--privileged"}, stderr: "glci: flag --privileged is not implemented in this release\n"},
-		{name: "--recheck", extra: []string{"--recheck"}, stderr: "glci: flag --recheck is not implemented in this release\n"},
 		{name: "--password-command", extra: []string{"--password-command", "zzz-print-password"}, stderr: "glci: flag --password-command is not implemented in this release\n"},
 		{name: "an empty id in --skip-checks", extra: []string{"--skip-checks", "job.excluded,"}, stderr: "glci: --skip-checks must not hold an empty check id\n"},
 		{name: "an unknown id in --skip-checks", extra: []string{"--skip-checks", "zzz.nope"}, stderr: "glci: unknown check id \"zzz.nope\" in --skip-checks\n"},
@@ -1094,6 +1093,33 @@ func TestCheckPipeEmptyFollowsAJobSetTheConfigurationLeftWhole(t *testing.T) {
 			}
 			if v := byID["pipe.empty"]; v != tc.want {
 				t.Errorf("why: %s\npipe.empty reads %q, want %s", tc.why, v, tc.want)
+			}
+		})
+	}
+}
+
+func TestRecheckIsAcceptedByTheCommandsThatKeepNothing(t *testing.T) {
+	t.Parallel()
+
+	dir := treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig})
+	lint := []string{"lint", "-C", dir}
+	for name, args := range map[string][]string{
+		"check":  checkArgs(dir),
+		"tree":   treeArgs(dir),
+		"lint":   lint,
+		"matrix": append([]string{"matrix", "-C", dir}, listProfile...),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			control := runCLI(t, args)
+			got := runCLI(t, append(slices.Clone(args), "--recheck"))
+
+			if got.code == 3 || got.code != control.code {
+				t.Errorf("exit code with --recheck = %d, without %d, want the same and not 3\nstderr: %s", got.code, control.code, got.stderr)
+			}
+			if strings.Contains(got.stderr, "--recheck") {
+				t.Errorf("stderr = %q, want nothing about --recheck", got.stderr)
 			}
 		})
 	}

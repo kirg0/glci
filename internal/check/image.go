@@ -329,7 +329,7 @@ func (e *Env) imageAvailability(ctx context.Context, endpoint string, s imageSub
 		case m == ManifestDenied:
 			return Probe{Status: StatusFail, Detail: manifestDeniedDetail}, nil
 		case m == ManifestUnverified:
-			return Probe{Status: StatusPass, Detail: unverifiedDetail}, nil
+			return Probe{Status: StatusWarn, Detail: unverifiedDetail}, nil
 		default:
 			return Probe{Status: StatusFail, Detail: manifestNotFoundDetail}, nil
 		}
@@ -339,7 +339,7 @@ func (e *Env) imageAvailability(ctx context.Context, endpoint string, s imageSub
 		return imageVerdict{state: availableOffline}
 	case err != nil:
 		return imageVerdict{state: availableMissing, reason: "the registry could not be asked: " + err.Error()}
-	case p.Status == StatusPass && p.Detail == unverifiedDetail:
+	case p.Status == StatusWarn:
 		return imageVerdict{state: availableUnverified}
 	case p.Status == StatusPass:
 		return imageVerdict{state: availablePullable}

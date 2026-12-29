@@ -262,7 +262,6 @@ func TestTreeRefusesTheCheckFlagsItDoesNotHonour(t *testing.T) {
 		extra  []string
 		stderr string
 	}{
-		{name: "--recheck", extra: []string{"--recheck"}, stderr: "glci: flag --recheck is not implemented in this release\n"},
 		{name: "the TUI", extra: []string{"--output", "tui"}, stderr: "glci: --output \"tui\" is not implemented in this release\n"},
 	}
 

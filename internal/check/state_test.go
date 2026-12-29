@@ -79,11 +79,15 @@ func TestRestoreServesKeptRecords(t *testing.T) {
 		name   string
 		key    check.ResourceKey
 		status check.Status
+		served bool
 	}{
-		{name: "url pass", key: urlKey, status: check.StatusPass},
+		{name: "url pass", key: urlKey, status: check.StatusPass, served: true},
+		{name: "image pass", key: imageKey, status: check.StatusPass, served: true},
 		{name: "image fail", key: imageKey, status: check.StatusFail},
+		{name: "image warn", key: imageKey, status: check.StatusWarn},
+		{name: "registry pass", key: "registry:registry.gitlab.com", status: check.StatusPass},
 		{name: "registry warn", key: "registry:registry.gitlab.com", status: check.StatusWarn},
-		{name: "gitlab pass", key: gitlabKey, status: check.StatusPass},
+		{name: "gitlab pass", key: gitlabKey, status: check.StatusPass, served: true},
 	}
 
 	for _, tc := range tests {
@@ -102,6 +106,13 @@ func TestRestoreServesKeptRecords(t *testing.T) {
 			got, err := env.Resource(t.Context(), tc.key, p.fn)
 			if err != nil {
 				t.Fatalf("Resource = %v", err)
+			}
+			if !tc.served {
+				if n := p.calls.Load(); n != 1 || got.Detail != probed.Detail {
+					t.Errorf("probe called %d times, served %+v: want the record ignored and the key probed", n, got)
+				}
+
+				return
 			}
 			if n := p.calls.Load(); n != 0 {
 				t.Errorf("probe called %d times, want 0: a fresh kept record is served", n)
@@ -246,27 +257,6 @@ func TestRestoreDropsUntrustedRecords(t *testing.T) {
 	}
 }
 
-func TestRestoreClearsStale(t *testing.T) {
-	t.Parallel()
-
-	clock := &fakeClock{}
-	rec := kept(clock, check.StatusPass, 5*time.Minute, 15*time.Minute)
-	rec.Stale = true
-	store := &memStore{records: map[check.ResourceKey]check.Probe{urlKey: rec}}
-	env := check.NewEnv(check.EnvOptions{Offline: true, NetworkTTL: 15 * time.Minute, Now: clock.now, State: store})
-
-	if err := env.Restore(t.Context()); err != nil {
-		t.Fatalf("Restore = %v", err)
-	}
-	got, err := env.Resource(t.Context(), urlKey, (&counted{probe: probed}).fn)
-	if err != nil {
-		t.Fatalf("Resource = %v", err)
-	}
-	if got.Stale {
-		t.Error("a fresh kept record is served Stale")
-	}
-}
-
 func TestRestoreCutsTheTTL(t *testing.T) {
 	t.Parallel()
 
@@ -322,70 +312,95 @@ func TestRestoreCutsTheTTL(t *testing.T) {
 func TestRestoredRecordPastItsTTL(t *testing.T) {
 	t.Parallel()
 
-	for _, offline := range []bool{true, false} {
-		name := "online"
-		if offline {
-			name = "offline"
-		}
-		t.Run(name, func(t *testing.T) {
+	clock := &fakeClock{}
+	rec := kept(clock, check.StatusPass, 20*time.Minute, 15*time.Minute)
+	store := &memStore{records: map[check.ResourceKey]check.Probe{imageKey: rec}}
+	env := check.NewEnv(check.EnvOptions{NetworkTTL: 15 * time.Minute, Now: clock.now, State: store})
+
+	if err := env.Restore(t.Context()); err != nil {
+		t.Fatalf("Restore = %v", err)
+	}
+	p := &counted{probe: probed}
+	got, err := env.Resource(t.Context(), imageKey, p.fn)
+	if err != nil {
+		t.Fatalf("Resource = %v", err)
+	}
+	if n := p.calls.Load(); n != 1 {
+		t.Errorf("probe called %d times, want 1: the kept record has expired", n)
+	}
+	if got.Detail != probed.Detail || !got.CheckedAt.Equal(clock.now()) {
+		t.Errorf("served %+v, want the record probed now", got)
+	}
+}
+
+func TestRestoreUnderOfflineReadsNothing(t *testing.T) {
+	t.Parallel()
+
+	for _, offline := range []bool{false, true} {
+		t.Run("offline="+strconv.FormatBool(offline), func(t *testing.T) {
 			t.Parallel()
 
 			clock := &fakeClock{}
-			rec := kept(clock, check.StatusWarn, 20*time.Minute, 15*time.Minute)
-			store := &memStore{records: map[check.ResourceKey]check.Probe{imageKey: rec}}
-			env := check.NewEnv(check.EnvOptions{Offline: offline, NetworkTTL: 15 * time.Minute, Now: clock.now, State: store})
+			store := &memStore{records: map[check.ResourceKey]check.Probe{urlKey: kept(clock, check.StatusPass, time.Minute, 15*time.Minute)}}
+			env := check.NewEnv(check.EnvOptions{Offline: offline, Now: clock.now, State: store})
 
 			if err := env.Restore(t.Context()); err != nil {
 				t.Fatalf("Restore = %v", err)
 			}
 			p := &counted{probe: probed}
-			got, err := env.Resource(t.Context(), imageKey, p.fn)
-			if err != nil {
-				t.Fatalf("Resource = %v", err)
-			}
-
+			got, err := env.Resource(t.Context(), urlKey, p.fn)
 			if offline {
-				if n := p.calls.Load(); n != 0 {
-					t.Errorf("probe called %d times under --offline", n)
-				}
-				want := rec
-				want.Stale = true
-				if diff := cmp.Diff(want, got); diff != "" {
-					t.Errorf("served record (-want +got):\n%s", diff)
+				if !errors.Is(err, check.ErrOffline) || store.loads != 0 {
+					t.Errorf("Resource = %+v, %v after %d loads, want %v and no load", got, err, store.loads, check.ErrOffline)
 				}
 
 				return
 			}
-			if n := p.calls.Load(); n != 1 {
-				t.Errorf("probe called %d times online, want 1: the kept record has expired", n)
-			}
-			if got.Detail != probed.Detail || got.Stale || !got.CheckedAt.Equal(clock.now()) {
-				t.Errorf("served %+v, want the record probed now", got)
+			if err != nil || got.Detail != "kept" || store.loads != 1 {
+				t.Errorf("control: Resource = %+v, %v after %d loads, want the kept record", got, err, store.loads)
 			}
 		})
 	}
 }
 
-func TestRestoreUnderOfflineServesFreshRecords(t *testing.T) {
+func TestRestorable(t *testing.T) {
 	t.Parallel()
 
-	clock := &fakeClock{}
-	rec := kept(clock, check.StatusPass, time.Minute, 15*time.Minute)
-	store := &memStore{records: map[check.ResourceKey]check.Probe{urlKey: rec}}
-	env := check.NewEnv(check.EnvOptions{Offline: true, Now: clock.now, State: store})
+	const ttl = 15 * time.Minute
+	tests := []struct {
+		why    string
+		key    check.ResourceKey
+		status check.Status
+		age    time.Duration
+		ttl    time.Duration
+		want   bool
+	}{
+		{why: "url pass", key: urlKey, status: check.StatusPass, ttl: ttl, want: true},
+		{why: "gitlab pass", key: gitlabKey, status: check.StatusPass, ttl: ttl, want: true},
+		{why: "image pass", key: imageKey, status: check.StatusPass, ttl: ttl, want: true},
+		{why: "net pass", key: "net:gitlab.com:443", status: check.StatusPass, ttl: ttl, want: true},
+		{why: "ratelimit pass", key: "ratelimit:registry-1.docker.io", status: check.StatusPass, ttl: ttl, want: true},
+		{why: "registry names a host, the answer depends on the image", key: "registry:ghcr.io", status: check.StatusPass, ttl: ttl},
+		{why: "local class fs", key: "fs:perms:/p/.glci/secrets.enc", status: check.StatusPass, ttl: ttl},
+		{why: "local class disk", key: "disk:/p", status: check.StatusPass, ttl: ttl},
+		{why: "fail", key: imageKey, status: check.StatusFail, ttl: ttl},
+		{why: "warn", key: imageKey, status: check.StatusWarn, ttl: ttl},
+		{why: "exactly at the end of the ttl", key: urlKey, status: check.StatusPass, age: ttl, ttl: ttl, want: true},
+		{why: "a second past the ttl", key: urlKey, status: check.StatusPass, age: ttl + time.Second, ttl: ttl},
+		{why: "a minute in the future", key: urlKey, status: check.StatusPass, age: -time.Minute, ttl: ttl, want: true},
+		{why: "over a minute in the future", key: urlKey, status: check.StatusPass, age: -time.Minute - time.Second, ttl: ttl},
+		{why: "zero ttl", key: urlKey, status: check.StatusPass},
+	}
 
-	if err := env.Restore(t.Context()); err != nil {
-		t.Fatalf("Restore = %v", err)
-	}
-	got, err := env.Resource(t.Context(), urlKey, (&counted{probe: probed}).fn)
-	if err != nil {
-		t.Fatalf("Resource = %v, want the kept record", err)
-	}
-	if diff := cmp.Diff(rec, got); diff != "" {
-		t.Errorf("served record (-kept +served):\n%s", diff)
-	}
-	if _, err := env.Resource(t.Context(), imageKey, (&counted{probe: probed}).fn); !errors.Is(err, check.ErrOffline) {
-		t.Errorf("Resource of a key nothing is kept for = %v, want %v", err, check.ErrOffline)
+	for _, tc := range tests {
+		t.Run(tc.why, func(t *testing.T) {
+			t.Parallel()
+
+			clock := &fakeClock{}
+			if got := check.Restorable(tc.key, kept(clock, tc.status, tc.age, tc.ttl), clock.now()); got != tc.want {
+				t.Errorf("Restorable(%s) = %v, want %v (%s)", tc.key, got, tc.want, tc.why)
+			}
+		})
 	}
 }
 
@@ -394,7 +409,7 @@ func TestRestoreKeepsWhatTheRunHolds(t *testing.T) {
 
 	clock := &fakeClock{}
 	store := &memStore{records: map[check.ResourceKey]check.Probe{
-		urlKey: kept(clock, check.StatusFail, time.Minute, 15*time.Minute),
+		urlKey: kept(clock, check.StatusPass, time.Minute, 15*time.Minute),
 	}}
 	env := check.NewEnv(check.EnvOptions{Now: clock.now, State: store})
 

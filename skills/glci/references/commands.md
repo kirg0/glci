@@ -133,6 +133,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 | `--skip-checks` | check IDs to skip, comma-separated, repeatable; adds to `checks.skip` |
 | `--fail-on` | `block` (default): code 4 on a failed blocking check; `warn`: also on warnings. Overrides `checks.fail_on` |
 | `--non-interactive` | never ask; a check that would ask counts at its own severity |
+| `--recheck` | `check` and `run`: ask the network again instead of using the answers kept in `state.json`; the include cache is not touched |
 | `--check-baseline` | `check` only: compare the pipeline composition against this baseline; a difference is code 6 |
 
 ### Output
@@ -194,7 +195,6 @@ These flags and values show in `--help`, but using them stops the command with c
 | Flag or value | Instead |
 |---|---|
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
-| `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
 | `--output json` with `glci init` | `plain` |

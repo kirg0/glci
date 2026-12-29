@@ -188,7 +188,6 @@ func TestResourceStampsCheckedAtAndTTL(t *testing.T) {
 				ETag:      "abc",
 				CheckedAt: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
 				TTL:       99 * time.Hour,
-				Stale:     true,
 			}}
 
 			got, err := env.Resource(t.Context(), tc.key, p.fn)
@@ -201,7 +200,6 @@ func TestResourceStampsCheckedAtAndTTL(t *testing.T) {
 				ETag:      "abc",
 				CheckedAt: clock.now(),
 				TTL:       tc.wantTTL,
-				Stale:     false,
 			}
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("record (-want +got):\n%s", diff)
@@ -240,9 +238,6 @@ func TestResourceReprobesExpiredNetworkRecords(t *testing.T) {
 	}
 	if !again.CheckedAt.Equal(clock.now()) || !again.CheckedAt.After(first.CheckedAt) {
 		t.Errorf("CheckedAt after the second probe = %v, want the current clock %v (first was %v)", again.CheckedAt, clock.now(), first.CheckedAt)
-	}
-	if again.Stale {
-		t.Error("a freshly probed record is marked Stale")
 	}
 }
 

@@ -43,7 +43,8 @@ func (e *Env) Resource(ctx context.Context, key ResourceKey, probe func(context.
 
 				return p, err
 			}
-		} else if class.network && e.Offline() {
+		}
+		if class.network && e.Offline() {
 			c.mu.Unlock()
 
 			return Probe{}, fmt.Errorf("resource %q: %w", key, ErrOffline)
@@ -82,18 +83,11 @@ func (e *Env) serve(ent *cacheEntry, network bool) (p Probe, served bool, err er
 	if ent.err != nil || !network {
 		return ent.probe, true, ent.err
 	}
-	expired := e.now().After(ent.probe.CheckedAt.Add(ent.probe.TTL))
-	switch {
-	case !expired:
-		return ent.probe, true, nil
-	case e.Offline():
-		p = ent.probe
-		p.Stale = true
-
-		return p, true, nil
-	default:
+	if e.now().After(ent.probe.CheckedAt.Add(ent.probe.TTL)) {
 		return Probe{}, false, nil
 	}
+
+	return ent.probe, true, nil
 }
 
 func wait(ctx context.Context, ent *cacheEntry) (Probe, error) {
@@ -127,7 +121,6 @@ func (e *Env) runProbe(ctx context.Context, key ResourceKey, class resourceClass
 			if class.network {
 				p.TTL = e.networkTTL()
 			}
-			p.Stale = false
 		} else {
 			p = Probe{}
 		}
