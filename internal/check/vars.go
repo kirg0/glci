@@ -240,7 +240,7 @@ func chainWhere(v vars.Var) string {
 func runVarUndefined(e *Env, in *VarsInput) Result {
 	p := e.opts.Pipeline
 	s := newVarScope(p, in)
-	missing, dotenv, unsure, hidden := newNameFindings(), newNameFindings(), newNameFindings(), newNameFindings()
+	missing, dotenv, unsure, hidden, partly := newNameFindings(), newNameFindings(), newNameFindings(), newNameFindings(), newNameFindings()
 	for _, u := range vars.Scan(p, vars.ScanOptions{IfNames: in.IfNames}) {
 		if u.HasDefault || ignoredVar(in.Ignore, u.Name) {
 			continue
@@ -251,6 +251,13 @@ func runVarUndefined(e *Env, in *VarsInput) Result {
 		}
 		present, judged := s.predefined(u.Name, rest)
 		if present {
+			continue
+		}
+		if with, all := s.inheritorsDefining(u.Name, u.Field); len(with) > 0 {
+			if !all {
+				partly.add(u.Name, u.Pos, u.Field, with...)
+			}
+
 			continue
 		}
 		if from := s.dotenvFrom(job); len(from) > 0 {
@@ -277,6 +284,9 @@ func runVarUndefined(e *Env, in *VarsInput) Result {
 	})...)
 	notes = append(notes, hidden.lines(func(name string, x *nameFinding) string {
 		return fmt.Sprintf("%s is protected and the ref of the profile is not, so it is undefined here, used in %s", name, strings.Join(x.wheres, ", "))
+	})...)
+	notes = append(notes, partly.lines(func(name string, x *nameFinding) string {
+		return fmt.Sprintf("%s is defined only in %s, used in %s", name, strings.Join(x.notes, ", "), strings.Join(x.wheres, ", "))
 	})...)
 	var unsureNote string
 	if names := unsure.names(); len(names) > 0 {
@@ -397,11 +407,6 @@ func newVarScope(p *model.Pipeline, in *VarsInput) *varScope {
 		for token := range j.IDTokens {
 			s.jobVars[name][token] = true
 		}
-		for secret := range j.Secrets {
-			if !s.hidden[secret] {
-				s.jobVars[name][secret] = true
-			}
-		}
 	}
 	for _, name := range vars.Names() {
 		s.predef[name] = true
@@ -445,7 +450,44 @@ func (s *varScope) defined(name, job string) bool {
 		return true
 	}
 
-	return s.secrets[name] || s.pipeline[name] || s.jobVars[job][name]
+	return s.secrets[name] || s.pipeline[name] || s.jobDefines(job, name)
+}
+
+func (s *varScope) jobDefines(job, name string) bool {
+	if s.jobVars[job][name] {
+		return true
+	}
+	j := s.p.Jobs[job]
+	if j == nil || s.hidden[name] {
+		return false
+	}
+	_, ok := j.Secrets[name]
+
+	return ok
+}
+
+func (s *varScope) inheritorsDefining(name, field string) (with []string, all bool) {
+	global, ok := strings.CutPrefix(field, "variables:")
+	if !ok {
+		return nil, false
+	}
+	all = true
+	for _, job := range s.p.Order {
+		j := s.p.Jobs[job]
+		if !visibleJob(job, j) {
+			continue
+		}
+		v, has := j.Variables.Values[global]
+		switch {
+		case !has || !s.p.InheritedGlobal(global, v):
+		case s.jobDefines(job, name):
+			with = append(with, "jobs:"+job)
+		default:
+			all = false
+		}
+	}
+
+	return with, all
 }
 
 func (s *varScope) predefined(name, field string) (present, judged bool) {
@@ -667,7 +709,12 @@ func runVarFile(e *Env, in *VarsInput) Result {
 	holds := func(name string) string {
 		return fmt.Sprintf("%s holds the path %s.tmp/%s, not the value", name, dir, name)
 	}
-	files, values := jobSecrets(p)
+	s := newVarScope(p, in)
+	files, values, valueless := s.jobSecrets()
+	// A job of run gets no entry of secrets.enc that config.yml does not declare
+	given := func(name string) bool {
+		return s.secrets[name] || slices.ContainsFunc(in.Chain.Stack(name), func(v vars.Var) bool { return v.Level != vars.LevelSecret })
+	}
 
 	lines := map[string]string{}
 	for _, d := range in.Declared {
@@ -680,21 +727,21 @@ func runVarFile(e *Env, in *VarsInput) Result {
 		}
 		lines[d.Name] = positioned(d.Pos, line)
 	}
-	s := newVarScope(p, in)
 	for name, x := range files.byName {
-		if _, typed := lines[name]; typed {
+		if _, typed := lines[name]; typed || !given(name) {
 			continue
 		}
-		line := holds(name)
-		// A job of run gets no entry of secrets.enc that config.yml does not declare
-		given := s.secrets[name] || slices.ContainsFunc(in.Chain.Stack(name), func(v vars.Var) bool { return v.Level != vars.LevelSecret })
-		if !given {
-			if s.hidden[name] {
-				continue
-			}
-			line = name + " gets no file in glci run, because config.yml declares no secret " + name
+		lines[name] = positioned(x.pos, holds(name)+", in "+strings.Join(x.wheres, ", "))
+	}
+	for name, x := range valueless.byName {
+		if _, typed := lines[name]; typed || given(name) || s.hidden[name] {
+			continue
 		}
-		lines[name] = positioned(x.pos, line+", in "+strings.Join(x.wheres, ", "))
+		what := "value"
+		if _, file := files.byName[name]; file {
+			what = "file"
+		}
+		lines[name] = positioned(x.pos, fmt.Sprintf("%s gets no %s in glci run, because config.yml declares no secret %s, in %s", name, what, name, strings.Join(x.wheres, ", ")))
 	}
 
 	sorted := make([]string, 0, len(lines))
@@ -705,23 +752,29 @@ func runVarFile(e *Env, in *VarsInput) Result {
 	return findingsResult(sorted, "no variable is a file")
 }
 
-func jobSecrets(p *model.Pipeline) (files, values *nameFindings) {
-	files, values = newNameFindings(), newNameFindings()
-	for _, name := range p.Order {
-		j := p.Jobs[name]
+func (s *varScope) jobSecrets() (files, values, valueless *nameFindings) {
+	files, values, valueless = newNameFindings(), newNameFindings(), newNameFindings()
+	for _, name := range s.p.Order {
+		j := s.p.Jobs[name]
 		if !visibleJob(name, j) {
 			continue
 		}
-		for secret, s := range j.Secrets {
-			to := files
-			if s.File != nil && !*s.File {
-				to = values
+		for secret, spec := range j.Secrets {
+			pos, where := modelPos(j.Pos, model.Position{}), "jobs:"+name+":secrets"
+			if spec.File == nil || *spec.File {
+				files.add(secret, pos, where)
+				valueless.add(secret, pos, where)
+
+				continue
 			}
-			to.add(secret, modelPos(j.Pos, model.Position{}), "jobs:"+name+":secrets")
+			values.add(secret, pos, where)
+			if !s.pipeline[secret] && !s.jobVars[name][secret] {
+				valueless.add(secret, pos, where)
+			}
 		}
 	}
 
-	return files, values
+	return files, values, valueless
 }
 
 func runVarProtected(_ *Env, in *VarsInput) Result {

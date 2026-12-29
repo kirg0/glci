@@ -129,7 +129,7 @@ func TestArtSize(t *testing.T) {
 		{
 			name: "every_path_is_a_variable", why: "variables expand only in the job", limit: limit,
 			jobs: []artJob{{name: "b", paths: []string{"$OUT/x"}}},
-			want: artSkip("no artifact path of the profile can be estimated before the job runs; not estimated: b: $OUT/x, as variables expand only when the job runs"),
+			want: artSkip("no artifact path of the profile can be estimated before the job runs; not estimated: b: $OUT/x, holding a variable with no value before the job runs"),
 		},
 		{
 			name: "no_probe_configured", why: "a check without its port must not pass", noPort: true, limit: limit,
@@ -200,14 +200,14 @@ func TestArtSize(t *testing.T) {
 			name: "variable_path_beside_a_plain_one", why: "only the plain path is measured and the other is named", limit: limit,
 			jobs:      []artJob{{name: "b", paths: []string{"a", "$OUT/y"}}},
 			sizes:     map[string]int64{"a": 5},
-			want:      check.Result{Status: check.StatusPass, Detail: "1 job with artifacts estimated under the 1.0 MiB limit; not estimated: b: $OUT/y, as variables expand only when the job runs"},
+			want:      check.Result{Status: check.StatusPass, Detail: "1 job with artifacts estimated under the 1.0 MiB limit; not estimated: b: $OUT/y, holding a variable with no value before the job runs"},
 			wantProbe: []artProbed{{Paths: []string{"a"}}},
 		},
 		{
 			name: "variable_in_exclude", why: "an unexpanded exclude must not reach the probe as a glob", limit: limit,
 			jobs:      []artJob{{name: "b", paths: []string{"a"}, exclude: []string{"keep/**", "$SKIP/*"}}},
 			sizes:     map[string]int64{"a": 5},
-			want:      check.Result{Status: check.StatusPass, Detail: "1 job with artifacts estimated under the 1.0 MiB limit; not estimated: b: exclude $SKIP/*, as variables expand only when the job runs"},
+			want:      check.Result{Status: check.StatusPass, Detail: "1 job with artifacts estimated under the 1.0 MiB limit; not estimated: b: exclude $SKIP/*, holding a variable with no value before the job runs"},
 			wantProbe: []artProbed{{Paths: []string{"a"}, Exclude: []string{"keep/**"}}},
 		},
 		{

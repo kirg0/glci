@@ -407,6 +407,205 @@ cases:
     value: '$1'
     none: true
 
+  # --- heredoc (ADR-0462 D2) -------------------------------------------
+  - name: heredoc_single_quoted_delimiter
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\n$A ${B}\nEOF\necho $C"
+    uses:
+      - {name: C, text: "$C", start: 29}
+  - name: heredoc_double_quoted_delimiter
+    form: heredoc
+    side: shell
+    value: "cat <<\"EOF\"\n$A\nEOF"
+    none: true
+  - name: heredoc_backslashed_delimiter
+    form: heredoc
+    side: shell
+    value: "cat <<\\EOF\n$A\nEOF"
+    none: true
+  - name: heredoc_delimiter_quoted_in_part
+    form: heredoc
+    side: shell
+    value: "cat <<E'O'F\n$A\nEOF\necho $C"
+    uses:
+      - {name: C, text: "$C", start: 24}
+  - name: heredoc_quoted_body_holds_no_command
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\n$(echo $A)\nEOF"
+    none: true
+  - name: heredoc_unquoted_body_expands
+    form: heredoc
+    side: shell
+    value: "cat <<EOF\n$X ${Y:-z} $(echo $Z)\nEOF"
+    uses:
+      - {name: X, text: "$X", start: 10}
+      - {name: Y, text: "${Y:-z}", start: 13, default: true}
+      - {name: Z, text: "$Z", start: 28}
+  - name: heredoc_unquoted_body_backslash_escapes
+    form: heredoc
+    side: shell
+    value: "cat <<EOF\n\\$A $B\nEOF"
+    uses:
+      - {name: B, text: "$B", start: 14}
+  - name: heredoc_unquoted_body_quotes_are_text
+    form: heredoc
+    side: shell
+    value: "cat <<EOF\n'$A' \"$B\" '\nEOF\necho $C"
+    uses:
+      - {name: A, text: "$A", start: 11}
+      - {name: B, text: "$B", start: 16}
+      - {name: C, text: "$C", start: 31}
+  - name: heredoc_unquoted_body_hash_is_text
+    form: heredoc
+    side: shell
+    value: "cat <<EOF\n# $A\nEOF"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_apostrophe_in_the_body
+    form: heredoc
+    side: shell
+    value: "cat <<EOF\nit's $A\nEOF\nX=1\necho $X"
+    uses:
+      - {name: A, text: "$A", start: 15}
+      - {name: X, text: "$X", start: 31}
+  - name: heredoc_apostrophe_in_a_quoted_body
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\nit's $A\nEOF\necho $X"
+    uses:
+      - {name: X, text: "$X", start: 29}
+  - name: heredoc_here_string_reads_as_before
+    form: heredoc
+    side: shell
+    value: "cat <<<'$A' \"$B\""
+    uses:
+      - {name: B, text: "$B", start: 13}
+  - name: heredoc_here_string_takes_no_body
+    form: heredoc
+    side: shell
+    value: "cat <<<EOF\necho '$A'\nEOF\necho $B"
+    uses:
+      - {name: B, text: "$B", start: 30}
+  - name: heredoc_dash_strips_leading_tabs
+    form: heredoc
+    side: shell
+    value: "cat <<-'EOF'\n\t$A\n\t\tEOF\necho $B"
+    uses:
+      - {name: B, text: "$B", start: 28}
+  - name: heredoc_dash_unquoted
+    form: heredoc
+    side: shell
+    value: "cat <<-EOF\n\t$A\n\tEOF\necho '$B'"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_tabbed_terminator_needs_the_dash
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\n$A\n\tEOF"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_indented_terminator_is_no_terminator
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\n$A\n EOF"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_longer_line_is_no_terminator
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\n$A\nEOFX"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_two_on_one_line
+    form: heredoc
+    side: shell
+    value: "cat <<'A' <<B\n$X\nA\n$Y\nB\necho $Z"
+    uses:
+      - {name: Y, text: "$Y", start: 19}
+      - {name: Z, text: "$Z", start: 29}
+  - name: heredoc_body_starts_after_the_rest_of_the_line
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF' $A\n$B\nEOF"
+    uses:
+      - {name: A, text: "$A", start: 12}
+  - name: heredoc_body_starts_after_an_unquoted_line_break
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF' \"a\n$A\"\n$B\nEOF"
+    uses:
+      - {name: A, text: "$A", start: 15}
+  - name: heredoc_opener_in_quotes_is_text
+    form: heredoc
+    side: shell
+    value: "echo \"<<'EOF'\"\necho $A\nEOF"
+    uses:
+      - {name: A, text: "$A", start: 20}
+  - name: heredoc_opener_in_a_comment_is_text
+    form: heredoc
+    side: shell
+    value: "# <<'EOF'\necho $A\nEOF"
+    uses:
+      - {name: A, text: "$A", start: 15}
+  - name: heredoc_without_terminator
+    form: heredoc
+    side: shell
+    value: "cat <<'EOF'\necho $A"
+    uses:
+      - {name: A, text: "$A", start: 17}
+  - name: heredoc_arithmetic_shift_is_no_heredoc
+    form: heredoc
+    side: shell
+    value: "echo $((1<<2))\necho $A"
+    uses:
+      - {name: A, text: "$A", start: 20}
+  - name: heredoc_quoted_in_a_substitution
+    form: heredoc
+    side: shell
+    value: "x=\"$(cat <<'EOF'\n$A\nEOF\n)\" $B"
+    uses:
+      - {name: B, text: "$B", start: 27}
+  - name: heredoc_unquoted_in_a_substitution
+    form: heredoc
+    side: shell
+    value: "x=\"$(cat <<EOF\n$A\nEOF\n)\" $B"
+    uses:
+      - {name: A, text: "$A", start: 15}
+      - {name: B, text: "$B", start: 25}
+  - name: heredoc_body_parenthesis_does_not_close_the_substitution
+    form: heredoc
+    side: shell
+    value: "x=\"$(cat <<'EOF'\n) '$A\nEOF\n)\"; echo '$C' $B"
+    uses:
+      - {name: B, text: "$B", start: 41}
+  - name: heredoc_shift_in_arithmetic_with_a_matching_line_below
+    form: heredoc
+    side: shell
+    value: "echo $((1<<2))\n# $IN_COMMENT\necho '$IN_QUOTES'\n2\necho $B"
+    uses:
+      - {name: B, text: "$B", start: 54}
+  - name: heredoc_shift_by_a_name_in_arithmetic
+    form: heredoc
+    side: shell
+    value: "echo $((A<<n))\n# $IN_COMMENT\necho '$IN_QUOTES'\nn\necho $B"
+    uses:
+      - {name: B, text: "$B", start: 54}
+  - name: heredoc_shift_in_an_arithmetic_command
+    form: heredoc
+    side: shell
+    value: "((i<<n))\n# $IN_COMMENT\necho '$IN_QUOTES'\nn\necho $B"
+    uses:
+      - {name: B, text: "$B", start: 48}
+  - name: heredoc_in_a_substitution_is_no_arithmetic
+    form: heredoc
+    side: shell
+    value: "x=$(cat <<EOF\n# $A\n'$B'\nEOF\n)"
+    uses:
+      - {name: A, text: "$A", start: 16}
+      - {name: B, text: "$B", start: 20}
+
 # Fields of a declared row:
 #   name   subtest name; unique.
 #   lines  the script lines handed to ShellDeclared, in order.
@@ -437,3 +636,12 @@ declared:
   - {name: first_seen_order, lines: ['Y=1', 'export X=2', 'Y=3'], want: [Y, X]}
   - {name: order_is_not_sorted, lines: ['export B=1', 'A=2'], want: [B, A]}
   - {name: no_lines, lines: [], want: []}
+  - {name: heredoc_body_assignments_are_declarations, lines: ["cat > x.env <<EOF\nA=1\nexport B=2\nEOF\nsource x.env"], want: [A, B]}
+  - {name: heredoc_quoted_body_assignments_are_declarations, lines: ["cat <<'EOF'\nA=1\nEOF"], want: [A]}
+  - {name: heredoc_apostrophe_then_assignment, lines: ["cat <<EOF\nit's\nEOF\nX=1"], want: [X]}
+  - {name: heredoc_each_body_line_is_read_alone, lines: ["cat <<EOF\nit's\nA=1\nEOF\nX=1"], want: [A, X]}
+  - {name: heredoc_in_a_substitution_then_assignment, lines: ["v=\"$(cat <<'EOF'\nit's\nEOF\n)\"\nX=1"], want: [v, X]}
+  - {name: heredoc_dash_body_assignment, lines: ["cat <<-EOF\n\tA=1\n\tEOF"], want: [A]}
+  - {name: heredoc_here_string_then_assignment, lines: ["cat <<<a\nX=1"], want: [X]}
+  - {name: heredoc_shift_in_arithmetic_is_no_opener, lines: ["echo $((1<<n))\necho '\nA=1\n'\nn\nB=2"], want: [B]}
+  - {name: heredoc_shift_in_an_arithmetic_command_is_no_opener, lines: ["((i<<n))\necho '\nA=1\n'\nn\nB=2"], want: [B]}

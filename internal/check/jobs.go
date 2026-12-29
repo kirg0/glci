@@ -551,64 +551,177 @@ func eachStruct(v reflect.Value, do func(reflect.Value)) {
 	}
 }
 
+type artifactPath struct {
+	path, source string
+}
+
+const excludeSource = "exclude"
+
+func declaredPaths(j *model.Job) []artifactPath {
+	var out []artifactPath
+	add := func(paths []string, source string) {
+		for _, p := range paths {
+			out = append(out, artifactPath{path: p, source: source})
+		}
+	}
+	if j.Artifacts != nil {
+		add(j.Artifacts.Paths, "")
+		add(j.Artifacts.Exclude, excludeSource)
+	}
+	for _, c := range j.Cache {
+		add(c.Paths, "cache")
+	}
+
+	return out
+}
+
+func (e *Env) expandPath(rj *model.ResolvedJob, p string) (string, bool) {
+	switch {
+	case !strings.Contains(p, "$"):
+		return p, true
+	case e.opts.ExpandPath == nil:
+		return "", false
+	default:
+		return e.opts.ExpandPath(rj, p)
+	}
+}
+
+func outsideTags(p string) (tags []string, outside bool) {
+	clean := path.Clean(p)
+	if path.IsAbs(p) {
+		return []string{"absolute"}, true
+	}
+
+	return nil, clean == ".." || strings.HasPrefix(clean, "../")
+}
+
+type pathVerdicts struct {
+	total          int
+	outside, lines []string
+	unexpanded     []string
+	exclude        bool
+	otherProfiles  bool
+}
+
+func (v *pathVerdicts) judge(line, p, source string) {
+	v.total++
+	tags, outside := outsideTags(p)
+	if !outside {
+		return
+	}
+	v.outside = append(v.outside, line)
+	v.lines = append(v.lines, tagged(line, tags, source))
+	v.exclude = v.exclude || source == excludeSource
+}
+
+func tagged(line string, tags []string, source string) string {
+	if source != "" {
+		tags = append(tags, source)
+	}
+	if len(tags) == 0 {
+		return line
+	}
+
+	return line + " (" + strings.Join(tags, ", ") + ")"
+}
+
+func (v *pathVerdicts) judgeExpanded(e *Env, name string, ap artifactPath, instances []*model.ResolvedJob) {
+	written := name + ": " + ap.path
+	seen := map[string]bool{}
+	unexpanded := false
+	for _, rj := range instances {
+		p, ok := e.expandPath(rj, ap.path)
+		switch {
+		case !ok:
+			unexpanded = true
+		case !seen[p]:
+			seen[p] = true
+			v.judge(written+" -> "+p, p, ap.source)
+		}
+	}
+	if unexpanded {
+		v.unexpanded = append(v.unexpanded, tagged(written, nil, ap.source))
+	}
+}
+
+func (v *pathVerdicts) unexpandedNote() (note, long string) {
+	if len(v.unexpanded) == 0 {
+		return "", ""
+	}
+	const reason = "holding a variable with no value before the job runs"
+
+	return count(len(v.unexpanded), "artifact path") + " not checked, " + reason,
+		"Artifact paths " + reason + " are not checked:\n" + strings.Join(v.unexpanded, "\n")
+}
+
+func artifactPathVerdicts(e *Env, p *model.Pipeline) *pathVerdicts {
+	instances := map[string][]*model.ResolvedJob{}
+	if e.opts.Jobs != nil {
+		for _, rj := range profileJobs(e.opts.Jobs, true) {
+			instances[rj.Job.Name] = append(instances[rj.Job.Name], rj)
+		}
+	}
+
+	v := &pathVerdicts{}
+	for _, name := range p.Order {
+		j := p.Jobs[name]
+		if !visibleJob(name, j) {
+			continue
+		}
+		for _, ap := range declaredPaths(j) {
+			switch {
+			case !strings.Contains(ap.path, "$"):
+				v.judge(name+": "+ap.path, ap.path, ap.source)
+			case e.opts.Jobs == nil:
+				v.unexpanded = append(v.unexpanded, tagged(name+": "+ap.path, nil, ap.source))
+			case len(instances[name]) == 0:
+				v.otherProfiles = true
+			default:
+				v.judgeExpanded(e, name, ap, instances[name])
+			}
+		}
+	}
+
+	return v
+}
+
 func runArtPaths(_ context.Context, e *Env) Result {
 	p := e.opts.Pipeline
 	if p == nil {
 		return notApplicable("there is no resolved configuration to take artifact paths from")
 	}
 
-	var total int
-	var outside, lines []string
-	inspect := func(name string, paths []string, source string) {
-		for _, ap := range paths {
-			total++
-			if strings.Contains(ap, "$") {
-				continue
-			}
-			var tags []string
-			switch clean := path.Clean(ap); {
-			case path.IsAbs(ap):
-				tags = append(tags, "absolute")
-			case clean == ".." || strings.HasPrefix(clean, "../"):
-			default:
-				continue
-			}
-			if source != "" {
-				tags = append(tags, source)
-			}
-			line := name + ": " + ap
-			outside = append(outside, line)
-			if len(tags) > 0 {
-				line += " (" + strings.Join(tags, ", ") + ")"
-			}
-			lines = append(lines, line)
-		}
-	}
-	for _, name := range p.Order {
-		j := p.Jobs[name]
-		if !visibleJob(name, j) {
-			continue
-		}
-		if j.Artifacts != nil {
-			inspect(name, j.Artifacts.Paths, "")
-		}
-		for _, c := range j.Cache {
-			inspect(name, c.Paths, "cache")
-		}
+	v := artifactPathVerdicts(e, p)
+	note, noteLong := v.unexpandedNote()
+	if v.total == 0 && note != "" {
+		r := notApplicable(note)
+		r.Long = noteLong
+
+		return r
 	}
 
 	pass := "no job declares artifact paths"
-	if total > 0 {
-		verb := " stay"
-		if total == 1 {
-			verb = " stays"
-		}
-		pass = count(total, "artifact path") + verb + " inside the working directory"
+	switch {
+	case v.total == 1:
+		pass = "1 artifact path stays inside the working directory"
+	case v.total > 1:
+		pass = count(v.total, "artifact path") + " stay inside the working directory"
+	case v.otherProfiles:
+		pass = "no job of the profile declares artifact paths"
 	}
 
-	return listed(outside, lines, pass,
-		count(len(outside), "artifact path")+" outside the working directory",
+	r := listed(v.outside, v.lines, pass,
+		count(len(v.outside), "artifact path")+" outside the working directory",
 		"The runner refuses an artifact path that is not a subpath of the project directory, and uploads nothing for it. Job and path:")
+	if v.exclude {
+		r.Long = joinLong(r.Long, "An exclude pattern outside the project directory excludes nothing, and the patterns after it are not checked.")
+	}
+	if note != "" {
+		r.Detail += "; " + note
+		r.Long = joinLong(r.Long, noteLong)
+	}
+
+	return r
 }
 
 func writableKey(dir string) ResourceKey {

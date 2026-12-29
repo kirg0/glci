@@ -383,7 +383,7 @@ func TestJobChecksAreTheirCatalogRows(t *testing.T) {
 		check.PipeEmpty:        check.ScopeProfile,
 		check.PipeRules:        check.ScopeProfile,
 		check.JobUnsupported:   check.ScopeResolve,
-		check.ArtPaths:         check.ScopeResolve,
+		check.ArtPaths:         check.ScopeProfile,
 		check.ArtSize:          check.ScopeProfile,
 		check.CacheWritable:    check.ScopeGlobal,
 		check.SvcPorts:         check.ScopeProfile,
@@ -648,13 +648,6 @@ func TestArtPaths(t *testing.T) {
 			detail: "1 artifact path stays inside the working directory",
 		},
 		{
-			name:   "variables are not judged",
-			why:    "decision of the item, a path with $ is not judged, as its value is known only to the runner",
-			ci:     "build:\n  script: make\n  artifacts:\n    paths:\n      - $CI_PROJECT_DIR/../out\n      - ${OUT}/../../x\n",
-			status: check.StatusPass,
-			detail: "2 artifact paths stay inside the working directory",
-		},
-		{
 			name:   "every form of outside",
 			why:    "decision of the item, an absolute path, .., ../x, a/../../b and ./../x leave the project; the absolute one says so",
 			ci:     "build:\n  script: make\n  artifacts:\n    paths:\n      - /tmp/out\n      - ..\n      - ../x\n      - dist/\n      - a/../../b\n      - ./../y\n",
@@ -698,7 +691,7 @@ func TestArtPathsReadsCachePaths(t *testing.T) {
 		{"cache absolute", "build:\n  script: make\n  cache:\n    paths:\n      - /tmp/zzz\n", check.StatusFail, "tail 274: an absolute cache path leaves the project"},
 		{"cache inside", "build:\n  script: make\n  cache:\n    paths:\n      - dist/\n", check.StatusPass, "control: a path inside is no finding"},
 		{"cache list second element", "build:\n  script: make\n  cache:\n    - key: zzz-a\n      paths:\n        - dist/\n    - key: zzz-b\n      paths:\n        - ../x\n", check.StatusFail, "every element of a cache list is judged"},
-		{"cache variable", "build:\n  script: make\n  cache:\n    paths:\n      - $ZZZ/../x\n", check.StatusPass, "a path with $ is not judged"},
+		{"cache variable", "build:\n  script: make\n  cache:\n    paths:\n      - $ZZZ/../x\n", check.StatusSkip, "ADR-0462 D7: no path could be expanded, nothing was judged"},
 		{"cache untracked only", "build:\n  script: make\n  cache:\n    untracked: true\n", check.StatusPass, "no paths, nothing to judge"},
 	}
 	c := jobCheck(t, check.ArtPaths)

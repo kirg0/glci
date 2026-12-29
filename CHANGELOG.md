@@ -45,6 +45,9 @@ which change needs a major, minor or patch release, is described in
   answer expires; `--recheck` asks again.
 - `--recheck`: `glci check` and `glci run` ask the network again and keep the new answers. The cache
   of includes is not touched. Until now the flag stopped every command with code 3.
+- `glci run` warns when `secrets:` of a job names a secret that `config.yml` does not declare. The
+  job starts without the variable. `var.file` in `glci check` names it too, also with `file: false`.
+- `art.paths` checks `artifacts:exclude`. A pattern outside the project directory excludes nothing.
 - `sec.perms`, `sec.egress` and `sec.leak` list what would fix them in `fixes[]`. Steps that you
   take by hand have the kind `manual`.
 
@@ -80,6 +83,17 @@ which change needs a major, minor or patch release, is described in
   `rules:needs` and `workflow:rules:needs`. `glci` used to refuse it.
 - `workflow:rules:needs` refuses the entries that GitLab refuses, as `rules:needs` does. Any list
   used to pass.
+- `art.paths` and `art.size` expand variables in artifact paths, as `glci run` does. `art.paths`
+  used to report such a path as checked. A path whose variable has no value before the job runs is
+  listed as not checked.
+- `var.undefined` reads a heredoc in `script` as the shell does. Text under a quoted delimiter, such
+  as `<<'EOF'`, holds no variables. An apostrophe in the text used to hide the rest of the script.
+- `var.undefined` no longer reports a name in a global variable when every job that inherits the
+  variable defines the name. When only some of them do, the check passes and lists the jobs.
+- `reg.auth` and `reg.ratelimit` together take at most 30 seconds. Each registry that did not
+  answer used to add its own timeout.
+- `glci graph --format dot` and `--format mermaid` quote a job or stage name that holds a control
+  character, as `ascii` does. Such a name could send escape codes to the terminal.
 
 ## [1.4.0] - 2026-12-28
 

@@ -33,8 +33,7 @@ func shellOpAt(s string) (string, bool) {
 const shellSpecials = "@*#?!-"
 
 func shellRefs(s string) []shellRef {
-	sc := shellScanner{s: s}
-	sc.text(0, 0, true, 0)
+	sc := scanShell(s)
 	var out []shellRef
 	for _, r := range sc.out {
 		if !r.dead {
@@ -45,9 +44,167 @@ func shellRefs(s string) []shellRef {
 	return out
 }
 
+func scanShell(s string) *shellScanner {
+	sc := &shellScanner{s: s, index: &shellIndex{s: s}}
+	sc.text(0, 0, true, 0)
+	return sc
+}
+
 type shellScanner struct {
-	s   string
-	out []shellRef
+	s             string
+	out           []shellRef
+	index         *shellIndex
+	pending       []heredoc
+	bodies        []shellSpan
+	arithmeticEnd int
+}
+
+type shellSpan struct {
+	start, end int
+}
+
+type heredoc struct {
+	delimiter string
+	quoted    bool
+	tabs      bool
+}
+
+type shellIndex struct {
+	s        string
+	written  map[string][]shellSpan
+	untabbed map[string][]shellSpan
+	closing  []int
+}
+
+func (x *shellIndex) arithmetic(i int) (end int, ok bool) {
+	if !strings.HasPrefix(x.s[i:], "((") {
+		return 0, false
+	}
+	if x.closing == nil {
+		x.closing = closingParens(x.s)
+	}
+	end = x.closing[i]
+
+	return end, end > 0 && x.closing[i+1] == end-1
+}
+
+func closingParens(s string) []int {
+	out := make([]int, len(s))
+	var open []int
+	for i := range len(s) {
+		switch {
+		case s[i] == '(':
+			open = append(open, i)
+		case s[i] == ')' && len(open) > 0:
+			out[open[len(open)-1]] = i
+			open = open[:len(open)-1]
+		}
+	}
+	return out
+}
+
+func (x *shellIndex) terminator(h heredoc, from int) (shellSpan, bool) {
+	index := &x.written
+	if h.tabs {
+		index = &x.untabbed
+	}
+	if *index == nil {
+		*index = linesOf(x.s, h.tabs)
+	}
+	lines := (*index)[h.delimiter]
+	k, _ := slices.BinarySearchFunc(lines, from, func(line shellSpan, from int) int { return line.start - from })
+	if k == len(lines) {
+		return shellSpan{}, false
+	}
+	return lines[k], true
+}
+
+func linesOf(s string, untab bool) map[string][]shellSpan {
+	out := map[string][]shellSpan{}
+	at := 0
+	for line := range strings.Lines(s) {
+		text := strings.TrimSuffix(line, "\n")
+		if untab {
+			text = strings.TrimLeft(text, "\t")
+		}
+		out[text] = append(out[text], shellSpan{start: at, end: at + len(line)})
+		at += len(line)
+	}
+	return out
+}
+
+func (sc *shellScanner) heredocOpener(i int) int {
+	s := sc.s
+	if strings.HasPrefix(s[i:], "<<<") {
+		return i + 3
+	}
+	next := i + 2
+	if i < sc.arithmeticEnd {
+		return next
+	}
+	word, tabs := strings.CutPrefix(s[next:], "-")
+	if delimiter, quoted, ok := heredocDelimiter(strings.TrimLeft(word, " \t")); ok {
+		sc.pending = append(sc.pending, heredoc{delimiter: delimiter, quoted: quoted, tabs: tabs})
+	}
+	return next
+}
+
+func heredocDelimiter(s string) (delimiter string, quoted, ok bool) {
+	var b strings.Builder
+	i := 0
+	for i < len(s) && strings.IndexByte(" \t\r\n;&|()<>`", s[i]) < 0 {
+		switch c := s[i]; {
+		case c == '\\' && i+1 < len(s):
+			b.WriteByte(s[i+1])
+			quoted = true
+			i += 2
+		case c == '\'' || c == '"':
+			n := strings.IndexByte(s[i+1:], c)
+			if n < 0 {
+				return "", false, false
+			}
+			b.WriteString(s[i+1 : i+1+n])
+			quoted = true
+			i += n + 2
+		default:
+			b.WriteByte(c)
+			i++
+		}
+	}
+	return b.String(), quoted, i > 0
+}
+
+func (sc *shellScanner) heredocBodies(at, depth int) int {
+	pending := sc.pending
+	sc.pending = nil
+	for _, h := range pending {
+		last, ok := sc.index.terminator(h, at)
+		if !ok || last.end > len(sc.s) {
+			continue
+		}
+		sc.bodies = append(sc.bodies, shellSpan{start: at, end: last.end})
+		if !h.quoted {
+			whole := sc.s
+			sc.s = whole[:last.start]
+			sc.heredocText(at, depth)
+			sc.s, sc.pending = whole, nil
+		}
+		at = last.end
+	}
+	return at
+}
+
+func (sc *shellScanner) heredocText(i, depth int) {
+	for i < len(sc.s) {
+		switch sc.s[i] {
+		case '\\':
+			i += 2
+		case '$':
+			i = sc.dollar(i, depth)
+		default:
+			i++
+		}
+	}
 }
 
 func (sc *shellScanner) add(name string, start, end int, def bool) {
@@ -66,6 +223,9 @@ func (sc *shellScanner) text(i int, closer byte, wordStart bool, depth int) (int
 	parens := 0
 	for i < len(s) {
 		c := s[i]
+		if c == '(' && !inDouble && closer != '}' {
+			sc.enterArithmetic(i)
+		}
 		switch {
 		case c == '\\':
 			i += 2
@@ -91,6 +251,14 @@ func (sc *shellScanner) text(i int, closer byte, wordStart bool, depth int) (int
 			}
 			i += j
 			continue
+		case c == '<' && !inDouble && closer != '}' && strings.HasPrefix(s[i:], "<<"):
+			i = sc.heredocOpener(i)
+			wordStart = false
+			continue
+		case c == '\n' && !inDouble && closer != '}' && len(sc.pending) > 0:
+			i = sc.heredocBodies(i+1, depth)
+			wordStart = true
+			continue
 		case c == '$':
 			i = sc.dollar(i, depth)
 			wordStart = false
@@ -111,6 +279,12 @@ func (sc *shellScanner) text(i int, closer byte, wordStart bool, depth int) (int
 	return len(s), false
 }
 
+func (sc *shellScanner) enterArithmetic(i int) {
+	if end, ok := sc.index.arithmetic(i); ok {
+		sc.arithmeticEnd = max(sc.arithmeticEnd, end)
+	}
+}
+
 func (sc *shellScanner) dollar(i, depth int) int {
 	s := sc.s
 	if i+1 >= len(s) {
@@ -121,7 +295,11 @@ func (sc *shellScanner) dollar(i, depth int) int {
 	case c == '$' || (c >= '0' && c <= '9') || strings.IndexByte(shellSpecials, c) >= 0:
 		return i + 2
 	case c == '(':
+		outer, end := sc.pending, sc.arithmeticEnd
+		sc.pending, sc.arithmeticEnd = nil, 0
+		sc.enterArithmetic(i + 1)
 		next, _ := sc.text(i+2, ')', true, depth+1)
+		sc.pending, sc.arithmeticEnd = append(outer, sc.pending...), end
 		return next
 	case c == '{':
 		return sc.brace(i, depth)
@@ -179,11 +357,37 @@ func ShellDeclared(lines []string) []string {
 		}
 	}
 	for _, line := range lines {
-		for _, cmd := range shellCommands(line) {
+		code, bodies := cutHeredocs(line)
+		for _, body := range bodies {
+			for text := range strings.Lines(body) {
+				for _, cmd := range shellCommands(text) {
+					shellDeclare(cmd, add)
+				}
+			}
+		}
+		for _, cmd := range shellCommands(code) {
 			shellDeclare(cmd, add)
 		}
 	}
 	return out
+}
+
+func cutHeredocs(s string) (code string, bodies []string) {
+	if !strings.Contains(s, "<<") {
+		return s, nil
+	}
+	var b strings.Builder
+	at := 0
+	for _, body := range scanShell(s).bodies {
+		if body.start < at {
+			continue
+		}
+		b.WriteString(s[at:body.start])
+		bodies = append(bodies, s[body.start:body.end])
+		at = body.end
+	}
+	b.WriteString(s[at:])
+	return b.String(), bodies
 }
 
 func isShellKeyword(w string) bool {

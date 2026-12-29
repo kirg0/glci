@@ -133,16 +133,27 @@ func forEachEdge(g *Graph, visit func(from, to int)) {
 }
 
 func dotString(s string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(printable(s)) + `"`
 }
 
 func mermaidString(s string) string {
-	return `"` + strings.ReplaceAll(s, `"`, "#quot;") + `"`
+	return `"` + strings.NewReplacer(`"`, "#quot;", "#", "#35;").Replace(printable(s)) + `"`
+}
+
+func printable(s string) string {
+	if strings.HasPrefix(s, `"`) || unprintable(s) {
+		return strconv.Quote(s)
+	}
+
+	return s
+}
+
+func unprintable(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return !strconv.IsPrint(r) })
 }
 
 func asciiString(s string) string {
-	bare := s != "" && strings.TrimSpace(s) == s && !strings.ContainsAny(s, `",`) && !strings.Contains(s, "<-") &&
-		!strings.ContainsFunc(s, func(r rune) bool { return !strconv.IsPrint(r) })
+	bare := s != "" && strings.TrimSpace(s) == s && !strings.ContainsAny(s, `",`) && !strings.Contains(s, "<-") && !unprintable(s)
 	if bare {
 		return s
 	}

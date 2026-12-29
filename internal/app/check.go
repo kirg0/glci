@@ -181,8 +181,12 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 			return res, err
 		}
 	}
+	res.stored = in.stored
+	if lint.variables != nil && in.Jobs != nil {
+		in.expandPath = pathExpander(res, opts)
+	}
 	env := NewCheckEnvFor(lint.checks, cmd.offline || opts.Offline, in)
-	res.env, res.stored = env, in.stored
+	res.env = env
 
 	EmitPlan(em, check.PlanResources(plan, env))
 	runOpts := RunOptionsFor(flags)

@@ -124,6 +124,7 @@ type EnvOptions struct {
 	ArtifactsMaxSize int64
 	ArtifactsSize    func(ctx context.Context, root string, a *model.Artifacts) (int64, error)
 	NoArtifacts      bool
+	ExpandPath       func(rj *model.ResolvedJob, path string) (string, bool)
 
 	Secrets SecretsState
 

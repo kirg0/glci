@@ -424,6 +424,29 @@ func TestVarCheckTable(t *testing.T) {
 	t.Logf("%d rows over %d checks", len(cases), len(statuses))
 }
 
+func TestVarUndefinedAsksNothingAboutANameOfTheNote(t *testing.T) {
+	t.Parallel()
+
+	const src = "variables:\n  IMAGE: r.example.com/$NAME\na:\n  variables:\n    NAME: app\n  script: [x]\nb:\n  script: [x, echo $OTHER]\n"
+	tc := varCase{Name: "prompt", Check: check.VarUndefined}
+	got := varCheck(t, check.VarUndefined).Run(t.Context(),
+		check.NewEnv(check.EnvOptions{Pipeline: typedCI(t, src), Vars: tc.input(t), Prompt: true}))
+
+	if got.Status != check.StatusNeedsInput {
+		t.Fatalf("status = %v, want needs_input: $OTHER is the control that the form asks at all", got.Status)
+	}
+	var asked []string
+	for _, f := range got.Fixes {
+		asked = append(asked, f.Field)
+	}
+	if diff := cmp.Diff([]string{"OTHER"}, asked); diff != "" {
+		t.Errorf("names the form asks (-want +got), ADR-0462 D3:\n%s\nLong:\n%s", diff, got.Long)
+	}
+	if !strings.Contains(got.Long, "NAME is defined only in jobs:a, used in variables:IMAGE") {
+		t.Errorf("Long holds no note on NAME beside the finding:\n%s", got.Long)
+	}
+}
+
 func TestVarChecksAreTheirCatalogRows(t *testing.T) {
 	t.Parallel()
 

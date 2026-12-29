@@ -1,0 +1,11 @@
+digraph pipeline {
+  rankdir=LR;
+  subgraph "cluster_1" {
+    label="\"stage\\n#1\"";
+    n0 [label="\"\\\"red\""];
+    n1 [label="\"\\\"red\\\\x1b[31m\\\"\""];
+    n2 [label="a#b"];
+    n3 [label="#quot;"];
+    n4 [label="\"two\\nlines\""];
+  }
+}

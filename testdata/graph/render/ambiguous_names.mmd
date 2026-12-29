@@ -2,8 +2,8 @@ flowchart LR
   subgraph s1["build, test"]
     j0["test: [linux, amd64]"]
     j1["a <- b"]
-    j2["red[31m"]
-    j3["x‮y"]
+    j2["#quot;red\x1b[31m#quot;"]
+    j3["#quot;x\u202ey#quot;"]
     j4[" padded "]
     j5["build app"]
   end

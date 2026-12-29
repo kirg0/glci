@@ -10,7 +10,7 @@ import (
 
 const fsArtifactsPrefix = "fs:artifacts:"
 
-const unexpanded = ", as variables expand only when the job runs"
+const unexpanded = ", holding a variable with no value before the job runs"
 
 type artifactEstimate struct {
 	job       string
@@ -26,7 +26,7 @@ func artSizeResources(e *Env) []ResourceKey {
 	if e.opts.NoArtifacts || in == nil || !in.Created || e.opts.Root == "" || e.opts.ArtifactsMaxSize <= 0 {
 		return nil
 	}
-	estimates, _, _ := artifactEstimates(in, e.opts.NoGit)
+	estimates, _, _ := e.artifactEstimates(in)
 	keys := make([]ResourceKey, 0, len(estimates))
 	for _, est := range estimates {
 		keys = append(keys, artifactsKey(est.job))
@@ -39,7 +39,7 @@ func declaresArtifacts(a *model.Artifacts) bool {
 	return a != nil && (len(a.Paths) > 0 || a.Untracked)
 }
 
-func artifactEstimates(in *JobsInput, noGit bool) (estimates []artifactEstimate, declared int, skipped []string) {
+func (e *Env) artifactEstimates(in *JobsInput) (estimates []artifactEstimate, declared int, skipped []string) {
 	for _, rj := range profileJobs(in, true) {
 		if !declaresArtifacts(rj.Artifacts) {
 			continue
@@ -48,20 +48,22 @@ func artifactEstimates(in *JobsInput, noGit bool) (estimates []artifactEstimate,
 		own := *rj.Artifacts
 		own.Paths, own.Exclude = nil, nil
 		for _, p := range rj.Artifacts.Paths {
-			if strings.Contains(p, "$") {
+			expanded, ok := e.expandPath(rj, p)
+			if !ok {
 				skipped = append(skipped, rj.Name+": "+p+unexpanded)
 				continue
 			}
-			own.Paths = append(own.Paths, p)
+			own.Paths = append(own.Paths, expanded)
 		}
 		for _, p := range rj.Artifacts.Exclude {
-			if strings.Contains(p, "$") {
+			expanded, ok := e.expandPath(rj, p)
+			if !ok {
 				skipped = append(skipped, rj.Name+": exclude "+p+unexpanded)
 				continue
 			}
-			own.Exclude = append(own.Exclude, p)
+			own.Exclude = append(own.Exclude, expanded)
 		}
-		if own.Untracked && noGit {
+		if own.Untracked && e.opts.NoGit {
 			own.Untracked = false
 			skipped = append(skipped, rj.Name+": untracked, as --no-git keeps git from listing them")
 		}
@@ -87,7 +89,7 @@ func runArtSize(ctx context.Context, e *Env) Result {
 		return notApplicable("the project directory is not known in this run")
 	}
 
-	estimates, declared, skipped := artifactEstimates(in, e.opts.NoGit)
+	estimates, declared, skipped := e.artifactEstimates(in)
 	limit := e.opts.ArtifactsMaxSize
 	switch {
 	case declared == 0:

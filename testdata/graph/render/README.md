@@ -38,6 +38,7 @@ go test ./internal/graph -run TestRenderMatchesTheGolden -update
 | `unstaged_node` | узел стадии −1 — вне кластеров, после них |
 | `escaped_names` | `"` и `\` в имени джобы и стадии: обратная косая в DOT, `#quot;` в Mermaid, кавычки `strconv.Quote` в ASCII |
 | `ambiguous_names` | запятая, `<-`, ESC, bidi-символ и пробелы по краям: ASCII берёт имя в кавычки, пробел внутри и кириллицу оставляет |
+| `quoted_names` | ведущая `"`, `#`, `#quot;` и перевод строки в имени: DOT и Mermaid берут подпись в кавычки по `strconv.Quote`, Mermaid пишет `#` как `#35;` |
 | `duplicate_names` | два узла одного имени — два узла, подпись повторяется |
 | `no_nodes` | стадии без узлов — пустой граф без кластеров, в ASCII строка `(no jobs)` |
 | `nil_graph` | `nil` — тот же пустой граф |

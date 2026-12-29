@@ -1385,3 +1385,239 @@
   reason: not_applicable
   detail: the variables of the profile were not gathered in this run
   long: []
+
+# --- a global variable referring to a job variable (ADR-0462 D3) ---
+
+- name: undefined in a global variable that every inheriting job defines
+  check: var.undefined
+  why: ADR-0462 D3, the server expands the collection of the job, so a name every inheriting job holds is no finding
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      variables:
+        NAME: app
+      script: [x]
+    b:
+      variables:
+        NAME: web
+      script: [x]
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long: []
+
+- name: undefined in a global variable that a part of the inheriting jobs defines
+  check: var.undefined
+  why: ADR-0462 D3, the global is inherited by all and used by a part, so a part is a note and the status stays
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      variables:
+        NAME: app
+      script: [x]
+    b:
+      script: [x]
+    c:
+      variables:
+        NAME: web
+      script: [x]
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long:
+    - at: "IMAGE:"
+      text: NAME is defined only in jobs:a, jobs:c, used in variables:IMAGE
+
+- name: undefined in a global variable that no inheriting job defines
+  check: var.undefined
+  why: ADR-0462 D3, control of the two rows above
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      script: [x]
+    b:
+      script: [x]
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NAME"
+  long:
+    - at: "IMAGE:"
+      text: NAME is used but defined nowhere, in variables:IMAGE
+
+- name: undefined in a global variable that only a job which does not inherit it defines
+  check: var.undefined
+  why: ADR-0462 D3, a job with inherit variables false never expands the global, so its variable says nothing
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      inherit:
+        variables: false
+      variables:
+        NAME: app
+      script: [x]
+    b:
+      script: [x]
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NAME"
+  long:
+    - at: "IMAGE:"
+      text: NAME is used but defined nowhere, in variables:IMAGE
+
+- name: undefined in a global variable beside a job which does not inherit it
+  check: var.undefined
+  why: ADR-0462 D3, every job that inherits holds the name, the job that does not inherit is not counted
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      variables:
+        NAME: app
+      script: [x]
+    b:
+      inherit:
+        variables: false
+      script: [x]
+  status: pass
+  reason: none
+  detail: "every variable used is defined"
+  long: []
+
+- name: undefined in a global variable that no job inherits
+  check: var.undefined
+  why: ADR-0462 D3, nobody inherited the global, the former finding stands
+  ci: |
+    variables:
+      IMAGE: registry.example.com/$NAME
+    a:
+      inherit:
+        variables: false
+      variables:
+        NAME: app
+      script: [x]
+  status: fail
+  reason: none
+  detail: "1 variable used but defined nowhere: NAME"
+  long:
+    - at: "IMAGE:"
+      text: NAME is used but defined nowhere, in variables:IMAGE
+
+# --- a name of secrets: that config.yml does not declare (ADR-0462 D4) ---
+
+- name: value of an undeclared secret with file false
+  check: var.file
+  why: ADR-0462 D4, a name of secrets with file false gets no value in glci run, one line with every job
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+    b:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: fail
+  reason: none
+  detail: "<pos>: DB_PASS gets no value in glci run, because config.yml declares no secret DB_PASS, in jobs:a:secrets, jobs:b:secrets"
+  long:
+    - at: "a:"
+      text: "DB_PASS gets no value in glci run, because config.yml declares no secret DB_PASS, in jobs:a:secrets, jobs:b:secrets"
+
+- name: undeclared secret asked as a file and as a value
+  check: var.file
+  why: ADR-0462 D4, jobs of both forms are one line under the text of file true
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+    b:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: fail
+  reason: none
+  detail: "<pos>: DB_PASS gets no file in glci run, because config.yml declares no secret DB_PASS, in jobs:a:secrets, jobs:b:secrets"
+  long:
+    - at: "a:"
+      text: "DB_PASS gets no file in glci run, because config.yml declares no secret DB_PASS, in jobs:a:secrets, jobs:b:secrets"
+
+- name: value of an undeclared secret that the YAML variables give
+  check: var.file
+  why: ADR-0462 D4, a name with a value from YAML is not named
+  ci: |
+    variables:
+      DB_PASS: yaml
+    a:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: value of an undeclared secret that the job variables give
+  check: var.file
+  why: ADR-0462 D4, a variable of the job is a value from YAML too
+  ci: |
+    a:
+      variables:
+        DB_PASS: yaml
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: value of an undeclared secret that --var gives
+  check: var.file
+  why: ADR-0462 D4, a value given by anyone is a value
+  chain:
+    - {name: DB_PASS, value: zzz, level: --var}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []
+
+- name: value of a secret that config.yml declares as protected
+  check: var.file
+  why: ADR-0462 D4, a declared name is not said to be undeclared when the ref hides it
+  profile: {source: push, ref: feature, protected: false}
+  declared:
+    - {name: DB_PASS, secret: true, protected: true}
+  ci: |
+    a:
+      script: [x]
+      secrets:
+        DB_PASS:
+          vault: zzz/path@engine
+          file: false
+  status: pass
+  reason: none
+  detail: "no variable is a file"
+  long: []

@@ -1,0 +1,6 @@
+"stage\n#1"
+  "\"red"
+  "\"red\\x1b[31m\""
+  a#b
+  #quot;
+  "two\nlines"

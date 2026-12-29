@@ -2,8 +2,10 @@ package bench
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -144,6 +146,62 @@ func checkBudgetPremise(t *testing.T, dir string) {
 	}
 }
 
+func checkIDs(t *testing.T, args []string) map[string]bool {
+	t.Helper()
+
+	code, stdout, stderr := runGLCI(args)
+	if code != 0 && code != 4 {
+		t.Fatalf("%v: exit code = %d\nstderr:\n%s", args, code, stderr)
+	}
+	ran := map[string]bool{}
+	for line := range strings.Lines(stdout) {
+		var ev struct {
+			Event string `json:"event"`
+			Data  struct {
+				ID     string `json:"id"`
+				Reason string `json:"reason"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(line), &ev); err != nil {
+			t.Fatalf("a line of the stream is not JSON: %v\n%s", err, line)
+		}
+		if ev.Event == "check_result" && ev.Data.Reason != "user_skipped" {
+			ran[ev.Data.ID] = true
+		}
+	}
+	if len(ran) == 0 {
+		t.Fatalf("%v: the stream holds no check_result", args)
+	}
+
+	return ran
+}
+
+// ADR-0462 D8: check narrowed to the checks matrix runs
+func sameChecksArgs(t *testing.T, dir string) []string {
+	t.Helper()
+
+	all, ofMatrix := checkIDs(t, checkArgs(dir)), checkIDs(t, matrixArgs(dir))
+	var extra []string
+	for id := range all {
+		if !ofMatrix[id] {
+			extra = append(extra, id)
+		}
+	}
+	slices.Sort(extra)
+	if len(extra) == 0 {
+		t.Fatal("check runs no check that matrix does not: there is nothing to narrow")
+	}
+	args := append(checkArgs(dir), "--skip-checks="+strings.Join(extra, ","))
+	left := checkIDs(t, args)
+	want := maps.Clone(all)
+	maps.DeleteFunc(want, func(id string, _ bool) bool { return !ofMatrix[id] })
+	if diff := cmp.Diff(want, left); diff != "" {
+		t.Fatalf("checks left after --skip-checks (-shared with matrix +left):\n%s", diff)
+	}
+
+	return args
+}
+
 // Not parallel: a timing shares the machine with nothing else of this package
 func TestMatrixOfTenProfilesStaysWithinTheBudget(t *testing.T) {
 	if raceDetector {
@@ -158,10 +216,10 @@ func TestMatrixOfTenProfilesStaysWithinTheBudget(t *testing.T) {
 	dir := benchRepo(t)
 	checkBudgetPremise(t, dir)
 
-	runs := map[string][]string{"check": checkArgs(dir), "matrix": matrixArgs(dir)}
+	runs := map[string][]string{"check": checkArgs(dir), "matrix": matrixArgs(dir), "same": sameChecksArgs(t, dir)}
 	best := map[string]time.Duration{}
 	for range budgetRounds {
-		for _, name := range []string{"check", "matrix"} {
+		for _, name := range []string{"check", "matrix", "same"} {
 			start := time.Now()
 			runGLCI(runs[name])
 			if d := time.Since(start); best[name] == 0 || d < best[name] {
@@ -175,6 +233,9 @@ func TestMatrixOfTenProfilesStaysWithinTheBudget(t *testing.T) {
 		len(tenProfiles), ratio, best["matrix"], best["check"], budgetRounds, matrixBudget)
 	t.Logf("metric: matrix_ratio = %.2f x (budget %.1f x, matrix %d against check %d)",
 		ratio, matrixBudget, best["matrix"].Milliseconds(), best["check"].Milliseconds())
+	same := float64(best["matrix"]) / float64(best["same"])
+	t.Logf("metric: matrix_ratio_same_checks = %.2f x (no budget, matrix %d against check %d)",
+		same, best["matrix"].Milliseconds(), best["same"].Milliseconds())
 	if ratio > matrixBudget {
 		t.Errorf("matrix of %d profiles costs %.2f x one check, over the budget of %.1f x (SPEC §25.1, ADR-0253 D6)",
 			len(tenProfiles), ratio, matrixBudget)

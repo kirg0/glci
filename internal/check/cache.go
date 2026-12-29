@@ -51,8 +51,8 @@ func (e *Env) Resource(ctx context.Context, key ResourceKey, probe func(context.
 		}
 		c.mu.Unlock()
 
-		if err := ctx.Err(); err != nil {
-			return Probe{}, err
+		if ctx.Err() != nil {
+			return Probe{}, context.Cause(ctx)
 		}
 		release, err := c.acquireHost(ctx, key, class.network)
 		if err != nil {
@@ -100,7 +100,7 @@ func wait(ctx context.Context, ent *cacheEntry) (Probe, error) {
 	case <-ent.done:
 		return ent.probe, ent.err
 	case <-ctx.Done():
-		return Probe{}, ctx.Err()
+		return Probe{}, context.Cause(ctx)
 	}
 }
 
@@ -170,7 +170,7 @@ func (c *resourceCache) acquireHost(ctx context.Context, key ResourceKey, networ
 	case slots <- struct{}{}:
 		return func() { <-slots }, nil
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, context.Cause(ctx)
 	}
 }
 

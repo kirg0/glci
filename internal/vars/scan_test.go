@@ -31,7 +31,7 @@ const scanFieldsFile = "../../testdata/vars/scan_pipeline/fields.yml"
 
 var requiredForms = []string{
 	"plain", "positional", "positional_literal", "special", "pid", "substitution",
-	"backslash", "single_quote", "brace_malformed", "percent", "length", "runner", "gitlab",
+	"backslash", "single_quote", "brace_malformed", "percent", "length", "runner", "gitlab", "heredoc",
 }
 
 var shellOperators = map[string]bool{
@@ -455,6 +455,23 @@ func TestScanShellScope(t *testing.T) {
 			src:  "default:\n  before_script:\n    - export X=1\nj:\n  script:\n    - echo $X\n",
 		},
 		{
+			name: "declared_in_a_heredoc_and_sourced",
+			src:  "j:\n  script:\n    - |\n      cat > x.env <<EOF\n      TOKEN=zzz\n      EOF\n      source x.env\n      echo $TOKEN\n",
+		},
+		{
+			name: "declared_in_a_quoted_heredoc_and_sourced",
+			src:  "j:\n  script:\n    - |\n      cat > x.env <<'EOF'\n      TOKEN=zzz\n      EOF\n      . ./x.env\n    - echo $TOKEN\n",
+		},
+		{
+			name: "declared_after_a_heredoc_with_an_apostrophe",
+			src:  "j:\n  script:\n    - |\n      cat <<EOF\n      it's\n      EOF\n      X=1\n      echo $X\n",
+		},
+		{
+			name: "heredoc_over_several_script_entries_is_none",
+			src:  "j:\n  script:\n    - cat <<'EOF'\n    - echo $X\n    - EOF\n",
+			want: []fieldUse{{Name: "X", Field: "jobs:j:script"}},
+		},
+		{
 			name: "export_without_assignment_declares_nothing",
 			src:  "j:\n  script:\n    - export X\n    - echo $X\n",
 			want: []fieldUse{{Name: "X", Field: "jobs:j:script"}},
@@ -843,6 +860,51 @@ func TestScanTextIsLinearOnPathologicalInput(t *testing.T) {
 				t.Errorf("ScanText on %s: time per byte at depth %d / at depth %d = %.2f, want < %.1f "+
 					"(linear ~1; re-reading the rest from every opener grows with the depth)",
 					p.name, deep, shallow, ratio, bound)
+			}
+		})
+	}
+}
+
+// Not parallel: it compares two timings
+func TestHeredocWithoutTerminatorsIsLinear(t *testing.T) {
+	const small, large, rounds, bound = 12_500, 100_000, 5, 4.0
+
+	shapes := []struct {
+		name  string
+		build func(n int) string
+	}{
+		{"one delimiter", func(n int) string { return strings.Repeat("<<A\n", n) }},
+		{"distinct delimiters", func(n int) string {
+			var b strings.Builder
+			for i := range n {
+				fmt.Fprintf(&b, "<<A%07d\n", i)
+			}
+			return b.String()
+		}},
+		{"one line", func(n int) string { return strings.Repeat("<<A ", n) + "\n" + strings.Repeat("x\n", n) }},
+		{"one tabbed delimiter", func(n int) string { return strings.Repeat("\t<<-A\n", n) }},
+	}
+	for _, sh := range shapes {
+		t.Run(sh.name, func(t *testing.T) {
+			inputs := [2]string{sh.build(small), sh.build(large)}
+			times := [2]int{large / small, 1}
+			var best [2]time.Duration
+			for range rounds {
+				for i, in := range inputs {
+					start := time.Now()
+					for range times[i] {
+						vars.ScanText(in, vars.SideShell)
+						vars.ShellDeclared([]string{in})
+					}
+					if d := max(time.Since(start), time.Millisecond); best[i] == 0 || d < best[i] {
+						best[i] = d
+					}
+				}
+			}
+			perByte := func(i int) float64 { return float64(best[i]) / float64(times[i]*len(inputs[i])) }
+			if ratio := perByte(1) / perByte(0); ratio > bound {
+				t.Errorf("time per byte grew %.1f x from %d to %d lines (%v for %d runs, %v for one), want at most %.0f x: a terminator is looked up in an index built once",
+					ratio, small, large, best[0], times[0], best[1], bound)
 			}
 		})
 	}

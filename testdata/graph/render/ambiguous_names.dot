@@ -4,8 +4,8 @@ digraph pipeline {
     label="build, test";
     n0 [label="test: [linux, amd64]"];
     n1 [label="a <- b"];
-    n2 [label="red[31m"];
-    n3 [label="x‮y"];
+    n2 [label="\"red\\x1b[31m\""];
+    n3 [label="\"x\\u202ey\""];
     n4 [label=" padded "];
     n5 [label="build app"];
   }

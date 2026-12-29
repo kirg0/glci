@@ -9,7 +9,12 @@ import (
 	"time"
 )
 
-const maxParallelism = 8
+const (
+	maxParallelism    = 8
+	connectionsBudget = 30 * time.Second
+)
+
+var errConnectionsBudget = fmt.Errorf("the %s budget of network checks ran out", connectionsBudget)
 
 func DefaultParallelism() int {
 	return min(maxParallelism, runtime.NumCPU())
@@ -67,6 +72,7 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 	}
 	finished := make(chan completion, len(plan))
 	running := 0
+	var connections context.Context
 
 	for ctx.Err() == nil {
 		for len(s.ready) > 0 && ctx.Err() == nil {
@@ -84,7 +90,16 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 			running++
 			s.launched[i] = true
 			s.report()
-			go runOne(ctx, plan[i].Check, env, now, func(r Result) {
+			stepCtx := ctx
+			if asksConnections(plan[i].Check, env) {
+				if connections == nil {
+					var cancel context.CancelFunc
+					connections, cancel = context.WithTimeoutCause(ctx, connectionsBudget, errConnectionsBudget)
+					defer cancel()
+				}
+				stepCtx = connections
+			}
+			go runOne(stepCtx, plan[i].Check, env, now, func(r Result) {
 				finished <- completion{step: i, result: r, interrupted: ctx.Err() != nil && r.Status != StatusPass}
 			})
 		}
@@ -119,6 +134,10 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 	}
 
 	return outcomes, nil
+}
+
+func asksConnections(c Check, env *Env) bool {
+	return c.Group == GroupConnections && c.Resources != nil && len(c.Resources(env)) > 0
 }
 
 type graph struct {

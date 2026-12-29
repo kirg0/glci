@@ -224,7 +224,7 @@ func TestRenderKeepsTheGraph(t *testing.T) {
 				out := render(t, form, row.graph())
 				checkRenderText(t, out)
 				got := form.read(t, out)
-				if diff := cmp.Diff(expectedGraph(row.graph()), got); diff != "" {
+				if diff := cmp.Diff(quotedLabels(expectedGraph(row.graph())), got); diff != "" {
 					t.Errorf("the graph read back from the render (-input +render):\n%s\nthe row is for: %s\nrender:\n%s", diff, row.Why, out)
 				}
 				for k := 1; k < len(got.Edges); k++ {
@@ -236,6 +236,26 @@ func TestRenderKeepsTheGraph(t *testing.T) {
 			})
 		}
 	}
+}
+
+// ADR-0462 D1
+func shownLabel(name string) string {
+	if strings.HasPrefix(name, `"`) || strings.ContainsFunc(name, func(r rune) bool { return !strconv.IsPrint(r) }) {
+		return strconv.Quote(name)
+	}
+
+	return name
+}
+
+func quotedLabels(g parsedGraph) parsedGraph {
+	for i := range g.Clusters {
+		g.Clusters[i].Label = shownLabel(g.Clusters[i].Label)
+	}
+	for i, name := range g.Labels {
+		g.Labels[i] = shownLabel(name)
+	}
+
+	return g
 }
 
 func checkRenderText(t *testing.T, out string) {
@@ -270,6 +290,8 @@ var (
 	mmdEdge        = regexp.MustCompile(`^  j([0-9]+) --> j([0-9]+)$`)
 	renderSections = []string{"clusters", "unstaged nodes", "edges"}
 )
+
+var mermaidEntities = regexp.MustCompile(`#35;|#quot;`)
 
 type graphReader struct {
 	t       *testing.T
@@ -434,11 +456,11 @@ func decodeMermaid(quoted string) (string, bool) {
 		return "", false
 	}
 	body, ok = strings.CutSuffix(body, `"`)
-	if !ok || strings.Contains(body, `"`) {
+	if !ok || strings.Contains(body, `"`) || strings.Contains(mermaidEntities.ReplaceAllString(body, ""), "#") {
 		return "", false
 	}
 
-	return strings.ReplaceAll(body, "#quot;", `"`), true
+	return strings.NewReplacer("#35;", "#", "#quot;", `"`).Replace(body), true
 }
 
 func atoi(t *testing.T, s string) int {
@@ -474,6 +496,55 @@ func TestRenderOfNoGraphIsTheEmptyGraph(t *testing.T) {
 			}
 			if got := form.read(t, empty); len(got.Clusters)+len(got.Unstaged)+len(got.Edges)+len(got.Labels) != 0 {
 				t.Errorf("render of nil holds a cluster, a node or an edge: %+v\n%s", got, empty)
+			}
+		})
+	}
+}
+
+func TestRenderedLabelsArePrintableAndDistinct(t *testing.T) {
+	t.Parallel()
+
+	pieces := []string{`"`, `\`, "#", "quot;", "35;", "x1b", "\x1b", "\n", "\r", "\t", "\u202e", " ", "a"}
+	names := []string{""}
+	for range 3 {
+		for _, head := range slices.Clone(names) {
+			for _, p := range pieces {
+				names = append(names, head+p)
+			}
+		}
+	}
+	slices.Sort(names)
+	names = slices.Compact(names)
+
+	for _, form := range renderForms() {
+		if form.read == nil {
+			continue
+		}
+		t.Run(form.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, place := range []string{"job", "stage"} {
+				seen := map[string]string{}
+				var lines int
+				for _, name := range names {
+					g := literalGraph([]string{"build"}, []reduceNode{{name: name, stage: 0}})
+					if place == "stage" {
+						g = literalGraph([]string{name}, []reduceNode{{name: "a", stage: 0}})
+					}
+					out := render(t, form, g)
+					if i := strings.IndexFunc(out, func(r rune) bool { return r != '\n' && !strconv.IsPrint(r) }); i >= 0 {
+						t.Fatalf("%s name %q leaves an unprintable rune at byte %d of %q", place, name, i, out)
+					}
+					if n := strings.Count(out, "\n"); lines == 0 {
+						lines = n
+					} else if n != lines {
+						t.Fatalf("%s name %q renders in %d lines, the others in %d: %q", place, name, n, lines, out)
+					}
+					if other, dup := seen[out]; dup {
+						t.Fatalf("%s names %q and %q render alike: %q", place, other, name, out)
+					}
+					seen[out] = name
+				}
 			}
 		})
 	}

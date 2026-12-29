@@ -50,7 +50,7 @@ func IDs() []ID {
 }
 
 func Catalog() []Spec {
-	// env.privileged, env.pathlen, sec.leak, job.unsupported and art.paths are Resolve against their family: they read the configuration, SPEC §5.9.4.
+	// env.privileged, env.pathlen, sec.leak and job.unsupported are Resolve against their family: they read the configuration, SPEC §5.9.4.
 	// cfg.unreachable is Set against its family: it reads phase 11 of every profile of the set
 	return []Spec{
 		{ID: EnvGit, Group: GroupEnvironment, Severity: SeverityBlock, Scope: ScopeGlobal, Implemented: true, Title: "git is on PATH and the working directory is a repository"},
@@ -147,7 +147,7 @@ func Catalog() []Spec {
 		{ID: PipeRules, Group: GroupRunnable, Severity: SeverityBlock, Scope: ScopeProfile, Implemented: true, Title: "workflow:rules and the rules and only/except of every job evaluate without an error in this profile"},
 		{ID: JobTrigger, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeProfile, Implemented: true, Title: "trigger: child pipelines are resolved but never executed"},
 		{ID: JobUnsupported, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeResolve, Implemented: true, Title: "keys in the accepted state are taken without effect"},
-		{ID: ArtPaths, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeResolve, Implemented: true, Title: "artifact paths stay inside the working directory"},
+		{ID: ArtPaths, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeProfile, Implemented: true, Title: "artifact paths stay inside the working directory"},
 		{ID: ArtSize, Group: GroupRunnable, Severity: SeverityWarn, Scope: ScopeProfile, Implemented: true, Title: "the estimated artifact archive of each job stays under max_artifacts_size"},
 		{ID: CacheWritable, Group: GroupRunnable, Severity: SeverityBlock, Scope: ScopeGlobal, Implemented: true, Title: ".glci/cache is writable"},
 		{ID: ResConcurrency, Group: GroupRunnable, Severity: SeverityInfo, Scope: ScopeProfile, Implemented: true, Title: "jobs serialized by resource_group are listed"},

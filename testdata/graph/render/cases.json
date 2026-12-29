@@ -62,6 +62,18 @@
     ]
   },
   {
+    "name": "quoted_names",
+    "why": "ADR-0462 D1: a leading quote and a line break are quoted, so a name that is itself a quoted form stays apart from the name it quotes; # is written #35; by Mermaid, so a literal #quot; stays apart from a quote",
+    "stages": [".pre", "stage\n#1", ".post"],
+    "nodes": [
+      {"name": "\"red", "stage": 1, "dag": false, "needs": []},
+      {"name": "\"red\\x1b[31m\"", "stage": 1, "dag": false, "needs": []},
+      {"name": "a#b", "stage": 1, "dag": false, "needs": []},
+      {"name": "#quot;", "stage": 1, "dag": false, "needs": []},
+      {"name": "two\nlines", "stage": 1, "dag": false, "needs": []}
+    ]
+  },
+  {
     "name": "duplicate_names",
     "why": "two nodes of one name are two nodes: the ID is the index, the label repeats",
     "stages": [".pre", "build", "test", ".post"],

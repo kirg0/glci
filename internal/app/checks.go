@@ -201,6 +201,7 @@ type CheckInputs struct {
 	NoArtifacts        bool
 	Recheck            bool
 	dialer             check.Dialer
+	expandPath         func(rj *model.ResolvedJob, path string) (string, bool)
 }
 
 func NewCheckEnvFor(c config.Checks, offline bool, in CheckInputs) *check.Env {
@@ -240,6 +241,7 @@ func NewCheckEnvFor(c config.Checks, offline bool, in CheckInputs) *check.Env {
 	opts.ArtifactsSize = artifactsSizeWith(opts.Git)
 	opts.NoCache = in.NoCache
 	opts.NoArtifacts = in.NoArtifacts
+	opts.ExpandPath = in.expandPath
 
 	return check.NewEnv(opts)
 }

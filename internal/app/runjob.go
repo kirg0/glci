@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -275,6 +276,7 @@ type jobTables struct {
 	saved       []vars.Var
 	secrets     []vars.Var
 	hidden      []vars.Var
+	declared    map[string]bool
 	fileSecrets map[string]bool
 	profile     ProfileInput
 	files       []vars.Var
@@ -290,6 +292,7 @@ func newJobTables(res CheckResult, opts LintOptions, facts vars.Facts) jobTables
 		facts:       facts,
 		saved:       shown(res.saved, hides),
 		hidden:      hiddenSecrets(slices.Concat(res.stored, opts.Vars), hides),
+		declared:    map[string]bool{},
 		fileSecrets: map[string]bool{},
 		profile:     opts.ProfileInput,
 		files:       res.variables.files,
@@ -298,15 +301,14 @@ func newJobTables(res CheckResult, opts LintOptions, facts vars.Facts) jobTables
 	if opts.HostEnv {
 		t.host = vars.HostEnv(opts.Environ)
 	}
-	declared := map[string]bool{}
 	for _, s := range res.loaded.Config.Secrets {
-		declared[s.Name] = true
+		t.declared[s.Name] = true
 		if s.Type == config.SecretTypeFile {
 			t.fileSecrets[s.Name] = true
 		}
 	}
 	for _, v := range shown(res.stored, hides) {
-		if declared[v.Name] {
+		if t.declared[v.Name] {
 			t.secrets = append(t.secrets, v)
 		}
 	}
@@ -320,6 +322,7 @@ type jobVariables struct {
 	serviceEnv []string
 	fileVars   []exec.FileVar
 	masked     []string
+	raw        vars.Collection
 }
 
 func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVariables, errs.List) {
@@ -329,7 +332,8 @@ func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVari
 	store, predef := t.store(rj, facts, vars.MomentJob)
 	layJobSecrets(store, rj)
 	store.MaskOnly(inName...)
-	expanded, list := store.Raw().RunnerVariables()
+	raw := store.Raw()
+	expanded, list := raw.RunnerVariables()
 	defs, replaced, warnings := vars.LayRunner(expanded, predef, exec.TempProjectDir)
 	list.Append(warnings)
 	dir := jobValue(vars.NewCollection(vars.RunnerPass(defs, nil)), "CI_PROJECT_DIR")
@@ -344,7 +348,7 @@ func (t jobTables) of(rj *model.ResolvedJob, id int, started time.Time) (jobVari
 		}
 		refs = append(refs, v)
 	}
-	out := jobVariables{values: vars.NewCollection(refs), masked: masked}
+	out := jobVariables{values: vars.NewCollection(refs), masked: masked, raw: raw}
 	for _, v := range passed {
 		if v.File {
 			out.fileVars = append(out.fileVars, exec.FileVar{Name: v.Name, Value: v.Value})
@@ -373,6 +377,17 @@ func layJobSecrets(store *vars.Store, rj *model.ResolvedJob) {
 		v.File, v.Masked, v.Raw = s.File == nil || *s.File, true, true
 		store.Set(v)
 	}
+}
+
+func (t jobTables) undeclaredSecrets(rj *model.ResolvedJob, given vars.Collection) []string {
+	var warnings []string
+	for _, name := range slices.Sorted(maps.Keys(rj.Secrets)) {
+		if _, ok := given.Lookup(name); !ok && !t.declared[name] {
+			warnings = append(warnings, fmt.Sprintf("secret %s gets no value: config.yml declares no secret %s", name, name))
+		}
+	}
+
+	return warnings
 }
 
 // A service gets only what GitLab Runner marks public or internal: YAML and predefined variables, never a credential
@@ -572,6 +587,7 @@ func (rc jobRunContext) plan(rj *model.ResolvedJob, started time.Time) (jobPlan,
 	for _, e := range found.Errs {
 		p.warnings = append(p.warnings, e.Msg)
 	}
+	p.warnings = append(p.warnings, tables.undeclaredSecrets(rj, v.values)...)
 	p.masked = v.masked
 	p.maskAll = jobValue(v.values, "FF_MASK_ALL_DEFAULT_TOKENS") == "true"
 
