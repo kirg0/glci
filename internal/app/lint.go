@@ -518,7 +518,12 @@ func emitError(em *events.Emitter, e errs.Error, severityOf func(string) (check.
 		ev.Severity = sev.String()
 	}
 	if !e.Pos.IsZero() {
-		ev.Pos = &events.Pos{File: e.Pos.File, Line: e.Pos.Line, Col: e.Pos.Col}
+		pos := eventPos(e.Pos)
+		ev.Pos = &pos
 	}
 	em.Emit(events.TypeError, ev)
+}
+
+func eventPos(p errs.Position) events.Pos {
+	return events.Pos{File: p.File, Line: p.Line, Col: p.Col}
 }

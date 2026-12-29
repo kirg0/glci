@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/kirg0/glci/internal/errs"
+	"github.com/kirg0/glci/internal/events"
 )
 
 type HiddenJob struct {
@@ -38,4 +39,10 @@ func announceHidden(opts LintOptions, res LintResult) []HiddenJob {
 	}
 
 	return hidden
+}
+
+func emitHidden(em *events.Emitter, hidden []HiddenJob) {
+	for _, h := range hidden {
+		em.Emit(events.TypeHiddenJobListed, events.HiddenJobListed{Name: h.Name, Pos: eventPos(h.Pos)})
+	}
 }

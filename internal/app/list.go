@@ -30,6 +30,7 @@ func List(ctx context.Context, opts LintOptions, em *events.Emitter) (ListResult
 	res.Resolved = &snap.payload
 	res.Hidden = announceHidden(opts, lint)
 	em.Emit(events.TypePipelineResolved, snap.payload)
+	emitHidden(em, res.Hidden)
 
 	return res, nil
 }

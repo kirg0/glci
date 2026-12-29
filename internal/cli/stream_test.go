@@ -235,6 +235,8 @@ func optionalSpecKey(event, key string) bool {
 		return slices.Contains([]string{"allow_failure_exit_codes", "start_in", "interruptible", "error"}, key)
 	case "variable_listed":
 		return key == "reason"
+	case "include_listed":
+		return key == "cached_at"
 	}
 
 	return false

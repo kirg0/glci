@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/events"
@@ -19,11 +20,13 @@ import (
 
 type IncludeEntry struct {
 	Depth    int
-	At       string
+	Pos      errs.Position
 	Form     string
 	Addr     string
 	Strategy string
+	Rule     int
 	Status   string
+	Detail   string
 	Cached   string
 	Why      string
 }
@@ -41,6 +44,30 @@ type IncludesResult struct {
 }
 
 func (r IncludesResult) Failed() bool { return !r.Diags.IsEmpty() }
+
+func (e IncludeEntry) Failed() bool { return e.Status == string(resolve.IncludeFailed) }
+
+func EmitIncludes(em *events.Emitter, entries []IncludeEntry) {
+	for _, e := range entries {
+		em.Emit(events.TypeIncludeListed, events.IncludeListed{
+			Depth:    e.Depth,
+			Form:     e.Form,
+			Address:  e.Addr,
+			Strategy: e.Strategy,
+			Rule:     e.Rule,
+			Status:   e.Status,
+			Detail:   e.Detail,
+			CachedAt: e.Cached,
+			Pos:      eventPos(e.Pos),
+		})
+	}
+}
+
+func EmitStoreError(em *events.Emitter, err error) {
+	var out errs.List
+	out.Add(errs.New(string(check.SecStore), errs.Position{}, err.Error()))
+	EmitDiags(em, out)
+}
 
 type includeSnapshot struct {
 	file   string
@@ -148,7 +175,7 @@ func unreachable(entries []IncludeEntry) errs.List {
 	var out errs.List
 	failed := 0
 	for _, e := range entries {
-		if strings.HasPrefix(e.Status, string(resolve.IncludeFailed)) {
+		if e.Failed() {
 			failed++
 		}
 	}
@@ -251,19 +278,18 @@ func depthOf(nodes []resolve.IncludeNode, i int) int {
 
 func includeEntry(n resolve.IncludeNode, depth int, mask func(string) string) IncludeEntry {
 	e := IncludeEntry{
-		Depth:    depth,
-		At:       n.Pos.File + ":" + strconv.Itoa(n.Pos.Line),
-		Form:     string(n.Form),
-		Addr:     mask(n.Addr),
-		Strategy: "-",
-		Status:   string(n.Status),
-		Cached:   "-",
+		Depth:  depth,
+		Pos:    n.Pos,
+		Form:   string(n.Form),
+		Addr:   mask(n.Addr),
+		Status: string(n.Status),
 	}
-	if n.Form != resolve.FormLocal && n.Route.Strategy != "" {
+	if n.Form != resolve.FormLocal {
 		e.Strategy = string(n.Route.Strategy)
+		e.Rule = n.Route.Rule + 1
 	}
-	if n.Status == resolve.IncludeFailed {
-		e.Status += ": " + mask(n.Detail)
+	if n.Status == resolve.IncludeFailed || n.Status == resolve.IncludeSkipped {
+		e.Detail = mask(n.Detail)
 	}
 	if !n.CachedAt.IsZero() {
 		e.Cached = n.CachedAt.UTC().Format(time.RFC3339)

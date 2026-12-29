@@ -22,6 +22,15 @@ which change needs a major, minor or patch release, is described in
   for. The edges are the ones `dot` and `mermaid` draw.
 - `--output json`, `--output json-brief` and `--json PATH` with `glci graph`. The graph stays on
   stdout, the stream goes to stderr, `--format` is still required.
+- `--output json`, `--output json-brief` and `--json PATH` with `glci secrets`, and `secret_listed` in
+  the stream of `glci secrets list`: the name, the type and the date of each secret, never the value.
+  `glci secrets export` takes only `--json PATH`, because it prints the secrets to a terminal.
+- `--output json` and `--output json-brief` with `glci includes list` and `glci includes test`, and
+  `include_listed` in their stream and in the `--json` file of `glci includes refresh`: one event per
+  row of the table, with the position of the include, the `includes` rule that matched and the reason
+  why a file was skipped or not fetched.
+- `hidden_job_listed` in the stream of `list`, `tree`, `check` and `run` with `--as-template`: the
+  hidden jobs of the template, after `pipeline_resolved`.
 
 ### Changed
 
@@ -29,6 +38,11 @@ which change needs a major, minor or patch release, is described in
   code 0 are the same.
 - `check_result` is written as soon as its check and the checks before it are done. Until now all
   of them came together after the last check. The order is the same.
+
+### Fixed
+
+- Exit code 5 stays 5 when the `--json` file cannot be written. `glci includes` ended with code 3.
+- The `error` event with code `sec.store` in the stream of `glci includes` has its `severity`.
 
 ## [1.4.0] - 2026-12-28
 

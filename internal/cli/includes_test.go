@@ -314,12 +314,12 @@ func TestIncludesIgnoreAnExtendsThatPointsNowhere(t *testing.T) {
 	}
 }
 
-func TestIncludesRefuseTheJSONStream(t *testing.T) {
+func TestIncludesRefuseTheJSONStreamWithoutATable(t *testing.T) {
 	t.Parallel()
 
 	dir := strategyScratchTree(t, map[string]string{".gitlab-ci.yml": treeConfig})
 
-	for _, words := range [][]string{{"list"}, {"why", "zzz.yml"}} {
+	for _, words := range [][]string{{"why", "zzz.yml"}, {"pin", "https://zzz.invalid/a.yml", "a.yml"}, {"refresh"}} {
 		got := includesCLI(t, dir, append(words, "--output", "json")...)
 
 		if got.code != 3 || got.stdout != "" {

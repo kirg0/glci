@@ -3,7 +3,8 @@
 `--output json` prints the `glci.v1` event stream on stdout, and `--json PATH` writes the full
 stream to a file whatever `--output` says. `--output json-brief` prints only some of its lines;
 the last column of the events table below says which. `glci dump`, `glci graph` and
-`glci profiles suggest` print a document on stdout and the stream on stderr.
+`glci profiles suggest` print a document on stdout and the stream on stderr. `glci includes why`,
+`glci includes pin` and `glci includes refresh` write the stream only to the `--json` file.
 
 The stream is NDJSON, one JSON object per line:
 
@@ -44,6 +45,8 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
 | `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
 | `baseline_diff` | `glci check --check-baseline`, `glci baseline check` and `glci diff --baseline`: one per baseline entry that differs or is on one side only | yes |
+| `secret_listed` | `glci secrets list`: one per secret in the store, by name | yes |
+| `include_listed` | `glci includes list`, `glci includes test` and `glci includes refresh`: one per row of the table, in load order | yes |
 | `job_finished` | `glci run`: the last event of an attempt | only with `status` `failed` or `canceled` |
 | `error` | a diagnostic, blocking or not | yes |
 | `pipeline_finished` | last, once per run | yes |
@@ -56,7 +59,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 |---|---|---|
 | `version` | string | the version of `glci` |
 | `command` | string | the command, with its subcommand, such as `check` or `baseline write` |
-| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix` and `glci diff` |
+| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix`, `glci diff`, `glci clean`, `glci secrets` and `glci includes pin` |
 | `config_hash` | string | SHA-256 in hex of the configuration file that was read; empty when no single file was read, as with a glob or several files in `-f` |
 
 #### `check_result`
@@ -215,6 +218,33 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `changed[].from` | string | the value in the baseline |
 | `changed[].to` | string | the value in the run |
 
+#### `secret_listed`
+
+The event never holds the value of the secret.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the secret |
+| `type` | string | `env` or `file` |
+| `updated_at` | string | when the secret was last written: RFC 3339, UTC |
+
+#### `include_listed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `depth` | integer | how deep the include is nested; `1` for an include of the root file. An include follows the one whose file holds it |
+| `form` | string | `local`, `remote`, `project`, `template` or `component` |
+| `address` | string | what is included, variables expanded and secrets masked |
+| `strategy` | string | the strategy that loaded it, see `includes` in `.glci/config.yml`; empty for `local` |
+| `rule` | integer | the 1-based number of the `includes` rule that matched; `0` when none did, and for `local` |
+| `status` | string | `fetched`, `cache`, `stale`, `pinned`, `local_file`, `local`, `skipped` or `failed` |
+| `detail` | string | for `failed` and `skipped`: the reason, text for people; empty otherwise |
+| `cached_at` | string | when the cached copy was written: RFC 3339, UTC; absent when there is none |
+| `pos` | object | where the include is written |
+| `pos.file` | string | as in `error` |
+| `pos.line` | integer | as in `error` |
+| `pos.col` | integer | as in `error` |
+
 #### `job_finished`
 
 | Field | Type | Meaning |
@@ -251,8 +281,8 @@ The stream has more events and fields than the ones below. Skip those as well.
 
 | Counter | Meaning | Commands |
 |---|---|---|
-| `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store | every command |
-| `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` |
+| `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store. `glci secrets` counts `1` when the command fails | every command |
+| `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` and `secrets` |
 | `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `checks_failed` | checks that give code 4 at the `--fail-on` in effect; with `--fail-on warn` a `warn` counts as well | `check`, `tree`, `run`, `matrix` |

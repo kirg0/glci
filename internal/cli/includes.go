@@ -19,8 +19,13 @@ import (
 
 type includesCommand func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error)
 
+type includesView struct {
+	listed bool
+	ndjson bool
+}
+
 func runIncludesList(cmd *cobra.Command, _ []string) error {
-	return runIncludes(cmd, app.Includes, func(w io.Writer, res app.IncludesResult) errs.List {
+	return runIncludes(cmd, includesView{listed: true, ndjson: true}, app.Includes, func(w io.Writer, res app.IncludesResult) errs.List {
 		writeIncludeTable(w, res.Entries)
 
 		return errs.List{}
@@ -30,7 +35,7 @@ func runIncludesList(cmd *cobra.Command, _ []string) error {
 func runIncludesWhy(cmd *cobra.Command, args []string) error {
 	addr := args[0]
 
-	return runIncludes(cmd, app.Includes, func(w io.Writer, res app.IncludesResult) errs.List {
+	return runIncludes(cmd, includesView{}, app.Includes, func(w io.Writer, res app.IncludesResult) errs.List {
 		chains, refused := res.Why(addr)
 		for i, chain := range chains {
 			if i > 0 {
@@ -44,7 +49,7 @@ func runIncludesWhy(cmd *cobra.Command, args []string) error {
 }
 
 func runIncludesTest(cmd *cobra.Command, _ []string) error {
-	return runIncludes(cmd, app.IncludesTest, writeIncludesOutcome)
+	return runIncludes(cmd, includesView{listed: true, ndjson: true}, app.IncludesTest, writeIncludesOutcome)
 }
 
 func runIncludesRefresh(cmd *cobra.Command, args []string) error {
@@ -60,13 +65,13 @@ func runIncludesRefresh(cmd *cobra.Command, args []string) error {
 		addr = args[0]
 	}
 
-	return runIncludes(cmd, func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error) {
+	return runIncludes(cmd, includesView{listed: true}, func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error) {
 		return app.IncludesRefresh(ctx, command, opts, addr, em)
 	}, writeIncludesOutcome)
 }
 
 func runIncludesPin(cmd *cobra.Command, args []string) error {
-	return runIncludes(cmd, func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error) {
+	return runIncludes(cmd, includesView{}, func(ctx context.Context, command string, opts app.LintOptions, em *events.Emitter) (app.IncludesResult, error) {
 		return app.Pin(ctx, command, opts, args[0], args[1], em)
 	}, writeIncludesOutcome)
 }
@@ -82,9 +87,16 @@ func writeIncludesOutcome(w io.Writer, res app.IncludesResult) errs.List {
 	return res.Refused
 }
 
-func runIncludes(cmd *cobra.Command, run includesCommand, write func(io.Writer, app.IncludesResult) errs.List) (err error) {
-	if err := textOnlyOutput(cmd); err != nil {
+func runIncludes(cmd *cobra.Command, view includesView, run includesCommand, write func(io.Writer, app.IncludesResult) errs.List) (err error) {
+	form, err := outputForm(cmd)
+	if err != nil {
 		return err
+	}
+	streams := view.ndjson && ndjson(form)
+	if !streams {
+		if err := textOnlyOutput(cmd); err != nil {
+			return err
+		}
 	}
 	if _, err := checkFlags(cmd); err != nil {
 		return err
@@ -94,7 +106,11 @@ func runIncludes(cmd *cobra.Command, run includesCommand, write func(io.Writer, 
 		return err
 	}
 
-	sink, stream, err := diagnosticSink(cmd)
+	openSink := diagnosticSink
+	if streams {
+		openSink = outputSink
+	}
+	sink, stream, err := openSink(cmd)
 	if err != nil {
 		return err
 	}
@@ -114,6 +130,9 @@ func runIncludes(cmd *cobra.Command, run includesCommand, write func(io.Writer, 
 		outcomes = append(outcomes, OutcomeConfigInvalid)
 	default:
 		refused = write(&out, res)
+		if view.listed {
+			app.EmitIncludes(em, res.Entries)
+		}
 	}
 	if !refused.IsEmpty() {
 		outcomes = append(outcomes, OutcomeEnvironment)
@@ -123,7 +142,7 @@ func runIncludes(cmd *cobra.Command, run includesCommand, write func(io.Writer, 
 	if res.StoreErr != nil {
 		failures++
 		outcomes = append(outcomes, OutcomeSecretStore)
-		em.Emit(events.TypeError, events.Error{Code: "sec.store", Message: res.StoreErr.Error()})
+		app.EmitStoreError(em, res.StoreErr)
 	}
 	outcome := CombinedOutcome(outcomes...)
 
@@ -134,8 +153,10 @@ func runIncludes(cmd *cobra.Command, run includesCommand, write func(io.Writer, 
 		Counters:   map[string]int{"errors": failures, "warnings": res.Warnings.Len()},
 	})
 
-	if _, err := io.WriteString(cmd.OutOrStdout(), out.String()); err != nil {
-		return fmt.Errorf("cannot write the includes: %w", err)
+	if !streams {
+		if _, err := io.WriteString(cmd.OutOrStdout(), out.String()); err != nil {
+			return fmt.Errorf("cannot write the includes: %w", err)
+		}
 	}
 	if outcome != OutcomeSuccess {
 		return ReportedError{Outcome: outcome}
@@ -148,15 +169,27 @@ func writeIncludeTable(w io.Writer, entries []app.IncludeEntry) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	_, _ = fmt.Fprintln(tw, "INCLUDE\tSTRATEGY\tSTATUS\tCACHED")
 	for _, e := range entries {
-		_, _ = fmt.Fprintf(tw, "%s%s %s\t%s\t%s\t%s\n", strings.Repeat("  ", e.Depth-1), e.Form, report.EscapeControl(e.Addr), report.EscapeControl(e.Strategy), report.EscapeControl(e.Status), report.EscapeControl(e.Cached))
+		status := e.Status
+		if e.Failed() {
+			status += ": " + e.Detail
+		}
+		_, _ = fmt.Fprintf(tw, "%s%s %s\t%s\t%s\t%s\n", strings.Repeat("  ", e.Depth-1), e.Form, report.EscapeControl(e.Addr), orDash(e.Strategy), report.EscapeControl(status), orDash(e.Cached))
 	}
 	_ = tw.Flush()
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+
+	return report.EscapeControl(s)
 }
 
 func writeIncludeChain(w io.Writer, root string, chain []app.IncludeEntry) {
 	_, _ = fmt.Fprintln(w, report.EscapeControl(root))
 	for _, e := range chain {
-		_, _ = fmt.Fprintf(w, "%s%s  include:%s %s\n", strings.Repeat("  ", e.Depth), report.EscapeControl(e.At), e.Form, strconv.Quote(e.Addr))
+		_, _ = fmt.Fprintf(w, "%s%s  include:%s %s\n", strings.Repeat("  ", e.Depth), report.EscapeControl(e.Pos.File+":"+strconv.Itoa(e.Pos.Line)), e.Form, strconv.Quote(e.Addr))
 	}
 	last := chain[len(chain)-1]
 	_, _ = fmt.Fprintf(w, "%s%s\n", strings.Repeat("  ", last.Depth+1), report.EscapeControl(last.Why))

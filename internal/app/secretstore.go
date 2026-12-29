@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/config"
+	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/fsguard"
 	"github.com/kirg0/glci/internal/parser"
 	"github.com/kirg0/glci/internal/report"
@@ -46,6 +47,7 @@ type SecretStore struct {
 	Prompt         io.Writer
 	Now            func() time.Time
 	Ctx            context.Context
+	Events         *events.Emitter
 }
 
 func (s SecretStore) ctx() context.Context {
@@ -74,6 +76,22 @@ func IsSecretStoreError(err error) bool {
 	return false
 }
 
+func (s SecretStore) Run(command string, work func(SecretStore) error) error {
+	s.Events.Emit(events.TypeRunStarted, events.RunStarted{Version: Version(), Command: command})
+	err := work(s)
+	switch {
+	case err == nil:
+	case IsSecretStoreError(err):
+		EmitStoreError(s.Events, err)
+	case s.ctx().Err() != nil:
+		s.Events.Emit(events.TypeError, events.Error{Message: "canceled"})
+	default:
+		s.Events.Emit(events.TypeError, events.Error{Message: err.Error()})
+	}
+
+	return err
+}
+
 func (s SecretStore) List() error {
 	root, err := fsguard.ProjectRoot(s.Root)
 	if err != nil {
@@ -93,7 +111,9 @@ func (s SecretStore) List() error {
 		if typ == "" {
 			typ = "env"
 		}
-		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\n", report.EscapeControl(m.Name), report.EscapeControl(typ), m.Updated.UTC().Format(time.RFC3339)); err != nil {
+		updated := m.Updated.UTC().Format(time.RFC3339)
+		s.Events.Emit(events.TypeSecretListed, events.SecretListed{Name: m.Name, Type: typ, UpdatedAt: updated})
+		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\n", report.EscapeControl(m.Name), report.EscapeControl(typ), updated); err != nil {
 			return err
 		}
 	}
@@ -101,9 +121,17 @@ func (s SecretStore) List() error {
 	return w.Flush()
 }
 
-func (s SecretStore) Set(name, fromFile string) (err error) {
+func CheckSecretName(name string) error {
 	if !vars.ValidName(name) {
 		return fmt.Errorf("invalid secret name %q: a name matches [A-Za-z_][A-Za-z0-9_]*", name)
+	}
+
+	return nil
+}
+
+func (s SecretStore) Set(name, fromFile string) (err error) {
+	if err := CheckSecretName(name); err != nil {
+		return err
 	}
 	var value []byte
 	defer func() { clear(value) }()
@@ -174,13 +202,22 @@ func (s SecretStore) Unset(name string) error {
 	return writeStore(s.ctx(), root, v, false)
 }
 
+func KDFMemory(mib int) (uint32, error) {
+	kib, ok := secrets.KDFMemoryKiB(mib)
+	if !ok {
+		return 0, fmt.Errorf("invalid value %d for --kdf-memory: want 16, 32 or 64", mib)
+	}
+
+	return kib, nil
+}
+
 // A nil kdfMemoryMiB keeps the KDF of the store: lowering it is explicit only, SPEC §6.3
 func (s SecretStore) Passwd(kdfMemoryMiB *int) error {
 	var memory uint32
 	if kdfMemoryMiB != nil {
-		kib, ok := secrets.KDFMemoryKiB(*kdfMemoryMiB)
-		if !ok {
-			return fmt.Errorf("invalid value %d for --kdf-memory: want 16, 32 or 64", *kdfMemoryMiB)
+		kib, err := KDFMemory(*kdfMemoryMiB)
+		if err != nil {
+			return err
 		}
 		memory = kib
 	}
@@ -238,12 +275,20 @@ func (s SecretStore) Rotate() error {
 	return writeStore(s.ctx(), root, v, false)
 }
 
-func (s SecretStore) Export(format string) error {
+func CheckExport(format string, nonInteractive bool) error {
 	if format != ExportDotenv && format != ExportJSON {
 		return fmt.Errorf("invalid value %q for --format: want dotenv or json", format)
 	}
-	if s.NonInteractive {
+	if nonInteractive {
 		return errExportNonInteract
+	}
+
+	return nil
+}
+
+func (s SecretStore) Export(format string) error {
+	if err := CheckExport(format, s.NonInteractive); err != nil {
+		return err
 	}
 	if s.StdoutTerminal == nil || !s.StdoutTerminal() {
 		return errExportNotTerminal

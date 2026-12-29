@@ -15,6 +15,7 @@ import (
 	"github.com/kirg0/glci/internal/cli"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/secrets"
+	"github.com/kirg0/glci/internal/testfs"
 )
 
 const (
@@ -326,8 +327,8 @@ func TestSecretsCommandLines(t *testing.T) {
 func TestSecretsCommandsRefuseTheFlagsOfOtherCommands(t *testing.T) {
 	t.Parallel()
 
-	honoured := []string{"cwd", "non-interactive", "no-color", "output", "version"}
-	t.Log("expectation from D10 of ADR-0270: a secrets command reads cwd, non-interactive, no-color and output among the global flags")
+	honoured := []string{"cwd", "non-interactive", "no-color", "output", "json", "version"}
+	t.Log("expectation from D10 of ADR-0270 and D7 of ADR-0456: a secrets command reads cwd, non-interactive, no-color, output and json among the global flags")
 
 	checked := 0
 	for _, command := range secretsCommandsOf(t) {
@@ -364,26 +365,24 @@ func TestSecretsCommandsRefuseTheFlagsOfOtherCommands(t *testing.T) {
 	}
 }
 
-func TestSecretsCommandsRefuseTheReportFiles(t *testing.T) {
+func TestSecretsCommandsRefuseTheJUnitReport(t *testing.T) {
 	t.Parallel()
 
 	for _, command := range secretsCommandsOf(t) {
-		for _, flag := range []string{"--json", "--junit"} {
-			t.Run(command+" "+flag, func(t *testing.T) {
-				t.Parallel()
+		t.Run(command, func(t *testing.T) {
+			t.Parallel()
 
-				dir := secretsScratch(t)
-				report := filepath.Join(dir, "report.out")
-				got := runCLI(t, append(secretsArgsOf(command, dir), flag, report))
+			dir := secretsScratch(t)
+			report := filepath.Join(dir, "report.out")
+			got := runCLI(t, append(secretsArgsOf(command, dir), "--junit", report))
 
-				if got.code != 3 || !strings.HasPrefix(got.stderr, "glci: flag "+flag+" ") || strings.Count(got.stderr, "\n") != 1 {
-					t.Errorf("exit code %d, stderr %q; want 3 and a one-line refusal of %s", got.code, got.stderr, flag)
-				}
-				if _, err := os.Stat(report); !os.IsNotExist(err) {
-					t.Errorf("stat of the report = %v, want no file: the refusal comes before any output opens", err)
-				}
-			})
-		}
+			if got.code != 3 || !strings.HasPrefix(got.stderr, "glci: flag --junit ") || strings.Count(got.stderr, "\n") != 1 {
+				t.Errorf("exit code %d, stderr %q; want 3 and a one-line refusal of --junit", got.code, got.stderr)
+			}
+			if _, err := os.Stat(report); !os.IsNotExist(err) {
+				t.Errorf("stat of the report = %v, want no file: the refusal comes before any output opens", err)
+			}
+		})
 	}
 }
 
@@ -431,9 +430,12 @@ func TestSecretsOutputForms(t *testing.T) {
 		}
 	}
 
-	got := runCLI(t, []string{"secrets", "list", "-C", dir, "--output", "json"})
-	if got.code != 3 || got.stdout != "" || !strings.HasPrefix(got.stderr, "glci: ") || !strings.Contains(got.stderr, "json") || !strings.Contains(got.stderr, "not implemented") {
-		t.Errorf("with --output json: code %d, stdout %q, stderr %q; want 3, nothing and a not-implemented refusal naming json", got.code, got.stdout, got.stderr)
+	file := filepath.Join(testfs.TempDir(t), "s.ndjson")
+	if got := runCLI(t, []string{"secrets", "list", "-C", dir, "--json", file}); got != plain {
+		t.Errorf("with --json: code %d, stdout %q, stderr %q; want the output of --output plain", got.code, got.stdout, got.stderr)
+	}
+	if stream := readStreamFile(t, file); !strings.Contains(stream, `"event":"secret_listed"`) {
+		t.Errorf("the --json file holds no secret_listed: %s", stream)
 	}
 }
 

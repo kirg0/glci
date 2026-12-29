@@ -74,6 +74,10 @@ func Report(w io.Writer, err error) int {
 }
 
 func outcomeOf(err error) Outcome {
+	var exit exitError
+	if errors.As(err, &exit) {
+		return exit.outcome
+	}
 	var list errs.List
 	if errors.As(err, &list) {
 		return OutcomeConfigInvalid
@@ -270,12 +274,12 @@ func runners() map[string]func(*cobra.Command, []string) error {
 		"profiles list":    runProfiles,
 		"profiles suggest": runProfileSuggest,
 		"run":              runRun,
-		"secrets export":   secretsCommand(runSecretsExport),
-		"secrets list":     secretsCommand(runSecretsList),
-		"secrets passwd":   secretsCommand(runSecretsPasswd),
-		"secrets rotate":   secretsCommand(runSecretsRotate),
-		"secrets set":      secretsCommand(runSecretsSet),
-		"secrets unset":    secretsCommand(runSecretsUnset),
+		"secrets export":   secretsCommand(parseSecretsExport),
+		"secrets list":     secretsCommand(parseSecretsList),
+		"secrets passwd":   secretsCommand(parseSecretsPasswd),
+		"secrets rotate":   secretsCommand(parseSecretsRotate),
+		"secrets set":      secretsCommand(parseSecretsSet),
+		"secrets unset":    secretsCommand(parseSecretsUnset),
 		"show":             runShow,
 		"tree":             runTree,
 		"vars":             runVars,

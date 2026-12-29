@@ -95,7 +95,7 @@ func TestAsTemplateListsTheHiddenJobs(t *testing.T) {
 	}
 }
 
-func TestAsTemplateListJSONCarriesNoHiddenListing(t *testing.T) {
+func TestAsTemplateListJSONHoldsNoTextListing(t *testing.T) {
 	t.Parallel()
 
 	dir := treeDir(t, map[string]string{"tpl.yml": tplMixed})

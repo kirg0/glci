@@ -61,6 +61,28 @@ func TestStreamFileFailureOutranksTheRunError(t *testing.T) {
 	checkStreamRefusal(t, path, got)
 }
 
+func TestStreamFileFailureDoesNotOutrankCode5(t *testing.T) {
+	t.Parallel()
+
+	path := tempStreamPath(t)
+	s := openStream(t, path)
+	if err := s.f.Close(); err != nil {
+		t.Fatalf("closing the file under the stream: %v", err)
+	}
+	if _, err := s.Write([]byte("{}\n")); err == nil {
+		t.Fatal("Write to a closed file succeeded")
+	}
+
+	var stderr strings.Builder
+	code := Report(&stderr, s.finish(ReportedError{Outcome: OutcomeSecretStore}))
+	if code != 5 {
+		t.Errorf("why: SPEC §4.3 code 5 outranks 3\nexit code = %d, want 5", code)
+	}
+	if want := `glci: cannot write the event stream to "` + path + `": `; !strings.HasPrefix(stderr.String(), want) {
+		t.Errorf("stderr = %q, want it to open with %q: the failure is still told", stderr.String(), want)
+	}
+}
+
 func TestStreamFileFinishKeepsTheRunError(t *testing.T) {
 	t.Parallel()
 

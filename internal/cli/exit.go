@@ -76,3 +76,12 @@ func (e ReportedError) Error() string {
 
 	return "unknown outcome"
 }
+
+type exitError struct {
+	err     error
+	outcome Outcome
+}
+
+func (e exitError) Error() string { return e.err.Error() }
+
+func (e exitError) Unwrap() error { return e.err }

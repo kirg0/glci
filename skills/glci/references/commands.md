@@ -86,7 +86,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 |---|---|
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
-| `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output` |
+| `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
 | `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 ### Project and input
@@ -197,5 +197,6 @@ These flags and values show in `--help`, but using them stops the command with c
 | `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
-| `--output json` with `glci init`, `glci includes` and `glci secrets` | `plain` |
+| `--output json` with `glci init` | `plain` |
+| `--output json` with `glci includes why`, `glci includes pin` and `glci includes refresh` | `--json PATH` |
 | `--junit` with a command that runs no checks | `glci check` |

@@ -130,6 +130,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		announceSkipped(opts, lint)
 		res.Composition = comp.of(ranProfile(opts, lint))
 		em.Emit(events.TypePipelineResolved, snap.payload)
+		emitHidden(em, res.Hidden)
 	}
 
 	reg, err := NewCheckRegistry()

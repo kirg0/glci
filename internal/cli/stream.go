@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -58,8 +59,13 @@ func (s *streamFile) finish(err error) error {
 	}
 	if s.err != nil {
 		s.reported = true
+		failure := outputError(s.what, s.path, s.err)
+		var reported ReportedError
+		if errors.As(err, &reported) {
+			return exitError{err: failure, outcome: CombinedOutcome(reported.Outcome, OutcomeEnvironment)}
+		}
 
-		return outputError(s.what, s.path, s.err)
+		return failure
 	}
 
 	return err

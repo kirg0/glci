@@ -14,11 +14,7 @@ import (
 )
 
 // Events the catalog names ahead of the command that writes them
-var awaitingEmitters = []events.Type{
-	events.TypeHiddenJobListed,
-	events.TypeSecretListed,
-	events.TypeIncludeListed,
-}
+var awaitingEmitters []events.Type
 
 func parseSources(t *testing.T, dir string) []*ast.File {
 	t.Helper()

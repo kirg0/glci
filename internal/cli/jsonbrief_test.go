@@ -86,6 +86,7 @@ func briefRows() []briefRow {
 	base := map[string]string{".gitlab-ci.yml": okConfig}
 	withProfiles := map[string]string{".gitlab-ci.yml": okConfig, ".glci/config.yml": unrProfilesPushMR}
 	failing := map[string]string{".gitlab-ci.yml": briefFailingConfig}
+	withInclude := map[string]string{".gitlab-ci.yml": "include:\n  - local: a.yml\n" + okConfig, "a.yml": tplHiddenOnly}
 	writeBaseline := func(t *testing.T, dir string) {
 		t.Helper()
 		recordBaseline(t, dir)
@@ -179,6 +180,27 @@ func briefRows() []briefRow {
 		{
 			name: "clean", files: map[string]string{".gitlab-ci.yml": okConfig, ".glci/includes/a/b.yml": "zzz\n"}, stream: "stdout",
 			args: func(dir string) []string { return []string{"clean", "-C", dir} },
+		},
+		{
+			name: "list --as-template", files: map[string]string{"tpl.yml": tplMixed}, stream: "stdout", rerunSafe: true,
+			dropped: []string{"hidden_job_listed", "pipeline_resolved"},
+			args:    func(dir string) []string { return templateArgs("list", dir, "tpl.yml", "--as-template") },
+		},
+		{
+			name: "includes list", files: withInclude, stream: "stdout", rerunSafe: true,
+			args: func(dir string) []string { return []string{"includes", "list", "-C", dir, "--no-git"} },
+		},
+		{
+			name: "includes test", files: withInclude, stream: "stdout", rerunSafe: true,
+			args: func(dir string) []string { return []string{"includes", "test", "-C", dir, "--no-git"} },
+		},
+		{
+			name: "secrets list", stream: "stdout", rerunSafe: true,
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeSecretStore(t, dir, secretsMaster, map[string]string{"NAME": secretsMarker})
+			},
+			args: func(dir string) []string { return []string{"secrets", "list", "-C", dir} },
 		},
 	}
 }
@@ -277,10 +299,10 @@ func TestJSONBriefIsRefusedWhereJSONIs(t *testing.T) {
 		args     []string
 		withFile bool
 	}{
-		{name: "secrets list", args: []string{"secrets", "list"}},
-		{name: "secrets set", args: []string{"secrets", "set", "ZZZ_NAME"}},
 		{name: "init", args: []string{"init"}},
-		{name: "includes list", args: []string{"includes", "list"}, withFile: true},
+		{name: "includes why", args: []string{"includes", "why", "zzz.yml"}, withFile: true},
+		{name: "includes pin", args: []string{"includes", "pin", "https://zzz.invalid/a.yml", "a.yml"}, withFile: true},
+		{name: "includes refresh", args: []string{"includes", "refresh"}, withFile: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

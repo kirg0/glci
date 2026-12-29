@@ -95,7 +95,7 @@ refuse flags that make no sense for them, with code 3 and
 |---|---|
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
-| `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output` |
+| `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
 | `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 A command line error (an unknown flag, a bad value, an empty value where one is needed) is
@@ -219,7 +219,8 @@ and `flag --NAME is not implemented in this release`:
 | `--recheck` | none in this release |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
-| `--output json` with `glci init`, `glci includes` and `glci secrets` | `plain` |
+| `--output json` with `glci init` | `plain` |
+| `--output json` with `glci includes why`, `glci includes pin` and `glci includes refresh` | `--json PATH` |
 | `--junit` with a command that runs no checks | `glci check` |
 
 ## Environment variables
@@ -666,9 +667,10 @@ E, jobs of a profile.
 `--output json` prints the `glci.v1` event stream, and `--json PATH` writes it to a file
 whatever `--output` says. The stream is NDJSON: one JSON object per line. It goes to stdout,
 except for `glci dump`, `glci graph` and `glci profiles suggest`: they print a document on
-stdout and the stream on stderr. `glci includes` writes the stream only to the `--json` file.
-`glci init` and `glci secrets` do not write it. `--output json-brief` prints some of the lines
-of the stream; the last column of the [events table](#events) says which.
+stdout and the stream on stderr. `glci includes why`, `glci includes pin`, `glci includes refresh`
+and `glci secrets export` write the stream only to the `--json` file, and `glci init` does not
+write it. `--output json-brief` prints some of the lines of the stream; the last column of the
+[events table](#events) says which.
 
 Every line wraps the data of one event:
 
@@ -751,8 +753,6 @@ Every line wraps the data of one event:
 | `error` | a diagnostic, blocking or not | yes |
 | `pipeline_finished` | last, once per run | yes |
 
-No command writes `hidden_job_listed`, `secret_listed` and `include_listed` yet.
-
 ### Fields
 
 A field marked "absent when ..." is left out of `data`, never written as `null`. "Text for
@@ -764,7 +764,7 @@ people" means the value may change in any release.
 |---|---|---|
 | `version` | string | the version of `glci` |
 | `command` | string | the command, with its subcommand, such as `check` or `baseline write` |
-| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix` and `glci diff` |
+| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix`, `glci diff`, `glci clean`, `glci secrets` and `glci includes pin` |
 | `config_hash` | string | SHA-256 in hex of the configuration file that was read; empty when no single file was read, as with a glob or several files in `-f` |
 
 #### `fixture_started`
@@ -1123,8 +1123,8 @@ An `error` does not say whether it stopped resolving; the counters `errors` and 
 
 | Counter | Meaning | Commands |
 |---|---|---|
-| `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store | every command |
-| `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` |
+| `errors` | diagnostics that stopped resolving and give code 2, summed over fixtures and profiles. Commands that compare with a baseline also count each problem of the baseline file, and a failure to read or write it as one. `glci clean` counts paths it could not remove; `glci includes` also counts refused sources and a failure of the secret store. `glci secrets` counts `1` when the command fails | every command |
+| `warnings` | diagnostics that did not stop resolving, whatever their `severity` | every command except `clean` and `secrets` |
 | `jobs` | instances with `included: true` in `pipeline_resolved.jobs`: the jobs GitLab would create | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `stages` | the length of `pipeline_resolved.stages` | `list`, `show`, `graph`, `tree`, `run`, `check`, without fixtures |
 | `checks_failed` | checks that give code 4 at the `--fail-on` in effect; with `--fail-on warn` a `warn` counts as well | `check`, `tree`, `run`, `matrix` |
