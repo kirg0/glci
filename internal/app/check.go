@@ -183,22 +183,16 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	runOpts := RunOptionsFor(flags)
 	runOpts.Parallelism = opts.parallelism
 	runOpts.Completed = opts.checkDone
-	outcomes, err := check.Run(ctx, plan, env, runOpts)
+	outcomes, err := RunChecks(ctx, plan, env, runOpts, res.Mask, em)
 	res.Checks = outcomes
 	res.storeFailed = IsSecretStoreError(in.Secrets.Err) && slices.ContainsFunc(outcomes, func(o check.Outcome) bool {
 		return o.Spec.ID == check.SecStore && o.Result.Status == check.StatusFail
 	})
-	if ctx.Err() != nil {
-		emitCheckResults(em, outcomes, res.Mask)
-
+	if err != nil && ctx.Err() != nil {
 		return res, canceled(ctx, em, err)
 	}
-	if err != nil {
-		return res, err
-	}
-	EmitMaskedChecks(em, outcomes, res.Mask)
 
-	return res, nil
+	return res, err
 }
 
 type hookChain []resolve.Hook

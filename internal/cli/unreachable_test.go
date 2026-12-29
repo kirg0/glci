@@ -495,7 +495,7 @@ func TestUnreachableStreamPlacement(t *testing.T) {
 	_, evs := unrRun(t, files, "matrix", "push", "mr")
 
 	n := len(evs)
-	if n < 5 {
+	if n < 6 {
 		t.Fatalf("why: %s\nthe stream holds %d events", why, n)
 	}
 	if evs[n-1].Event != "pipeline_finished" {
@@ -503,21 +503,21 @@ func TestUnreachableStreamPlacement(t *testing.T) {
 	}
 
 	var shape []string
-	for _, ev := range evs[n-4 : n-1] {
+	for _, ev := range evs[n-5 : n-1] {
 		shape = append(shape, ev.Event)
 		if ev.Data.Profile != nil {
 			t.Errorf("why: %s\n%s carries profile %q, the set section has none", why, ev.Event, *ev.Data.Profile)
 		}
 	}
-	if diff := cmp.Diff([]string{"checks_planned", "check_result", "checks_finished"}, shape); diff != "" {
-		t.Errorf("why: %s\nthe three events before pipeline_finished (-want +got):\n%s", why, diff)
+	if diff := cmp.Diff([]string{"checks_planned", "check_started", "check_result", "checks_finished"}, shape); diff != "" {
+		t.Errorf("why: %s\nthe four events before pipeline_finished (-want +got):\n%s", why, diff)
 	}
 	if r := evs[n-3]; r.Data.ID != unrID {
 		t.Errorf("why: %s\nthe set section holds %q, want %s", why, r.Data.ID, unrID)
 	}
 
 	lastProfile := -1
-	for i, ev := range evs[:n-4] {
+	for i, ev := range evs[:n-5] {
 		if ev.Data.Profile != nil && *ev.Data.Profile != "" {
 			lastProfile = i
 		}
@@ -525,8 +525,8 @@ func TestUnreachableStreamPlacement(t *testing.T) {
 			t.Errorf("why: %s\nevent %d (%s) is %s inside a profile section", why, i, ev.Event, unrID)
 		}
 	}
-	if lastProfile != n-5 {
-		t.Errorf("why: %s\nthe last profile event is at %d, want %d, right before the set section", why, lastProfile, n-5)
+	if lastProfile != n-6 {
+		t.Errorf("why: %s\nthe last profile event is at %d, want %d, right before the set section", why, lastProfile, n-6)
 	}
 	if got := len(unrResults(evs)); got != 1 {
 		t.Errorf("why: %s\n%s reported %d times, want once", why, unrID, got)

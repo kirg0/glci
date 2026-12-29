@@ -46,10 +46,10 @@
      "stages": [".pre", "build", "test", ".post"],
      "jobs": [
        {"name": "test", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "build", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     the jobs follow the configuration (test before build), not the stages:
@@ -66,7 +66,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "job", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     GitLab's default stages are build, test and deploy between .pre and .post,
@@ -99,7 +99,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "job", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     the same file as the row above under the source its rule names: the
@@ -122,10 +122,10 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "scheduled", "stage": "test", "when": "never", "included": false, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "rules", "matched": false, "index": -1}},
        {"name": "plain", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     jobs[] holds every instance, the excluded ones with included false; no
@@ -147,7 +147,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "deploy", "stage": "test", "when": "manual", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "rules", "matched": true, "index": 1}}]}
   why: >
     the second rule matches, so the index is 1 and the when is the rule's.
@@ -167,7 +167,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "job", "stage": "test", "when": "never", "included": false, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "rules", "matched": true, "index": 0}}]}
   why: >
     matched and included are two questions: the first rule matched, and what
@@ -187,10 +187,10 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "on-main", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "only_except", "matched": true, "index": -1}},
        {"name": "off-main", "stage": "test", "when": "on_success", "included": false, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "only_except", "matched": false, "index": -1}}]}
   why: >
     matched is whether only: and except: let the job in. An excluded
@@ -245,23 +245,22 @@
      "stages": [".pre", "build", "test", ".post"],
      "jobs": [
        {"name": "a", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "b", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "c", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": ["b", "a"], "allow_failure": false,
+        "needs": ["b", "a"], "scheduling_type": "dag", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "d", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "dag", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     the names keep the order written (b before a), the mapping form gives its
     job:, and the cross-project need is left out - it names a job of another
     pipeline and phase 12 makes no edge of it. No needs and needs: [] are both
-    [] and never null; the difference between them is the graph's, not the
-    listing's (events.ResolvedJob.Needs).
+    [] and never null; scheduling_type tells them apart, stage and dag.
 
 - name: a pipeline need is left out of the names
   src: |
@@ -275,7 +274,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "child", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "dag", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     a needs:pipeline:job names a job of the parent pipeline; like a
@@ -303,13 +302,13 @@
      "stages": [".pre", "build", "test", ".post"],
      "jobs": [
        {"name": "a", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "b", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "c", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": ["b"], "allow_failure": false,
+        "needs": ["b"], "scheduling_type": "dag", "allow_failure": false,
         "rule_decision": {"kind": "rules", "matched": true, "index": 0}}]}
   why: >
     needs is what phase 11 left, the matching rule's needs over the job's
@@ -337,16 +336,16 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "flaky", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": true,
+        "needs": [], "scheduling_type": "stage", "allow_failure": true,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "codes", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false, "allow_failure_exit_codes": [137, 255],
+        "needs": [], "scheduling_type": "stage", "allow_failure": false, "allow_failure_exit_codes": [137, 255],
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "gate", "stage": "test", "when": "manual", "included": true, "bridge": false,
-        "needs": [], "allow_failure": true,
+        "needs": [], "scheduling_type": "stage", "allow_failure": true,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "strict", "stage": "test", "when": "manual", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     the exit_codes form allows failure with the listed codes only, so the
@@ -374,16 +373,16 @@
      "stages": [".pre", "build", "test", ".post"],
      "jobs": [
        {"name": "build 1/2", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "build 2/2", "stage": "build", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "test: [linux, amd64]", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}},
        {"name": "test: [windows, amd64]", "stage": "test", "when": "on_success", "included": true, "bridge": false,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1}}]}
   why: >
     one entry per instance, never per job. The matrix names are the strings
@@ -400,7 +399,7 @@
      "stages": [".pre", "build", "test", "deploy", ".post"],
      "jobs": [
        {"name": "downstream", "stage": "test", "when": "on_success", "included": true, "bridge": true,
-        "needs": [], "allow_failure": false,
+        "needs": [], "scheduling_type": "stage", "allow_failure": false,
         "rule_decision": {"kind": "default", "matched": true, "index": -1},
         "downstream": {"summary": "multi-project pipeline of group/other: reference only, the configuration of that project is not fetched"}}]}
   why: >

@@ -373,7 +373,7 @@ func checkMatrixSet(t *testing.T, row pmxCase, evs []pmxEvent) {
 			ids = append(ids, ev.Data.ID)
 		}
 	}
-	if diff := cmp.Diff([]string{"checks_planned", "check_result", "checks_finished"}, shape); diff != "" {
+	if diff := cmp.Diff([]string{"checks_planned", "check_started", "check_result", "checks_finished"}, shape); diff != "" {
 		t.Errorf("why: %s\nthe section of the set, the kinds of events in order (-want +got):\n%s", row.Why, diff)
 	}
 	if diff := cmp.Diff([]string{"cfg.unreachable"}, ids); diff != "" {
@@ -401,7 +401,7 @@ func checkMatrixSection(t *testing.T, row pmxCase, want pmxSection, evs []pmxEve
 		if p := pmxString(ev.Data.Profile); p != want.Profile {
 			t.Errorf("%s: %s carries profile %s, want %s (ADR-0253 D4)", where, ev.Event, p, want.Profile)
 		}
-		if n := len(shape); n == 0 || shape[n-1] != ev.Event || (ev.Event != "error" && ev.Event != "check_result") {
+		if n := len(shape); ev.Event != "check_started" && (n == 0 || shape[n-1] != ev.Event || (ev.Event != "error" && ev.Event != "check_result")) {
 			shape = append(shape, ev.Event)
 		}
 		switch ev.Event {

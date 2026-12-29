@@ -26,6 +26,18 @@ func TestForFixtureStampsTheEventsOfTheSection(t *testing.T) {
 			want: `{"resources":["git"],"fixture":"fx/a.yml"}`,
 		},
 		{
+			name: "check_started",
+			typ:  events.TypeCheckStarted,
+			data: events.CheckStarted{ID: "cfg.yaml", Group: "B"},
+			want: `{"id":"cfg.yaml","group":"B","fixture":"fx/a.yml"}`,
+		},
+		{
+			name: "hidden_job_listed",
+			typ:  events.TypeHiddenJobListed,
+			data: events.HiddenJobListed{Name: ".zzz", Pos: events.Pos{File: "a.yml", Line: 3, Col: 1}},
+			want: `{"name":".zzz","pos":{"file":"a.yml","line":3,"col":1},"fixture":"fx/a.yml"}`,
+		},
+		{
 			name: "check_result",
 			typ:  events.TypeCheckResult,
 			data: events.CheckResult{ID: "cfg.yaml", Group: "B", Severity: "block", Status: "pass"},

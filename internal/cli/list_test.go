@@ -141,7 +141,7 @@ func TestListJSONStreamIsTheContract(t *testing.T) {
 	const runStarted = `{"schema":"glci.v1","event":"run_started","ts":"TS","data":{"version":"VERSION","command":"list","profile":"src=push,ref=main","config_hash":"HASH"}}`
 	defaultJob := func(name, stage string) string {
 		return `{"name":"` + name + `","stage":"` + stage + `","when":"on_success","included":true,"bridge":false,` +
-			`"needs":[],"allow_failure":false,"rule_decision":{"kind":"default","matched":true,"index":-1}}`
+			`"needs":[],"scheduling_type":"stage","allow_failure":false,"rule_decision":{"kind":"default","matched":true,"index":-1}}`
 	}
 
 	tests := []struct {

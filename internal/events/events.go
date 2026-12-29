@@ -10,10 +10,13 @@ const (
 	TypeRunStarted       Type = "run_started"
 	TypeFixtureStarted   Type = "fixture_started"
 	TypeChecksPlanned    Type = "checks_planned"
+	TypeCheckStarted     Type = "check_started"
 	TypeCheckResult      Type = "check_result"
 	TypeChecksFinished   Type = "checks_finished"
 	TypePipelineResolved Type = "pipeline_resolved"
+	TypeHiddenJobListed  Type = "hidden_job_listed"
 	TypeBaselineDiff     Type = "baseline_diff"
+	TypeJobsSelected     Type = "jobs_selected"
 	TypeJobStarted       Type = "job_started"
 	TypeJobLog           Type = "job_log"
 	TypeJobFinished      Type = "job_finished"
@@ -27,6 +30,8 @@ const (
 	TypeProfileSuggested Type = "profile_suggested"
 	TypeBranchUncovered  Type = "branch_uncovered"
 	TypePathRemoved      Type = "path_removed"
+	TypeSecretListed     Type = "secret_listed"
+	TypeIncludeListed    Type = "include_listed"
 )
 
 func Types() []Type {
@@ -34,10 +39,13 @@ func Types() []Type {
 		TypeRunStarted,
 		TypeFixtureStarted,
 		TypeChecksPlanned,
+		TypeCheckStarted,
 		TypeCheckResult,
 		TypeChecksFinished,
 		TypePipelineResolved,
+		TypeHiddenJobListed,
 		TypeBaselineDiff,
+		TypeJobsSelected,
 		TypeJobStarted,
 		TypeJobLog,
 		TypeJobFinished,
@@ -51,6 +59,8 @@ func Types() []Type {
 		TypeProfileSuggested,
 		TypeBranchUncovered,
 		TypePathRemoved,
+		TypeSecretListed,
+		TypeIncludeListed,
 	}
 }
 
@@ -110,6 +120,9 @@ func (s sectionSink) Emit(ev Event) {
 	case ChecksPlanned:
 		d.Fixture, d.Profile = s.fixture, s.profile
 		ev.Data = d
+	case CheckStarted:
+		d.Fixture, d.Profile = s.fixture, s.profile
+		ev.Data = d
 	case CheckResult:
 		d.Fixture, d.Profile = s.fixture, s.profile
 		ev.Data = d
@@ -118,6 +131,9 @@ func (s sectionSink) Emit(ev Event) {
 		ev.Data = d
 	case PipelineResolved:
 		d.Fixture, d.Profile = s.fixture, s.profile
+		ev.Data = d
+	case HiddenJobListed:
+		d.Fixture = s.fixture
 		ev.Data = d
 	case Error:
 		d.Fixture, d.Profile = s.fixture, s.profile

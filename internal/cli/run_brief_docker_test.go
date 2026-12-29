@@ -80,7 +80,7 @@ func TestE2EBriefRunKeepsTheFailureAndTheLogPathAndNothingElse(t *testing.T) {
 	evs := briefJobEvents(t, got.stdout)
 	for _, ev := range evs {
 		switch ev.Event {
-		case "job_log", "job_started", "pipeline_resolved", "checks_planned":
+		case "job_log", "job_started", "pipeline_resolved", "checks_planned", "check_started", "jobs_selected":
 			t.Errorf("stdout carries %s under json-brief", ev.Event)
 		}
 	}

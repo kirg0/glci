@@ -1046,3 +1046,123 @@ func TestRunNonInteractiveLeavesOtherResultsVerbatim(t *testing.T) {
 		})
 	}
 }
+
+type reports struct {
+	mu  sync.Mutex
+	log []string
+}
+
+func (r *reports) add(line string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.log = append(r.log, line)
+}
+
+func (r *reports) lines() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return slices.Clone(r.log)
+}
+
+func (r *reports) options(parallelism int) check.RunOptions {
+	return check.RunOptions{
+		Parallelism: parallelism,
+		Started:     func(s check.Spec) { r.add("start " + string(s.ID)) },
+		Settled:     func(o check.Outcome) { r.add(o.Result.Status.String() + " " + string(o.Spec.ID)) },
+	}
+}
+
+func TestRunReportsInPlanOrderAtAnyParallelism(t *testing.T) {
+	t.Parallel()
+
+	want := []string{"start a", "pass a", "skip b", "start c", "fail c", "skip d", "skip e", "start f", "pass f"}
+	for _, parallelism := range []int{1, 8} {
+		for round := range 20 {
+			c := &calls{}
+			failed := check.Result{Status: check.StatusFail}
+			plan := []check.Step{
+				step("a", block, func(context.Context, *check.Env) check.Result {
+					time.Sleep(time.Millisecond)
+
+					return pass
+				}),
+				skipped(step("b", block, c.returning("b", pass))),
+				step("c", block, c.returning("c", failed), "f"),
+				step("d", block, c.returning("d", pass), "c"),
+				step("e", block, nil),
+				step("f", block, c.returning("f", pass)),
+			}
+			r := &reports{}
+			if _, err := check.Run(t.Context(), plan, &check.Env{}, r.options(parallelism)); err != nil {
+				t.Fatalf("Run = %v", err)
+			}
+			if diff := cmp.Diff(want, r.lines()); diff != "" {
+				t.Fatalf("parallelism %d, round %d: reports (-want +got):\n%s", parallelism, round, diff)
+			}
+		}
+	}
+}
+
+func TestRunReportsACheckBeforeTheLaterOnesFinish(t *testing.T) {
+	t.Parallel()
+
+	settled := make(chan struct{})
+	plan := []check.Step{
+		step("first", block, func(context.Context, *check.Env) check.Result { return pass }),
+		step("last", block, func(context.Context, *check.Env) check.Result {
+			select {
+			case <-settled:
+				return pass
+			case <-time.After(guard):
+				return check.Result{Status: check.StatusFail, Detail: "the first check was not reported while this one ran"}
+			}
+		}),
+	}
+	out, err := check.Run(t.Context(), plan, &check.Env{}, check.RunOptions{Parallelism: 2, Settled: func(o check.Outcome) {
+		if o.Spec.ID == "first" {
+			close(settled)
+		}
+	}})
+	if err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+	if diff := cmp.Diff([]outcomeRow{passRow("first"), passRow("last")}, rows(out)); diff != "" {
+		t.Errorf("outcomes (-want +got):\n%s", diff)
+	}
+}
+
+func TestRunReportsTheFinishedChecksBehindACancelledOne(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	held := func(ctx context.Context, _ *check.Env) check.Result {
+		<-ctx.Done()
+
+		return check.Result{Status: check.StatusFail}
+	}
+	c := &calls{}
+	plan := []check.Step{
+		step("held", block, held),
+		step("done", block, c.returning("done", pass)),
+		step("held too", block, held),
+		step("absent", block, nil),
+		step("never", block, c.returning("never", pass), "held"),
+	}
+	r := &reports{}
+	opts := r.options(8)
+	finished := map[check.ID]bool{}
+	opts.Completed = func(id check.ID) {
+		finished[id] = true
+		if finished["done"] && finished["absent"] {
+			cancel()
+		}
+	}
+	if _, err := check.Run(ctx, plan, &check.Env{}, opts); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run = %v, want context.Canceled", err)
+	}
+	if diff := cmp.Diff([]string{"start held", "start done", "pass done", "skip absent"}, r.lines()); diff != "" {
+		t.Errorf("reports (-want +got):\n%s", diff)
+	}
+}

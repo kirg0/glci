@@ -27,8 +27,8 @@ const (
 var runStreamGoldens = []string{runStreamName}
 
 var (
-	runStreamKept    = []string{"run_started", "pipeline_resolved", "job_started", "job_log", "job_finished", "pipeline_finished"}
-	runStreamDropped = []string{"checks_planned", "check_result", "checks_finished"}
+	runStreamKept    = []string{"run_started", "pipeline_resolved", "jobs_selected", "job_started", "job_log", "job_finished", "pipeline_finished"}
+	runStreamDropped = []string{"checks_planned", "check_started", "check_result", "checks_finished"}
 )
 
 func projectRunStream(t *testing.T, stream string) string {

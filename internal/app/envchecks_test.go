@@ -81,11 +81,9 @@ func streamGroupA(t *testing.T, in app.CheckInputs) string {
 	em := emitter(events.NewNDJSON(&buf))
 	app.EmitPlan(em, check.PlanResources(plan, env))
 	still := time.Date(2026, 7, 27, 10, 0, 0, 0, time.UTC)
-	outcomes, err := check.Run(t.Context(), plan, env, check.RunOptions{Now: func() time.Time { return still }})
-	if err != nil {
-		t.Fatalf("check.Run = %v", err)
+	if _, err := app.RunChecks(t.Context(), plan, env, check.RunOptions{Now: func() time.Time { return still }}, nil, em); err != nil {
+		t.Fatalf("RunChecks = %v", err)
 	}
-	app.EmitMaskedChecks(em, outcomes, nil)
 
 	return freeFigure.ReplaceAllString(buf.String(), "<free> GiB free")
 }

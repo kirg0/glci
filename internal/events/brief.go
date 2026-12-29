@@ -22,7 +22,8 @@ func (b brief) Emit(ev Event) {
 
 func briefKeeps(ev Event) bool {
 	switch ev.Type {
-	case TypePipelineResolved, TypeJobLog, TypeJobStarted, TypeChecksPlanned, TypeFixtureStarted, TypeProfileStarted:
+	case TypePipelineResolved, TypeHiddenJobListed, TypeJobsSelected, TypeJobLog, TypeJobStarted,
+		TypeChecksPlanned, TypeCheckStarted, TypeFixtureStarted, TypeProfileStarted:
 		return false
 	case TypeCheckResult:
 		d, ok := ev.Data.(CheckResult)

@@ -19,6 +19,13 @@ func (c ChecksPlanned) MarshalJSON() ([]byte, error) {
 	return json.Marshal(plain(c))
 }
 
+type CheckStarted struct {
+	ID      string `json:"id"`
+	Group   string `json:"group"`
+	Fixture string `json:"fixture,omitempty"`
+	Profile string `json:"profile,omitempty"`
+}
+
 type CheckResult struct {
 	ID         string `json:"id"`
 	Group      string `json:"group"`

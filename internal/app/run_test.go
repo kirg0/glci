@@ -253,7 +253,7 @@ func TestRunEventsEndAtChecksFinishedWithTheErrorAfterIt(t *testing.T) {
 	collapse := func(types []events.Type) []events.Type {
 		var out []events.Type
 		for _, ty := range types {
-			if len(out) > 0 && out[len(out)-1] == ty && ty == events.TypeCheckResult {
+			if ty == events.TypeCheckStarted || len(out) > 0 && out[len(out)-1] == ty && ty == events.TypeCheckResult {
 				continue
 			}
 			out = append(out, ty)
@@ -265,7 +265,7 @@ func TestRunEventsEndAtChecksFinishedWithTheErrorAfterIt(t *testing.T) {
 	files := map[string]string{".gitlab-ci.yml": runnableConfig}
 
 	_, control, _ := runApp(t, runInput{files: files}, &fakeRunner{})
-	if diff := cmp.Diff(head, collapse(control.types())); diff != "" {
+	if diff := cmp.Diff(append(slices.Clone(head), events.TypeJobsSelected), collapse(control.types())); diff != "" {
 		t.Errorf("events of a run that starts jobs (-want +got):\n%s", diff)
 	}
 
@@ -443,5 +443,99 @@ func TestRunResourceGroupNameExpandsPerJob(t *testing.T) {
 				t.Errorf("peak of jobs in flight = %d, want %d (%s)", got, tc.peak, tc.why)
 			}
 		})
+	}
+}
+
+func TestRunNamesTheSelectedJobs(t *testing.T) {
+	t.Parallel()
+
+	const src = "stages: [one, two]\n" +
+		"a:\n  stage: one\n  script: [x]\n" +
+		"b:\n  stage: two\n  script: [x]\n  needs: [a]\n" +
+		"c:\n  stage: two\n  script: [x]\n  when: manual\n" +
+		"d:\n  stage: two\n  script: [x]\n  rules: [{if: $ZZZ}]\n"
+	a, b := events.SelectedJob{Name: "a", Stage: "one"}, events.SelectedJob{Name: "b", Stage: "two"}
+	waiting, played := events.SelectedJob{Name: "c", Stage: "two", AwaitsManual: true}, events.SelectedJob{Name: "c", Stage: "two"}
+
+	tests := []struct {
+		name   string
+		config string
+		rf     app.RunFlags
+		names  []string
+		want   []events.SelectedJob
+		failed bool
+	}{
+		{name: "the whole pipeline", want: []events.SelectedJob{a, b, waiting}},
+		{name: "a job with what it needs", names: []string{"b"}, want: []events.SelectedJob{a, b}},
+		{name: "--no-needs", names: []string{"b"}, rf: app.RunFlags{NoNeeds: true}, want: []events.SelectedJob{b}},
+		{name: "--stage", rf: app.RunFlags{Stage: "one"}, want: []events.SelectedJob{a}},
+		{name: "--manual", rf: app.RunFlags{Manual: []string{"c"}}, want: []events.SelectedJob{a, b, played}},
+		{name: "manual of the profile", config: "version: 1\nprofiles:\n  default:\n    manual: [c]\n", want: []events.SelectedJob{a, b, played}},
+		{name: "a missing job", names: []string{"zzz"}, failed: true},
+		{name: "--manual of a job that is not manual", rf: app.RunFlags{Manual: []string{"a"}}, failed: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			files := map[string]string{".gitlab-ci.yml": src}
+			if tc.config != "" {
+				files[".glci/config.yml"] = tc.config
+			}
+			_, rec, err := runApp(t, runInput{files: files, rf: tc.rf, names: tc.names}, &fakeRunner{})
+			if (err != nil) != tc.failed {
+				t.Fatalf("Run = %v, want failure %t", err, tc.failed)
+			}
+			at := slices.IndexFunc(rec.got, func(ev events.Event) bool { return ev.Type == events.TypeJobsSelected })
+			if tc.failed {
+				if at >= 0 {
+					t.Errorf("a failed selection emitted %+v", rec.got[at].Data)
+				}
+
+				return
+			}
+			if at < 1 || rec.got[at-1].Type != events.TypeChecksFinished {
+				t.Fatalf("jobs_selected is event %d, want it right after checks_finished", at)
+			}
+			if diff := cmp.Diff(events.JobsSelected{Jobs: tc.want}, rec.got[at].Data); diff != "" {
+				t.Errorf("jobs_selected (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestListTellsStageOrderFromNeeds(t *testing.T) {
+	t.Parallel()
+
+	const src = "stages: [one, two]\n" +
+		"plain:\n  stage: one\n  script: [x]\n" +
+		"empty:\n  stage: two\n  script: [x]\n  needs: []\n" +
+		"needs:\n  stage: two\n  script: [x]\n  needs: [plain]\n" +
+		"from rules:\n  stage: two\n  script: [x]\n  rules: [{when: always, needs: [plain]}]\n" +
+		"bridge:\n  stage: two\n  trigger: zzz/child\n" +
+		"bridge empty:\n  stage: two\n  trigger: zzz/child\n  needs: []\n" +
+		"bridge upstream:\n  stage: two\n  trigger: zzz/child\n  needs: [{pipeline: zzz/upstream}]\n"
+	opts := app.LintOptions{
+		File:          ".gitlab-ci.yml",
+		Root:          writeRepo(t, map[string]string{".gitlab-ci.yml": src}),
+		ProfileInput:  app.ProfileInput{Profile: "default", Source: "push", Ref: "main"},
+		NoGit:         true,
+		Environ:       runtimeEnviron(nil),
+		GitLabVersion: pinnedVersion,
+	}
+	res, err := app.List(t.Context(), opts, emitter(&recorder{}))
+	if err != nil || res.Resolved == nil {
+		t.Fatalf("List = %v, diagnostics %v", err, res.Diags)
+	}
+	got := map[string]string{}
+	for _, job := range res.Resolved.Jobs {
+		got[job.Name] = job.SchedulingType
+	}
+	want := map[string]string{
+		"plain": "stage", "empty": "dag", "needs": "dag", "from rules": "dag",
+		"bridge": "stage", "bridge empty": "dag", "bridge upstream": "stage",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("scheduling_type (-want +got):\n%s", diff)
 	}
 }

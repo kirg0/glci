@@ -67,13 +67,11 @@ func checkStream(t *testing.T) string {
 		Jobs:     jobs,
 	})
 	app.EmitPlan(em, check.PlanResources(plan, env))
-	outcomes, err := check.Run(t.Context(), plan, env, check.RunOptions{
+	if _, err := app.RunChecks(t.Context(), plan, env, check.RunOptions{
 		Now: func() time.Time { return time.Date(2026, 7, 27, 10, 0, 0, 0, time.UTC) },
-	})
-	if err != nil {
-		t.Fatalf("check.Run = %v", err)
+	}, nil, em); err != nil {
+		t.Fatalf("RunChecks = %v", err)
 	}
-	app.EmitMaskedChecks(em, outcomes, nil)
 
 	return buf.String()
 }
@@ -314,5 +312,5 @@ func TestEveryCheckStreamCaseIsListed(t *testing.T) {
 
 // profile rides only under matrix, ADR-0253 D4
 func sectionEvent(event string) bool {
-	return event == "error" || event == "pipeline_resolved" || event == "checks_planned" || event == "check_result" || event == "checks_finished"
+	return event == "error" || event == "pipeline_resolved" || event == "checks_planned" || event == "check_started" || event == "check_result" || event == "checks_finished"
 }

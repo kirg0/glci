@@ -34,7 +34,7 @@ func TestRunOfAJobThatCannotStartStopsOnTheEnvironment(t *testing.T) {
 	if want := "glci: job \"compile\": " + jobStartRefusal + "\n"; plain.code != 3 || plain.stderr != want {
 		t.Errorf("without --output json: code %d, stderr %q, want 3 and %q", plain.code, plain.stderr, want)
 	}
-	want := []string{"run_started", "pipeline_resolved", "checks_planned", "check_result", "checks_finished", "error", "pipeline_finished"}
+	want := []string{"run_started", "pipeline_resolved", "checks_planned", "check_result", "checks_finished", "jobs_selected", "error", "pipeline_finished"}
 	if jobRefusalEmitsJobEvents {
 		want = slices.Insert(want, slices.Index(want, "error"), "job_started", "job_finished")
 	}
@@ -46,7 +46,7 @@ func TestRunOfAJobThatCannotStartStopsOnTheEnvironment(t *testing.T) {
 	if control.code != 0 || control.stderr != "" {
 		t.Fatalf("control run of jobs that need no runner: code %d, stderr %q, want 0 and nothing", control.code, control.stderr)
 	}
-	wantControl := []string{"run_started", "pipeline_resolved", "checks_planned", "check_result", "checks_finished", "pipeline_finished"}
+	wantControl := []string{"run_started", "pipeline_resolved", "checks_planned", "check_result", "checks_finished", "jobs_selected", "pipeline_finished"}
 	if diff := cmp.Diff(wantControl, eventKinds(t, control.stdout)); diff != "" {
 		t.Errorf("events of the stream of a run that starts nothing (-want +got):\n%s", diff)
 	}

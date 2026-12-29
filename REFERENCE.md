@@ -697,7 +697,9 @@ Every line wraps the data of one event:
 - The verdict of the run is `status` and `exit_code` of `pipeline_finished`. An `error` event
   does not mean the run failed: warnings and notes come as `error` too.
 - A command that runs checks gives one `check_result` for every check of its groups, in plan
-  order: group A to E, and within a group a check after the checks it depends on. A check that
+  order: group A to E, and within a group a check after the checks it depends on. The line is
+  written as soon as that check and all the checks before it are done. `check_started` names the
+  check the stream is waiting for; its `ts` is not the moment the check started. A check that
   is not implemented comes as `skip` with `not_implemented`, a check turned off by
   `--skip-checks` or `checks.skip` as `skip` with `user_skipped`. The counts in
   `checks_finished` therefore compare across the releases of one `X.Y` line. `--output
@@ -712,7 +714,7 @@ Every line wraps the data of one event:
 - In `glci run` every attempt of a job gives `job_started`, the `job_log` lines of its output
   and `job_finished`. Attempts of different jobs interleave. A retry is a new attempt with the
   same `name`. A trigger job is not run: it gives one `job_finished` with `resolved_not_run`
-  and no `job_started`.
+  and no `job_started`. A job of `jobs_selected` without `job_finished` did not run.
 - A cancelled run (Ctrl-C, SIGTERM, `q`) ends with an `error` whose `code` is empty and whose
   message is `canceled`, then `pipeline_finished` with `failed` and exit code 3. Checks that
   finished come as `check_result`, but `checks_finished` does not come. An interrupted job
@@ -728,10 +730,12 @@ Every line wraps the data of one event:
 | `run_started` | first, once per run | yes |
 | `fixture_started` | under `--fixtures`, before the events of each fixture | no |
 | `profile_started` | `glci matrix` and `glci diff`: before the events of each profile. `glci baseline write`, `glci baseline check` and `glci diff --baseline` with two or more profiles and no fixtures: before each profile | no |
-| `checks_planned` | commands that run checks (`check`, `tree`, `run`, `matrix`): before the first `check_result` of a section | no |
+| `checks_planned` | commands that run checks (`check`, `tree`, `run`, `matrix`): before the first `check_started` or `check_result` of a section | no |
+| `check_started` | commands that run checks: before the `check_result` of the same check, once all the checks before it have theirs (a cancelled run passes over the interrupted ones). A check skipped without running has none | no |
 | `check_result` | one per check, in plan order | only with `status` `fail`, `warn` or `needs_input` |
 | `checks_finished` | after the last `check_result` of a section | yes |
 | `pipeline_resolved` | `list`, `show`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
+| `hidden_job_listed` | `list`, `tree`, `check` and `run` with `--as-template`: after `pipeline_resolved`, one per hidden job, by name | no |
 | `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
 | `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
@@ -740,11 +744,16 @@ Every line wraps the data of one event:
 | `profile_diff` | `glci diff A B`: once, after the events of both profiles, when both resolved | yes |
 | `baseline_diff` | `glci check --check-baseline`, `glci baseline check` and `glci diff --baseline`: one per baseline entry that differs or is on one side only | yes |
 | `path_removed` | `glci clean`: one per removed path | yes |
+| `secret_listed` | `glci secrets list`: one per secret in the store, by name | yes |
+| `include_listed` | `glci includes list`, `glci includes test` and `glci includes refresh`: one per row of the table, in load order | yes |
+| `jobs_selected` | `glci run`: once, after `checks_finished` and before the first job; not when a check stops the run, `workflow:rules` create no pipeline or the selection fails | no |
 | `job_started` | `glci run`: when an attempt of a job starts | no |
 | `job_log` | `glci run`: one per line of job output | no |
 | `job_finished` | `glci run`: the last event of an attempt | only with `status` `failed` or `canceled` |
 | `error` | a diagnostic, blocking or not | yes |
 | `pipeline_finished` | last, once per run | yes |
+
+No command writes `hidden_job_listed`, `secret_listed` and `include_listed` yet.
 
 ### Fields
 
@@ -779,6 +788,15 @@ people" means the value may change in any release.
 | Field | Type | Meaning |
 |---|---|---|
 | `resources` | array of strings | what the planned checks will query, such as `git:context` or `image:alpine:3`, sorted; always an array |
+| `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
+| `profile` | string | `glci matrix`: the profile; absent in the section of the whole set and in other commands |
+
+#### `check_started`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | the check ID, see [Checks](#checks) |
+| `group` | string | `A`, `B`, `C`, `D` or `E` |
 | `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
 | `profile` | string | `glci matrix`: the profile; absent in the section of the whole set and in other commands |
 
@@ -839,6 +857,7 @@ people" means the value may change in any release.
 | `jobs[].included` | boolean | whether GitLab creates the job in this pipeline |
 | `jobs[].bridge` | boolean | whether the job is a trigger job |
 | `jobs[].needs` | array of strings | the jobs of this pipeline that the job needs, in the order written; needs on other projects and pipelines are left out; always an array |
+| `jobs[].scheduling_type` | string | `stage`: the job waits for the jobs of the earlier stages; `dag`: it waits only for its `needs`, so a job with `needs: []` starts at once. A trigger job with `needs:pipeline` is `stage` |
 | `jobs[].allow_failure` | boolean | the `allow_failure` in effect |
 | `jobs[].allow_failure_exit_codes` | array of integers | `allow_failure:exit_codes`; absent when there are none |
 | `jobs[].rule_decision` | object | what decided whether the job is created |
@@ -850,6 +869,17 @@ people" means the value may change in any release.
 | `jobs[].downstream.pipeline` | object | the child pipeline with `created`, `stages` and `jobs` as in this event, at most two levels deep; absent for `trigger:project`, an artifact, a deeper child and a child that did not resolve |
 | `fixture` | string | under `--fixtures`: the path of the fixture; absent otherwise |
 | `profile` | string | `glci matrix`, `glci diff`, and the baseline commands with two or more profiles and no fixtures: the profile; absent otherwise |
+
+#### `hidden_job_listed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the hidden job, with its leading `.` |
+| `pos` | object | where the job is defined |
+| `pos.file` | string | as in `error` |
+| `pos.line` | integer | as in `error` |
+| `pos.col` | integer | as in `error` |
+| `fixture` | string | under `--fixtures`: the path of the section; absent otherwise |
 
 #### `job_shown`
 
@@ -1003,6 +1033,42 @@ value of that key.
 |---|---|---|
 | `path` | string | the removed path: relative, with `/`, inside the repository; absolute under `GLCI_CACHE_DIR` |
 | `kind` | string | `file` or `dir` |
+
+#### `secret_listed`
+
+The event never holds the value of the secret.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | the name of the secret |
+| `type` | string | `env` or `file` |
+| `updated_at` | string | when the secret was last written: RFC 3339, UTC |
+
+#### `include_listed`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `depth` | integer | how deep the include is nested; `1` for an include of the root file. An include follows the one whose file holds it |
+| `form` | string | `local`, `remote`, `project`, `template` or `component` |
+| `address` | string | what is included, variables expanded and secrets masked |
+| `strategy` | string | the strategy that loaded it, see `includes` in `.glci/config.yml`; empty for `local` |
+| `rule` | integer | the 1-based number of the `includes` rule that matched; `0` when none did, and for `local` |
+| `status` | string | `fetched`, `cache`, `stale`, `pinned`, `local_file`, `local`, `skipped` or `failed` |
+| `detail` | string | for `failed` and `skipped`: the reason, text for people; empty otherwise |
+| `cached_at` | string | when the cached copy was written: RFC 3339, UTC; absent when there is none |
+| `pos` | object | where the include is written |
+| `pos.file` | string | as in `error` |
+| `pos.line` | integer | as in `error` |
+| `pos.col` | integer | as in `error` |
+
+#### `jobs_selected`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `jobs` | array of objects | the job instances of this run, in the order of `pipeline_resolved.jobs[]`; always an array |
+| `jobs[].name` | string | the name of the instance |
+| `jobs[].stage` | string | the stage |
+| `jobs[].awaits_manual` | boolean | whether the job is manual and neither `--manual` nor the profile starts it, so it will not run. `false` does not promise that the job runs |
 
 #### `job_started`
 

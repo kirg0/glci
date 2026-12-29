@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/model"
@@ -90,12 +91,23 @@ func resolvedJob(rj *model.ResolvedJob) events.ResolvedJob {
 		Needs:        needNames(rj.EffectiveNeeds),
 		AllowFailure: rj.EffectiveAllowFailure.Allowed,
 		RuleDecision: ruleDecision(rj),
+
+		SchedulingType: schedulingType(rj),
 	}
 	if len(rj.EffectiveAllowFailure.ExitCodes) > 0 {
 		job.AllowFailureExitCodes = append([]int(nil), rj.EffectiveAllowFailure.ExitCodes...)
 	}
 
 	return job
+}
+
+func schedulingType(rj *model.ResolvedJob) string {
+	upstream := func(n model.Need) bool { return n.Pipeline != "" && n.Job == "" }
+	if rj.EffectiveNeeds == nil || rj.Bridge() && slices.ContainsFunc(rj.EffectiveNeeds, upstream) {
+		return events.SchedulingStage
+	}
+
+	return events.SchedulingDAG
 }
 
 func needNames(needs []model.Need) []string {

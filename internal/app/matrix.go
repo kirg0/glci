@@ -342,18 +342,8 @@ func matrixChecks(ctx context.Context, opts LintOptions, lint LintResult, jobs *
 	})
 
 	EmitPlan(em, check.PlanResources(plan, env))
-	outcomes, err := check.Run(ctx, plan, env, RunOptionsFor(flags))
-	if ctx.Err() != nil {
-		emitCheckResults(em, outcomes, lint.mask)
 
-		return outcomes, ctx.Err()
-	}
-	if err != nil {
-		return outcomes, err
-	}
-	EmitMaskedChecks(em, outcomes, lint.mask)
-
-	return outcomes, nil
+	return RunChecks(ctx, plan, env, RunOptionsFor(flags), lint.mask, em)
 }
 
 // The section without a profile: its checks read phase 11 of every column
@@ -374,16 +364,10 @@ func matrixSetChecks(ctx context.Context, c config.Checks, flags CheckFlags, asT
 	env := NewCheckEnvFor(c, true, CheckInputs{Set: &check.SetInput{Profiles: profiles}, AsTemplate: asTemplate})
 
 	EmitPlan(em, check.PlanResources(plan, env))
-	res.Checks, err = check.Run(ctx, plan, env, RunOptionsFor(flags))
-	if ctx.Err() != nil {
-		emitCheckResults(em, res.Checks, mask)
-
+	res.Checks, err = RunChecks(ctx, plan, env, RunOptionsFor(flags), mask, em)
+	if err != nil && ctx.Err() != nil {
 		return res, canceled(ctx, em, nil)
 	}
-	if err != nil {
-		return res, err
-	}
-	EmitMaskedChecks(em, res.Checks, mask)
 
-	return res, nil
+	return res, err
 }

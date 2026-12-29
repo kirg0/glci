@@ -111,10 +111,10 @@ func TestTreeAndListJSONCarryTheDownstream(t *testing.T) {
 	t.Parallel()
 
 	const pipelineLine = `{"schema":"glci.v1","event":"pipeline_resolved","ts":"TS","data":{"created":true,"stages":[".pre","test",".post"],"jobs":[` +
-		`{"name":"down","stage":"test","when":"on_success","included":true,"bridge":true,"needs":[],"allow_failure":false,` +
+		`{"name":"down","stage":"test","when":"on_success","included":true,"bridge":true,"needs":[],"scheduling_type":"stage","allow_failure":false,` +
 		`"rule_decision":{"kind":"default","matched":true,"index":-1},` +
 		`"downstream":{"summary":"child pipeline of local child.yml: 1 job in 1 stage, not run","pipeline":{"created":true,"stages":[".pre","one",".post"],"jobs":[` +
-		`{"name":"a","stage":"one","when":"on_success","included":true,"bridge":false,"needs":[],"allow_failure":false,` +
+		`{"name":"a","stage":"one","when":"on_success","included":true,"bridge":false,"needs":[],"scheduling_type":"stage","allow_failure":false,` +
 		`"rule_decision":{"kind":"default","matched":true,"index":-1}}]}}}]}}`
 
 	for _, command := range []string{"tree", "list"} {

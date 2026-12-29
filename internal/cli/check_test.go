@@ -93,7 +93,7 @@ func eventKinds(t *testing.T, stream string) []string {
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
 			t.Fatalf("line %d of the stream is not JSON: %v\n%s", i+1, err, line)
 		}
-		if n := len(kinds); n > 0 && kinds[n-1] == ev.Event && (ev.Event == "error" || ev.Event == "check_result") {
+		if n := len(kinds); ev.Event == "check_started" || n > 0 && kinds[n-1] == ev.Event && (ev.Event == "error" || ev.Event == "check_result") {
 			continue
 		}
 		kinds = append(kinds, ev.Event)

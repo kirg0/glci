@@ -225,7 +225,7 @@ func optionalSpecKey(event, key string) bool {
 	if key == "fixture" {
 		return true
 	}
-	if key == "profile" && slices.Contains([]string{"error", "pipeline_resolved", "checks_planned", "check_result", "checks_finished"}, event) {
+	if key == "profile" && slices.Contains([]string{"error", "pipeline_resolved", "checks_planned", "check_started", "check_result", "checks_finished"}, event) {
 		return true
 	}
 	switch event {
@@ -304,7 +304,7 @@ func checkStreamOrder(t *testing.T, row streamCase, lines []streamLine) {
 		}
 	}
 	if !*row.Checks {
-		for _, checks := range []string{"checks_planned", "check_result", "checks_finished"} {
+		for _, checks := range []string{"checks_planned", "check_started", "check_result", "checks_finished"} {
 			if count[checks] != 0 {
 				t.Errorf("%s appears %d times; %s runs no checks (SPEC §4.6, ADR-0100)", checks, count[checks], row.Args[0])
 			}
@@ -347,13 +347,13 @@ func checkStreamOrder(t *testing.T, row streamCase, lines []streamLine) {
 	}
 }
 
-// A run of error or check_result events reads as one entry: the shape is the order of the kinds
+// A run of error or check_result events reads as one entry, check_started aside: the shape is the order of the kinds
 func checkStreamShape(t *testing.T, row streamCase, lines []streamLine) {
 	t.Helper()
 
 	var got []string
 	for _, l := range lines {
-		if n := len(got); n > 0 && got[n-1] == l.Event && (l.Event == "error" || l.Event == "check_result") {
+		if n := len(got); l.Event == "check_started" || n > 0 && got[n-1] == l.Event && (l.Event == "error" || l.Event == "check_result") {
 			continue
 		}
 		got = append(got, l.Event)

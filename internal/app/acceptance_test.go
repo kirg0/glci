@@ -115,11 +115,9 @@ func fullCheckStream(t *testing.T, root string, profile app.ProfileInput, flags 
 	app.EmitPlan(em, check.PlanResources(plan, env))
 	opt := app.RunOptionsFor(flags)
 	opt.Now = func() time.Time { return time.Date(2026, 7, 27, 10, 0, 0, 0, time.UTC) }
-	outcomes, err := check.Run(t.Context(), plan, env, opt)
-	if err != nil {
-		t.Fatalf("check.Run = %v", err)
+	if _, err := app.RunChecks(t.Context(), plan, env, opt, nil, em); err != nil {
+		t.Fatalf("RunChecks = %v", err)
 	}
-	app.EmitMaskedChecks(em, outcomes, nil)
 
 	return buf.String()
 }

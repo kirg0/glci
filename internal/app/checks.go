@@ -365,19 +365,30 @@ func EmitPlan(em *events.Emitter, resources []check.ResourceKey) {
 	em.Emit(events.TypeChecksPlanned, events.ChecksPlanned{Resources: slices.Compact(keys)})
 }
 
-func EmitMaskedChecks(em *events.Emitter, outcomes []check.Outcome, mask func(string) string) {
-	emitCheckResults(em, outcomes, mask)
+func RunChecks(ctx context.Context, plan []check.Step, env *check.Env, opts check.RunOptions, mask func(string) string, em *events.Emitter) ([]check.Outcome, error) {
+	opts.Started = func(s check.Spec) {
+		em.Emit(events.TypeCheckStarted, events.CheckStarted{ID: s.ID.String(), Group: s.Group.String()})
+	}
+	opts.Settled = func(o check.Outcome) { emitCheckResult(em, o, mask) }
+
+	outcomes, err := check.Run(ctx, plan, env, opts)
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		return outcomes, err
+	}
 	em.Emit(events.TypeChecksFinished, checksFinished(outcomes))
+
+	return outcomes, nil
 }
 
-func emitCheckResults(em *events.Emitter, outcomes []check.Outcome, mask func(string) string) {
-	for _, o := range outcomes {
-		ev := checkResultEvent(o)
-		if mask != nil {
-			ev.Detail = mask(ev.Detail)
-		}
-		em.Emit(events.TypeCheckResult, ev)
+func emitCheckResult(em *events.Emitter, o check.Outcome, mask func(string) string) {
+	ev := checkResultEvent(o)
+	if mask != nil {
+		ev.Detail = mask(ev.Detail)
 	}
+	em.Emit(events.TypeCheckResult, ev)
 }
 
 func CrossesThreshold(outcomes []check.Outcome, on config.FailOn) bool {

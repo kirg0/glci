@@ -107,6 +107,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `jobs[].included` | boolean | whether GitLab creates the job in this pipeline |
 | `jobs[].bridge` | boolean | whether the job is a trigger job |
 | `jobs[].needs` | array of strings | the jobs of this pipeline that the job needs, in the order written; needs on other projects and pipelines are left out; always an array |
+| `jobs[].scheduling_type` | string | `stage`: the job waits for the jobs of the earlier stages; `dag`: it waits only for its `needs`, so a job with `needs: []` starts at once. A trigger job with `needs:pipeline` is `stage` |
 | `jobs[].allow_failure` | boolean | the `allow_failure` in effect |
 | `jobs[].allow_failure_exit_codes` | array of integers | `allow_failure:exit_codes`; absent when there are none |
 | `jobs[].rule_decision` | object | what decided whether the job is created |

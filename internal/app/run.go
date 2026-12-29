@@ -82,6 +82,7 @@ func Run(ctx context.Context, opts LintOptions, flags CheckFlags, rf RunFlags, n
 		return out, errors.Join(problems...)
 	}
 	sub := subgraph(g.graph, selected)
+	em.Emit(events.TypeJobsSelected, jobsSelected(sub, jobs.jobs, played))
 	junit := &junitReports{}
 
 	var mu sync.Mutex
@@ -359,6 +360,19 @@ func playedJobs(g *graph.Graph, jobs []model.ResolvedJob, names []string) (map[i
 	}
 
 	return played, problems
+}
+
+func jobsSelected(g *graph.Graph, jobs []model.ResolvedJob, played map[int]bool) events.JobsSelected {
+	out := make([]events.SelectedJob, 0, len(g.Nodes))
+	for _, n := range g.Nodes {
+		out = append(out, events.SelectedJob{
+			Name:         n.Name,
+			Stage:        jobs[n.Job].Stage,
+			AwaitsManual: jobs[n.Job].EffectiveWhen == model.WhenManual && !played[n.Job],
+		})
+	}
+
+	return events.JobsSelected{Jobs: out}
 }
 
 func subgraph(g *graph.Graph, nodes []int) *graph.Graph {

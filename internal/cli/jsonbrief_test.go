@@ -20,7 +20,10 @@ const briefFailingConfig = "build:\n  script: echo $ZZZ_NOPE\n" +
 
 const briefWebProfile = "profiles:\n  web:\n    source: web\n    ref: main\n"
 
-var briefDroppedEvents = []string{"pipeline_resolved", "job_log", "job_started", "checks_planned", "fixture_started", "profile_started"}
+var briefDroppedEvents = []string{
+	"pipeline_resolved", "hidden_job_listed", "jobs_selected", "job_log", "job_started",
+	"checks_planned", "check_started", "fixture_started", "profile_started",
+}
 
 func briefKeeps(t *testing.T, line string) bool {
 	t.Helper()
@@ -107,23 +110,23 @@ func briefRows() []briefRow {
 		},
 		{
 			name: "tree", files: failing, stream: "stdout", rerunSafe: true,
-			dropped: []string{"check_result", "checks_planned", "pipeline_resolved"},
+			dropped: []string{"check_result", "check_started", "checks_planned", "pipeline_resolved"},
 			args:    func(dir string) []string { return append([]string{"tree", "-C", dir}, listProfile...) },
 		},
 		{
 			name: "check", files: failing, stream: "stdout", rerunSafe: true, code: 0,
-			dropped: []string{"check_result", "checks_planned", "pipeline_resolved"},
+			dropped: []string{"check_result", "check_started", "checks_planned", "pipeline_resolved"},
 			args:    func(dir string) []string { return checkArgs(dir) },
 		},
 		{
 			name: "check --fixtures", stream: "stdout", rerunSafe: true, code: 2,
 			files:   map[string]string{".gitlab-ci.yml": okConfig, "fx/a.yml": okConfig, "fx/b.yml": failingFixture},
-			dropped: []string{"check_result", "checks_planned", "fixture_started", "pipeline_resolved"},
+			dropped: []string{"check_result", "check_started", "checks_planned", "fixture_started", "pipeline_resolved"},
 			args:    func(dir string) []string { return checkArgs(dir, "--fixtures", "fx/*.yml") },
 		},
 		{
 			name: "check --check-baseline that differs", files: base, stream: "stdout", rerunSafe: true, code: 6,
-			dropped: []string{"check_result", "checks_planned", "pipeline_resolved"},
+			dropped: []string{"check_result", "check_started", "checks_planned", "pipeline_resolved"},
 			prepare: func(t *testing.T, dir string) {
 				t.Helper()
 				recordBaseline(t, dir)
@@ -133,7 +136,7 @@ func briefRows() []briefRow {
 		},
 		{
 			name: "matrix", files: withProfiles, stream: "stdout", rerunSafe: true, code: 4,
-			dropped: []string{"check_result", "checks_planned", "pipeline_resolved", "profile_started"},
+			dropped: []string{"check_result", "check_started", "checks_planned", "pipeline_resolved", "profile_started"},
 			args:    func(dir string) []string { return append([]string{"matrix", "-C", dir}, listProfile...) },
 		},
 		{

@@ -20,6 +20,9 @@ type RunOptions struct {
 	Now            func() time.Time
 	NonInteractive bool
 	Completed      func(ID)
+	// Both are called in plan order from the goroutine of Run, Started only for a check that runs
+	Started func(Spec)
+	Settled func(Outcome)
 }
 
 type Outcome struct {
@@ -48,6 +51,8 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 	}
 
 	s := &scheduler{plan: plan, graph: g, results: make([]Result, len(plan)), done: make([]bool, len(plan)), nonInteractive: opts.NonInteractive, completed: opts.Completed}
+	s.launched = make([]bool, len(plan))
+	s.onStarted, s.onSettled = opts.Started, opts.Settled
 	s.asTemplate = env != nil && env.opts.AsTemplate
 	for i, p := range g.pending {
 		if p == 0 {
@@ -77,6 +82,8 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 			}
 			s.ready = s.ready[1:]
 			running++
+			s.launched[i] = true
+			s.report()
 			go runOne(ctx, plan[i].Check, env, now, func(r Result) {
 				finished <- completion{step: i, result: r, interrupted: ctx.Err() != nil && r.Status != StatusPass}
 			})
@@ -99,11 +106,12 @@ func Run(ctx context.Context, plan []Step, env *Env, opts RunOptions) ([]Outcome
 			s.complete(c.step, c.result)
 		}
 	}
+	s.reportRest()
 
 	outcomes := make([]Outcome, 0, len(plan))
-	for i, st := range plan {
+	for i := range plan {
 		if s.done[i] {
-			outcomes = append(outcomes, Outcome{Spec: st.Spec, Severity: effectiveSeverity(st.Spec), Result: s.results[i]})
+			outcomes = append(outcomes, s.outcome(i))
 		}
 	}
 	if len(outcomes) < len(plan) {
@@ -180,6 +188,60 @@ type scheduler struct {
 	nonInteractive bool
 	asTemplate     bool
 	completed      func(ID)
+
+	launched  []bool
+	next      int
+	announced bool
+	onStarted func(Spec)
+	onSettled func(Outcome)
+}
+
+func (s *scheduler) outcome(i int) Outcome {
+	return Outcome{Spec: s.plan[i].Spec, Severity: effectiveSeverity(s.plan[i].Spec), Result: s.results[i]}
+}
+
+func (s *scheduler) report() {
+	for s.next < len(s.plan) && s.done[s.next] {
+		s.settle()
+	}
+	if s.next < len(s.plan) {
+		s.announce()
+	}
+}
+
+// A cancelled run leaves holes in the plan: the finished checks behind them still settle
+func (s *scheduler) reportRest() {
+	for s.next < len(s.plan) {
+		if s.done[s.next] {
+			s.settle()
+
+			continue
+		}
+		s.advance()
+	}
+}
+
+func (s *scheduler) announce() {
+	if !s.launched[s.next] || s.announced {
+		return
+	}
+	s.announced = true
+	if s.onStarted != nil {
+		s.onStarted(s.plan[s.next].Spec)
+	}
+}
+
+func (s *scheduler) settle() {
+	s.announce()
+	if s.onSettled != nil {
+		s.onSettled(s.outcome(s.next))
+	}
+	s.advance()
+}
+
+func (s *scheduler) advance() {
+	s.next++
+	s.announced = false
 }
 
 func (s *scheduler) decide(i int) (Result, bool) {
@@ -233,6 +295,7 @@ func (s *scheduler) complete(i int, r Result) {
 	if s.completed != nil {
 		s.completed(s.plan[i].ID)
 	}
+	s.report()
 }
 
 const nonInteractiveNote = "input was not asked for: --non-interactive is set"

@@ -12,7 +12,7 @@ import (
 )
 
 func collapsed(kinds []string) []string {
-	return slices.Compact(slices.Clone(kinds))
+	return slices.Compact(slices.DeleteFunc(slices.Clone(kinds), func(kind string) bool { return kind == "check_started" }))
 }
 
 func recordedKinds(rec *screenRecorder) []string {

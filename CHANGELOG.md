@@ -8,6 +8,22 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `check_started` in the `glci.v1` stream: the check that the run is waiting for. Like
+  `check_result`, it comes in plan order.
+- `jobs_selected` in the stream of `glci run`: the jobs picked by the arguments, `--stage` and
+  `--no-needs`, before the first of them starts. `awaits_manual` marks the manual jobs that this
+  run does not start.
+- `jobs[].scheduling_type` in `pipeline_resolved`: `dag` or `stage`, as in GitLab. It tells a job
+  with `needs: []`, which starts at once, from a job without `needs`, which waits for the earlier
+  stages.
+
+### Changed
+
+- `check_result` is written as soon as its check and the checks before it are done. Until now all
+  of them came together after the last check. The order is the same.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

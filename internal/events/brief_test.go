@@ -30,10 +30,13 @@ var briefClasses = map[events.Type]briefClass{
 	events.TypeRunStarted:       briefKept,
 	events.TypeFixtureStarted:   briefDropped,
 	events.TypeChecksPlanned:    briefDropped,
+	events.TypeCheckStarted:     briefDropped,
 	events.TypeCheckResult:      briefByStatus,
 	events.TypeChecksFinished:   briefKept,
 	events.TypePipelineResolved: briefDropped,
+	events.TypeHiddenJobListed:  briefDropped,
 	events.TypeBaselineDiff:     briefKept,
+	events.TypeJobsSelected:     briefDropped,
 	events.TypeJobStarted:       briefDropped,
 	events.TypeJobLog:           briefDropped,
 	events.TypeJobFinished:      briefByStatus,
@@ -47,6 +50,8 @@ var briefClasses = map[events.Type]briefClass{
 	events.TypeProfileSuggested: briefKept,
 	events.TypeBranchUncovered:  briefKept,
 	events.TypePathRemoved:      briefKept,
+	events.TypeSecretListed:     briefKept,
+	events.TypeIncludeListed:    briefKept,
 }
 
 func briefPasses(t *testing.T, ev events.Event) bool {

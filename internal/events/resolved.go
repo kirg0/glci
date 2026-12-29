@@ -15,11 +15,17 @@ type ResolvedJob struct {
 	Included              bool         `json:"included"`
 	Bridge                bool         `json:"bridge"`
 	Needs                 []string     `json:"needs"`
+	SchedulingType        string       `json:"scheduling_type"`
 	AllowFailure          bool         `json:"allow_failure"`
 	AllowFailureExitCodes []int        `json:"allow_failure_exit_codes,omitempty"`
 	RuleDecision          RuleDecision `json:"rule_decision"`
 	Downstream            *Downstream  `json:"downstream,omitempty"`
 }
+
+const (
+	SchedulingStage = "stage"
+	SchedulingDAG   = "dag"
+)
 
 type Downstream struct {
 	Summary  string            `json:"summary"`
