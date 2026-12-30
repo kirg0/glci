@@ -21,6 +21,8 @@ const (
 	SecretsPermsField   = check.SecretsPermsField
 	EgressAllow         = check.EgressAllow
 	EgressRefuse        = check.EgressRefuse
+	LeakMove            = check.LeakMove
+	LeakNameField       = check.LeakNameField
 )
 
 func ParseEgressField(field string) (secret, host string, ok bool) {

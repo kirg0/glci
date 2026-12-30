@@ -38,6 +38,9 @@ which change needs a major, minor or patch release, is described in
   warns. Nothing changes until you choose `Apply`.
 - The input form can allow a secret to go to a host that is not in `allow_secret_hosts`, until
   `glci` exits. `.glci/local.yml` is not written.
+- The input form of `glci check` can move a secret found in `headers` of an `includes` rule to
+  `secrets.enc`. The rule then keeps `@secret:NAME`. Revoke the old value if `config.yml` was ever
+  committed.
 - `glci check` and `glci run` keep the successful answers of network checks in `state.json` for
   `checks.network_ttl`, 15 minutes by default, so a repeated run does not ask again. Failures and
   registry logins are not kept, and `docker login` or `docker logout` makes the kept answers void.

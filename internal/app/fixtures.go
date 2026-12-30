@@ -72,6 +72,7 @@ func CheckFixtures(ctx context.Context, opts LintOptions, flags CheckFlags, patt
 	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
 	defer opts.session.wipe()
 	opts.noted = map[string]bool{}
+	flags.Strategies.noteRun()
 	plan := planSections(ctx, "check", opts, patterns, em)
 	suite := CheckSuite{Diags: plan.diags, Warnings: plan.warnings, Err: plan.err, failOn: FailOnFor(plan.checks, flags), asked: flags.Prompt}
 

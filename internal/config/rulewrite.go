@@ -48,13 +48,10 @@ func (w RuleWriter) Replace(seen Snapshot, rule Include) (Snapshot, error) {
 // Staged holds the bytes a pinned copy is about to take, when they are not yet in its file
 func (w RuleWriter) write(seen Snapshot, rule Include, replace bool, staged []byte) (Snapshot, error) {
 	target := ConfigPath(w.Root)
-	file := path.Join(DefaultDir, ConfigFileName)
-	cur, found, err := readFile(target)
+	file := configName()
+	cur, found, err := w.read(seen)
 	if err != nil {
 		return seen, err
-	}
-	if SnapshotOf(found, cur) != seen {
-		return seen, errors.New(file + " changed on disk since this run read it")
 	}
 	rule, err = w.settle(rule, staged)
 	if err != nil {
@@ -101,6 +98,19 @@ func (w RuleWriter) write(seen Snapshot, rule Include, replace bool, staged []by
 	}
 
 	return SnapshotOf(true, out), nil
+}
+
+func configName() string {
+	return path.Join(DefaultDir, ConfigFileName)
+}
+
+func (w RuleWriter) read(seen Snapshot) (src []byte, found bool, err error) {
+	src, found, err = readFile(ConfigPath(w.Root))
+	if err == nil && SnapshotOf(found, src) != seen {
+		err = errors.New(configName() + " changed on disk since this run read it")
+	}
+
+	return src, found, err
 }
 
 func (w RuleWriter) settle(rule Include, staged []byte) (Include, error) {
@@ -229,7 +239,7 @@ func appendRule(src []byte, item []string) []byte {
 }
 
 func errIncludesForm() error {
-	return errors.New("includes in " + path.Join(DefaultDir, ConfigFileName) + " is not a block list the rule can be inserted into as text")
+	return errors.New("includes in " + configName() + " is not a block list the rule can be inserted into as text")
 }
 
 func insertRule(src []byte, keyLine int, item []string) ([]byte, error) {
@@ -239,7 +249,7 @@ func insertRule(src []byte, keyLine int, item []string) ([]byte, error) {
 	}
 	text := lineText(src, starts, keyLine-1)
 	if keyLine == 1 {
-		text = strings.TrimPrefix(text, "\uFEFF")
+		text = strings.TrimPrefix(text, bom)
 	}
 	keyIndent := indentOf(text)
 	if !blockKey(text[keyIndent:]) {
@@ -394,7 +404,7 @@ func ruleSpans(src []byte, keyLine int) ([][2]int, error) {
 
 		return len(src)
 	}
-	keyIndent := indentOf(strings.TrimPrefix(lineText(src, starts, keyLine-1), "\uFEFF"))
+	keyIndent := indentOf(strings.TrimPrefix(lineText(src, starts, keyLine-1), bom))
 	var spans [][2]int
 	itemIndent := -1
 	end := keyLine

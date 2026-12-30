@@ -34,6 +34,7 @@ type screenRun struct {
 	queue   *eventQueue
 	queues  []*eventQueue
 	reruns  []rerun
+	late    bool
 	wake    chan struct{}
 	quit    chan struct{}
 }
@@ -41,6 +42,7 @@ type screenRun struct {
 type rerun struct {
 	answers []tui.Answer
 	queue   *eventQueue
+	late    bool
 }
 
 // The screen paints its marks as --output pretty does: lookOf colours no other form
@@ -108,7 +110,7 @@ func (s *screenRun) recheck(answers []tui.Answer) <-chan events.Event {
 	default:
 	}
 	q := newEventQueue()
-	s.reruns = append(s.reruns, rerun{answers: answers, queue: q})
+	s.reruns = append(s.reruns, rerun{answers: answers, queue: q, late: !s.queues[len(s.queues)-1].drained()})
 	s.queues = append(s.queues, q)
 	s.pending++
 	s.mu.Unlock()
@@ -208,7 +210,7 @@ func (s *screenRun) next() (rerun, bool) {
 		if len(s.reruns) > 0 {
 			r := s.reruns[0]
 			s.reruns = s.reruns[1:]
-			s.queue = r.queue
+			s.queue, s.late = r.queue, r.late
 			s.mu.Unlock()
 
 			return r, true
@@ -220,6 +222,16 @@ func (s *screenRun) next() (rerun, bool) {
 			return rerun{}, false
 		}
 	}
+}
+
+func (s *screenRun) answeredLate() bool {
+	if s == nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.late
 }
 
 func (s *screenRun) draw(cmd *cobra.Command) (res runResult) {
@@ -235,6 +247,7 @@ type eventQueue struct {
 	mu     sync.Mutex
 	items  []events.Event
 	closed bool
+	sent   bool
 	wake   chan struct{}
 	stop   chan struct{}
 	out    chan events.Event
@@ -262,6 +275,14 @@ func (q *eventQueue) close() {
 	q.closed = true
 	q.mu.Unlock()
 	q.signal()
+}
+
+// drained tells that the screen took every event of a run that is over
+func (q *eventQueue) drained() bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
+	return q.sent
 }
 
 func (q *eventQueue) abandon() {
@@ -294,6 +315,10 @@ func (q *eventQueue) pump() {
 			continue
 		}
 		if closed {
+			q.mu.Lock()
+			q.sent = true
+			q.mu.Unlock()
+
 			return
 		}
 		select {

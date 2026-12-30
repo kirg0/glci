@@ -427,6 +427,9 @@ func Create(password []byte, p KDFParams) (*Vault, error) {
 
 func (v *Vault) Serial() uint64 { return v.serial }
 
+// Encode moves the serial on; when its bytes never reach the disk, the next write must count from the file there
+func (v *Vault) Rewind(serial uint64) { v.serial = serial }
+
 func (v *Vault) CheckNotOlder(known uint64) error {
 	if v.serial < known {
 		return fmt.Errorf("%w: serial %d, last known %d", ErrRollback, v.serial, known)

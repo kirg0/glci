@@ -255,25 +255,24 @@ func runSecLeak(_ context.Context, e *Env) Result {
 
 	leaks := secrets.ScanLeaks(e.opts.ConfigSource)
 	if len(leaks) == 0 {
-		return passed("nothing in " + file + " looks like a secret")
+		return passed("nothing in " + file + " looks like a secret" + movedNote(e.opts.Secrets.Moved))
 	}
 
 	short := make([]string, len(leaks))
 	long := make([]string, len(leaks), len(leaks)+2)
-	fixes := make([]Fix, len(leaks))
-	var hints []string
 	for i, l := range leaks {
-		at := fmt.Sprintf("%s:%d:%d", file, l.Line, l.Column)
-		hint := leakHint(l.Kind)
 		short[i] = fmt.Sprintf("%s:%d (%s)", file, l.Line, l.Kind)
-		long[i] = fmt.Sprintf("%s: %s", at, l.Kind)
-		fixes[i] = Fix{Kind: FixManual, Field: at, Label: fmt.Sprintf("%s in %s", l.Kind, config.ConfigFileName), Hint: hint, Store: StoreSecrets}
-		if !slices.Contains(hints, hint) {
-			hints = append(hints, hint)
+		long[i] = fmt.Sprintf("%s:%d:%d: %s", file, l.Line, l.Column, l.Kind)
+	}
+	fixes := leakFixes(e.opts.Secrets, file, e.opts.ConfigSource, leaks)
+	var hints []string
+	for _, f := range fixes {
+		if !slices.Contains(hints, f.Hint) {
+			hints = append(hints, f.Hint)
 		}
 	}
 
-	res := failed(count(len(leaks), "secret-like value")+": "+shortList(short), strings.Join(append(long, hints...), "\n"))
+	res := failed(count(len(leaks), "secret-like value")+": "+shortList(short)+movedNote(e.opts.Secrets.Moved), strings.Join(append(long, hints...), "\n"))
 	res.Fixes = fixes
 
 	return res

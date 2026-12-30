@@ -393,7 +393,8 @@ inside the repository. A secret is sent only to a host listed for it under
 `allow_secret_hosts` of `.glci/local.yml`, and only over `https` or to the loopback address.
 `glci includes pin` and the input form of `glci check` write these rules for you. They do not
 write `allow_secret_hosts`. For a host that is not listed, the form can allow the secret to go
-there until `glci` exits.
+there until `glci` exits. The form can also move a value written in `headers` to the secret store
+and leave `@secret:NAME` in its place.
 
 ### runtime
 
@@ -420,7 +421,7 @@ variables:
 |---|---|
 | `variables.<name>.description` | free text |
 | `variables.<name>.required` | marks the variable as one the pipeline needs; glci does not act on it in this release |
-| `variables.<name>.default` | the value, on level 5 of the precedence. The input form of `glci check` saves answers here |
+| `variables.<name>.default` | the value, on level 5 of the precedence. The input form of `glci check` does not write it |
 | `variables.<name>.protected` | the variable is protected in GitLab: on a ref that is not protected its `default` is not used (see [variable precedence](#variable-precedence)), and `var.protected` reports it |
 
 ### secrets

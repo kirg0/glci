@@ -501,6 +501,8 @@ func writeStore(ctx context.Context, root string, v *secrets.Vault, fresh bool) 
 		return err
 	}
 	if err := config.WriteSecretsStore(root, data); err != nil {
+		v.Rewind(opened)
+
 		return err
 	}
 	if !fresh {

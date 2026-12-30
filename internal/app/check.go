@@ -78,6 +78,7 @@ func gatherSecrets(ctx context.Context, opts LintOptions, flags CheckFlags, secr
 			in.Secrets.NotNeeded = lint.variables.secretsNotNeeded(lint.loaded.Config)
 		}
 		in.Secrets.Session = askedNames(opts.Vars)
+		in.Secrets.Moved = flags.Strategies.movedNames()
 		warnings := saveSession(ctx, lint.root, in.Secrets.Vault, flags.Session)
 		// A pipeline means phase 3 ran, and it has already reported every --var-file error
 		in.stored = vaultVars(in.Secrets.Vault)
@@ -110,7 +111,9 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		}
 		opts.session.secrets = cmd.secrets
 	}
-	written := saveStrategies(opts, flags.Strategies)
+	flags.Strategies.noteRun()
+	written := moveLeaks(ctx, opts, cmd.secrets, flags.Session, flags.Strategies)
+	written.Append(saveStrategies(opts, flags.Strategies))
 	if flags.RestrictStore {
 		written.Append(restrictStore(opts))
 	}
@@ -197,6 +200,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	if err == nil && restoreErr == nil {
 		_ = env.Persist(ctx)
 	}
+	flags.Strategies.noteOffers(outcomes)
 	res.Checks = outcomes
 	res.storeFailed = IsSecretStoreError(in.Secrets.Err) && slices.ContainsFunc(outcomes, func(o check.Outcome) bool {
 		return o.Spec.ID == check.SecStore && o.Result.Status == check.StatusFail

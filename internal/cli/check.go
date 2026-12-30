@@ -66,6 +66,7 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		flags.Session = written.session(answers)
 		defer written.mark(flags.Session)
 		flags.Strategies = rules.pending(answers)
+		flags.Strategies.Late = screen.answeredLate()
 		defer rules.mark(flags.Strategies)
 		flags.RestrictStore = slices.ContainsFunc(answers, func(a tui.Answer) bool {
 			return a.Store == events.StoreSecrets && a.Field == app.SecretsPermsField && a.Value == tui.ActionApply
@@ -187,6 +188,11 @@ type writtenRules struct {
 func (w *writtenRules) pending(answers []tui.Answer) *app.StrategyAnswers {
 	s := app.NewStrategyAnswers(w.last)
 	for _, a := range answers {
+		if m, ok := leakMove(a); ok {
+			s.Moves = append(s.Moves, m)
+
+			continue
+		}
 		if a.Store != events.StoreConfig || w.digests[ruleDigest(a)] {
 			continue
 		}
@@ -198,6 +204,21 @@ func (w *writtenRules) pending(answers []tui.Answer) *app.StrategyAnswers {
 	}
 
 	return s
+}
+
+func leakMove(a tui.Answer) (app.LeakMoveAnswer, bool) {
+	_, _, ok := app.ParseLeakField(a.Field)
+	if !ok || a.Store != events.StoreSecrets || a.Value != app.LeakMove {
+		return app.LeakMoveAnswer{}, false
+	}
+	m := app.LeakMoveAnswer{Field: a.Field}
+	for _, f := range a.Fields {
+		if f.Field == app.LeakNameField {
+			m.Name = strings.TrimSpace(f.Value)
+		}
+	}
+
+	return m, true
 }
 
 func (w *writtenRules) mark(s *app.StrategyAnswers) {

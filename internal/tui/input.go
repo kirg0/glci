@@ -39,6 +39,14 @@ type inputRow struct {
 	choices  []choiceItem
 	picked   int
 	sub      int
+	moved    sentMove
+	shown    int
+}
+
+// The set of answers a move left in, counted from one, and its digest there
+type sentMove struct {
+	set int
+	sum digest
 }
 
 type choiceItem struct {
@@ -105,7 +113,11 @@ type inputScreen struct {
 	focus   rowKey
 	editing bool
 	sent    []digest
-	store   bool
+	// Per set of answers sent, whether it held a strategy for config.yml: one that is written renumbers the includes
+	rules  []bool
+	reruns int
+	ruled  int
+	store  bool
 
 	up, down, edit, save key.Binding
 	next, prev, done     key.Binding
@@ -154,6 +166,11 @@ func (s inputScreen) canSave(r inputRow) bool {
 
 func (s inputScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
+	case rerunMsg:
+		s.reruns++
+		if s.reruns <= len(s.rules) && s.rules[s.reruns-1] {
+			s.ruled = s.reruns
+		}
 	case eventMsg:
 		if r, ok := msg.Data.(events.CheckResult); ok {
 			if r, asks := asking(r); asks {
@@ -196,10 +213,11 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 			if f.Kind == events.FixPromptSecret {
 				hide(rows, k)
 			}
-			if menuKind(f.Kind) {
-				rehint(rows, k, report.EscapeControl(f.Hint))
-			}
 			s.sent = s.refuse(rows, k, report.EscapeControl(r.Detail))
+			if menuKind(f.Kind) {
+				s.sent = s.dropMove(rows, k, report.EscapeControl(f.Hint))
+				rehint(rows, k, report.EscapeControl(f.Hint), s.reruns)
+			}
 
 			continue
 		}
@@ -212,7 +230,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 			key: k, check: r.ID, severity: r.Severity, group: r.Group, seq: s.seq,
 			label: label, hint: report.EscapeControl(f.Hint), editable: true, savable: savable(f),
 			field:  field{secret: f.Kind == events.FixPromptSecret},
-			choice: menuKind(f.Kind), choices: menuItems(f), picked: -1,
+			choice: menuKind(f.Kind), choices: menuItems(f), picked: -1, shown: s.reruns,
 		})
 		s.seq++
 	}
@@ -287,6 +305,43 @@ func (s inputScreen) refuse(rows []inputRow, k rowKey, detail string) []digest {
 	return sent
 }
 
+// The field names an include by its number, and a rule written by a run shifts the numbers: a pick left standing
+// would move the value of another header. The hint alone does not tell, the neighbor may sit on the same line now.
+// The nth set of answers is over once the nth rerun reports; until then the run refuses a pick that went stale
+func (s inputScreen) dropMove(rows []inputRow, k rowKey, hint string) []digest {
+	sent := s.sent
+	for i := range rows {
+		r := &rows[i]
+		if !r.editable || r.key != k {
+			continue
+		}
+		done, was := r.moved.set > 0 && r.moved.set <= s.reruns, r.moved
+		if done {
+			r.moved = sentMove{}
+		}
+		stale := hint != r.hint || s.ruled > r.shown
+		if !r.moves() || (!done && (!stale || r.underway(was))) {
+			continue
+		}
+		sent = slices.DeleteFunc(slices.Clone(sent), func(d digest) bool { return d == was.sum })
+		r.picked, r.sub = -1, 0
+		r.refused = "the include rules may have changed: check the address and pick it again"
+		if done {
+			r.refused = "not done: the reason is on the Checks screen"
+		}
+	}
+
+	return sent
+}
+
+func (r inputRow) underway(sent sentMove) bool {
+	return sent.set > 0 && r.filled() && r.answer().digest() == sent.sum
+}
+
+func (r inputRow) moves() bool {
+	return r.choice && r.key.store == events.StoreSecrets && r.picked >= 0 && r.picked < len(r.choices) && r.choices[r.picked].value == check.LeakMove
+}
+
 func menuKind(kind string) bool {
 	return kind == events.FixPromptChoice || kind == events.FixRunAction
 }
@@ -313,10 +368,10 @@ func choiceItems(choices []events.FixChoice) []choiceItem {
 }
 
 // The include failed again under the strategy picked: the row shows the new failure, not the one it was made for
-func rehint(rows []inputRow, k rowKey, hint string) {
+func rehint(rows []inputRow, k rowKey, hint string, run int) {
 	for i := range rows {
 		if rows[i].editable && rows[i].key == k {
-			rows[i].hint = hint
+			rows[i].hint, rows[i].shown = hint, run
 		}
 	}
 }
@@ -473,6 +528,7 @@ func (r inputRow) pick(down bool) inputRow {
 		r.picked = max(r.picked-1, 0)
 	}
 	r.sub = 0
+	r.refused = ""
 
 	return r
 }
@@ -513,6 +569,14 @@ func (s inputScreen) leave() (screen, tea.Cmd) {
 		return s, nil
 	}
 	s.sent = sums
+	s.rules = append(slices.Clone(s.rules), slices.ContainsFunc(answers, func(a Answer) bool { return a.Store == events.StoreConfig }))
+	rows := slices.Clone(s.rows)
+	for i := range rows {
+		if rows[i].moves() && rows[i].filled() {
+			rows[i].moved = sentMove{set: len(s.rules), sum: rows[i].answer().digest()}
+		}
+	}
+	s.rows = rows
 
 	return s, func() tea.Msg { return answersMsg{answers: answers} }
 }

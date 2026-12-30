@@ -30,6 +30,7 @@ type SecretsState struct {
 	AllowlistIgnored bool
 	// Already part of AllowHosts
 	SessionHosts map[string][]string
+	Moved        []string
 }
 
 func (s *SecretsState) Wipe() {

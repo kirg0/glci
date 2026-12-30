@@ -22,11 +22,20 @@ type StrategyAnswer struct {
 type StrategyAnswers struct {
 	Answers []StrategyAnswer
 	Written []int
+	Moves   []LeakMoveAnswer
+	// The answers left the form before it had shown the whole result of the run before this one
+	Late bool
 
-	seen  config.Snapshot
-	known bool
-	read  *config.Snapshot
-	tried []int
+	seen       config.Snapshot
+	known      bool
+	read       *config.Snapshot
+	tried      []int
+	movesTried bool
+	moved      []LeakMoveAnswer
+	renumbered bool
+	unshown    bool
+	ran        bool
+	offered    bool
 }
 
 func NewStrategyAnswers(prev *StrategyAnswers) *StrategyAnswers {
@@ -38,8 +47,31 @@ func NewStrategyAnswers(prev *StrategyAnswers) *StrategyAnswers {
 	default:
 		s.seen, s.known = prev.seen, prev.known
 	}
+	if prev != nil {
+		s.moved = slices.Clone(prev.moved)
+		edited := prev.known && prev.read != nil && *prev.read != prev.seen
+		s.renumbered = len(prev.Written) > 0 || edited || prev.stale()
+		s.unshown = prev.ran && !prev.offered
+	}
 
 	return s
+}
+
+// The includes were renumbered after the form last showed what can be moved
+func (s *StrategyAnswers) stale() bool {
+	return s.renumbered && (s.Late || s.unshown)
+}
+
+func (s *StrategyAnswers) noteRun() {
+	if s != nil {
+		s.ran = true
+	}
+}
+
+func (s *StrategyAnswers) noteOffers(outcomes []check.Outcome) {
+	if s != nil && slices.ContainsFunc(outcomes, func(o check.Outcome) bool { return o.Spec.ID == check.SecLeak }) {
+		s.offered = true
+	}
 }
 
 func (s *StrategyAnswers) noteRead(loaded config.Result) {
