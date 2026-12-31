@@ -18,8 +18,12 @@
 # `packages` installs the Homebrew formula and the Scoop manifest the way the
 # README does, by the repository URL, with the commit under test checked out
 # in the tap or bucket. It runs nightly and on demand only; the release
-# workflow dispatches CI on its pull request, so the new files are installed
-# before they reach main.
+# workflow dispatches CI with scope=packages on its pull request, so the new
+# files are installed before they reach main. A change of nothing but these
+# files starts no other run: the release workflow has tested them already.
+#
+# `plan` decides which jobs a run needs. The nightly run tests a commit once
+# and then only installs the packages, until main moves.
 #
 # The race detector runs in `ci` and in the macOS cells. Linux × podman runs
 # the same Go code as `ci`, and the code built for Windows alone starts no
@@ -28,18 +32,33 @@
 # the raw syscalls the child of fork makes before exec, and the child
 # crashes or spins (golang/go#79804).
 #
-# macOS cells run nightly and on demand only: hosted Apple Silicon runners
-# have no nested virtualization, so they need the Intel image, where starting
-# the VM alone takes minutes.
+# macOS cells run nightly, on demand and on a push whose last commit is
+# `Release X.Y.Z`, so a release is tested there before its tag. Hosted Apple
+# Silicon runners have no nested virtualization, so the cells need the Intel
+# image, where starting the VM alone takes minutes.
 name: CI
 
 on:
   push:
     branches: [master, main]
+    paths-ignore:
+      - Formula/glci.rb
+      - bucket/glci.json
+      - .claude-plugin/plugin.json
   pull_request:
+    paths-ignore:
+      - Formula/glci.rb
+      - bucket/glci.json
+      - .claude-plugin/plugin.json
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Jobs to run
+        type: choice
+        options: [all, packages]
+        default: all
 
 permissions:
   contents: read
@@ -62,8 +81,51 @@ env:
   SYFT_VERSION: v1.57.2
 
 jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      macos: ${{ steps.plan.outputs.macos }}
+      packages: ${{ steps.plan.outputs.packages }}
+    steps:
+      - name: Choose the jobs of this run
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: ${{ inputs.scope }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          tests=true macos=false packages=false
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              case "$MESSAGE" in 'Release '[0-9]*) macos=true ;; esac
+              ;;
+            workflow_dispatch)
+              macos=true packages=true
+              if [ "$SCOPE" = packages ]; then tests=false macos=false; fi
+              ;;
+            schedule)
+              macos=true packages=true
+              runs="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?event=schedule&head_sha=${GITHUB_SHA}"
+              finished=$(gh api "$runs" --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")] | length') || finished=0
+              echo "finished nightly runs of ${GITHUB_SHA}: ${finished}"
+              if [ "$finished" -gt 0 ]; then tests=false macos=false; fi
+              ;;
+          esac
+          echo "tests=${tests} macos=${macos} packages=${packages}"
+          {
+            echo "tests=${tests}"
+            echo "macos=${macos}"
+            echo "packages=${packages}"
+          } >> "$GITHUB_OUTPUT"
+
   ci:
     name: build + test
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     steps:
       # depth 2 so the previous commit can be built for the binary-size
@@ -139,6 +201,8 @@ jobs:
 
   selfhost:
     name: glci run .gitlab-ci.yml
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -165,6 +229,8 @@ jobs:
 
   dist:
     name: release archives (snapshot)
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     steps:
       # Full history: the module version stamped into the binaries comes
@@ -199,6 +265,8 @@ jobs:
 
   lint:
     name: vet + lint for ${{ matrix.goos }}
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -240,6 +308,8 @@ jobs:
 
   podman:
     name: docker-tagged tests on podman
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -287,6 +357,8 @@ jobs:
 
   windows:
     name: windows × ${{ matrix.runtime }}
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: windows-2025
     timeout-minutes: 120
     strategy:
@@ -399,7 +471,8 @@ jobs:
 
   macos:
     name: macos × ${{ matrix.runtime }}
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: plan
+    if: needs.plan.outputs.macos == 'true'
     runs-on: macos-15-intel
     timeout-minutes: 120
     strategy:
@@ -496,7 +569,8 @@ jobs:
 
   packages:
     name: packages × ${{ matrix.os }}
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: plan
+    if: needs.plan.outputs.packages == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -552,6 +626,8 @@ jobs:
 
   image:
     name: docker image
+    needs: plan
+    if: needs.plan.outputs.tests == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

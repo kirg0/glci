@@ -5,7 +5,7 @@
 # after the smoke runs and the signing of the archives. A published stable
 # release moves the floating image tags without rebuilding; the newest one also
 # opens a pull request that moves the Homebrew formula and the Scoop manifest
-# to it and starts CI on that pull request.
+# to it and starts the package installs of CI on that pull request.
 name: Release
 
 on:
@@ -536,8 +536,14 @@ jobs:
           go run ./tools/pkgmeta -checksums "$checksums" -version "${TAG#v}" -plugin .claude-plugin/plugin.json -out .
           ruby -c Formula/glci.rb
 
-      # A pull request this token opens or pushes to gets pull_request runs
-      # that wait for approval; a workflow_dispatch run starts without it.
+      # CI skips a change of these files alone, so their tests run here.
+      - name: Test the rendered files
+        run: |
+          go test ./tools/pkgmeta
+          go test ./internal/cli -run '^TestSkill'
+
+      # CI has no pull_request run for these files; the dispatched one installs
+      # the packages from this branch.
       - name: Open the pull request and start its CI
         env:
           TAG: ${{ github.event.release.tag_name }}
@@ -562,4 +568,4 @@ jobs:
               --title "Update the Homebrew formula, the Scoop manifest and the plugin version to ${version}" \
               --body "Rendered by tools/pkgmeta from the checksums of release ${TAG}."
           fi
-          gh workflow run ci.yml --ref "$branch"
+          gh workflow run ci.yml --ref "$branch" -f scope=packages
