@@ -302,6 +302,43 @@ func TestDiffBaselineWithABrokenConfigFileKeepsItsName(t *testing.T) {
 	}
 }
 
+func TestDiffBaselineInAMissingDirectoryKeepsItsName(t *testing.T) {
+	t.Parallel()
+
+	missing := filepath.Join(testfs.TempDir(t), "zzz-missing")
+	rec := &screenRecorder{drain: true}
+	got := runCLIWithScreen(t, baselineDiffArgs(missing, "zzz.json", "--source", "push", "--ref", "main"), true, rec.run)
+
+	if rec.calls != 1 {
+		t.Fatalf("the runner was called %d times, want 1\nstderr: %q", rec.calls, got.stderr)
+	}
+	if rec.opts.Baseline != "zzz.json" {
+		t.Errorf("Options.Baseline = %q, want %q", rec.opts.Baseline, "zzz.json")
+	}
+	if got.code != 3 {
+		t.Errorf("exit code = %d, want 3\nstderr: %s", got.code, got.stderr)
+	}
+}
+
+func TestBareProfilesWithoutAConfigListTheDefaultProfile(t *testing.T) {
+	t.Parallel()
+
+	dir := treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig})
+	control := runCLI(t, profileScreenArgs("profiles", dir, "--output", "plain"))
+	if !strings.Contains(control.stdout, "default") {
+		t.Fatalf("control: plain does not list the default profile\nstdout: %q\nstderr: %q", control.stdout, control.stderr)
+	}
+	rec := &screenRecorder{drain: true}
+	got := runCLIWithScreen(t, profileScreenArgs("profiles", dir), true, rec.run)
+
+	if rec.calls != 1 || got.code != 0 {
+		t.Fatalf("the runner was called %d times, code = %d; want 1 and 0\nstderr: %q", rec.calls, got.code, got.stderr)
+	}
+	if diff := cmp.Diff(control.stdout, replayPlain(rec.got)); diff != "" {
+		t.Errorf("(-plain +channel):\n%s", diff)
+	}
+}
+
 func cancelledFixtures(t *testing.T) (dir string, remote hangingRemote) {
 	t.Helper()
 

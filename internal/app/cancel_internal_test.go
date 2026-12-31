@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirg0/glci/internal/baseline"
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/gitlabver"
@@ -175,4 +176,54 @@ func countType(types []events.Type, want events.Type) int {
 	}
 
 	return n
+}
+
+type canceledFromTheSecondLook struct {
+	context.Context
+	looks int
+}
+
+func (c *canceledFromTheSecondLook) Err() error {
+	c.looks++
+	if c.looks == 1 {
+		return nil
+	}
+
+	return context.Canceled
+}
+
+func TestCompareBaselineCanceledWhileReadingIsNotAnErrorOfTheFile(t *testing.T) {
+	t.Parallel()
+
+	src := BaselineSource{Shown: "zzz.json", Path: filepath.Join(testfs.TempDir(t), "zzz.json")}
+	tests := []struct {
+		name   string
+		runErr error
+		want   []string
+	}{
+		{name: "announced here", want: []string{"canceled"}},
+		{name: "announced by the run", runErr: canceledError{err: context.Canceled}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec, em := newRecorder()
+			ctx := &canceledFromTheSecondLook{Context: t.Context()}
+			verdict, err := CompareBaseline(ctx, src, []baseline.Entry{{}}, tt.runErr, em)
+
+			if !errors.Is(err, context.Canceled) || verdict.Compared {
+				t.Errorf("verdict = %+v, err = %v; want nothing compared and context.Canceled", verdict, err)
+			}
+			var got []string
+			for _, ev := range rec.events() {
+				if e, ok := ev.Data.(events.Error); ok {
+					got = append(got, e.Message)
+				}
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("error events = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }
