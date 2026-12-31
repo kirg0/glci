@@ -255,7 +255,7 @@ func TestCheckTUIRefusedStrategyIsAWarningAndTheRecheckRuns(t *testing.T) {
 			answer: func(w strategyWorld) tui.Answer {
 				return strategyAnswer("includes.remote:"+w.one, "http", tui.AnswerField{Field: "token_secret", Value: "ZZZ_TOKEN"})
 			},
-			reason: `secret "ZZZ_TOKEN" is not declared under secrets: of config.yml: declare it there, then pick the strategy again`,
+			reason: `token_secret names a secret that is not declared under secrets: of config.yml: declare it there, then pick the strategy again`,
 		},
 		{
 			name: "a path outside the repository",

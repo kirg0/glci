@@ -36,49 +36,55 @@ func TestSecretsSectionIsRefusedWhenBroken(t *testing.T) {
 		{
 			name: "name with a dash",
 			src:  "version: 1\nsecrets:\n  - name: DEPLOY-TOKEN\n",
-			want: []finding{{msg: `secret name "DEPLOY-TOKEN" is not a valid variable name`, line: "DEPLOY-TOKEN"}},
+			want: []finding{{msg: `secrets[0].name is not a valid variable name; it takes the name of a secret, the value is set with glci secrets set NAME`, line: "DEPLOY-TOKEN"}},
 			why:  "a dash is no part of a variable name",
 		},
 		{
 			name: "name starting with a digit",
 			src:  "version: 1\nsecrets:\n  - name: 1TOKEN\n",
-			want: []finding{{msg: `secret name "1TOKEN" is not a valid variable name`, line: "1TOKEN"}},
+			want: []finding{{msg: `secrets[0].name is not a valid variable name; it takes the name of a secret, the value is set with glci secrets set NAME`, line: "1TOKEN"}},
 			why:  "a variable name does not start with a digit",
 		},
 		{
 			name: "name with a space",
 			src:  "version: 1\nsecrets:\n  - name: \"MY TOKEN\"\n",
-			want: []finding{{msg: `secret name "MY TOKEN" is not a valid variable name`, line: "MY TOKEN"}},
+			want: []finding{{msg: `secrets[0].name is not a valid variable name; it takes the name of a secret, the value is set with glci secrets set NAME`, line: "MY TOKEN"}},
 			why:  "a space ends a variable name",
+		},
+		{
+			name: "name that is a token",
+			src:  "version: 1\nsecrets:\n  - name: Zq7Rk2Vm9Xt4Lb8Nc1Pd5Hs\ngitlab:\n  token_secret: Zq7Rk2Vm9Xt4Lb8Nc1Pd5Hs\n",
+			want: []finding{{msg: "secrets[0].name looks like the value of a secret, not its name: revoke the value if the file was ever committed or shared, then set the new one with glci secrets set NAME", line: "- name: Zq7Rk2Vm9Xt4Lb8Nc1Pd5Hs"}},
+			why:  "declared and used, it would pass for a name in every output",
 		},
 		{
 			name: "duplicate name",
 			src:  "version: 1\nsecrets:\n  - name: DEPLOY_TOKEN\n  - name: OTHER_TOKEN\n  - name: DEPLOY_TOKEN\n",
-			want: []finding{{msg: `secret "DEPLOY_TOKEN" is already declared at secrets[0]`, line: "- name: DEPLOY_TOKEN"}},
+			want: []finding{{msg: `secrets[2].name is already declared at secrets[0]`, line: "- name: DEPLOY_TOKEN"}},
 			why:  "the second occurrence is reported, with the index of the first",
 		},
 		{
 			name: "unknown type",
 			src:  "version: 1\nsecrets:\n  - name: DEPLOY_TOKEN\n    type: env\n",
-			want: []finding{{msg: `unknown secret type "env", expected one of file`, line: "type: env"}},
+			want: []finding{{msg: `unknown secret type, expected one of file`, line: "type: env"}},
 			why:  "file is the only type besides the empty one",
 		},
 		{
 			name: "unknown token secret of gitlab",
 			src:  "version: 1\ngitlab:\n  token_secret: GL_TOKEN\nsecrets:\n  - name: OTHER_TOKEN\n",
-			want: []finding{{msg: `gitlab.token_secret "GL_TOKEN" is not declared in secrets`, line: "token_secret: GL_TOKEN"}},
+			want: []finding{{msg: `gitlab.token_secret names a secret that is not declared in secrets; it takes a name, not the value`, line: "token_secret: GL_TOKEN"}},
 			why:  "a reference to a secret nobody declared can never be resolved",
 		},
 		{
 			name: "token secret of gitlab without any secrets",
 			src:  "version: 1\ngitlab:\n  token_secret: GL_TOKEN\n",
-			want: []finding{{msg: `gitlab.token_secret "GL_TOKEN" is not declared in secrets`, line: "token_secret: GL_TOKEN"}},
+			want: []finding{{msg: `gitlab.token_secret names a secret that is not declared in secrets; it takes a name, not the value`, line: "token_secret: GL_TOKEN"}},
 			why:  "no secrets section means nothing is declared",
 		},
 		{
 			name: "unknown token secret of an include",
 			src:  "version: 1\nincludes:\n  - match: \"https://example.com/**\"\n    strategy: http\n    token_secret: INC_TOKEN\n",
-			want: []finding{{msg: `includes[0].token_secret "INC_TOKEN" is not declared in secrets`, line: "token_secret: INC_TOKEN"}},
+			want: []finding{{msg: `includes[0].token_secret names a secret that is not declared in secrets; it takes a name, not the value`, line: "token_secret: INC_TOKEN"}},
 			why:  "includes reference secrets the same way gitlab does",
 		},
 		{
@@ -87,10 +93,10 @@ func TestSecretsSectionIsRefusedWhenBroken(t *testing.T) {
 				"  - name: \"\"\n  - name: A-B\n  - name: OK_NAME\n    type: env\n  - name: OK_NAME\n",
 			want: []finding{
 				{msg: "secret needs a name", line: "name"},
-				{msg: `secret name "A-B" is not a valid variable name`, line: "A-B"},
-				{msg: `unknown secret type "env", expected one of file`, line: "type: env"},
-				{msg: `secret "OK_NAME" is already declared at secrets[2]`, line: "- name: OK_NAME"},
-				{msg: `gitlab.token_secret "GL_TOKEN" is not declared in secrets`, line: "token_secret: GL_TOKEN"},
+				{msg: `secrets[1].name is not a valid variable name; it takes the name of a secret, the value is set with glci secrets set NAME`, line: "A-B"},
+				{msg: `unknown secret type, expected one of file`, line: "type: env"},
+				{msg: `secrets[3].name is already declared at secrets[2]`, line: "- name: OK_NAME"},
+				{msg: `gitlab.token_secret names a secret that is not declared in secrets; it takes a name, not the value`, line: "token_secret: GL_TOKEN"},
 			},
 			why: "the first mistake does not hide the rest",
 		},
@@ -136,6 +142,12 @@ func TestSecretsSectionIsAcceptedWhenSound(t *testing.T) {
 		want []config.Secret
 		why  string
 	}{
+		{
+			name: "long name",
+			src:  "version: 1\nsecrets:\n  - name: PRODUCTION_K8S_DEPLOY_TOKEN_2026\n  - name: prodDbPasswordForRegionEu1\n",
+			want: []config.Secret{{Name: "PRODUCTION_K8S_DEPLOY_TOKEN_2026"}, {Name: "prodDbPasswordForRegionEu1"}},
+			why:  "control: a name made of words is not taken for a token",
+		},
 		{
 			name: "plain set",
 			src:  "version: 1\nsecrets:\n  - name: DEPLOY_TOKEN\n  - name: _private2\n    masked: true\n",

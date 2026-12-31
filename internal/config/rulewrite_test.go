@@ -384,12 +384,12 @@ func TestRuleWriterRefuses(t *testing.T) {
 		},
 		{
 			name: "undeclared token_secret", before: declared, rule: config.Include{Match: "m", Strategy: config.StrategyHTTP, TokenSecret: "ZZZ_UNDECLARED"},
-			reason: `secret "ZZZ_UNDECLARED" is not declared under secrets: of config.yml: declare it there, then pick the strategy again`,
+			reason: `token_secret names a secret that is not declared under secrets: of config.yml: declare it there, then pick the strategy again`,
 			why:    "D6: the exact refusal text",
 		},
 		{
 			name: "token_secret with no secrets block", before: "version: 1\n", rule: config.Include{Match: "m", Strategy: config.StrategyMirror, URL: "https://m.zzz.example", TokenSecret: "ZZZ_DECLARED"},
-			reason: `secret "ZZZ_DECLARED" is not declared under secrets:`, why: "D6: a file without secrets: declares nothing",
+			reason: `token_secret names a secret that is not declared under secrets:`, why: "D6: a file without secrets: declares nothing",
 		},
 		{
 			name: "pinned file missing", before: "version: 1\n", rule: config.Include{Match: "m", Strategy: config.StrategyPinned, File: "vendor/none.yml"},

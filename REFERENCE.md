@@ -439,7 +439,7 @@ secrets:
 
 | Key | Meaning |
 |---|---|
-| `secrets[].name` | variable name of the secret; required and unique |
+| `secrets[].name` | variable name of the secret; required and unique. A name that looks like a token is refused, and the message does not repeat it |
 | `secrets[].description` | free text |
 | `secrets[].type` | empty for a value, `file` for a file variable. A job that names the secret in `secrets:` decides by its own `file` |
 | `secrets[].masked` | mask the value in job logs |

@@ -269,7 +269,11 @@ func decode(file string, src []byte, out any, twice func(path string) (string, b
 	}
 	keys := Keys{file: file, doc: doc}
 	for _, u := range doc.Unknown {
-		d.Errors.Add(diag(errs.At(u.Pos.File, u.Pos.Line, u.Pos.Col), "%s", u.Msg))
+		msg := u.Msg
+		if looksSecret(msg) {
+			msg = "unknown key; it is not shown, because it looks like the value of a secret"
+		}
+		d.Errors.Add(diag(errs.At(u.Pos.File, u.Pos.Line, u.Pos.Col), "%s", msg))
 	}
 	for _, dup := range doc.Dupes {
 		at := errs.At(dup.Pos.File, dup.Pos.Line, dup.Pos.Col)

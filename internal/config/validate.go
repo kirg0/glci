@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/fsguard"
+	"github.com/kirg0/glci/internal/secrets"
 	"github.com/kirg0/glci/internal/vars"
 )
 
@@ -169,6 +170,7 @@ func sha256Hex(s string) bool {
 	return strings.Trim(strings.ToLower(s), "0123456789abcdef") == ""
 }
 
+// No message here repeats a name it refuses: a token is easily written where its name belongs, and output is kept in logs
 func validateSecrets(cfg Config, keys Keys, d *Diags) {
 	declared := make(map[string]int, len(cfg.Secrets))
 	for i, s := range cfg.Secrets {
@@ -181,28 +183,35 @@ func validateSecrets(cfg Config, keys Keys, d *Diags) {
 			}
 			d.Errors.Add(diag(pos, "secret needs a name"))
 		case !vars.ValidName(s.Name):
-			d.Errors.Add(diag(keys.Pos(at+".name"), "secret name %q is not a valid variable name", s.Name))
+			d.Errors.Add(diag(keys.Pos(at+".name"), "%s.name is not a valid variable name; it takes the name of a secret, the value is set with glci secrets set NAME", at))
+		case looksSecret(s.Name):
+			d.Errors.Add(diag(keys.Pos(at+".name"),
+				"%s.name looks like the value of a secret, not its name: revoke the value if the file was ever committed or shared, then set the new one with glci secrets set NAME", at))
 		case seen:
-			d.Errors.Add(diag(keys.Pos(at+".name"), "secret %q is already declared at secrets[%d]", s.Name, first))
+			d.Errors.Add(diag(keys.Pos(at+".name"), "%s.name is already declared at secrets[%d]", at, first))
 		}
 		if _, seen := declared[s.Name]; s.Name != "" && !seen {
 			declared[s.Name] = i
 		}
 		if s.Type != "" && !s.Type.Valid() {
 			d.Errors.Add(diag(keys.Pos(at+".type"),
-				"unknown secret type %q, expected one of %s", string(s.Type), oneOf(SecretTypes())))
+				"unknown secret type, expected one of %s", oneOf(SecretTypes())))
 		}
 	}
 
 	tokenSecret := func(dotted, name string) {
 		if _, ok := declared[name]; name != "" && !ok {
-			d.Errors.Add(diag(keys.Pos(dotted), "%s %q is not declared in secrets", dotted, name))
+			d.Errors.Add(diag(keys.Pos(dotted), "%s names a secret that is not declared in secrets; it takes a name, not the value", dotted))
 		}
 	}
 	tokenSecret("gitlab.token_secret", cfg.GitLab.TokenSecret)
 	for i, inc := range cfg.Includes {
 		tokenSecret(fmt.Sprintf("includes[%d].token_secret", i), inc.TokenSecret)
 	}
+}
+
+func looksSecret(s string) bool {
+	return len(secrets.ScanLeaks([]byte(s))) > 0
 }
 
 func validateRuntime(cfg Config, keys Keys, d *Diags) {

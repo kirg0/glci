@@ -76,6 +76,10 @@ which change needs a major, minor or patch release, is described in
 - Security: a host with a letter outside ASCII could pass `allow_secret_hosts`. `gİtlab.corp`
   matched `gitlab.corp`, although the request goes to another host. A redirect to such a host
   also kept the headers that hold secrets.
+- Security: a token written in `.glci/config.yml` where the name of a secret belongs is no longer
+  printed. The messages about `token_secret` and `secrets[].name` repeated it, also in the
+  `glci.v1` stream. They now give the key and the line. A name in `secrets:` that looks like a
+  token stops every command that reads the file, with code 3. If a log holds such a token, revoke it.
 - A trigger job with `needs:pipeline` waits for the earlier stages in `glci graph` and
   `glci run`, as in GitLab. It used to count as a `needs` job.
 - `gitlab.limits.ci_needs_size_limit`, `dotenv_variables` and `dotenv_size` set to `0` allow

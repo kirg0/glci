@@ -66,7 +66,7 @@ func (w RuleWriter) write(seen Snapshot, rule Include, replace bool, staged []by
 		return seen, fmt.Errorf("%s does not load: %s", file, d.Errors.Errs[0].Msg)
 	}
 	if rule.TokenSecret != "" && !slices.ContainsFunc(had.Secrets, func(s Secret) bool { return s.Name == rule.TokenSecret }) {
-		return seen, fmt.Errorf("secret %q is not declared under secrets: of config.yml: declare it there, then pick the strategy again", rule.TokenSecret)
+		return seen, errors.New("token_secret names a secret that is not declared under secrets: of config.yml: declare it there, then pick the strategy again")
 	}
 	var out []byte
 	kept := had.Includes
