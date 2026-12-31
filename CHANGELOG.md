@@ -8,6 +8,11 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Fixed
+
+- After an internal error, the closing `error` and `pipeline_finished` events have the same `ts` on
+  stdout and in the `--json` file. The two could differ by a second.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added
