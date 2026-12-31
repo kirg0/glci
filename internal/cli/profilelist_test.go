@@ -395,52 +395,6 @@ func TestProfilesListDoesNotResolveThePipeline(t *testing.T) {
 	}
 }
 
-func TestBareProfilesRefusesTheTUI(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		args   []string
-		code   int
-		stdout bool
-		stderr string
-		why    string
-	}{
-		{
-			name:   "bare profiles",
-			args:   []string{"profiles", "--output", "tui"},
-			code:   3,
-			stderr: "glci: --output \"tui\" is not implemented in this release\n",
-			why:    "ADR-0226 D3: profiles is a screen command, its screen is not built",
-		},
-		{
-			name:   "control: profiles list",
-			args:   []string{"profiles", "list", "--output", "tui"},
-			code:   0,
-			stdout: true,
-			why:    "ADR-0258 D4: profiles list has no screen, tui is plain",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			dir, _ := profilesCaseRepo(t, "unset")
-			got := runCLI(t, append(slices.Clone(tt.args), "-C", dir, "--no-git"))
-			if got.code != tt.code {
-				t.Errorf("exit code = %d, want %d\nstderr: %s\nwhy: %s", got.code, tt.code, got.stderr, tt.why)
-			}
-			if (got.stdout != "") != tt.stdout {
-				t.Errorf("stdout = %q; the row expects output: %t\nwhy: %s", got.stdout, tt.stdout, tt.why)
-			}
-			if got.stderr != tt.stderr {
-				t.Errorf("stderr = %q, want %q\nwhy: %s", got.stderr, tt.stderr, tt.why)
-			}
-		})
-	}
-}
-
 func TestProfilesRefuseTheFlagsOfARunProfile(t *testing.T) {
 	t.Parallel()
 

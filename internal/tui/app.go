@@ -34,6 +34,7 @@ type Options struct {
 	Depth        report.ColorDepth
 	TreeGraph    bool
 	Diff         *DiffPair
+	Baseline     string
 	SecretsStore bool
 	// Recheck is called from Update, so it must not block; its channel is read only after the current one is closed
 	Recheck func([]Answer) <-chan events.Event
@@ -76,12 +77,16 @@ type app struct {
 func newApp(opts Options) app {
 	input := newInputScreen()
 	input.store = opts.SecretsStore
+	profiles := newProfilesScreen(opts.Diff, opts.Style, opts.Depth)
+	if opts.Baseline != "" {
+		profiles.compareWith(opts.Baseline)
+	}
 	screens := []screen{
 		newChecksScreen(opts.Style, opts.Depth),
 		input,
 		newTreeScreen(opts.TreeGraph, opts.Style, opts.Depth),
 		newJobScreen(opts.Depth),
-		newProfilesScreen(opts.Diff, opts.Style, opts.Depth),
+		profiles,
 		newRunScreen(opts.Style, opts.Depth),
 	}
 

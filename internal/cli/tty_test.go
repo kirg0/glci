@@ -34,6 +34,12 @@ func TestUnsetOutputOnATerminalOpensTheWiredScreen(t *testing.T) {
 		{name: "tree", args: func(t *testing.T) []string {
 			return treeArgs(treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig}))
 		}, start: tui.ScreenTree},
+		{name: "profiles", args: func(t *testing.T) []string {
+			return profileScreenArgs("profiles", profileScreenDir(t))
+		}, start: tui.ScreenProfiles},
+		{name: "diff --baseline", args: func(t *testing.T) []string {
+			return baselineDiffArgs(baselineScreenDir(t, ""), baselineFile, listProfile...)
+		}, start: tui.ScreenProfiles},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -80,15 +86,6 @@ func TestUnsetOutputStaysPlainWhereTheScreenIsNotOpened(t *testing.T) {
 		}},
 		{name: "diff with --explain on a terminal", why: "ADR-0286 D1: the screen would swallow the trace on stderr", terminal: true, args: func(t *testing.T) []string {
 			return profileScreenArgs("diff", profileScreenDir(t), "alpha", "zeta", "--explain")
-		}},
-		{name: "diff --baseline on a terminal", why: "ADR-0292 D2: diff --baseline has no screen, its default stays plain", terminal: true, args: func(t *testing.T) []string {
-			dir := treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig})
-			writeBaselineWith(t, dir, "--to", baselineFile)
-
-			return baselineDiffArgs(dir, baselineFile)
-		}},
-		{name: "bare profiles on a terminal", why: "tail 368: bare profiles has no matrix for the screen, its default stays plain", terminal: true, args: func(t *testing.T) []string {
-			return profileScreenArgs("profiles", profileScreenDir(t))
 		}},
 		{name: "profiles list on a terminal", why: "SPEC §16: profiles list has no screen", terminal: true, args: func(t *testing.T) []string {
 			return append(profileScreenArgs("profiles", profileScreenDir(t)), "list")
@@ -140,10 +137,9 @@ func TestUnsetOutputStaysPlainWhereTheScreenIsNotOpened(t *testing.T) {
 }
 
 type ttyCommand struct {
-	name       string
-	args       func(t *testing.T) []string
-	colours    bool
-	tuiRefused bool
+	name    string
+	args    func(t *testing.T) []string
+	colours bool
 }
 
 func ttyCommands() []ttyCommand {
@@ -174,7 +170,10 @@ func ttyCommands() []ttyCommand {
 		{name: "diff", colours: true, args: func(t *testing.T) []string {
 			return profileScreenArgs("diff", profileScreenDir(t), "alpha", "zeta")
 		}},
-		{name: "profiles", tuiRefused: true, args: func(t *testing.T) []string { return profileScreenArgs("profiles", profileScreenDir(t)) }},
+		{name: "profiles", args: func(t *testing.T) []string { return profileScreenArgs("profiles", profileScreenDir(t)) }},
+		{name: "diff --baseline", args: func(t *testing.T) []string {
+			return baselineDiffArgs(baselineScreenDir(t, treeConfig+"zzz_new:\n  script: [make]\n"), baselineFile, listProfile...)
+		}},
 	}
 }
 
@@ -205,7 +204,7 @@ func TestNoEscapeSequenceOffATerminal(t *testing.T) {
 			for _, v := range variants {
 				setColorEnvironment(t, "xterm-256color", "truecolor", v.noColor)
 				got := runCLIWithScreen(t, append(slices.Clone(args), v.extra...), false, refuseScreen(t))
-				if refused := c.tuiRefused && v.name == "--output tui"; (got.code == 3) != refused {
+				if got.code == 3 {
 					t.Errorf("%s: exit code 3, the run did not print what it would\nstderr: %s", v.name, got.stderr)
 				}
 				if strings.Contains(got.stdout, "\x1b[") || strings.Contains(got.stderr, "\x1b[") {

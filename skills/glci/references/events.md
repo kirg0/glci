@@ -43,7 +43,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `pipeline_resolved` | `list`, `show`, `graph`, `tree`, `check`, `run`, `matrix`, `diff`, `baseline write` and `baseline check`, once the pipeline of a profile is resolved; not when resolving stops with an error | no |
 | `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
-| `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
+| `profile_listed` | `glci profiles` and `glci profiles list`: one per profile, in the order of the set | yes |
 | `baseline_diff` | `glci check --check-baseline`, `glci baseline check` and `glci diff --baseline`: one per baseline entry that differs or is on one side only | yes |
 | `secret_listed` | `glci secrets list`: one per secret in the store, by name | yes |
 | `include_listed` | `glci includes list`, `glci includes test` and `glci includes refresh`: one per row of the table, in load order | yes |
@@ -59,7 +59,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 |---|---|---|
 | `version` | string | the version of `glci` |
 | `command` | string | the command, with its subcommand, such as `check` or `baseline write` |
-| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix`, `glci diff`, `glci clean`, `glci secrets` and `glci includes pin` |
+| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci profiles`, `glci matrix`, `glci diff A B`, `glci clean`, `glci secrets` and `glci includes pin`, and in `glci diff --baseline` and `glci baseline` over several profiles without fixtures |
 | `config_hash` | string | SHA-256 in hex of the configuration file that was read; empty when no single file was read, as with a glob or several files in `-f` |
 
 #### `check_result`

@@ -941,14 +941,14 @@ func TestCheckStreamWithoutProfilesKeepsTheTreeAsBefore(t *testing.T) {
 
 	a := newApp(Options{Start: ScreenTree, Style: report.Symbols, Depth: report.NoColor})
 	a = psDeliver(t, a, tea.WindowSizeMsg{Width: 100, Height: 42})
-	for _, m := range []tea.Msg{eventMsg{treeEvent(first)}, eventMsg{treeEvent(second)}, eventMsg{psFinished()}} {
+	for _, m := range []tea.Msg{eventMsg{cpEvent(events.TypeRunStarted, events.RunStarted{Command: "check", Profile: "default"})}, eventMsg{treeEvent(first)}, eventMsg{treeEvent(second)}, eventMsg{psFinished()}} {
 		a = psDeliver(t, a, m)
 	}
 
 	if diff := cmp.Diff(want, psTreeLines(a)); diff != "" {
 		t.Errorf("why: ADR-0284: no profile_started, the last pipeline_resolved shows\nTree (-want +got):\n%s", diff)
 	}
-	if got := a.screens[ScreenProfiles].View(100, 40); got != "waiting for profiles…" {
-		t.Errorf("why: Profiles has no profile on a check stream\nView = %q", got)
+	if got := linesOf(a.screens[ScreenProfiles].View(100, 40))[0]; got != "[* default]" {
+		t.Errorf("why: a check stream without profiles gives one column, named by run_started\nheader = %q", got)
 	}
 }

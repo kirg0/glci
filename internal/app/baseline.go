@@ -300,7 +300,7 @@ func BaselineSourceFor(ctx context.Context, opts LintOptions, flag string) (Base
 func DiffBaselineSource(ctx context.Context, opts LintOptions, value string) (BaselineSource, errs.List) {
 	root, err := fsguard.ProjectRoot(opts.Root)
 	if err != nil {
-		return BaselineSource{Unread: true}, errs.List{}
+		return BaselineSource{Shown: value, Unread: true}, errs.List{}
 	}
 	if path := configPath(root, value); parser.Exists(path) {
 		return BaselineSource{Shown: value, Path: path}, errs.List{}
@@ -327,7 +327,7 @@ func DiffBaselineSource(ctx context.Context, opts LintOptions, value string) (Ba
 
 	loaded, _, diags := loadConfig(ctx, root, opts)
 	if !diags.IsEmpty() {
-		return BaselineSource{Unread: true}, errs.List{}
+		return BaselineSource{Shown: value, Unread: true}, errs.List{}
 	}
 	configured := loaded.Config.Template.Baseline
 	if configured == "" {
@@ -393,11 +393,17 @@ func WriteBaseline(src BaselineSource, entries []baseline.Entry, em *events.Emit
 }
 
 // Nothing is compared without a source or without a single resolved section: the run has already failed then
-func CompareBaseline(ctx context.Context, src BaselineSource, run []baseline.Entry, em *events.Emitter) (BaselineVerdict, error) {
+func CompareBaseline(ctx context.Context, src BaselineSource, run []baseline.Entry, runErr error, em *events.Emitter) (BaselineVerdict, error) {
 	if !src.Set() || len(run) == 0 {
 		return BaselineVerdict{}, nil
 	}
+	if ctx.Err() != nil {
+		return BaselineVerdict{}, canceled(ctx, em, runErr)
+	}
 	data, err := readBaseline(ctx, src)
+	if err != nil && ctx.Err() != nil {
+		return BaselineVerdict{}, canceled(ctx, em, runErr)
+	}
 	if err != nil {
 		return BaselineVerdict{}, reportBaseline(em, src, err)
 	}

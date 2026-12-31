@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"time"
@@ -24,15 +25,23 @@ func runProfiles(cmd *cobra.Command, _ []string) (err error) {
 		return err
 	}
 
-	sink, stream, err := outputSink(cmd)
+	sink, stream, screen, err := profilesSink(cmd, nil, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
-	em := events.NewEmitter(sink, nil)
 
+	run := func() error { return listProfiles(screen.runContext(cmd), cmd, opts, events.NewEmitter(sink, nil)) }
+	if screen == nil {
+		return run()
+	}
+
+	return screen.run(cmd, run)
+}
+
+func listProfiles(ctx context.Context, cmd *cobra.Command, opts app.LintOptions, em *events.Emitter) error {
 	started := time.Now()
-	res := app.ListProfiles(cmd.Context(), commandPathOf(cmd), opts, em)
+	res := app.ListProfiles(ctx, commandPathOf(cmd), opts, em)
 
 	var outcomes []Outcome
 	if !res.Diags.IsEmpty() {

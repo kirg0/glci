@@ -154,7 +154,7 @@ func profilesSink(cmd *cobra.Command, pair *tui.DiffPair, table func(events.Sink
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	if linear(form) {
+	if table != nil && linear(form) {
 		l, lookErr := lookOf(cmd, form, out)
 		if lookErr != nil {
 			return nil, nil, nil, lookErr

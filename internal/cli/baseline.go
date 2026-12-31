@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"strconv"
 	"time"
@@ -9,10 +10,11 @@ import (
 
 	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/tui"
 )
 
 func runBaselineWrite(cmd *cobra.Command, _ []string) error {
-	return runComposition(cmd, "baseline write", flagSource(cmd, "to"), func(em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
+	return runComposition(cmd, "baseline write", flagSource(cmd, "to"), func(_ context.Context, em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
 		if failed(run) {
 			return nil
 		}
@@ -29,16 +31,16 @@ func runBaselineWrite(cmd *cobra.Command, _ []string) error {
 }
 
 func runBaselineCheck(cmd *cobra.Command, _ []string) error {
-	return runComposition(cmd, "baseline check", flagSource(cmd, "from"), func(em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
+	return runComposition(cmd, "baseline check", flagSource(cmd, "from"), func(ctx context.Context, em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
 		entries := run.Compositions()
 		counters["entries"] = len(entries)
-		verdict, err := app.CompareBaseline(cmd.Context(), src, entries, em)
+		verdict, err := app.CompareBaseline(ctx, src, entries, run.Err, em)
 
 		return baselineOutcomes(verdict, err, counters)
 	})
 }
 
-type compositionStep func(*events.Emitter, app.BaselineSource, app.CompositionRun, map[string]int) []Outcome
+type compositionStep func(context.Context, *events.Emitter, app.BaselineSource, app.CompositionRun, map[string]int) []Outcome
 
 type compositionSource func(app.LintOptions) (app.BaselineSource, error)
 
@@ -78,15 +80,32 @@ func runComposition(cmd *cobra.Command, command string, source compositionSource
 		return err
 	}
 
-	sink, stream, err := checkSink(cmd)
+	if cmd.Flags().Changed("profile") {
+		if err := refuseUndefinedProfiles(cmd, opts.Config, []string{opts.Profile}); err != nil {
+			return err
+		}
+	}
+
+	sink, stream, screen, err := checkScreenSink(cmd, tui.ScreenProfiles)
 	if err != nil {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
-	em := events.NewEmitter(sink, nil)
 
+	run := func() error {
+		return compositionRun(screen.runContext(cmd), cmd, command, opts, patterns, src, step, events.NewEmitter(sink, nil))
+	}
+	if screen == nil {
+		return run()
+	}
+	screen.opts.Baseline = src.Shown
+
+	return screen.run(cmd, run)
+}
+
+func compositionRun(ctx context.Context, cmd *cobra.Command, command string, opts app.LintOptions, patterns []string, src app.BaselineSource, step compositionStep, em *events.Emitter) error {
 	started := time.Now()
-	run := app.Compositions(cmd.Context(), command, opts, patterns, everyProfile(cmd), em)
+	run := app.Compositions(ctx, command, opts, patterns, everyProfile(cmd), em)
 
 	counters := map[string]int{"errors": run.Diags.Len(), "warnings": run.Warnings.Len()}
 	outcomes := compositionOutcomes(run)
@@ -104,7 +123,7 @@ func runComposition(cmd *cobra.Command, command string, source compositionSource
 	if writeErr != nil {
 		outcomes = append(outcomes, OutcomeEnvironment)
 	}
-	outcomes = append(outcomes, step(em, src, run, counters)...)
+	outcomes = append(outcomes, step(ctx, em, src, run, counters)...)
 	outcome := CombinedOutcome(outcomes...)
 
 	em.Emit(events.TypePipelineFinished, events.PipelineFinished{
@@ -158,6 +177,9 @@ func failed(run app.CompositionRun) bool {
 
 // Every problem of the file went out as an error event, and counts as one
 func baselineOutcomes(v app.BaselineVerdict, err error, counters map[string]int) []Outcome {
+	if errors.Is(err, context.Canceled) {
+		return []Outcome{OutcomeEnvironment}
+	}
 	if err != nil {
 		var format app.BaselineFormatError
 		if errors.As(err, &format) {

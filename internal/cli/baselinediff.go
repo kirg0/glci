@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"io"
 	"slices"
 	"strconv"
@@ -25,16 +26,16 @@ func diffBaselineUsage(cmd *cobra.Command, args []string) error {
 }
 
 func runBaselineDiff(cmd *cobra.Command) error {
-	form, err := outputForm(cmd)
+	form, err := screenForm(cmd)
 	if err != nil {
 		return err
 	}
 	plain := linear(form)
 
-	return runComposition(cmd, "diff", revisionSource(cmd), func(em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
+	return runComposition(cmd, "diff", revisionSource(cmd), func(ctx context.Context, em *events.Emitter, src app.BaselineSource, run app.CompositionRun, counters map[string]int) []Outcome {
 		entries := run.Compositions()
 		counters["entries"] = len(entries)
-		verdict, err := app.CompareBaseline(cmd.Context(), src, entries, em)
+		verdict, err := app.CompareBaseline(ctx, src, entries, run.Err, em)
 		if plain && verdict.Compared && verdict.Diffs == 0 {
 			_, _ = io.WriteString(cmd.OutOrStdout(), "no differences from baseline "+strconv.Quote(src.Shown)+"\n")
 		}

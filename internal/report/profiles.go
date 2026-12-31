@@ -17,26 +17,37 @@ func (p *Plain) flushProfiles() {
 	if len(p.profiles) == 0 {
 		return
 	}
-	rows := [][]string{{"NAME", "SOURCE", "REF", "UNSET"}}
-	for _, pr := range p.profiles {
-		rows = append(rows, []string{EscapeControl(pr.Name), EscapeControl(orDash(pr.Source)), EscapeControl(orDash(pr.Ref)), strconv.Itoa(pr.Unset)})
-	}
-	widths := make([]int, len(rows[0]))
+	heading, rows := ProfileTable(p.profiles)
+	p.write(p.out, heading)
 	for _, row := range rows {
+		p.write(p.out, row)
+	}
+	p.profiles = nil
+}
+
+func ProfileTable(list []events.ProfileListed) (heading string, rows []string) {
+	cells := [][]string{{"NAME", "SOURCE", "REF", "UNSET"}}
+	for _, pr := range list {
+		cells = append(cells, []string{EscapeControl(pr.Name), EscapeControl(orDash(pr.Source)), EscapeControl(orDash(pr.Ref)), strconv.Itoa(pr.Unset)})
+	}
+	widths := make([]int, len(cells[0]))
+	for _, row := range cells {
 		for i, cell := range row {
 			widths[i] = max(widths[i], width(cell))
 		}
 	}
 	last := len(widths) - 1
-	for _, row := range rows {
+	lines := make([]string, 0, len(cells))
+	for _, row := range cells {
 		var b strings.Builder
 		for i, cell := range row[:last] {
 			b.WriteString(pad(cell, widths[i]) + "  ")
 		}
 		b.WriteString(row[last])
-		p.write(p.out, b.String())
+		lines = append(lines, b.String())
 	}
-	p.profiles = nil
+
+	return lines[0], lines[1:]
 }
 
 func orDash(s string) string {

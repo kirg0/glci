@@ -10,8 +10,11 @@ which change needs a major, minor or patch release, is described in
 
 ### Changed
 
-- `glci tree` in a terminal opens the pipeline tree full screen. `--output plain` prints it as
-  before, and outside a terminal nothing changes.
+- `glci tree`, `glci profiles` and `glci diff --baseline` in a terminal open full screen: the
+  pipeline tree, the list of profiles, the differences from the baseline. `--output plain` prints
+  them as before, and outside a terminal nothing changes.
+- The Profiles screen of a run without profiles, such as `glci check`, shows its jobs in one column.
+  Until now it waited for profiles that never came.
 - The Checks screen of `glci matrix` and `glci diff` shows the profile selected on the Profiles
   screen. Until now the output of all profiles was mixed together. When only other profiles have
   some of the diagnostics, the screen says which profiles and how many.
@@ -23,6 +26,9 @@ which change needs a major, minor or patch release, is described in
   screen opens. Until now an empty screen opened first and stayed until you closed it.
 - The Tree, Job and Profiles screens no longer wait for data after a run that failed without it. They
   say that the diagnostics are on the Checks screen, or which command shows the details of a job.
+- A canceled `glci diff --baseline`, `glci baseline check` or `glci check --check-baseline` is not
+  compared with the baseline. Canceled between two fixtures, it listed the jobs of the fixtures that
+  had not run as missing.
 - `var.shadow` and `var.empty` name the place of a variable from `--var` once: `in --var`, not
   `in --var --var`.
 - After an internal error, the closing `error` and `pipeline_finished` events have the same `ts` on

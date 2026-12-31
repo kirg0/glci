@@ -135,7 +135,7 @@ func (t treeScreen) lines(width int) []string {
 	case p == nil:
 		return []string{t.absent()}
 	case !p.Created:
-		return []string{"the pipeline was not created"}
+		return []string{notCreated}
 	}
 	text := strings.TrimSuffix(tree.RenderWithHidden(*p, t.hidden, t.graphShown(width), width, t.letters, t.depth), "\n")
 	if block := tree.RenderDownstream(*p, t.letters, t.depth); block != "" {
@@ -156,7 +156,7 @@ func (t treeScreen) absent() string {
 	case runFailed:
 		return nothingToShow
 	case runSucceeded:
-		return "this command resolves no pipeline"
+		return resolvesNothing
 	default:
 		return "waiting for the pipeline"
 	}

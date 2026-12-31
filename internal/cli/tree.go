@@ -40,9 +40,10 @@ func runTree(cmd *cobra.Command, _ []string) (err error) {
 	}
 	defer junit.discard()
 
+	ctx := screen.runContext(cmd)
 	run := func() error {
-		return runChecked(cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, error) {
-			return app.Tree(screen.runContext(cmd), opts, flags.check, em)
+		return runChecked(ctx, cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, error) {
+			return app.Tree(ctx, opts, flags.check, em)
 		})
 	}
 	if screen == nil {

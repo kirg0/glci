@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"maps"
@@ -83,12 +84,12 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		}
 		defer junit.discard()
 		if patterns == nil && opts.Files == nil && !app.HasConfiguredFixtures(ctx, opts) {
-			return runChecked(cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, error) {
+			return runChecked(ctx, cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, error) {
 				return app.Check(ctx, opts, flags, term, em)
 			})
 		}
 
-		return runFixtures(cmd, sink, junit, src, func(em *events.Emitter) app.CheckSuite {
+		return runFixtures(ctx, cmd, sink, junit, src, func(em *events.Emitter) app.CheckSuite {
 			return app.CheckFixtures(ctx, opts, flags, patterns, term, em)
 		})
 	}
@@ -278,19 +279,6 @@ func fixturesFlag(cmd *cobra.Command) ([]string, error) {
 	return nonEmptyArrayFlag(cmd, "fixtures", "a glob of consumer fixtures")
 }
 
-func checkSink(cmd *cobra.Command) (events.Sink, *streamFile, error) {
-	form, err := outputForm(cmd)
-	if err != nil {
-		return nil, nil, err
-	}
-	sink, err := checklistSink(cmd, form)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return withStreamFile(cmd, sink)
-}
-
 // Plain is the checklist alone, without the job listing report.Plain prints for list; the stream keeps every event
 func checklistSink(cmd *cobra.Command, form string) (events.Sink, error) {
 	sink, err := sinkFor(cmd, form, cmd.OutOrStdout())
@@ -339,8 +327,8 @@ func (s withoutResolved) Emit(ev events.Event) {
 	s.next.Emit(ev)
 }
 
-func runChecked(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, error)) error {
-	return runCheckedWith(cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
+func runChecked(ctx context.Context, cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, error)) error {
+	return runCheckedWith(ctx, cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
 		res, err := run(em)
 
 		return res, checkedExtra{}, err
@@ -352,14 +340,14 @@ type checkedExtra struct {
 	testSuites []report.JobSuite
 }
 
-func runCheckedWith(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, checkedExtra, error)) error {
+func runCheckedWith(ctx context.Context, cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, checkedExtra, error)) error {
 	em := events.NewEmitter(events.Tee(sink, junit.sink()), nil)
 
 	started := time.Now()
 	res, extra, runErr := run(em)
 
 	explainErr := writeExplain(cmd, res.Explain)
-	verdict, cmpErr := app.CompareBaseline(cmd.Context(), src, res.Compositions(), em)
+	verdict, cmpErr := app.CompareBaseline(ctx, src, res.Compositions(), runErr, em)
 	junit.addJobSuites(extra.testSuites)
 	writeErr := errors.Join(explainErr, junit.write(app.CheckResultCrossesAsked(res.FailOn, res.Asked), app.BaselineDiffDrifts(verdict), res.Mask))
 
@@ -431,7 +419,7 @@ func checksFailed(res app.CheckResult) int {
 // One pipeline_finished for the whole set: counters summed, the code folded over every section, SPEC §4.3.
 // jobs and stages are per profile and do not add up across sections; sections is reported instead.
 // With no section the set never started, and the counters are those of a run without fixtures, SPEC §4.4
-func runFixtures(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) app.CheckSuite) error {
+func runFixtures(ctx context.Context, cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) app.CheckSuite) error {
 	em := events.NewEmitter(events.Tee(sink, junit.sink()), nil)
 
 	started := time.Now()
@@ -465,7 +453,7 @@ func runFixtures(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app
 		counters["errors"] += sub["errors"]
 		counters["warnings"] += sub["warnings"]
 	}
-	verdict, cmpErr := app.CompareBaseline(cmd.Context(), src, suite.Compositions(), em)
+	verdict, cmpErr := app.CompareBaseline(ctx, src, suite.Compositions(), suite.Err, em)
 	writeErr = errors.Join(writeErr, junit.write(app.CheckResultCrossesAsked(suite.FailOn(), suite.Asked()), app.BaselineDiffDrifts(verdict), suite.Mask()))
 	if writeErr != nil {
 		outcomes = append(outcomes, OutcomeEnvironment)

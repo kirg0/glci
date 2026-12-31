@@ -174,20 +174,3 @@ func TestProfilesTUIUsageErrorsAreCode3BeforeTheScreen(t *testing.T) {
 		}
 	}
 }
-
-func TestBareProfilesStillRefusesTheTUIOnATerminal(t *testing.T) {
-	t.Parallel()
-
-	dir := profileScreenDir(t)
-	got := runCLIWithScreen(t, profileScreenArgs("profiles", dir, "--output", "tui"), true, refuseScreen(t))
-
-	if got.code != 3 {
-		t.Errorf("why: ADR-0286 D1: bare profiles has no screen yet\nexit code = %d, want 3\nstderr: %q", got.code, got.stderr)
-	}
-	if want := "glci: --output \"tui\" is not implemented in this release\n"; got.stderr != want {
-		t.Errorf("why: ADR-0286 D1\nstderr = %q, want %q", got.stderr, want)
-	}
-	if got.stdout != "" {
-		t.Errorf("stdout = %q, want nothing", got.stdout)
-	}
-}

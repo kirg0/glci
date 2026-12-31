@@ -51,7 +51,7 @@ func TestScreensSayWhyNothingCame(t *testing.T) {
 		{name: "tree, the next run", screen: "tree", events: []events.Event{reEnd("failed"), reRun("check")}, want: waiting["tree"], why: "run_started brings the waiting back"},
 
 		{name: "profiles, failed", screen: "profiles", events: []events.Event{reRun("matrix"), reEnd("failed")}, want: reNothing, why: "ADR-0466"},
-		{name: "profiles, success", screen: "profiles", events: []events.Event{reRun("check"), reEnd("success")}, want: waiting["profiles"], why: "unchanged in this phase"},
+		{name: "profiles, success", screen: "profiles", events: []events.Event{reRun("check"), reEnd("success")}, want: reNoPipeline, why: "no pipeline, no profile and no fixture"},
 		{name: "profiles, the next run", screen: "profiles", events: []events.Event{reEnd("failed"), reRun("matrix")}, want: waiting["profiles"], why: "run_started brings the waiting back"},
 
 		{name: "job, running", screen: "job", events: []events.Event{reRun("show")}, want: waiting["job"], why: "no end yet"},

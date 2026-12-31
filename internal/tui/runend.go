@@ -2,7 +2,11 @@ package tui
 
 import "github.com/kirg0/glci/internal/events"
 
-const nothingToShow = "nothing to show: the diagnostics are on the Checks screen"
+const (
+	nothingToShow   = "nothing to show: the diagnostics are on the Checks screen"
+	resolvesNothing = "this command resolves no pipeline"
+	notCreated      = "the pipeline was not created"
+)
 
 type runEnd int
 

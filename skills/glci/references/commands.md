@@ -21,6 +21,7 @@ command from the table below first. `glci --version` prints the version and runs
 | `glci vars` | the pipeline variables, whether each is defined and where it comes from | 0, 2, 3 |
 | `glci baseline write` | record the composition baseline | 0, 2, 3 |
 | `glci baseline check` | compare the composition against a baseline | 0, 2, 3, 6 |
+| `glci profiles` | the same list as `glci profiles list`; in a terminal, on the Profiles screen | 0, 3, 5 |
 | `glci profiles list` | the profiles of `.glci/config.yml`: name, source, ref, number of variables | 0, 3, 5 |
 | `glci profiles suggest` | generate profiles that cover the branches of `rules`, as YAML on stdout | 0, 2, 3 |
 | `glci includes list` | every include: source, strategy, status, date of the cached copy | 0, 2, 3, 5 |
@@ -87,7 +88,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
 | `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
-| `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
+| `glci profiles`, `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 ### Project and input
 

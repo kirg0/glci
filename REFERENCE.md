@@ -40,6 +40,7 @@ is not in the pipeline stops `run` with code 3 before any job starts.
 | `glci vars` | the pipeline variables, whether each is defined and where it comes from | 0, 2, 3 |
 | `glci baseline write` | record the composition baseline | 0, 2, 3 |
 | `glci baseline check` | compare the composition against a baseline | 0, 2, 3, 6 |
+| `glci profiles` | the same list as `glci profiles list`; in a terminal, on the Profiles screen | 0, 3, 5 |
 | `glci profiles list` | the profiles of `.glci/config.yml`: name, source, ref, number of variables | 0, 3, 5 |
 | `glci profiles suggest` | generate profiles that cover the branches of `rules`, as YAML on stdout | 0, 2, 3 |
 | `glci includes list` | every include: source, strategy, status, date of the cached copy | 0, 2, 3, 5 |
@@ -96,7 +97,7 @@ refuse flags that make no sense for them, with code 3 and
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
 | `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
-| `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
+| `glci profiles`, `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 A command line error (an unknown flag, a bad value, an empty value where one is needed) is
 code 3.
@@ -720,7 +721,8 @@ Every line wraps the data of one event:
 - A cancelled run (Ctrl-C, SIGTERM, `q`) ends with an `error` whose `code` is empty and whose
   message is `canceled`, then `pipeline_finished` with `failed` and exit code 3. Checks that
   finished come as `check_result`, but `checks_finished` does not come. An interrupted job
-  attempt ends with a `canceled` `job_finished`; jobs that had not started give no events.
+  attempt ends with a `canceled` `job_finished`; jobs that had not started give no events. A
+  cancelled run is not compared with a baseline: no `baseline_diff` comes.
 - An internal error after `run_started` ends the stream with an `error` whose `code` is empty
   and whose message starts with `internal error:`, then `pipeline_finished` with `failed`, exit
   code 5 and empty `counters`. An internal error before `run_started` leaves the stream empty.
@@ -740,7 +742,7 @@ Every line wraps the data of one event:
 | `hidden_job_listed` | `list`, `tree`, `check` and `run` with `--as-template`: after `pipeline_resolved`, one per hidden job, by name | no |
 | `job_shown` | `glci show`: after `pipeline_resolved`, one per instance of the job | yes |
 | `variable_listed` | `glci vars`: one per variable, by name | yes |
-| `profile_listed` | `glci profiles list`: one per profile, in the order of the set | yes |
+| `profile_listed` | `glci profiles` and `glci profiles list`: one per profile, in the order of the set | yes |
 | `profile_suggested` | `glci profiles suggest`: one per suggested profile, in the order of choice | yes |
 | `branch_uncovered` | `glci profiles suggest`: after `profile_suggested`, one per branch that no suggested profile covers | yes |
 | `profile_diff` | `glci diff A B`: once, after the events of both profiles, when both resolved | yes |
@@ -766,7 +768,7 @@ people" means the value may change in any release.
 |---|---|---|
 | `version` | string | the version of `glci` |
 | `command` | string | the command, with its subcommand, such as `check` or `baseline write` |
-| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci matrix`, `glci diff`, `glci clean`, `glci secrets` and `glci includes pin` |
+| `profile` | string | the profile of the run: the name of a profile from `profiles:`; `default` without `--source` and `--ref`; otherwise `src=<source>,ref=<ref>`, followed by `,tag` and `,prot` when they apply. Empty in `glci profiles`, `glci matrix`, `glci diff A B`, `glci clean`, `glci secrets` and `glci includes pin`, and in `glci diff --baseline` and `glci baseline` over several profiles without fixtures |
 | `config_hash` | string | SHA-256 in hex of the configuration file that was read; empty when no single file was read, as with a glob or several files in `-f` |
 
 #### `fixture_started`
