@@ -8,6 +8,8 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-31
+
 ### Added
 
 - `check_started` in the `glci.v1` stream: the check that the run is waiting for. Like
@@ -433,7 +435,8 @@ which change needs a major, minor or patch release, is described in
 - Release archives for Linux, macOS and Windows on amd64 and arm64, a container image for
   `linux/amd64` and `linux/arm64`, a Homebrew formula and a Scoop manifest.
 
-[Unreleased]: https://github.com/kirg0/glci/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/kirg0/glci/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/kirg0/glci/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/kirg0/glci/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/kirg0/glci/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kirg0/glci/compare/v1.1.1...v1.2.0
