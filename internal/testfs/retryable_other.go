@@ -2,6 +2,6 @@
 
 package testfs
 
-func isDirNotEmpty(error) bool {
+func isRetryable(error) bool {
 	return false
 }

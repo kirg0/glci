@@ -487,9 +487,7 @@ func icacheDamages() []icacheDamage {
 			icacheEditEntry(t, dir, func(m map[string]any) { m["fetched_at"] = "zzz" })
 		}},
 		{name: "body is missing", rewrites: true, damage: func(t *testing.T, dir string, _ icacheFetch) {
-			if err := os.Remove(icacheOnly(t, dir, "blobs")); err != nil {
-				t.Fatal(err)
-			}
+			testfs.Remove(t, icacheOnly(t, dir, "blobs"))
 		}},
 		{name: "body is replaced", rewrites: true, damage: func(t *testing.T, dir string, _ icacheFetch) {
 			writeIcache(t, icacheOnly(t, dir, "blobs"), "zzz_tampered:\n  script: [echo zzz]\n")
@@ -500,18 +498,14 @@ func icacheDamages() []icacheDamage {
 		}},
 		{name: "entry is a directory", damage: func(t *testing.T, dir string, _ icacheFetch) {
 			path := icacheOnly(t, dir, "entries")
-			if err := os.Remove(path); err != nil {
-				t.Fatal(err)
-			}
+			testfs.Remove(t, path)
 			if err := os.Mkdir(path, 0o700); err != nil {
 				t.Fatal(err)
 			}
 		}},
 		{name: "body is a directory", damage: func(t *testing.T, dir string, _ icacheFetch) {
 			path := icacheOnly(t, dir, "blobs")
-			if err := os.Remove(path); err != nil {
-				t.Fatal(err)
-			}
+			testfs.Remove(t, path)
 			if err := os.Mkdir(path, 0o700); err != nil {
 				t.Fatal(err)
 			}
@@ -519,9 +513,7 @@ func icacheDamages() []icacheDamage {
 		{name: "body is a symlink to a file of the same content", rewrites: true, damage: func(t *testing.T, dir string, _ icacheFetch) {
 			path := icacheOnly(t, dir, "blobs")
 			writeIcache(t, icacheOutside(dir), icacheBody)
-			if err := os.Remove(path); err != nil {
-				t.Fatal(err)
-			}
+			testfs.Remove(t, path)
 			if err := os.Symlink(icacheOutside(dir), path); err != nil {
 				t.Skipf("os.Symlink: %v; the case is obligatory in the Linux job of CI", err)
 			}

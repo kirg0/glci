@@ -3,8 +3,11 @@ package testfs
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -73,6 +76,63 @@ func TestRemoveAllGivesUpAtTheDeadline(t *testing.T) {
 	}
 	if f.calls != 6 {
 		t.Errorf("remove called %d times, want 6: one at each 10 ms step up to the deadline", f.calls)
+	}
+}
+
+func TestSettlingWaitsForAForeignFileToGo(t *testing.T) {
+	t.Parallel()
+
+	foreign := map[string]bool{"kept": true, "FOREIGN.tmp": true}
+	tests := []struct {
+		name  string
+		lists []map[string]bool
+		fails bool
+	}{
+		{name: "nothing left", lists: []map[string]bool{{"kept": true}}},
+		{name: "gone at the third look", lists: []map[string]bool{foreign, foreign, {"kept": true}}},
+		{name: "a kept file may go too", lists: []map[string]bool{{}}},
+		{name: "never gone", lists: slices.Repeat([]map[string]bool{foreign}, 6), fails: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var clock time.Time
+			looks := 0
+			s := settling{
+				names: func() (map[string]bool, error) {
+					looks++
+
+					return maps.Clone(tc.lists[looks-1]), nil
+				},
+				now:   func() time.Time { return clock },
+				sleep: func(d time.Duration) { clock = clock.Add(d) },
+			}
+			err := s.wait(map[string]bool{"kept": true}, clock.Add(50*time.Millisecond))
+			if tc.fails != (err != nil) || tc.fails && !strings.Contains(err.Error(), "FOREIGN.tmp") {
+				t.Errorf("wait = %v, want an error naming the file: %v", err, tc.fails)
+			}
+			if looks != len(tc.lists) {
+				t.Errorf("looked %d times, want %d", looks, len(tc.lists))
+			}
+		})
+	}
+}
+
+func TestRemoveLeavesTheOtherFiles(t *testing.T) {
+	t.Parallel()
+
+	dir := TempDir(t)
+	for _, name := range []string{"gone", "kept"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	Remove(t, filepath.Join(dir, "gone"))
+
+	got, err := names(dir)
+	if err != nil || len(got) != 1 || !got["kept"] {
+		t.Errorf("names = %v, %v; want kept alone", got, err)
 	}
 }
 
