@@ -132,6 +132,10 @@ func TestEmitChecksOverTheRegistryWritesNDJSON(t *testing.T) {
 		t.Fatalf("Run = %v", err)
 	}
 
+	for i := range outcomes {
+		outcomes[i].Result.Duration = 0
+	}
+
 	var buf strings.Builder
 	app.EmitMaskedChecks(emitter(events.NewNDJSON(&buf)), outcomes, nil)
 	lines := strings.Split(strings.TrimSuffix(buf.String(), "\n"), "\n")
