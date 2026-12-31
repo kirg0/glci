@@ -230,7 +230,7 @@ func userChain(c vars.Collection) []vars.Var {
 }
 
 func chainWhere(v vars.Var) string {
-	if v.Origin == "" {
+	if v.Origin == "" || v.Origin == v.Level.String() {
 		return v.Level.String()
 	}
 

@@ -66,7 +66,7 @@ func TestCheckTUIJUnitIsTheReportOfTheLastRecheck(t *testing.T) {
 		_, src := readJUnit(t, path)
 
 		// A session answer is named session where --var is named --var
-		text := strings.ReplaceAll(junitMachine.ReplaceAllString(string(src), `$1=X`), "in --var session", "in --var --var")
+		text := strings.ReplaceAll(junitMachine.ReplaceAllString(string(src), `$1=X`), "in --var session", "in --var")
 
 		return withoutFreeSpace(text)
 	}

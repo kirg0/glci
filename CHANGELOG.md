@@ -23,6 +23,8 @@ which change needs a major, minor or patch release, is described in
   screen opens. Until now an empty screen opened first and stayed until you closed it.
 - The Tree, Job and Profiles screens no longer wait for data after a run that failed without it. They
   say that the diagnostics are on the Checks screen, or which command shows the details of a job.
+- `var.shadow` and `var.empty` name the place of a variable from `--var` once: `in --var`, not
+  `in --var --var`.
 - After an internal error, the closing `error` and `pipeline_finished` events have the same `ts` on
   stdout and in the `--json` file. The two could differ by a second.
 

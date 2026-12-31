@@ -709,6 +709,18 @@
     - at: ""
       text: CI_COMMIT_REF_NAME shadows the predefined variable, in --var
 
+- name: shadow by a variable whose origin is the flag itself
+  check: var.shadow
+  why: the command line sets both the level and the origin of --var, and the place is named once
+  chain:
+    - {name: CI_COMMIT_REF_NAME, value: mine, level: --var, origin: --var}
+  status: fail
+  reason: none
+  detail: CI_COMMIT_REF_NAME shadows the predefined variable, in --var
+  long:
+    - at: ""
+      text: CI_COMMIT_REF_NAME shadows the predefined variable, in --var
+
 - name: shadow names the runner sets after the job variables
   check: var.shadow
   why: the runner writes five names after the job variables; CI_SHARED_ENVIRONMENT it does not set for a container of its own, so that one is an ordinary shadow
