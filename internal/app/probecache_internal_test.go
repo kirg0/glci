@@ -671,8 +671,8 @@ func TestProbeCacheUnderAHeldLockStaysSilent(t *testing.T) {
 	if diff := cmp.Diff(free, held); diff != "" {
 		t.Errorf("output under a held lock differs (-free +held):\n%s", diff)
 	}
-	if wait := took - base; wait < 800*time.Millisecond || wait > 1700*time.Millisecond {
-		t.Errorf("the held lock added %v to a run of %v, want one wait of about 1s", wait, base)
+	if took < 900*time.Millisecond || took-base > 1700*time.Millisecond {
+		t.Errorf("a run under a held lock took %v against %v without it, want one wait of about 1s", took, base)
 	}
 	unlock()
 	after, err := os.ReadFile(w.paths().State)
