@@ -136,9 +136,9 @@ func watchStream(cmd *cobra.Command, sink events.Sink, file *streamFile) events.
 func (o *openStreams) internalError(v any) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	took := time.Since(o.start)
+	now := time.Now()
 	for _, w := range o.watched {
-		w.internalError(v, took)
+		w.internalError(v, now, now.Sub(o.start))
 	}
 }
 
@@ -186,13 +186,13 @@ func (w *watchedStream) ended() bool {
 }
 
 // Without run_started the profile and the config hash are unknown, so the stream is left as it is
-func (w *watchedStream) internalError(v any, took time.Duration) {
+func (w *watchedStream) internalError(v any, now time.Time, took time.Duration) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if !w.started || w.finished {
 		return
 	}
-	em := events.NewEmitter(w.sink, nil)
+	em := events.NewEmitter(w.sink, func() time.Time { return now })
 	em.Emit(events.TypeError, events.Error{Message: fmt.Sprintf("internal error: %v", v)})
 	em.Emit(events.TypePipelineFinished, events.PipelineFinished{
 		Status:     statusOf(OutcomeSecretStore),

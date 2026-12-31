@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/cobra"
@@ -248,6 +249,31 @@ func TestExecuteClosesTheStreamOnAPanic(t *testing.T) {
 				t.Errorf("why: %s\nthe file and stdout differ:\nfile   %q\nstdout %q", tt.why, streams["file"], streams["stdout"])
 			}
 		})
+	}
+}
+
+type slowSink struct{ got []events.Event }
+
+func (s *slowSink) Emit(ev events.Event) {
+	time.Sleep(2 * time.Millisecond)
+	s.got = append(s.got, ev)
+}
+
+func TestInternalErrorHasOneTimeInEveryStream(t *testing.T) {
+	t.Parallel()
+
+	first, second := &slowSink{}, &slowSink{}
+	open := &openStreams{start: time.Now(), watched: []*watchedStream{
+		{sink: first, started: true},
+		{sink: second, started: true},
+	}}
+	open.internalError("zzz broken invariant")
+
+	if len(first.got) != 2 {
+		t.Fatalf("the first stream got %d events, want error and pipeline_finished", len(first.got))
+	}
+	if diff := cmp.Diff(first.got, second.got); diff != "" {
+		t.Errorf("the streams differ (-first +second):\n%s", diff)
 	}
 }
 
