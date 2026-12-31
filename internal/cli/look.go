@@ -90,8 +90,8 @@ func screenable(w io.Writer) bool {
 // Plain under --explain too: the alt screen would swallow its trace on stderr
 func screenForm(cmd *cobra.Command) (string, error) {
 	form, err := outputForm(cmd)
-	if err != nil {
-		return "", err
+	if err != nil || !hasScreen(cmd) {
+		return form, err
 	}
 	explain, err := cmd.Flags().GetBool("explain")
 	if err != nil {

@@ -19,6 +19,8 @@ type treeScreen struct {
 	byProfile map[string]*events.PipelineResolved
 	selected  *profileSelectedMsg
 	skipped   []string
+	hidden    []string
+	end       runEnd
 	graph     bool
 	letters   bool
 	depth     report.ColorDepth
@@ -56,12 +58,17 @@ func (t treeScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		}
 		t.offset = min(t.offset, t.lastTop(t.height))
 	case eventMsg:
+		t.end = t.end.after(msg.Event)
 		switch msg.Type {
 		case events.TypeRunStarted:
 			t.skipped = nil
 		case events.TypeError:
 			if e, ok := msg.Data.(events.Error); ok && e.Code == check.IncSkipped.String() {
 				t.skipped = append(t.skipped, e.Message)
+			}
+		case events.TypeHiddenJobListed:
+			if h, ok := msg.Data.(events.HiddenJobListed); ok {
+				t.hidden = append(t.hidden, h.Name)
 			}
 		}
 		if msg.Type != events.TypePipelineResolved {
@@ -92,7 +99,7 @@ func (t treeScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (t *treeScreen) resolved(p events.PipelineResolved) {
-	t.pipeline = &p
+	t.pipeline, t.hidden = &p, nil
 	if p.Profile != "" {
 		if t.byProfile == nil {
 			t.byProfile = map[string]*events.PipelineResolved{}
@@ -126,17 +133,11 @@ func (t treeScreen) lines(width int) []string {
 	case p == nil && t.selected != nil && t.selected.failed:
 		return []string{"profile " + strconv.Quote(t.selected.name) + " failed to resolve"}
 	case p == nil:
-		return []string{"waiting for the pipeline"}
+		return []string{t.absent()}
 	case !p.Created:
 		return []string{"the pipeline was not created"}
 	}
-	var text string
-	if t.graphShown(width) {
-		text = tree.RenderGraphColored(*p, t.letters, t.depth)
-	} else {
-		text = tree.RenderStagesColored(*p, nil, width, t.letters, t.depth)
-	}
-	text = strings.TrimSuffix(text, "\n")
+	text := strings.TrimSuffix(tree.RenderWithHidden(*p, t.hidden, t.graphShown(width), width, t.letters, t.depth), "\n")
 	if block := tree.RenderDownstream(*p, t.letters, t.depth); block != "" {
 		text = strings.TrimPrefix(text+"\n"+block, "\n")
 	}
@@ -148,6 +149,17 @@ func (t treeScreen) lines(width int) []string {
 	}
 
 	return strings.Split(text, "\n")
+}
+
+func (t treeScreen) absent() string {
+	switch t.end {
+	case runFailed:
+		return nothingToShow
+	case runSucceeded:
+		return "this command resolves no pipeline"
+	default:
+		return "waiting for the pipeline"
+	}
 }
 
 func (t treeScreen) graphShown(width int) bool {

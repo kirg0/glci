@@ -46,6 +46,12 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	opened, err := junitReport(cmd, "check")
+	if err != nil {
+		return err
+	}
+	defer opened.discard()
+	nextReport := junitReports(cmd, "check", opened)
 
 	ctx := screen.runContext(cmd)
 	term := app.StdTerminal(ctx)
@@ -71,13 +77,18 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		flags.RestrictStore = slices.ContainsFunc(answers, func(a tui.Answer) bool {
 			return a.Store == events.StoreSecrets && a.Field == app.SecretsPermsField && a.Value == tui.ActionApply
 		})
+		junit, err := nextReport()
+		if err != nil {
+			return err
+		}
+		defer junit.discard()
 		if patterns == nil && opts.Files == nil && !app.HasConfiguredFixtures(ctx, opts) {
-			return runChecked(cmd, "check", sink, src, func(em *events.Emitter) (app.CheckResult, error) {
+			return runChecked(cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, error) {
 				return app.Check(ctx, opts, flags, term, em)
 			})
 		}
 
-		return runFixtures(cmd, sink, src, func(em *events.Emitter) app.CheckSuite {
+		return runFixtures(cmd, sink, junit, src, func(em *events.Emitter) app.CheckSuite {
 			return app.CheckFixtures(ctx, opts, flags, patterns, term, em)
 		})
 	}
@@ -328,8 +339,8 @@ func (s withoutResolved) Emit(ev events.Event) {
 	s.next.Emit(ev)
 }
 
-func runChecked(cmd *cobra.Command, command string, sink events.Sink, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, error)) error {
-	return runCheckedWith(cmd, command, sink, src, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
+func runChecked(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, error)) error {
+	return runCheckedWith(cmd, sink, junit, src, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
 		res, err := run(em)
 
 		return res, checkedExtra{}, err
@@ -341,12 +352,7 @@ type checkedExtra struct {
 	testSuites []report.JobSuite
 }
 
-func runCheckedWith(cmd *cobra.Command, command string, sink events.Sink, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, checkedExtra, error)) error {
-	junit, err := junitReport(cmd, command)
-	if err != nil {
-		return err
-	}
-	defer junit.discard()
+func runCheckedWith(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) (app.CheckResult, checkedExtra, error)) error {
 	em := events.NewEmitter(events.Tee(sink, junit.sink()), nil)
 
 	started := time.Now()
@@ -425,12 +431,7 @@ func checksFailed(res app.CheckResult) int {
 // One pipeline_finished for the whole set: counters summed, the code folded over every section, SPEC §4.3.
 // jobs and stages are per profile and do not add up across sections; sections is reported instead.
 // With no section the set never started, and the counters are those of a run without fixtures, SPEC §4.4
-func runFixtures(cmd *cobra.Command, sink events.Sink, src app.BaselineSource, run func(*events.Emitter) app.CheckSuite) error {
-	junit, err := junitReport(cmd, "check")
-	if err != nil {
-		return err
-	}
-	defer junit.discard()
+func runFixtures(cmd *cobra.Command, sink events.Sink, junit *junitFile, src app.BaselineSource, run func(*events.Emitter) app.CheckSuite) error {
 	em := events.NewEmitter(events.Tee(sink, junit.sink()), nil)
 
 	started := time.Now()

@@ -34,7 +34,8 @@ func runMatrix(cmd *cobra.Command, args []string) (err error) {
 		names = []string{opts.Profile}
 	}
 
-	if err := refuseUndefinedProfiles(cmd, opts, names); err != nil {
+	opts.Config = app.ReadConfig(cmd.Context(), opts)
+	if err := refuseUndefinedProfiles(cmd, opts.Config, names); err != nil {
 		return err
 	}
 
@@ -116,12 +117,12 @@ func matrixSink(cmd *cobra.Command) (events.Sink, *streamFile, *screenRun, error
 }
 
 // The screen would swallow the refusal on stderr, ADR-0286 D1; plain output reports it from the run as before
-func refuseUndefinedProfiles(cmd *cobra.Command, opts app.LintOptions, names []string) error {
+func refuseUndefinedProfiles(cmd *cobra.Command, conf *app.ConfigSnapshot, names []string) error {
 	form, err := screenForm(cmd)
 	if err != nil || form != "tui" {
 		return err
 	}
-	missing := app.UndefinedProfiles(cmd.Context(), opts, names)
+	missing := conf.Undefined(names)
 	if missing.IsEmpty() {
 		return nil
 	}

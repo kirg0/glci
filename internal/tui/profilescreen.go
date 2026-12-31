@@ -35,7 +35,7 @@ type profileEntry struct {
 
 type profilesScreen struct {
 	profiles []profileEntry
-	finished bool
+	end      runEnd
 	active   int
 	cursor   int
 	view     profilesView
@@ -98,6 +98,7 @@ func (s profilesScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (s *profilesScreen) event(ev events.Event) {
+	s.end = s.end.after(ev)
 	switch data := ev.Data.(type) {
 	case events.ProfileStarted:
 		s.started(data.Profile)
@@ -111,8 +112,6 @@ func (s *profilesScreen) event(ev events.Event) {
 		if data != nil {
 			s.resolved(*data)
 		}
-	case events.PipelineFinished, *events.PipelineFinished:
-		s.finished = true
 	}
 }
 
@@ -197,7 +196,7 @@ func (s profilesScreen) selection() (profileSelectedMsg, bool) {
 
 // Not from error events, which carry warnings as well: a failed profile emits no pipeline_resolved, and the next profile_started or the end of the run settles it
 func (s profilesScreen) failed(i int) bool {
-	return s.profiles[i].resolved == nil && (s.finished || i < len(s.profiles)-1)
+	return s.profiles[i].resolved == nil && (s.end != runOpen || i < len(s.profiles)-1)
 }
 
 func (s profilesScreen) settled(i int) bool {
@@ -206,6 +205,10 @@ func (s profilesScreen) settled(i int) bool {
 
 func (s profilesScreen) header() string {
 	if len(s.profiles) == 0 {
+		if s.end == runFailed {
+			return nothingToShow
+		}
+
 		return "waiting for profiles…"
 	}
 	plain := matrixStyleFor(s.letters)

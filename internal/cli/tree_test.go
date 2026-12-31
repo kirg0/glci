@@ -254,37 +254,6 @@ func TestTreeHonoursChecksSkip(t *testing.T) {
 	}
 }
 
-func TestTreeRefusesTheCheckFlagsItDoesNotHonour(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		extra  []string
-		stderr string
-	}{
-		{name: "the TUI", extra: []string{"--output", "tui"}, stderr: "glci: --output \"tui\" is not implemented in this release\n"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			dir := treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig})
-			got := runCLI(t, treeArgs(dir, tt.extra...))
-
-			if got.code != 3 {
-				t.Errorf("exit code = %d, want 3", got.code)
-			}
-			if got.stderr != tt.stderr {
-				t.Errorf("stderr = %q, want %q", got.stderr, tt.stderr)
-			}
-			if got.stdout != "" {
-				t.Errorf("stdout = %q, want nothing; the run never started", got.stdout)
-			}
-		})
-	}
-}
-
 const treeUnknownKeyConfig = "stages: [build, test]\ncompile:\n  stage: build\n  script: [make]\n  zzz_unknown: kept\nunit:\n  stage: test\n  script: [make test]\n"
 
 func TestTreeExitCodeFollowsTheFailOnThreshold(t *testing.T) {

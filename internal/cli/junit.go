@@ -30,6 +30,21 @@ func junitReport(cmd *cobra.Command, command string) (*junitFile, error) {
 	return &junitFile{report: report.NewJUnit(command), file: file}, nil
 }
 
+// Each recheck writes the report anew, so it keeps the last run
+func junitReports(cmd *cobra.Command, command string, opened *junitFile) func() (*junitFile, error) {
+	taken := false
+
+	return func() (*junitFile, error) {
+		if !taken {
+			taken = true
+
+			return opened, nil
+		}
+
+		return junitReport(cmd, command)
+	}
+}
+
 // A nil *report.JUnit in the Sink interface is not nil, and events.Tee drops only nil interfaces
 func (j *junitFile) sink() events.Sink {
 	if j == nil {

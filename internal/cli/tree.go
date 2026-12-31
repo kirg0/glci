@@ -10,6 +10,7 @@ import (
 	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/tui"
 	"github.com/kirg0/glci/internal/tui/tree"
 )
 
@@ -24,7 +25,7 @@ func runTree(cmd *cobra.Command, _ []string) (err error) {
 		return err
 	}
 
-	sink, stages, stream, err := treeSink(cmd, flags.graph)
+	sink, stages, stream, screen, err := treeSink(cmd, flags.graph)
 	if err != nil {
 		return err
 	}
@@ -33,35 +34,56 @@ func runTree(cmd *cobra.Command, _ []string) (err error) {
 		opts.OnSkipped = stages.setSkipped
 	}
 	defer func() { err = stream.finish(err) }()
+	junit, err := junitReport(cmd, "tree")
+	if err != nil {
+		return err
+	}
+	defer junit.discard()
 
-	return runChecked(cmd, "tree", sink, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, error) {
-		return app.Tree(cmd.Context(), opts, flags.check, em)
-	})
+	run := func() error {
+		return runChecked(cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, error) {
+			return app.Tree(screen.runContext(cmd), opts, flags.check, em)
+		})
+	}
+	if screen == nil {
+		return run()
+	}
+
+	return screen.run(cmd, run)
 }
 
 // Composed here rather than injected into report.Plain: tui imports report, so report cannot name the renderer
-func treeSink(cmd *cobra.Command, graph bool) (events.Sink, *stagesSink, *streamFile, error) {
+func treeSink(cmd *cobra.Command, graph bool) (events.Sink, *stagesSink, *streamFile, *screenRun, error) {
 	out := cmd.OutOrStdout()
-	sink, err := formSink(cmd, out)
+	form, err := screenForm(cmd)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	form, err := cmd.Flags().GetString("output")
+	if form == "tui" {
+		screen, err := newScreenRun(cmd, out, tui.ScreenTree)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		sink, stream, err := withStreamFile(cmd, screen)
+
+		return sink, nil, stream, screen, err
+	}
+	sink, err := sinkFor(cmd, form, out)
 	if err != nil {
-		return nil, nil, nil, UsageError{Msg: err.Error()}
+		return nil, nil, nil, nil, err
 	}
 	var stages *stagesSink
 	if linear(form) {
 		l, lookErr := lookOf(cmd, form, out)
 		if lookErr != nil {
-			return nil, nil, nil, lookErr
+			return nil, nil, nil, nil, lookErr
 		}
 		stages = &stagesSink{next: sink, out: out, width: tree.Width(out), graph: graph, letters: l.style == report.Letters, depth: l.depth}
 		sink = stages
 	}
 	sink, stream, err := withStreamFile(cmd, sink)
 
-	return sink, stages, stream, err
+	return sink, stages, stream, nil, err
 }
 
 type stagesSink struct {
@@ -112,10 +134,7 @@ func (s *stagesSink) render(r events.PipelineResolved) string {
 	if !r.Created {
 		return ""
 	}
-	texts := []string{tree.RenderStagesColored(r, s.hidden, s.width, s.letters, s.depth)}
-	if s.graph {
-		texts = []string{tree.RenderGraphColored(r, s.letters, s.depth), tree.RenderHidden(s.hidden, s.letters, s.depth)}
-	}
+	texts := []string{tree.RenderWithHidden(r, s.hidden, s.graph, s.width, s.letters, s.depth)}
 	if text := tree.RenderDownstream(r, s.letters, s.depth); text != "" {
 		texts = append(texts, text+"\n")
 	}

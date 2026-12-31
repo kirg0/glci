@@ -72,6 +72,7 @@ func runComposition(cmd *cobra.Command, command string, source compositionSource
 	if err != nil {
 		return err
 	}
+	opts.Config = app.ReadConfig(cmd.Context(), opts)
 	src, err := source(opts)
 	if err != nil {
 		return err

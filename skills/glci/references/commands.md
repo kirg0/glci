@@ -196,7 +196,6 @@ These flags and values show in `--help`, but using them stops the command with c
 |---|---|
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
 | `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
-| `--output tui` with `glci lint`, `glci show` and `glci matrix` | `pretty` or `plain` |
 | `--output json` with `glci init` | `plain` |
 | `--output json` with `glci includes why`, `glci includes pin` and `glci includes refresh` | `--json PATH` |
 | `--junit` with a command that runs no checks | `glci check` |

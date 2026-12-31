@@ -110,6 +110,18 @@ func RenderHidden(hidden []string, letters bool, depth report.ColorDepth) string
 	return renderRows([][]column{hiddenRow(hidden)}, DefaultWidth, frameFor(letters), depth)
 }
 
+func RenderWithHidden(r events.PipelineResolved, hidden []string, graph bool, width int, letters bool, depth report.ColorDepth) string {
+	if !graph {
+		return RenderStagesColored(r, hidden, width, letters, depth)
+	}
+	text, row := RenderGraphColored(r, letters, depth), RenderHidden(hidden, letters, depth)
+	if text == "" || row == "" {
+		return text + row
+	}
+
+	return text + "\n" + row
+}
+
 func hiddenRow(hidden []string) []column {
 	names := make([]row, 0, len(hidden))
 	for _, name := range hidden {

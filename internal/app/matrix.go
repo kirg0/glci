@@ -176,23 +176,6 @@ func eachResolved(ctx context.Context, command string, opts LintOptions, inputs 
 	}
 }
 
-// Ahead of the run, for a caller that must refuse before it draws: a configuration that does not load is the run's to report
-func UndefinedProfiles(ctx context.Context, opts LintOptions, names []string) errs.List {
-	root, err := fsguard.ProjectRoot(opts.Root)
-	if err != nil {
-		return errs.List{}
-	}
-	unnamed := opts
-	unnamed.Profile = ""
-	loaded, _, diags := loadConfig(ctx, root, unnamed)
-	if !diags.IsEmpty() {
-		return errs.List{}
-	}
-	_, missing := matrixProfiles(names, loaded)
-
-	return missing
-}
-
 func matrixProfiles(names []string, loaded config.Result) ([]string, errs.List) {
 	if len(names) == 0 {
 		names = append([]string{defaultProfile}, declaredProfiles(loaded)...)

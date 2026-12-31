@@ -34,7 +34,8 @@ func runDiff(cmd *cobra.Command, args []string) (err error) {
 		return err
 	}
 
-	if err := refuseUndefinedProfiles(cmd, opts, args); err != nil {
+	opts.Config = app.ReadConfig(cmd.Context(), opts)
+	if err := refuseUndefinedProfiles(cmd, opts.Config, args); err != nil {
 		return err
 	}
 

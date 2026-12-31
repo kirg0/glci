@@ -54,6 +54,8 @@ type LintOptions struct {
 	Dialer    check.Dialer
 	Lookup    HostLookup
 	Project   resolve.Project
+	// Nil reads the files at every use: check writes config.yml between its runs and must see what it wrote
+	Config *ConfigSnapshot
 
 	runLevelShown  bool
 	pinnedSources  bool

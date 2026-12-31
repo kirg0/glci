@@ -8,8 +8,21 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Changed
+
+- `glci tree` in a terminal opens the pipeline tree full screen. `--output plain` prints it as
+  before, and outside a terminal nothing changes.
+- The Checks screen of `glci matrix` and `glci diff` shows the profile selected on the Profiles
+  screen. Until now the output of all profiles was mixed together. When only other profiles have
+  some of the diagnostics, the screen says which profiles and how many.
+- The Tree screen of `glci check --as-template` lists the hidden jobs of the template.
+
 ### Fixed
 
+- When `glci check` or `glci run` cannot open the `--junit` file, it stops with code 3 before the
+  screen opens. Until now an empty screen opened first and stayed until you closed it.
+- The Tree, Job and Profiles screens no longer wait for data after a run that failed without it. They
+  say that the diagnostics are on the Checks screen, or which command shows the details of a job.
 - After an internal error, the closing `error` and `pipeline_finished` events have the same `ts` on
   stdout and in the `--json` file. The two could differ by a second.
 

@@ -31,6 +31,9 @@ func TestUnsetOutputOnATerminalOpensTheWiredScreen(t *testing.T) {
 		{name: "run", args: func(t *testing.T) []string {
 			return runArgs(treeDir(t, map[string]string{".gitlab-ci.yml": manualConfig}))
 		}, start: tui.ScreenRun},
+		{name: "tree", args: func(t *testing.T) []string {
+			return treeArgs(treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig}))
+		}, start: tui.ScreenTree},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -84,11 +87,20 @@ func TestUnsetOutputStaysPlainWhereTheScreenIsNotOpened(t *testing.T) {
 
 			return baselineDiffArgs(dir, baselineFile)
 		}},
-		{name: "tree on a terminal", why: "the Tree screen is not wired to glci tree: its explicit tui is code 3, its default stays plain", terminal: true, args: func(t *testing.T) []string {
-			return treeArgs(treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig}))
-		}},
 		{name: "bare profiles on a terminal", why: "tail 368: bare profiles has no matrix for the screen, its default stays plain", terminal: true, args: func(t *testing.T) []string {
 			return profileScreenArgs("profiles", profileScreenDir(t))
+		}},
+		{name: "profiles list on a terminal", why: "SPEC §16: profiles list has no screen", terminal: true, args: func(t *testing.T) []string {
+			return append(profileScreenArgs("profiles", profileScreenDir(t)), "list")
+		}},
+		{name: "baseline check on a terminal", why: "SPEC §16: baseline has no screen", terminal: true, args: func(t *testing.T) []string {
+			dir := treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig})
+			recordBaseline(t, dir)
+
+			return baselineArgs("check", dir, "--from", baselineFile)
+		}},
+		{name: "baseline write on a terminal", why: "SPEC §16: baseline has no screen", terminal: true, args: func(t *testing.T) []string {
+			return baselineArgs("write", treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig}), "--to", baselineFile)
 		}},
 		{name: "run off a terminal", why: "ADR-0324 D7: off a terminal the output is plain", args: func(t *testing.T) []string {
 			return runArgs(treeDir(t, map[string]string{".gitlab-ci.yml": manualConfig}))
@@ -147,7 +159,7 @@ func ttyCommands() []ttyCommand {
 			return append([]string{"lint", "-f", lintPath(t, okConfig)}, listProfile...)
 		}},
 		{name: "list", args: func(t *testing.T) []string { return listArgs(lintPath(t, okConfig)) }},
-		{name: "tree", colours: true, tuiRefused: true, args: func(t *testing.T) []string {
+		{name: "tree", colours: true, args: func(t *testing.T) []string {
 			return treeArgs(treeDir(t, map[string]string{".gitlab-ci.yml": treeConfig}))
 		}},
 		{name: "run", colours: true, args: func(t *testing.T) []string {

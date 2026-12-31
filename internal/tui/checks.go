@@ -2,6 +2,8 @@ package tui
 
 import (
 	"bytes"
+	"fmt"
+	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -18,8 +20,13 @@ type checksScreen struct {
 	depth   report.ColorDepth
 	buf     *bytes.Buffer
 	render  *report.Plain
+	kept    []events.Event
+	started []string
+	diags   map[string]map[diagKey]int
+	active  string
 	spin    spinner.Model
 	running bool
+	section string
 	group   string
 	height  int
 	offset  int
@@ -36,6 +43,7 @@ func newChecksScreen(style report.Style, depth report.ColorDepth) checksScreen {
 		depth:  depth,
 		buf:    buf,
 		render: report.NewPretty(buf, buf, style, depth),
+		diags:  map[string]map[diagKey]int{},
 		spin:   spinner.New(spinner.WithSpinner(spinner.Dot)),
 		follow: true,
 		up:     bind("scroll up", chordUp),
@@ -65,6 +73,10 @@ func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		fresh.height = c.height
 
 		return fresh, nil
+	case profileSelectedMsg:
+		if msg.name != c.active {
+			c.activate(msg.name)
+		}
 	case spinner.TickMsg:
 		if !c.running {
 			return c, nil
@@ -88,21 +100,77 @@ func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 func (c checksScreen) event(ev events.Event) (screen, tea.Cmd) {
 	var cmd tea.Cmd
 	switch data := ev.Data.(type) {
-	case events.PipelineResolved, events.JobShown:
+	case events.PipelineResolved, events.JobShown, events.JobStarted, events.JobLog, events.JobFinished:
 		return c, nil
+	case events.ProfileStarted:
+		c.started = append(c.started, data.Profile)
+		if c.active == "" {
+			c.active = data.Profile
+		}
+	case events.Error:
+		c.count(data)
 	case events.ChecksPlanned:
 		if !c.running {
 			cmd = c.spin.Tick
 		}
-		c.running, c.group = true, ""
+		c.running, c.section, c.group = true, data.Profile, ""
 	case events.CheckResult:
 		c.group = data.Group
 	case events.ChecksFinished:
 		c.running = false
 	}
-	c.render.Emit(ev)
+	c.kept = append(c.kept, ev)
+	c.draw(ev)
 
 	return c, cmd
+}
+
+func (c *checksScreen) activate(profile string) {
+	c.active = profile
+	c.offset, c.follow = 0, true
+	c.buf = &bytes.Buffer{}
+	c.render = report.NewPretty(c.buf, c.buf, c.style, c.depth)
+	for _, ev := range c.kept {
+		c.draw(ev)
+	}
+}
+
+func (c checksScreen) draw(ev events.Event) {
+	if !c.shows(profileOf(ev)) {
+		return
+	}
+	c.render.Emit(ev)
+	if p, ok := ev.Data.(events.ProfileStarted); ok && p.Resolve == events.ResolveFork {
+		_, _ = fmt.Fprintln(c.buf, "shares phases 1-8 with profile "+strconv.Quote(c.started[0])+": their diagnostics and checks are shown there")
+	}
+}
+
+func (c checksScreen) shows(profile string) bool {
+	return len(c.started) == 0 || profile == "" || profile == c.active
+}
+
+func (c checksScreen) spinning() bool {
+	return c.running && c.shows(c.section)
+}
+
+// Not baseline_diff: its profile is half of the key of the pair, not the section it stands in
+func profileOf(ev events.Event) string {
+	switch data := ev.Data.(type) {
+	case events.Error:
+		return data.Profile
+	case events.ProfileStarted:
+		return data.Profile
+	case events.ChecksPlanned:
+		return data.Profile
+	case events.CheckStarted:
+		return data.Profile
+	case events.CheckResult:
+		return data.Profile
+	case events.ChecksFinished:
+		return data.Profile
+	default:
+		return ""
+	}
 }
 
 func (c *checksScreen) scroll(delta int) {
@@ -112,7 +180,7 @@ func (c *checksScreen) scroll(delta int) {
 }
 
 func (c checksScreen) room(height int) int {
-	if c.running {
+	if c.spinning() {
 		height--
 	}
 
@@ -132,12 +200,55 @@ func (c checksScreen) top(last int) int {
 }
 
 func (c checksScreen) lines() []string {
-	text := strings.TrimSuffix(c.buf.String(), "\n")
-	if text == "" {
+	var out []string
+	if text := strings.TrimSuffix(c.buf.String(), "\n"); text != "" {
+		out = strings.Split(text, "\n")
+	}
+
+	return append(out, c.elsewhere()...)
+}
+
+type diagKey struct {
+	code, message string
+	pos           events.Pos
+}
+
+func (c checksScreen) count(e events.Error) {
+	k := diagKey{code: e.Code, message: e.Message}
+	if e.Pos != nil {
+		k.pos = *e.Pos
+	}
+	if c.diags[e.Profile] == nil {
+		c.diags[e.Profile] = map[diagKey]int{}
+	}
+	c.diags[e.Profile][k]++
+}
+
+// Not in buf: the events still to come would stand after these lines, and the numbers would be stale
+func (c checksScreen) elsewhere() []string {
+	var parts []string
+	for _, name := range c.started {
+		if name == c.active {
+			continue
+		}
+		n := 0
+		for k, times := range c.diags[name] {
+			if c.diags[c.active][k] == 0 {
+				n += times
+			}
+		}
+		if n > 0 {
+			parts = append(parts, strconv.Quote(name)+" "+strconv.Itoa(n))
+		}
+	}
+	if len(parts) == 0 {
 		return nil
 	}
 
-	return strings.Split(text, "\n")
+	return []string{
+		"a diagnostic shared by profiles is printed once, under the first to meet it",
+		"under other profiles: " + strings.Join(parts, ", "),
+	}
 }
 
 func (c checksScreen) View(width, height int) string {
@@ -145,7 +256,7 @@ func (c checksScreen) View(width, height int) string {
 	room := c.room(height)
 	top := c.top(c.lastTop(len(lines), room))
 	shown := visible(lines, top, room)
-	if c.running {
+	if c.spinning() {
 		shown = append(shown, c.spinnerLine())
 	}
 	if width > 0 {

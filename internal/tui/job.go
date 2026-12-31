@@ -30,6 +30,9 @@ type jobScreen struct {
 	logs     map[string][]string
 	finished map[string]events.JobFinished
 	ran      map[string]bool
+	end      runEnd
+	command  string
+	profile  string
 	cursor   int
 	offset   int
 	explain  bool
@@ -77,6 +80,8 @@ func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		s.width, s.height = msg.Width, bodyHeight(msg.Height)
 	case eventMsg:
 		s.event(msg.Event)
+	case profileSelectedMsg:
+		s.profile = msg.name
 	case openLogMsg:
 		s.open(msg.name)
 	case tea.KeyPressMsg:
@@ -87,7 +92,14 @@ func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (s *jobScreen) event(ev events.Event) {
+	s.end = s.end.after(ev)
 	switch data := ev.Data.(type) {
+	case events.RunStarted:
+		s.command = data.Command
+	case *events.RunStarted:
+		if data != nil {
+			s.command = data.Command
+		}
 	case events.JobShown:
 		s.shown = append(s.shown, data)
 	case *events.JobShown:
@@ -232,7 +244,7 @@ func (s jobScreen) room(height int) int {
 func (s jobScreen) header() string {
 	j, ok := s.job()
 	if !ok {
-		return "waiting for the job"
+		return s.absent()
 	}
 	if s.ran[j.Name] {
 		status := jobRunning
@@ -248,6 +260,19 @@ func (s jobScreen) header() string {
 	}
 
 	return fmt.Sprintf("%s  stage: %s  status: %s  instance %d/%d", report.EscapeControl(j.Name), report.EscapeControl(j.Stage), status, s.current+1, len(s.shown))
+}
+
+func (s jobScreen) absent() string {
+	switch {
+	case s.end == runOpen:
+		return "waiting for the job"
+	case s.end == runFailed && s.command == "show":
+		return nothingToShow
+	case s.profile != "":
+		return "no job details in this run: glci show <job> --profile " + strconv.Quote(s.profile) + " has them"
+	default:
+		return "no job details in this run: glci show <job> has them"
+	}
 }
 
 func (s jobScreen) tabBar() string {

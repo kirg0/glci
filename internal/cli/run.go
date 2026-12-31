@@ -29,6 +29,11 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	junit, err := junitReport(cmd, "run")
+	if err != nil {
+		return err
+	}
+	defer junit.discard()
 
 	ctx := screen.runContext(cmd)
 	term := app.StdTerminal(ctx)
@@ -38,7 +43,7 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 		term, rf.Output = nil, nil
 	}
 	run := func() error {
-		return runCheckedWith(cmd, "run", sink, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
+		return runCheckedWith(cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
 			res, err := app.Run(ctx, opts, flags, rf, args, term, em)
 			extra := checkedExtra{testSuites: res.TestSuites}
 			if res.FailedJobs > 0 {

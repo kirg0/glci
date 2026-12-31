@@ -1,0 +1,23 @@
+[
+  {
+    "type": "profile_started",
+    "profile": "default",
+    "resolve": "run"
+  },
+  {
+    "type": "error",
+    "profile": "default",
+    "code": "cfg.extends",
+    "message": "jobs:down:trigger:include: inner: unknown keys in `extends` (.zzz-missing)",
+    "pos": {
+      "file": "child.yml",
+      "line": 2,
+      "col": 3
+    }
+  },
+  {
+    "type": "profile_started",
+    "profile": "web",
+    "resolve": "fork"
+  }
+]
