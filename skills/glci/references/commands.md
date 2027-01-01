@@ -35,7 +35,7 @@ command from the table below first. `glci --version` prints the version and runs
 | `glci secrets rotate` | re-encrypt the store under a fresh data key | 0, 3, 5 |
 | `glci secrets passwd` | change the master password | 0, 3, 5 |
 | `glci secrets export` | print the secrets as dotenv or JSON | 0, 3, 5 |
-| `glci init` | set up `.glci/` interactively | 0, 3, 5 |
+| `glci init` | set up `.glci/` interactively; in a terminal, on the Init screen | 0, 3, 5 |
 | `glci clean` | remove caches, artifacts, job workspaces, logs and `state.json` | 0, 3, 5 |
 
 What you may run on your own and what you may not:

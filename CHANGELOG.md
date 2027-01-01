@@ -13,6 +13,12 @@ which change needs a major, minor or patch release, is described in
 - `glci tree`, `glci profiles` and `glci diff --baseline` in a terminal open full screen: the
   pipeline tree, the list of profiles, the differences from the baseline. `--output plain` prints
   them as before, and outside a terminal nothing changes.
+- `glci init` in a terminal opens full screen too: the steps at the top, the current question
+  below them, passwords and tokens hidden. When the screen closes, the steps are printed as before.
+  With `--non-interactive`, or when stdin is not a terminal, no screen opens. `--output tui` with
+  `glci init` no longer stops with code 3.
+- `glci init` canceled after the last question stops before the next file it would write. Until now
+  it could still change `.gitignore`.
 - The Profiles screen of a run without profiles, such as `glci check`, shows its jobs in one column.
   Until now it waited for profiles that never came.
 - The Checks screen of `glci matrix` and `glci diff` shows the profile selected on the Profiles

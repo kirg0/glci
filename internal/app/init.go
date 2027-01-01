@@ -65,6 +65,8 @@ type Init struct {
 	API   GitLabAPI
 	Em    *events.Emitter
 	Ctx   context.Context
+	// Nil reads the answer from Store.In; the returned bytes are cleared once read
+	AskURL func(prompt string) ([]byte, error)
 }
 
 type initRun struct {
@@ -121,7 +123,13 @@ func (w Init) Run() error {
 	if err != nil {
 		return err
 	}
+	if err := r.Ctx.Err(); err != nil {
+		return err
+	}
 	if err := r.gitignore(); err != nil {
+		return err
+	}
+	if err := r.Ctx.Err(); err != nil {
 		return err
 	}
 
@@ -135,6 +143,9 @@ func (w Init) Run() error {
 	}
 	if stored {
 		r.say("token", name+" stored in secrets.enc")
+	}
+	if err := r.Ctx.Err(); err != nil {
+		return err
 	}
 
 	limits := r.limits(loaded, name, gitlabURL, token, exists)
@@ -263,11 +274,8 @@ func (r initRun) askURL() (string, error) {
 	if suggested != "" {
 		prompt = fmt.Sprintf("GitLab URL [%s]: ", report.EscapeControl(suggested))
 	}
-	if _, err := fmt.Fprint(r.Store.Prompt, prompt); err != nil {
-		return "", err
-	}
-	answer, err := r.answers.ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
+	answer, err := r.readAnswer(prompt)
+	if err != nil {
 		return "", fmt.Errorf("cannot read the GitLab URL: %w", err)
 	}
 	answer = strings.TrimSpace(answer)
@@ -285,6 +293,24 @@ func (r initRun) askURL() (string, error) {
 	r.say("gitlab", answer)
 
 	return answer, nil
+}
+
+func (r initRun) readAnswer(prompt string) (string, error) {
+	if r.AskURL != nil {
+		answer, err := r.AskURL(prompt)
+		defer clear(answer)
+
+		return string(answer), err
+	}
+	if _, err := fmt.Fprint(r.Store.Prompt, prompt); err != nil {
+		return "", err
+	}
+	answer, err := r.answers.ReadString('\n')
+	if errors.Is(err, io.EOF) {
+		err = nil
+	}
+
+	return answer, err
 }
 
 // The answer is never part of the error: its userinfo, query or fragment may carry a credential

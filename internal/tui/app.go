@@ -38,6 +38,8 @@ type Options struct {
 	SecretsStore bool
 	// Recheck is called from Update, so it must not block; its channel is read only after the current one is closed
 	Recheck func([]Answer) <-chan events.Event
+	// Non-nil opens the Init screen alone, without the other six; closing it tells that the wizard is over
+	Init <-chan InitStep
 }
 
 type screen interface {
@@ -48,6 +50,8 @@ type screen interface {
 }
 
 type capturer interface{ Capturing() bool }
+
+type starter interface{ start() tea.Cmd }
 
 type eventMsg struct{ events.Event }
 
@@ -75,6 +79,9 @@ type app struct {
 }
 
 func newApp(opts Options) app {
+	if opts.Init != nil {
+		return newAppWith(opts, []screen{newInitScreen(opts.Init)})
+	}
 	input := newInputScreen()
 	input.store = opts.SecretsStore
 	profiles := newProfilesScreen(opts.Diff, opts.Style, opts.Depth)
@@ -94,7 +101,7 @@ func newApp(opts Options) app {
 }
 
 func newAppWith(opts Options, screens []screen) app {
-	return app{
+	a := app{
 		screens:    screens,
 		active:     opts.Start,
 		events:     opts.Events,
@@ -110,9 +117,18 @@ func newAppWith(opts Options, screens []screen) app {
 		closeHelp:  bind("close help", chordHelp, chordClose),
 		theme:      newTheme(),
 	}
+	a.next.SetEnabled(!a.alone())
+	a.prev.SetEnabled(!a.alone())
+
+	return a
 }
 
+func (a app) alone() bool { return len(a.screens) == 1 }
+
 func (a app) globalKeys() []key.Binding {
+	if a.alone() {
+		return []key.Binding{a.help, a.quit}
+	}
 	input := a.input
 	input.SetEnabled(a.active != ScreenInput)
 
@@ -124,7 +140,14 @@ func (a app) helpKeys() []key.Binding {
 }
 
 func (a app) Init() tea.Cmd {
-	return a.readEvent()
+	cmds := []tea.Cmd{a.readEvent()}
+	for _, s := range a.screens {
+		if s, ok := s.(starter); ok {
+			cmds = append(cmds, s.start())
+		}
+	}
+
+	return tea.Batch(cmds...)
 }
 
 func (a app) readEvent() tea.Cmd {
@@ -179,7 +202,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return a, nil
 		}
-		if r, ok := pendingRow(msg.String()); ok && !a.screenDeclares(msg) {
+		if r, ok := pendingRow(msg.String()); ok && !a.alone() && !a.screenDeclares(msg) {
 			a.notice = fmt.Sprintf("key %q is not implemented in this release", r.label)
 
 			return a, nil
@@ -203,6 +226,10 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := a.broadcast(msg)
 
 		return a, cmd
+	case initStepMsg:
+		if msg.Question != nil {
+			a.helpOpen = false
+		}
 	}
 
 	switch msg.(type) {

@@ -37,6 +37,8 @@ type screenRun struct {
 	late    bool
 	wake    chan struct{}
 	quit    chan struct{}
+	// Called once the run counts as over: the screen that learns the end from it may quit without canceling
+	ended func()
 }
 
 type rerun struct {
@@ -194,6 +196,9 @@ func (s *screenRun) runOnce(run func([]tui.Answer) error, answers []tui.Answer) 
 		s.pending--
 		s.mu.Unlock()
 		q.close()
+		if s.ended != nil {
+			s.ended()
+		}
 	}()
 
 	return run(answers)

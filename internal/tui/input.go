@@ -600,10 +600,7 @@ func (r inputRow) answer() Answer {
 		a.Value = string(r.field.value)
 		return a
 	}
-	a.Secret = make([]byte, 0, utf8.UTFMax*len(r.field.value))
-	for _, c := range r.field.value {
-		a.Secret = utf8.AppendRune(a.Secret, c)
-	}
+	a.Secret = r.field.bytes()
 
 	return a
 }

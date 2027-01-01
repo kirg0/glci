@@ -65,12 +65,12 @@ func withoutNoColor(getenv func(string) string) func(string) string {
 	}
 }
 
-// A writer that answers IsTerminal is believed over its file descriptor: tests stand a terminal up without a TTY
-func isTerminal(w io.Writer) bool {
-	if t, ok := w.(interface{ IsTerminal() bool }); ok {
+// A stream that answers IsTerminal is believed over its file descriptor: tests stand a terminal up without a TTY
+func isTerminal(stream any) bool {
+	if t, ok := stream.(interface{ IsTerminal() bool }); ok {
 		return t.IsTerminal()
 	}
-	f, ok := w.(interface{ Fd() uintptr })
+	f, ok := stream.(interface{ Fd() uintptr })
 
 	return ok && term.IsTerminal(int(f.Fd()))
 }

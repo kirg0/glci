@@ -54,7 +54,7 @@ is not in the pipeline stops `run` with code 3 before any job starts.
 | `glci secrets rotate` | re-encrypt the store under a fresh data key | 0, 3, 5 |
 | `glci secrets passwd` | change the master password | 0, 3, 5 |
 | `glci secrets export` | print the secrets as dotenv or JSON | 0, 3, 5 |
-| `glci init` | set up `.glci/` interactively | 0, 3, 5 |
+| `glci init` | set up `.glci/` interactively; in a terminal, on the Init screen | 0, 3, 5 |
 | `glci clean` | remove caches, artifacts, job workspaces, logs and `state.json` | 0, 3, 5 |
 
 Any command exits with 5 on an internal error. The meaning of each code and their order of
@@ -81,8 +81,12 @@ Command notes:
 - `glci run` starts no job if the configuration does not resolve, the secret store fails, or
   a check fails at the `--fail-on` level. Code 1 means a job failed without `allow_failure`;
   a manual job that was not started, a blocked job and a skipped job are not failures.
-- Ctrl-C, SIGTERM and `q` cancel any command with code 3. A second Ctrl-C exits at once,
-  without cleaning up.
+- `glci init` opens the Init screen only when it can ask: stdin is a terminal too and there is
+  no `--non-interactive`. Otherwise it prints `plain`. It writes nothing before the last answer,
+  so canceling at a question leaves no files. After the screen closes, its lines are printed to
+  stdout and stderr as `plain` prints them.
+- Ctrl-C, SIGTERM and `q` cancel any command with code 3. While you type an answer, `q` is a
+  letter: use Ctrl-C. A second Ctrl-C exits at once, without cleaning up.
 
 ## Flags
 

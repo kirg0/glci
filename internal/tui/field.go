@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -70,6 +71,15 @@ func (f field) insert(text string) field {
 	f.cursor += len(runes)
 
 	return f
+}
+
+func (f field) bytes() []byte {
+	out := make([]byte, 0, utf8.UTFMax*len(f.value))
+	for _, r := range f.value {
+		out = utf8.AppendRune(out, r)
+	}
+
+	return out
 }
 
 func (f field) view(editing bool, cursor lipgloss.Style) string {

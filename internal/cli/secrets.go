@@ -210,11 +210,16 @@ func parseSecretsExport(cmd *cobra.Command, _ []string) (secretsAction, error) {
 }
 
 func textOnlyOutput(cmd *cobra.Command) error {
-	if _, err := formSink(cmd, io.Discard); err != nil {
-		return err
-	}
 	form, err := outputForm(cmd)
 	if err != nil {
+		return err
+	}
+
+	return textOnlyForm(cmd, form)
+}
+
+func textOnlyForm(cmd *cobra.Command, form string) error {
+	if _, err := sinkFor(cmd, form, io.Discard); err != nil {
 		return err
 	}
 	if ndjson(form) {

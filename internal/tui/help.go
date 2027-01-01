@@ -21,6 +21,13 @@ func (a app) helpSections() []helpSection {
 	if a.valid(a.active) {
 		title, own = a.screens[a.active].Title(), a.screens[a.active].Keys()
 	}
+	sections := []helpSection{
+		{title: "Global", entries: describe(a.globalKeys())},
+		{title: title, entries: describe(own)},
+	}
+	if a.alone() {
+		return sections
+	}
 	var pending []helpEntry
 	for _, r := range keyTable() {
 		if r.pending {
@@ -28,11 +35,7 @@ func (a app) helpSections() []helpSection {
 		}
 	}
 
-	return []helpSection{
-		{title: "Global", entries: describe(a.globalKeys())},
-		{title: title, entries: describe(own)},
-		{title: "Not implemented in this release", entries: pending},
-	}
+	return append(sections, helpSection{title: "Not implemented in this release", entries: pending})
 }
 
 func describe(bindings []key.Binding) []helpEntry {

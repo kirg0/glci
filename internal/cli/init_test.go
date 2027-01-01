@@ -132,7 +132,6 @@ func TestInitCommandLineErrors(t *testing.T) {
 		{name: "--json", why: "init streams no events", args: []string{"--json", "out.json"}, stderr: "glci: flag --json "},
 		{name: "--junit", why: "init runs no checks", args: []string{"--junit", "out.xml"}, stderr: "glci: flag --junit "},
 		{name: "--output json", why: "the form is not available for init", args: []string{"--output", "json"}, stderr: "glci: "},
-		{name: "--output tui", why: "init has no screen", args: []string{"--output", "tui"}, stderr: "glci: "},
 		{name: "config version 7", why: "SPEC §6: a config of another version is not completed", files: map[string]string{".glci/config.yml": "version: 7\n"}, stderr: "config.yml"},
 		{name: "local.yml that does not load", why: "the loader rules over local.yml too", files: map[string]string{".glci/local.yml": "allow_secret_hosts: 5\n"}, stderr: "local.yml"},
 	}
