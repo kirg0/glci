@@ -31,7 +31,7 @@ func TestEmitChecksStreamsResultsThenCounters(t *testing.T) {
 		outcome("env.git", check.GroupEnvironment, check.SeverityBlock, check.SeverityBlock,
 			check.Result{Status: check.StatusPass, Duration: 1500 * time.Microsecond}),
 		outcome("cfg.yaml", check.GroupConfiguration, check.SeverityBlock, check.SeverityWarn,
-			check.Result{Status: check.StatusFail, Detail: "line 3: bad indent", Long: "not in the stream", Duration: 2 * time.Second}),
+			check.Result{Status: check.StatusFail, Detail: "line 3: bad indent", Long: "line 3\n  the indent", Duration: 2 * time.Second}),
 		outcome("cfg.schema", check.GroupConfiguration, check.SeverityBlock, check.SeverityBlock,
 			check.Result{Status: check.StatusSkip, Reason: check.SkipReasonDependsFailed, Detail: "depends on cfg.yaml, which failed"}),
 		outcome("conn.include", check.GroupConnections, check.SeverityWarn, check.SeverityWarn,
@@ -57,7 +57,7 @@ func TestEmitChecksStreamsResultsThenCounters(t *testing.T) {
 
 	wantResults := []events.CheckResult{
 		{ID: "env.git", Group: "A", Severity: "block", Status: "pass", Reason: "", DurationMS: 1, Fixes: []events.Fix{}},
-		{ID: "cfg.yaml", Group: "B", Severity: "warn", Status: "fail", Detail: "line 3: bad indent", DurationMS: 2000, Fixes: []events.Fix{}},
+		{ID: "cfg.yaml", Group: "B", Severity: "warn", Status: "fail", Detail: "line 3: bad indent", Long: "line 3\n  the indent", DurationMS: 2000, Fixes: []events.Fix{}},
 		{ID: "cfg.schema", Group: "B", Severity: "block", Status: "skip", Reason: "depends_failed", Detail: "depends on cfg.yaml, which failed", Fixes: []events.Fix{}},
 		{ID: "conn.include", Group: "C", Severity: "warn", Status: "warn", Detail: "slow", DurationMS: 0, Fixes: []events.Fix{}},
 		{ID: "data.vars", Group: "D", Severity: "info", Status: "needs_input", Detail: "1 variable has no value", Fixes: []events.Fix{}},

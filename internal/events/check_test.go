@@ -111,13 +111,13 @@ func TestCheckPayloadKeysMatchTheSpecification(t *testing.T) {
 			name:     "check_result with fixture",
 			event:    "check_result",
 			data:     events.CheckResult{Fixture: "f.yml"},
-			optional: []string{"profile"},
+			optional: []string{"profile", "long"},
 		},
 		{
 			name:     "check_result without fixture",
 			event:    "check_result",
 			data:     events.CheckResult{},
-			optional: []string{"fixture", "profile"},
+			optional: []string{"fixture", "profile", "long"},
 		},
 		{
 			name:     "checks_finished with fixture",

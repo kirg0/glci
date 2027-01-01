@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -106,13 +107,17 @@ func (a Answer) digest() digest {
 
 type answersMsg struct{ answers []Answer }
 
+type recheckMsg struct{}
+
 type inputScreen struct {
 	rows    []inputRow
 	seen    map[rowKey]bool
 	seq     int
 	focus   rowKey
 	editing bool
-	sent    []digest
+	// Every menu as the input found it: what Esc on a menu goes back to
+	menusBefore map[rowKey]inputRow
+	sent        []digest
 	// Per set of answers sent, whether it held a strategy for config.yml: one that is written renumbers the includes
 	rules  []bool
 	reruns int
@@ -123,6 +128,8 @@ type inputScreen struct {
 	next, prev, done     key.Binding
 	enter                key.Binding
 	theme                theme
+
+	optionUp, optionDown, menuNext, discard key.Binding
 }
 
 func newInputScreen() inputScreen {
@@ -135,8 +142,13 @@ func newInputScreen() inputScreen {
 		next:  bind("next field", chordNextScreen, chordEnter),
 		prev:  bind("previous field", chordPrevScreen),
 		done:  bind("done", chordClose),
-		enter: bind("leave input", chordEnter),
+		enter: bind("done", chordEnter),
 		theme: newTheme(),
+
+		optionUp:   bindTyping("previous option", chordUp),
+		optionDown: bindTyping("next option", chordDown),
+		menuNext:   bind("next field", chordNextScreen),
+		discard:    bind("discard", chordClose),
 	}
 }
 
@@ -147,11 +159,15 @@ func (s inputScreen) Capturing() bool {
 }
 
 func (s inputScreen) Keys() []key.Binding {
+	i := s.focused()
 	if s.Capturing() {
+		if s.rows[i].choice {
+			return []key.Binding{s.optionUp, s.optionDown, s.menuNext, s.prev, s.enter, s.discard}
+		}
+
 		return []key.Binding{s.next, s.prev, s.done}
 	}
 	up, down, edit, save := s.up, s.down, s.edit, s.save
-	i := s.focused()
 	up.SetEnabled(i >= 0)
 	down.SetEnabled(i >= 0)
 	edit.SetEnabled(i >= 0)
@@ -171,6 +187,10 @@ func (s inputScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		if s.reruns <= len(s.rules) && s.rules[s.reruns-1] {
 			s.ruled = s.reruns
 		}
+	case recheckMsg:
+		answers := s.answers()
+
+		return s.send(answers, digests(answers))
 	case eventMsg:
 		if r, ok := msg.Data.(events.CheckResult); ok {
 			if r, asks := asking(r); asks {
@@ -201,7 +221,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 	for k := range s.seen {
 		seen[k] = true
 	}
-	rows := slices.Clone(s.rows)
+	rows, before := slices.Clone(s.rows), maps.Clone(s.menusBefore)
 	prompts := false
 	for _, f := range r.Fixes {
 		if !promptKind(f.Kind) {
@@ -215,7 +235,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 			}
 			s.sent = s.refuse(rows, k, report.EscapeControl(r.Detail))
 			if menuKind(f.Kind) {
-				s.sent = s.dropMove(rows, k, report.EscapeControl(f.Hint))
+				s.sent = s.dropMove(rows, before, k, report.EscapeControl(f.Hint))
 				rehint(rows, k, report.EscapeControl(f.Hint), s.reruns)
 			}
 
@@ -226,12 +246,16 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 		if label == "" {
 			label = report.EscapeControl(f.Field)
 		}
-		rows = append(rows, inputRow{
+		row := inputRow{
 			key: k, check: r.ID, severity: r.Severity, group: r.Group, seq: s.seq,
 			label: label, hint: report.EscapeControl(f.Hint), editable: true, savable: savable(f),
 			field:  field{secret: f.Kind == events.FixPromptSecret},
 			choice: menuKind(f.Kind), choices: menuItems(f), picked: -1, shown: s.reruns,
-		})
+		}
+		rows = append(rows, row)
+		if row.choice && s.editing {
+			before[k] = row
+		}
 		s.seq++
 	}
 	if k := (rowKey{check: r.ID}); !prompts && !seen[k] {
@@ -244,7 +268,7 @@ func (s inputScreen) add(r events.CheckResult) inputScreen {
 		s.seq++
 	}
 	slices.SortStableFunc(rows, compareRows)
-	s.rows, s.seen = rows, seen
+	s.rows, s.seen, s.menusBefore = rows, seen, before
 	if s.focused() < 0 {
 		if i := s.step(-1, 1); i >= 0 {
 			s.focus = s.rows[i].key
@@ -308,7 +332,7 @@ func (s inputScreen) refuse(rows []inputRow, k rowKey, detail string) []digest {
 // The field names an include by its number, and a rule written by a run shifts the numbers: a pick left standing
 // would move the value of another header. The hint alone does not tell, the neighbor may sit on the same line now.
 // The nth set of answers is over once the nth rerun reports; until then the run refuses a pick that went stale
-func (s inputScreen) dropMove(rows []inputRow, k rowKey, hint string) []digest {
+func (s inputScreen) dropMove(rows []inputRow, before map[rowKey]inputRow, k rowKey, hint string) []digest {
 	sent := s.sent
 	for i := range rows {
 		r := &rows[i]
@@ -320,18 +344,30 @@ func (s inputScreen) dropMove(rows []inputRow, k rowKey, hint string) []digest {
 			r.moved = sentMove{}
 		}
 		stale := hint != r.hint || s.ruled > r.shown
-		if !r.moves() || (!done && (!stale || r.underway(was))) {
-			continue
+		dropped := r.unpickMove(was, done, stale)
+		if b, ok := before[k]; ok {
+			dropped = b.unpickMove(was, done, stale) || dropped
+			before[k] = b
 		}
-		sent = slices.DeleteFunc(slices.Clone(sent), func(d digest) bool { return d == was.sum })
-		r.picked, r.sub = -1, 0
-		r.refused = "the include rules may have changed: check the address and pick it again"
-		if done {
-			r.refused = "not done: the reason is on the Checks screen"
+		if dropped {
+			sent = slices.DeleteFunc(slices.Clone(sent), func(d digest) bool { return d == was.sum })
 		}
 	}
 
 	return sent
+}
+
+func (r *inputRow) unpickMove(was sentMove, done, stale bool) bool {
+	if !r.moves() || (!done && (!stale || r.underway(was))) {
+		return false
+	}
+	r.picked, r.sub = -1, 0
+	r.refused = "the include rules may have changed: check the address and pick it again"
+	if done {
+		r.refused = "not done: the reason is on the Checks screen"
+	}
+
+	return true
 }
 
 func (r inputRow) underway(sent sentMove) bool {
@@ -445,7 +481,9 @@ func (s inputScreen) navigate(msg tea.KeyPressMsg) inputScreen {
 	case key.Matches(msg, s.down):
 		s, _ = s.moveFocus(1)
 	case key.Matches(msg, s.edit):
-		s.editing = s.focused() >= 0
+		if s.focused() >= 0 {
+			s.editing, s.menusBefore = true, s.menus()
+		}
 	}
 
 	return s
@@ -487,19 +525,23 @@ func (s inputScreen) capture(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 func (s inputScreen) captureChoice(i int, msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	r := s.rows[i]
 	switch {
-	case key.Matches(msg, s.done), key.Matches(msg, s.enter):
+	case key.Matches(msg, s.discard):
+		return s.restoreMenus().leave()
+	case key.Matches(msg, s.enter):
 		return s.leave()
-	case msg.String() == "up" || msg.String() == "down":
-		r = r.pick(msg.String() == "down")
+	case key.Matches(msg, s.optionUp):
+		r = r.pick(false)
+	case key.Matches(msg, s.optionDown):
+		r = r.pick(true)
 	case key.Matches(msg, s.prev) && r.sub > 0:
 		r.sub--
 	case key.Matches(msg, s.prev):
 		s, _ = s.moveFocus(-1)
 
 		return s, nil
-	case key.Matches(msg, s.next) && r.sub+1 < len(r.inputs()):
+	case key.Matches(msg, s.menuNext) && r.sub+1 < len(r.inputs()):
 		r.sub++
-	case key.Matches(msg, s.next):
+	case key.Matches(msg, s.menuNext):
 		s, _ = s.moveFocus(1)
 
 		return s, nil
@@ -511,6 +553,30 @@ func (s inputScreen) captureChoice(i int, msg tea.KeyPressMsg) (screen, tea.Cmd)
 	s.rows = rows
 
 	return s, nil
+}
+
+func (s inputScreen) menus() map[rowKey]inputRow {
+	out := map[rowKey]inputRow{}
+	for _, r := range s.rows {
+		if r.choice {
+			out[r.key] = r
+		}
+	}
+
+	return out
+}
+
+func (s inputScreen) restoreMenus() inputScreen {
+	rows := slices.Clone(s.rows)
+	for i := range rows {
+		r := &rows[i]
+		if was, ok := s.menusBefore[r.key]; ok && r.choice {
+			r.picked, r.sub, r.choices, r.refused = was.picked, was.sub, was.choices, was.refused
+		}
+	}
+	s.rows = rows
+
+	return s
 }
 
 func (r inputRow) pick(down bool) inputRow {
@@ -558,16 +624,27 @@ func (r inputRow) filled() bool {
 }
 
 func (s inputScreen) leave() (screen, tea.Cmd) {
-	s.editing = false
+	s.editing, s.menusBefore = false, nil
 	answers := s.answers()
-	sums := make([]digest, 0, len(answers))
-	for _, a := range answers {
-		sums = append(sums, a.digest())
-	}
+	sums := digests(answers)
 	if slices.Equal(sums, s.sent) {
 		WipeAnswers(answers)
 		return s, nil
 	}
+
+	return s.send(answers, sums)
+}
+
+func digests(answers []Answer) []digest {
+	sums := make([]digest, 0, len(answers))
+	for _, a := range answers {
+		sums = append(sums, a.digest())
+	}
+
+	return sums
+}
+
+func (s inputScreen) send(answers []Answer, sums []digest) (screen, tea.Cmd) {
 	s.sent = sums
 	s.rules = append(slices.Clone(s.rules), slices.ContainsFunc(answers, func(a Answer) bool { return a.Store == events.StoreConfig }))
 	rows := slices.Clone(s.rows)
@@ -606,12 +683,19 @@ func (r inputRow) answer() Answer {
 }
 
 func (s inputScreen) wipe() {
-	for i := range s.rows {
-		clear(s.rows[i].field.value)
-		for _, c := range s.rows[i].choices {
-			for _, in := range c.inputs {
-				clear(in.field.value)
-			}
+	for _, r := range s.rows {
+		r.wipe()
+	}
+	for _, r := range s.menusBefore {
+		r.wipe()
+	}
+}
+
+func (r inputRow) wipe() {
+	clear(r.field.value)
+	for _, c := range r.choices {
+		for _, in := range c.inputs {
+			clear(in.field.value)
 		}
 	}
 }

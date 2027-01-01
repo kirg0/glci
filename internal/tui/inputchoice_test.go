@@ -201,7 +201,7 @@ func TestInputChoiceFilledNeedsAPickAndItsRequiredFields(t *testing.T) {
 			if c.text != "" {
 				s = typeText(t, s, c.text)
 			}
-			s, cmds := drive(t, s, keyEsc)
+			s, cmds := drive(t, s, keyEnter)
 
 			if diff := cmp.Diff(c.want, formAnswers(t, s)); diff != "" {
 				t.Errorf("why: %s\nanswers (-want +got):\n%s", c.why, diff)
@@ -272,19 +272,29 @@ func answerFields(a Answer) []AnswerField { return a.Fields }
 func TestInputChoiceEnterAndEscLeave(t *testing.T) {
 	t.Parallel()
 
-	for name, leave := range map[string]tea.KeyPressMsg{"enter": keyEnter, "esc": keyEsc} {
+	for name, tc := range map[string]struct {
+		leave tea.KeyPressMsg
+		sends bool
+	}{"enter": {keyEnter, true}, "esc": {keyEsc, false}} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := choiceForm(t, false, choiceEvent("zzz.c1", choiceFixOf(choiceField, "zzz failure")), valueField("C", "zzz.v1", "warn", "zzz-after"))
 			s, _ = drive(t, s, keyEnter, keyDown, keyDown)
 			s = typeText(t, s, "aa")
 
-			s, cmds := drive(t, s, leave)
+			s, cmds := drive(t, s, tc.leave)
 
 			if capturing(t, s) {
 				t.Errorf("why: D5: %s leaves input mode on a choice row, it does not advance\nCapturing = true", name)
 			}
 			sent := answersOf(cmds...)
+			if !tc.sends {
+				if len(sent) != 0 || len(formAnswers(t, s)) != 0 {
+					t.Errorf("why: ADR-0471 D11: esc discards the pick and its field\nmessages = %d, answers = %+v", len(sent), formAnswers(t, s))
+				}
+
+				return
+			}
 			if len(sent) != 1 {
 				t.Fatalf("why: D5: leaving sends the answers\nanswers messages = %d, want 1", len(sent))
 			}
@@ -349,7 +359,7 @@ func TestInputChoiceOffersNoSaveKey(t *testing.T) {
 
 	s, _ = drive(t, s, keyEnter, keyDown)
 	s = typeText(t, s, "s")
-	s, _ = drive(t, s, keyEsc)
+	s, _ = drive(t, s, keyEnter)
 	s, cmds := drive(t, s, keyS)
 	if len(answersOf(cmds...)) != 0 {
 		t.Error("why: D5: s sent answers on a choice row")
@@ -366,7 +376,7 @@ func TestInputChoiceSecondEventForTheFieldRefreshesTheHintAndKeepsThePick(t *tes
 	s := choiceForm(t, false)
 	s, _ = drive(t, s, keyEnter, keyDown)
 	s = typeText(t, s, "vendor/a.yml")
-	s, _ = drive(t, s, keyEsc)
+	s, _ = drive(t, s, keyEnter)
 
 	s, _ = feed(t, s, choiceEvent("zzz.c1", choiceFixOf(choiceField, "zzz new failure")))
 
@@ -392,7 +402,7 @@ func TestInputChoiceTwoIncludesAreTwoRows(t *testing.T) {
 	))
 	s, _ = drive(t, s, keyEnter, keyDown)
 	s = typeText(t, s, "one.yml")
-	s, _ = drive(t, s, keyEsc, keyDown, keyEnter, keyDown, keyDown, keyDown)
+	s, _ = drive(t, s, keyEnter, keyDown, keyEnter, keyDown, keyDown, keyDown)
 
 	want := []Answer{
 		{Store: "config", Field: "includes.remote:zzz-one", Value: "zz_path", Fields: []AnswerField{{Field: "zz_file", Value: "one.yml"}}},
@@ -430,19 +440,19 @@ func TestInputChoiceUnchangedAnswerIsNotSentTwice(t *testing.T) {
 	s := choiceForm(t, false)
 	s, _ = drive(t, s, keyEnter, keyDown)
 	s = typeText(t, s, "a.yml")
-	s, first := drive(t, s, keyEsc)
+	s, first := drive(t, s, keyEnter)
 	if len(answersOf(first...)) != 1 {
 		t.Fatalf("setup: the first leave sent %d answers messages, want 1", len(answersOf(first...)))
 	}
 
-	s, again := drive(t, s, keyEnter, keyEsc)
+	s, again := drive(t, s, keyEnter, keyEnter)
 	if got := answersOf(again...); len(got) != 0 {
 		t.Errorf("why: ADR-0294: an unchanged form is not sent again\nresent: %v", got)
 	}
 
 	s, _ = drive(t, s, keyEnter)
 	s = typeText(t, s, "x")
-	_, changed := drive(t, s, keyEsc)
+	_, changed := drive(t, s, keyEnter)
 	if got := answersOf(changed...); len(got) != 1 {
 		t.Errorf("why: a changed field is sent\nanswers messages = %d, want 1", len(got))
 	}

@@ -153,7 +153,7 @@ func TestInputRowsSurviveRecheck(t *testing.T) {
 
 func TestChecksScreenStartsFreshOnRerun(t *testing.T) {
 	t.Parallel()
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 200, 100)
 	s, _ = feed(t, s, planned(), result("A", "zzz.a1", "fail", "block"), finished())
 	old := linesOf(s.View(200, 100))
@@ -161,7 +161,7 @@ func TestChecksScreenStartsFreshOnRerun(t *testing.T) {
 	s, _ = drive(t, s, rerunMsg{})
 	s, _ = feed(t, s, planned(), result("A", "zzz.a2", "pass", "block"), finished())
 
-	var fresh screen = newChecksScreen(report.Symbols, report.NoColor)
+	var fresh screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	fresh = sized(t, fresh, 200, 100)
 	fresh, _ = feed(t, fresh, planned(), result("A", "zzz.a2", "pass", "block"), finished())
 	want := linesOf(fresh.View(200, 100))

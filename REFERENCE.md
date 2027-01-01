@@ -816,6 +816,7 @@ people" means the value may change in any release.
 | `status` | string | `pass`, `fail`, `warn`, `skip` or `needs_input` |
 | `reason` | string | for `skip`: `depends_failed`, `not_applicable`, `offline`, `template_mode`, `not_implemented` or `user_skipped`; empty otherwise |
 | `detail` | string | text for people |
+| `long` | string | the details under `detail`, text for people, one or several lines; absent when empty |
 | `duration_ms` | integer | how long the check ran, in milliseconds |
 | `fixes` | array of objects | what would fix the check, the way `glci check` offers it in a terminal; always an array |
 | `fixes[].kind` | string | `prompt_value` asks for a value, `prompt_secret` for a secret, `prompt_choice` offers a menu, `run_action` runs an action, `manual` is a step to take by hand |
@@ -1170,10 +1171,10 @@ The public API is what other tools build on:
 - the release archives and checksum file names, the image name and its tags, the platforms.
 
 Not part of the API: output meant for people (`plain`, `pretty`, the terminal view, `--explain`,
-`--help`), the free-text fields of events (`detail`, `message`, `hint`, the labels of `fixes`),
-error texts, the content of what `glci graph` draws, anything under `.glci/` beyond the files
-named above (caches and work directories may be reset by a new version), timings, memory use,
-binary size and the Go packages of the module.
+`--help`), the free-text fields of events (`detail`, `long`, `message`, `hint`, the labels of
+`fixes`), error texts, the content of what `glci graph` draws, anything under `.glci/` beyond the
+files named above (caches and work directories may be reset by a new version), timings, memory
+use, binary size and the Go packages of the module.
 
 The agent skill in `skills/glci` and the Claude Code plugin that ships it are documentation,
 like the README: any release may change their text. The skill name `glci`, its path

@@ -139,6 +139,21 @@ func frameOf(line string) string {
 	return ""
 }
 
+func cursorOn(lines []string, at int) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		mark := "  "
+		if i == at {
+			mark = "> "
+		}
+		out[i] = mark + l
+	}
+
+	return out
+}
+
+func atEnd(lines []string) []string { return cursorOn(lines, len(lines)-1) }
+
 func linesOf(view string) []string {
 	if view == "" {
 		return nil
@@ -166,7 +181,7 @@ func TestChecksScreenLinesAreTheReportLines(t *testing.T) {
 		t.Run(l.name, func(t *testing.T) {
 			t.Parallel()
 			evs := append([]events.Event{resolved()}, scenario()...)
-			var s screen = newChecksScreen(l.style, l.depth)
+			var s screen = newChecksScreen(l.style, l.depth, false)
 			s = sized(t, s, 200, 100)
 			s, _ = feed(t, s, evs...)
 
@@ -174,7 +189,7 @@ func TestChecksScreenLinesAreTheReportLines(t *testing.T) {
 			if len(want) == 0 {
 				t.Fatal("why: the reference run printed nothing, so equal lines prove nothing")
 			}
-			if diff := cmp.Diff(want, linesOf(s.View(200, 100))); diff != "" {
+			if diff := cmp.Diff(atEnd(want), linesOf(s.View(200, 100))); diff != "" {
 				t.Errorf("why: ADR-0282 D6: the screen shows the lines report prints on the same events\nlines (-report +screen):\n%s", diff)
 			}
 		})
@@ -200,7 +215,7 @@ func TestChecksScreenGroupsInArrivalOrder(t *testing.T) {
 				evs = append(evs, result(g, fmt.Sprintf("zzz.g%d", i), "pass", "block"))
 			}
 			evs = append(evs, finished())
-			var s screen = newChecksScreen(report.Symbols, report.NoColor)
+			var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 			s = sized(t, s, 120, 50)
 			s, _ = feed(t, s, evs...)
 			view := s.View(120, 50)
@@ -221,8 +236,8 @@ func TestChecksScreenGroupsInArrivalOrder(t *testing.T) {
 
 func TestChecksScreenHidesPipelineResolved(t *testing.T) {
 	t.Parallel()
-	var with screen = newChecksScreen(report.Symbols, report.NoColor)
-	var without screen = newChecksScreen(report.Symbols, report.NoColor)
+	var with screen = newChecksScreen(report.Symbols, report.NoColor, false)
+	var without screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	with, _ = feed(t, with, append([]events.Event{resolved()}, scenario()...)...)
 	without, _ = feed(t, without, scenario()...)
 
@@ -245,7 +260,7 @@ func TestChecksScreenHidesPipelineResolved(t *testing.T) {
 
 func TestChecksScreenSpinnerLifecycle(t *testing.T) {
 	t.Parallel()
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 100, 20)
 
 	steps := []struct {
@@ -296,7 +311,7 @@ func TestChecksScreenSpinnerLifecycle(t *testing.T) {
 
 func TestChecksScreenTickChain(t *testing.T) {
 	t.Parallel()
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 100, 20)
 	s, cmds := feed(t, s, planned())
 	first := tickOf(t, cmds[0])
@@ -339,7 +354,7 @@ func TestChecksScreenTickChain(t *testing.T) {
 
 func TestChecksScreenSpinnerRestartsOnNextRun(t *testing.T) {
 	t.Parallel()
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 100, 20)
 	s, _ = feed(t, s, planned(), finished())
 	s, cmds := feed(t, s, planned())
@@ -387,29 +402,29 @@ func TestChecksScrollKeys(t *testing.T) {
 	const room = body - 1
 
 	type step struct {
-		name string
-		msgs []tea.Msg
-		more int
-		top  int
-		why  string
+		name    string
+		msgs    []tea.Msg
+		more    int
+		at, top int
+		why     string
 	}
 	const results = 10
 	steps := []step{
-		{name: "sticks to the bottom", top: results + 1 - room, why: "ADR-0282: a running list follows its end"},
-		{name: "k", msgs: []tea.Msg{keyK}, top: results - room, why: "k scrolls up one line"},
-		{name: "up", msgs: []tea.Msg{keyUp}, top: results - room - 1, why: "up scrolls up one line"},
-		{name: "j", msgs: []tea.Msg{keyJ}, top: results - room, why: "j scrolls down one line"},
-		{name: "down back to the end", msgs: []tea.Msg{keyDown}, top: results + 1 - room, why: "the end restores the following"},
-		{name: "follows again", more: 1, top: results + 2 - room, why: "a new result keeps the view at the end"},
-		{name: "scroll away", msgs: []tea.Msg{keyK}, top: results + 1 - room, why: "scrolling up releases the end"},
-		{name: "stays put", more: 2, top: results + 1 - room, why: "ADR-0282: a scrolled-up list does not move on new results"},
-		{name: "to the top", msgs: repeat(keyK, 30), top: 0, why: "the top clamps at 0"},
-		{name: "past the top", msgs: []tea.Msg{keyUp, keyK}, top: 0, why: "no scrolling above the first line"},
-		{name: "to the bottom", msgs: repeat(keyJ, 40), top: results + 4 - room, why: "the bottom clamps at the last window"},
-		{name: "past the bottom", msgs: []tea.Msg{keyDown, keyJ}, top: results + 4 - room, why: "no scrolling under the last line"},
+		{name: "sticks to the bottom", at: results, top: results + 1 - room, why: "ADR-0282: a running list follows its end"},
+		{name: "k", msgs: []tea.Msg{keyK}, at: results - 1, top: results + 1 - room, why: "the window stays while the cursor is in it"},
+		{name: "up to the first row of the window", msgs: []tea.Msg{keyUp, keyK}, at: results - 3, top: results + 1 - room, why: "ADR-0471 D4: the cursor walks the window"},
+		{name: "one above the window", msgs: []tea.Msg{keyUp}, at: results - 4, top: results - room, why: "the window follows the cursor"},
+		{name: "down to the end", msgs: repeat(keyJ, 4), at: results, top: results + 1 - room, why: "the end restores the following"},
+		{name: "follows again", more: 1, at: results + 1, top: results + 2 - room, why: "a new result keeps the cursor at the end"},
+		{name: "step away", msgs: []tea.Msg{keyK}, at: results, top: results + 2 - room, why: "ADR-0471 D4: follow only on the last row"},
+		{name: "stays put", more: 2, at: results, top: results + 2 - room, why: "a released list does not move on new results"},
+		{name: "to the top", msgs: repeat(keyK, 30), at: 0, top: 0, why: "the top clamps at 0"},
+		{name: "past the top", msgs: []tea.Msg{keyUp, keyK}, at: 0, top: 0, why: "nothing above the first row"},
+		{name: "to the bottom", msgs: repeat(keyJ, 40), at: results + 3, top: results + 4 - room, why: "the bottom clamps at the last row"},
+		{name: "past the bottom", msgs: []tea.Msg{keyDown, keyJ}, at: results + 3, top: results + 4 - room, why: "nothing under the last row"},
 	}
 
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 100, body)
 	total := 0
 	var evs []events.Event
@@ -426,7 +441,7 @@ func TestChecksScrollKeys(t *testing.T) {
 		}
 		s, _ = drive(t, s, st.msgs...)
 
-		ref := refLines(report.Symbols, report.NoColor, evs...)
+		ref := cursorOn(refLines(report.Symbols, report.NoColor, evs...), st.at)
 		lines := linesOf(s.View(100, body))
 		if len(lines) != body {
 			t.Fatalf("why: %s\nstep %q: %d lines drawn, want %d (window and spinner)", st.why, st.name, len(lines), body)
@@ -443,17 +458,17 @@ func TestChecksScrollKeys(t *testing.T) {
 func TestChecksScrollWhenFinished(t *testing.T) {
 	t.Parallel()
 	const body = 6
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 100, body)
 	evs := append(numbered(10), finished())
 	s, _ = feed(t, s, evs...)
 	ref := refLines(report.Symbols, report.NoColor, evs...)
 
-	if diff := cmp.Diff(ref[len(ref)-body:], linesOf(s.View(100, body))); diff != "" {
+	if diff := cmp.Diff(atEnd(ref)[len(ref)-body:], linesOf(s.View(100, body))); diff != "" {
 		t.Errorf("why: ADR-0282 D5: a finished screen sits at the end of the checklist, with the summary visible and no spinner row\nlines (-want +got):\n%s", diff)
 	}
 	s, _ = drive(t, s, repeat(keyK, 50)...)
-	if diff := cmp.Diff(ref[:body], linesOf(s.View(100, body))); diff != "" {
+	if diff := cmp.Diff(cursorOn(ref, 0)[:body], linesOf(s.View(100, body))); diff != "" {
 		t.Errorf("why: ADR-0282 D5: the screen stays open and scrolls to the top after the run\nlines (-want +got):\n%s", diff)
 	}
 }
@@ -467,60 +482,46 @@ func repeat(m tea.Msg, n int) []tea.Msg {
 	return out
 }
 
-func TestChecksKeysOnlyWhenListIsTallerThanWindow(t *testing.T) {
+func TestChecksKeysFollowTheRows(t *testing.T) {
 	t.Parallel()
+	move := []string{"up", "k", "down", "j"}
 	table := []struct {
-		name    string
-		results int
-		finish  bool
-		body    int
-		want    bool
-		why     string
+		name string
+		evs  []events.Event
+		msgs []tea.Msg
+		want []string
+		why  string
 	}{
-		{"empty list", 0, false, 5, false, "nothing to scroll"},
-		{"running, list fits beside the spinner", 3, false, 5, false, "header + 3 lines + spinner row = 5 rows"},
-		{"running, list is one too tall for the spinner row", 4, false, 5, true, "header + 4 lines = 5 lines, the spinner takes the fifth row"},
-		{"running, taller", 20, false, 5, true, "20 lines over 5 rows"},
-		{"finished, fits exactly", 2, true, 5, false, "header + 2 lines + blank + summary = 5 lines"},
-		{"finished, one over", 3, true, 5, true, "6 lines over 5 rows"},
-		{"no room at all", 3, false, 0, true, "a zero-row window cannot show the list"},
+		{name: "empty list", want: []string{"f"}, why: "no row to move over or to unfold"},
+		{name: "the heading alone", evs: []events.Event{cpStarted("zzz-a", events.ResolveRun)}, want: []string{"f"}, why: "one row, no check"},
+		{name: "a check under the cursor", evs: numbered(3), want: append(slices.Clone(move), "enter", "f"), why: "the cursor follows onto the last check"},
+		{name: "a heading under the cursor", evs: numbered(3), msgs: repeat(keyK, 10), want: append(slices.Clone(move), "f"), why: "D5: Enter is off away from a check"},
+		{name: "the summary under the cursor", evs: append(numbered(2), finished()), want: append(slices.Clone(move), "f"), why: "D5: the summary is no check"},
 	}
 	for _, c := range table {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			evs := numbered(c.results)
-			if c.finish {
-				evs = append(evs, finished())
-			}
-			var s screen = newChecksScreen(report.Symbols, report.NoColor)
-			s = sized(t, s, 100, c.body)
-			s, _ = feed(t, s, evs...)
+			var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
+			s = sized(t, s, 100, 40)
+			s, _ = feed(t, s, c.evs...)
+			s, _ = drive(t, s, c.msgs...)
 
-			var enabled []string
-			for _, b := range s.Keys() {
-				if b.Enabled() {
-					enabled = append(enabled, b.Keys()...)
-				}
-			}
-			wantKeys := []string(nil)
-			if c.want {
-				wantKeys = []string{"up", "k", "down", "j"}
-			}
-			if diff := cmp.Diff(wantKeys, enabled); diff != "" {
-				t.Errorf("why: ADR-0282 D5: scroll keys are on only when the list is taller than the window; %s\nenabled keys (-want +got):\n%s", c.why, diff)
-			}
-
-			a := newAppWith(Options{}, []screen{s})
-			if dup := duplicateKeys(a.globalKeys(), s.Keys()); len(dup) != 0 {
-				t.Errorf("why: SPEC §8.4 gives no key two meanings\nkeys bound twice: %v", dup)
-			}
-			a.width, a.height = 100, c.body+2
-			hint := a.View().Content
-			if got := strings.Contains(hint, "scroll up"); got != c.want {
-				t.Errorf("why: ADR-0282 D5: the footer names only working keys; %s\nfooter shows scroll = %v, want %v\nview: %q", c.why, got, c.want, hint)
+			if diff := cmp.Diff(c.want, enabledKeys(s)); diff != "" {
+				t.Errorf("why: ADR-0471 D4, D5: %s\nenabled keys (-want +got):\n%s", c.why, diff)
 			}
 		})
 	}
+}
+
+func enabledKeys(s screen) []string {
+	var out []string
+	for _, b := range s.Keys() {
+		if b.Enabled() {
+			out = append(out, b.Keys()...)
+		}
+	}
+
+	return out
 }
 
 func TestChecksLinesFitTheWidth(t *testing.T) {
@@ -543,7 +544,7 @@ func TestChecksLinesFitTheWidth(t *testing.T) {
 				if !running {
 					evs = append(evs, finished())
 				}
-				var s screen = newChecksScreen(l.style, l.depth)
+				var s screen = newChecksScreen(l.style, l.depth, false)
 				s = sized(t, s, 80, 40)
 				s, _ = feed(t, s, evs...)
 
@@ -585,14 +586,14 @@ func TestChecksLettersPaintNothing(t *testing.T) {
 		}
 		const esc = "\x1b["
 
-		var painted screen = newChecksScreen(report.Symbols, report.Color256)
+		var painted screen = newChecksScreen(report.Symbols, report.Color256, false)
 		painted, _ = feed(t, painted, evs...)
 		control := linesOf(painted.View(200, 100))
 		if !slices.ContainsFunc(control, func(l string) bool { return strings.Contains(l, esc) }) {
 			t.Fatalf("control: Symbols at 256 colours must paint the checklist, view = %q", painted.View(200, 100))
 		}
 
-		var s screen = newChecksScreen(report.Letters, report.NoColor)
+		var s screen = newChecksScreen(report.Letters, report.NoColor, false)
 		s, _ = feed(t, s, evs...)
 		lines := linesOf(s.View(200, 100))
 		if running {

@@ -18,13 +18,13 @@ var checksHelp = []string{
 	"q / Ctrl-C       quit",
 	"",
 	"Checks",
-	"↑ ↓ / j k        scroll up / scroll down",
+	"↑ ↓ / j k        up / down",
+	"Enter            details",
+	"f                problems only",
 	"",
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"c                rerun checks",
-	"f                filter",
 	"/                search",
 }
 
@@ -45,8 +45,6 @@ var jobHelp = []string{
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"c                rerun checks",
-	"f                filter",
 	"/                search",
 }
 
@@ -67,8 +65,6 @@ var profilesHelp = []string{
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"c                rerun checks",
-	"f                filter",
 	"/                search",
 }
 
@@ -136,7 +132,7 @@ func TestHelpSectionsForEveryScreen(t *testing.T) {
 			if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 				t.Errorf("global labels (-want +got):\n%s", diff)
 			}
-			if diff := cmp.Diff([]string{"r", "R", "c", "f", "/"}, pending); diff != "" {
+			if diff := cmp.Diff([]string{"r", "R", "/"}, pending); diff != "" {
 				t.Errorf("gap labels (-want +got):\n%s", diff)
 			}
 

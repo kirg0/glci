@@ -196,7 +196,7 @@ func TestInitScreenKeysThatMeanNothingHereGiveNoNotice(t *testing.T) {
 
 	keys := []rune{'r', 'R', 'c', 'f', '/'}
 	control := sizedApp(t, newApp(Options{}), 80, 10)
-	for _, k := range keys {
+	for _, k := range []rune{'r', 'R', '/'} {
 		got, _ := send(t, control, letter(k))
 		if !strings.Contains(footerOf(got), "is not implemented in this release") {
 			t.Fatalf("control: %q on the Checks screen gives no notice, footer %q", k, footerOf(got))

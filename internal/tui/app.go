@@ -89,7 +89,7 @@ func newApp(opts Options) app {
 		profiles.compareWith(opts.Baseline)
 	}
 	screens := []screen{
-		newChecksScreen(opts.Style, opts.Depth),
+		newChecksScreen(opts.Style, opts.Depth, opts.Recheck != nil),
 		input,
 		newTreeScreen(opts.TreeGraph, opts.Style, opts.Depth),
 		newJobScreen(opts.Depth),
@@ -217,6 +217,10 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.reading = false
 
 		return a.nextStream()
+	case recheckMsg:
+		if len(a.pending) > 0 {
+			return a, nil
+		}
 	case answersMsg:
 		return a.rerun(msg.answers)
 	case openLogMsg:

@@ -3,6 +3,7 @@ package tui
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -16,61 +17,91 @@ import (
 )
 
 type checksScreen struct {
-	style   report.Style
-	depth   report.ColorDepth
-	buf     *bytes.Buffer
-	render  *report.Plain
-	kept    []events.Event
-	started []string
-	diags   map[string]map[diagKey]int
-	active  string
-	spin    spinner.Model
-	running bool
-	section string
-	group   string
-	height  int
-	offset  int
-	follow  bool
+	style    report.Style
+	depth    report.ColorDepth
+	buf      *bytes.Buffer
+	render   *report.Plain
+	lines    []checksLine
+	groups   int
+	kept     []events.Event
+	started  []string
+	diags    map[string]map[diagKey]int
+	active   string
+	spin     spinner.Model
+	running  bool
+	section  string
+	group    string
+	width    int
+	height   int
+	cursor   checksPlace
+	offset   int
+	follow   bool
+	problems bool
+	opened   map[checkKey]bool
+	recheck  bool
+	end      runEnd
+	asked    bool
 
-	up, down key.Binding
+	up, down, details, onlyProblems, showAll, again key.Binding
 }
 
-func newChecksScreen(style report.Style, depth report.ColorDepth) checksScreen {
+func newChecksScreen(style report.Style, depth report.ColorDepth, recheck bool) checksScreen {
 	buf := &bytes.Buffer{}
 
 	return checksScreen{
-		style:  style,
-		depth:  depth,
-		buf:    buf,
-		render: report.NewPretty(buf, buf, style, depth),
-		diags:  map[string]map[diagKey]int{},
-		spin:   spinner.New(spinner.WithSpinner(spinner.Dot)),
-		follow: true,
-		up:     bind("scroll up", chordUp),
-		down:   bind("scroll down", chordDown),
+		style:        style,
+		depth:        depth,
+		buf:          buf,
+		render:       report.NewPretty(buf, buf, style, depth),
+		diags:        map[string]map[diagKey]int{},
+		spin:         spinner.New(spinner.WithSpinner(spinner.Dot)),
+		follow:       true,
+		recheck:      recheck,
+		up:           bind("up", chordUp),
+		down:         bind("down", chordDown),
+		details:      bind("details", chordEnter),
+		onlyProblems: bind("problems only", chordFilter),
+		showAll:      bind("show all", chordFilter),
+		again:        bind("rerun checks", chordRecheck),
 	}
 }
 
 func (checksScreen) Title() string { return "Checks" }
 
 func (c checksScreen) Keys() []key.Binding {
-	up, down := c.up, c.down
-	scrolls := len(c.lines()) > c.room(c.height)
-	up.SetEnabled(scrolls)
-	down.SetEnabled(scrolls)
+	up, down, details, filter := c.up, c.down, c.details, c.onlyProblems
+	rows := c.rows(c.width)
+	up.SetEnabled(len(rows) > 1)
+	down.SetEnabled(len(rows) > 1)
+	details.SetEnabled(len(rows) > 0 && rows[c.at(rows)].check != nil)
+	if c.problems {
+		filter = c.showAll
+	}
+	keys := []key.Binding{up, down, details, filter}
+	if c.recheck {
+		again := c.again
+		again.SetEnabled(c.canRecheck())
+		keys = append(keys, again)
+	}
 
-	return []key.Binding{up, down}
+	return keys
+}
+
+func (c checksScreen) canRecheck() bool {
+	return c.recheck && c.end != runOpen && !c.asked
 }
 
 func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		c.height = bodyHeight(msg.Height)
+		c.width, c.height = msg.Width, bodyHeight(msg.Height)
+		c.settle()
 	case eventMsg:
 		return c.event(msg.Event)
 	case rerunMsg:
-		fresh := newChecksScreen(c.style, c.depth)
-		fresh.height = c.height
+		fresh := newChecksScreen(c.style, c.depth, c.recheck)
+		fresh.width, fresh.height = c.width, c.height
+		fresh.problems, fresh.opened = c.problems, c.opened
 
 		return fresh, nil
 	case profileSelectedMsg:
@@ -86,12 +117,28 @@ func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 
 		return c, cmd
 	case tea.KeyPressMsg:
-		switch {
-		case key.Matches(msg, c.up):
-			c.scroll(-1)
-		case key.Matches(msg, c.down):
-			c.scroll(1)
-		}
+		return c.key(msg)
+	}
+
+	return c, nil
+}
+
+func (c checksScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+	c.settle()
+	switch {
+	case key.Matches(msg, c.up):
+		c.move(-1)
+	case key.Matches(msg, c.down):
+		c.move(1)
+	case key.Matches(msg, c.details):
+		c.toggleDetails()
+	case key.Matches(msg, c.onlyProblems):
+		c.problems = !c.problems
+		c.settle()
+	case key.Matches(msg, c.again) && c.canRecheck():
+		c.asked = true
+
+		return c, func() tea.Msg { return recheckMsg{} }
 	}
 
 	return c, nil
@@ -99,6 +146,7 @@ func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 
 func (c checksScreen) event(ev events.Event) (screen, tea.Cmd) {
 	var cmd tea.Cmd
+	c.end = c.end.after(ev)
 	switch data := ev.Data.(type) {
 	case events.PipelineResolved, events.JobShown, events.JobStarted, events.JobLog, events.JobFinished:
 		return c, nil
@@ -128,6 +176,7 @@ func (c checksScreen) event(ev events.Event) (screen, tea.Cmd) {
 func (c *checksScreen) activate(profile string) {
 	c.active = profile
 	c.offset, c.follow = 0, true
+	c.lines, c.groups = nil, 0
 	c.buf = &bytes.Buffer{}
 	c.render = report.NewPretty(c.buf, c.buf, c.style, c.depth)
 	for _, ev := range c.kept {
@@ -135,7 +184,7 @@ func (c *checksScreen) activate(profile string) {
 	}
 }
 
-func (c checksScreen) draw(ev events.Event) {
+func (c *checksScreen) draw(ev events.Event) {
 	if !c.shows(profileOf(ev)) {
 		return
 	}
@@ -143,6 +192,7 @@ func (c checksScreen) draw(ev events.Event) {
 	if p, ok := ev.Data.(events.ProfileStarted); ok && p.Resolve == events.ResolveFork {
 		_, _ = fmt.Fprintln(c.buf, "shares phases 1-8 with profile "+strconv.Quote(c.started[0])+": their diagnostics and checks are shown there")
 	}
+	c.take(ev)
 }
 
 func (c checksScreen) shows(profile string) bool {
@@ -173,39 +223,87 @@ func profileOf(ev events.Event) string {
 	}
 }
 
-func (c *checksScreen) scroll(delta int) {
-	last := c.lastTop(len(c.lines()), c.room(c.height))
-	c.offset = min(max(c.top(last)+delta, 0), last)
-	c.follow = c.offset == last
+func (c *checksScreen) move(delta int) {
+	rows := c.rows(c.width)
+	if len(rows) == 0 {
+		return
+	}
+	to := min(max(c.at(rows)+delta, 0), len(rows)-1)
+	c.cursor, c.follow = rows[to].place, false
+	c.settle()
+}
+
+func (c *checksScreen) toggleDetails() {
+	rows := c.rows(c.width)
+	if len(rows) == 0 {
+		return
+	}
+	row := rows[c.at(rows)]
+	if row.check == nil {
+		return
+	}
+	opened := maps.Clone(c.opened)
+	if opened == nil {
+		opened = map[checkKey]bool{}
+	}
+	k := keyOf(row.check)
+	opened[k] = !opened[k]
+	c.opened = opened
+	c.cursor, c.follow = checksPlace{line: row.place.line}, false
+	c.settle()
+	c.revealDetails()
+}
+
+func (c *checksScreen) revealDetails() {
+	rows := c.rows(c.width)
+	at := c.at(rows)
+	end := at
+	for end+1 < len(rows) && rows[end+1].place.line == rows[at].place.line {
+		end++
+	}
+	c.offset = min(max(c.offset, end-c.room(c.height)+1), at)
+}
+
+func (c *checksScreen) settle() {
+	rows := c.rows(c.width)
+	at := c.at(rows)
+	c.follow = at >= len(rows)-1
+	c.offset = c.top(len(rows), at, c.room(c.height))
+}
+
+func (c checksScreen) at(rows []checksRow) int {
+	if c.follow {
+		return max(len(rows)-1, 0)
+	}
+	at := 0
+	for i, r := range rows {
+		if r.place.after(c.cursor) {
+			break
+		}
+		at = i
+	}
+
+	return at
+}
+
+func (c checksScreen) top(rows, at, room int) int {
+	top := min(c.offset, max(rows-room, 0), at)
+	if room > 0 {
+		top = max(top, at-room+1)
+	}
+
+	return top
 }
 
 func (c checksScreen) room(height int) int {
 	if c.spinning() {
 		height--
 	}
+	if c.problems {
+		height--
+	}
 
 	return max(height, 0)
-}
-
-func (checksScreen) lastTop(lines, room int) int {
-	return max(lines-room, 0)
-}
-
-func (c checksScreen) top(last int) int {
-	if c.follow {
-		return last
-	}
-
-	return min(c.offset, last)
-}
-
-func (c checksScreen) lines() []string {
-	var out []string
-	if text := strings.TrimSuffix(c.buf.String(), "\n"); text != "" {
-		out = strings.Split(text, "\n")
-	}
-
-	return append(out, c.elsewhere()...)
 }
 
 type diagKey struct {
@@ -224,7 +322,7 @@ func (c checksScreen) count(e events.Error) {
 	c.diags[e.Profile][k]++
 }
 
-// Not in buf: the events still to come would stand after these lines, and the numbers would be stale
+// Not in lines: the events still to come would stand after these lines, and the numbers would be stale
 func (c checksScreen) elsewhere() []string {
 	var parts []string
 	for _, name := range c.started {
@@ -252,10 +350,21 @@ func (c checksScreen) elsewhere() []string {
 }
 
 func (c checksScreen) View(width, height int) string {
-	lines := c.lines()
+	rows := c.rows(width)
+	at := c.at(rows)
 	room := c.room(height)
-	top := c.top(c.lastTop(len(lines), room))
-	shown := visible(lines, top, room)
+	lines := make([]string, 0, len(rows))
+	for i, r := range rows {
+		mark := noCursorMark
+		if i == at {
+			mark = cursorMark
+		}
+		lines = append(lines, mark+r.text)
+	}
+	shown := visible(lines, c.top(len(rows), at, room), room)
+	if c.problems {
+		shown = append(shown, c.filterLine())
+	}
 	if c.spinning() {
 		shown = append(shown, c.spinnerLine())
 	}

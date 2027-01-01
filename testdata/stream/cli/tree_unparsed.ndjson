@@ -8,7 +8,7 @@
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.crlf","group":"B"}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.crlf","group":"B","severity":"info","status":"pass","reason":"","detail":"no file has CRLF line endings","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.yaml","group":"B"}}
-{"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.yaml","group":"B","severity":"block","status":"fail","reason":"","detail":".gitlab-ci.yml:2:1: YAML syntax error: ',' or ']' must be specified","duration_ms":0,"fixes":[]}}
+{"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.yaml","group":"B","severity":"block","status":"fail","reason":"","detail":".gitlab-ci.yml:2:1: YAML syntax error: ',' or ']' must be specified","long":".gitlab-ci.yml:2:1: YAML syntax error: ',' or ']' must be specified","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.schema","group":"B"}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.schema","group":"B","severity":"block","status":"skip","reason":"not_applicable","detail":"the resolver stopped before phase 8","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.accepted","group":"B"}}

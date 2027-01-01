@@ -28,7 +28,7 @@ func briefKeeps(ev Event) bool {
 	case TypeCheckResult:
 		d, ok := ev.Data.(CheckResult)
 
-		return !ok || (d.Status != checkPass && d.Status != checkSkip)
+		return !ok || d.Problem()
 	case TypeJobFinished:
 		d, ok := ev.Data.(JobFinished)
 

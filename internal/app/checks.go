@@ -370,7 +370,7 @@ func RunChecks(ctx context.Context, plan []check.Step, env *check.Env, opts chec
 func emitCheckResult(em *events.Emitter, o check.Outcome, mask func(string) string) {
 	ev := checkResultEvent(o)
 	if mask != nil {
-		ev.Detail = mask(ev.Detail)
+		ev.Detail, ev.Long = mask(ev.Detail), mask(ev.Long)
 	}
 	em.Emit(events.TypeCheckResult, ev)
 }
@@ -425,6 +425,7 @@ func checkResultEvent(o check.Outcome) events.CheckResult {
 		Status:     o.Result.Status.String(),
 		Reason:     o.Result.Reason.String(),
 		Detail:     o.Result.Detail,
+		Long:       o.Result.Long,
 		DurationMS: o.Result.Duration.Milliseconds(),
 		Fixes:      fixEvents(o.Result.Fixes),
 	}

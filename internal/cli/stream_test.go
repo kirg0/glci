@@ -229,6 +229,8 @@ func optionalSpecKey(event, key string) bool {
 		return true
 	}
 	switch event {
+	case "check_result":
+		return key == "long"
 	case "error":
 		return key == "pos" || key == "severity" || key == "hint"
 	case "job_shown":

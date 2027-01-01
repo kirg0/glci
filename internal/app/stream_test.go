@@ -159,7 +159,7 @@ func checkCheckStreamLines(t *testing.T, stream string) {
 			t.Fatalf("line %d: data is not an object: %s", n, env["data"])
 		}
 		for _, k := range specKeys {
-			optional := k == "fixture" || (event == "error" && (k == "pos" || k == "severity" || k == "hint")) || (k == "profile" && sectionEvent(event))
+			optional := k == "fixture" || (event == "check_result" && k == "long") || (event == "error" && (k == "pos" || k == "severity" || k == "hint")) || (k == "profile" && sectionEvent(event))
 			if _, ok := fields[k]; !ok && !optional {
 				t.Errorf("line %d: %s carries no %q, which SPEC §16.1 lists for it", n, event, k)
 			}

@@ -101,7 +101,7 @@ func TestInputMoveIsDroppedWhenItsRunOffersItAgain(t *testing.T) {
 	t.Parallel()
 
 	s := pickMove(t, newForm(t, leakEvent(moveHint)), "ZZZ_A")
-	s, cmds := drive(t, s, keyEsc)
+	s, cmds := drive(t, s, keyEnter)
 	if diff := cmp.Diff([][]Answer{{moveAnswerOf("ZZZ_A")}}, answersSent(cmds)); diff != "" {
 		t.Fatalf("setup: answers (-want +got):\n%s", diff)
 	}
@@ -120,7 +120,7 @@ func TestInputMoveIsDroppedWhenItsRunOffersItAgain(t *testing.T) {
 	if strings.Contains(s.View(100, 40), movedNote) {
 		t.Errorf("why: a new pick removes the note\n%s", s.View(100, 40))
 	}
-	_, cmds = drive(t, s, keyEsc)
+	_, cmds = drive(t, s, keyEnter)
 	if diff := cmp.Diff([][]Answer{{moveAnswerOf("ZZZ_A")}}, answersSent(cmds)); diff != "" {
 		t.Errorf("why: ADR-0463 D7: the name is kept and the same set is sent again\n(-want +got):\n%s", diff)
 	}
@@ -131,7 +131,7 @@ func TestInputMoveKeepsWhatIsNotAMove(t *testing.T) {
 
 	keep := Answer{Store: "secrets", Field: moveField, Value: "keep"}
 	s := newForm(t, leakEvent(moveHint))
-	s, _ = drive(t, s, keyEnter, keyDown, keyDown, keyEsc)
+	s, _ = drive(t, s, keyEnter, keyDown, keyDown, keyEnter)
 	if diff := cmp.Diff([]Answer{keep}, formAnswers(t, s)); diff != "" {
 		t.Fatalf("setup (-want +got):\n%s", diff)
 	}
@@ -142,7 +142,7 @@ func TestInputMoveKeepsWhatIsNotAMove(t *testing.T) {
 
 	action := statusEvent("warn", "zzz.c2", actionFix())
 	a := newForm(t, action)
-	a, _ = drive(t, a, keyEnter, keyDown, keyEsc)
+	a, _ = drive(t, a, keyEnter, keyDown, keyEnter)
 	a = rerun(t, a, action)
 	if diff := cmp.Diff([]Answer{{Store: "secrets", Field: "@secrets_perms", Value: ActionApply}}, formAnswers(t, a)); diff != "" {
 		t.Errorf("why: ADR-0463 D7: run_action is not dropped\n(-want +got):\n%s", diff)
@@ -163,7 +163,7 @@ func twoRows(t *testing.T) screen {
 
 func sendStrategy(t *testing.T, s screen) screen {
 	t.Helper()
-	s, cmds := drive(t, s, keyEnter, keyDown, keyDown, keyDown, keyEsc)
+	s, cmds := drive(t, s, keyEnter, keyDown, keyDown, keyDown, keyEnter)
 	want := [][]Answer{{{Store: "config", Field: choiceField, Value: "zz_none"}}}
 	if diff := cmp.Diff(want, answersSent(cmds)); diff != "" {
 		t.Fatalf("setup: strategy answers (-want +got):\n%s", diff)
@@ -193,11 +193,11 @@ func TestInputMovePickedButNotSentIsDroppedOnceRulesChanged(t *testing.T) {
 			if view := s.View(100, 40); !strings.Contains(view, ruledNote) {
 				t.Errorf("why: %s\nview:\n%s", tc.why, view)
 			}
-			s, cmds := drive(t, s, keyEsc)
+			s, cmds := drive(t, s, keyEnter)
 			if got := answersSent(cmds); len(got) != 0 {
 				t.Errorf("why: leaving must not send the dropped move\nsent %+v", got)
 			}
-			_, cmds = drive(t, s, keyEnter, keyDown, keyEsc)
+			_, cmds = drive(t, s, keyEnter, keyDown, keyEnter)
 			sent := answersSent(cmds)
 			if len(sent) != 1 || len(sent[0]) != 2 {
 				t.Fatalf("why: the pick made again is sent with its name\nsent %+v", sent)
@@ -235,7 +235,7 @@ func TestInputMoveSentWithAStrategyIsJudgedByItsOwnRun(t *testing.T) {
 
 	s := sendStrategy(t, twoRows(t))
 	s = pickMove(t, s, "ZZZ_A")
-	s, cmds := drive(t, s, keyEsc)
+	s, cmds := drive(t, s, keyEnter)
 	if len(answersSent(cmds)) != 1 {
 		t.Fatalf("setup: the second set was not sent")
 	}

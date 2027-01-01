@@ -50,7 +50,7 @@ func cpSelect(name string) profileSelectedMsg { return profileSelectedMsg{name: 
 
 func cpScreen(t *testing.T, body int, evs ...events.Event) screen {
 	t.Helper()
-	var s screen = newChecksScreen(report.Symbols, report.NoColor)
+	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
 	s = sized(t, s, 200, body)
 	s, _ = feed(t, s, evs...)
 
@@ -77,9 +77,9 @@ func TestChecksScreenShowsTheActiveProfileAndTheSet(t *testing.T) {
 		msgs []tea.Msg
 		want []string
 	}{
-		{name: "the first profile is active", want: wantA},
-		{name: "the second selected", msgs: []tea.Msg{cpSelect("zzz-b")}, want: wantB},
-		{name: "the first selected again", msgs: []tea.Msg{cpSelect("zzz-a")}, want: wantA},
+		{name: "the first profile is active", want: atEnd(wantA)},
+		{name: "the second selected", msgs: []tea.Msg{cpSelect("zzz-b")}, want: atEnd(wantB)},
+		{name: "the first selected again", msgs: []tea.Msg{cpSelect("zzz-a")}, want: atEnd(wantA)},
 	}
 	for _, step := range steps {
 		for _, m := range step.msgs {
@@ -100,7 +100,7 @@ func TestChecksScreenSelectionBeforeTheSectionArrives(t *testing.T) {
 	s, _ = drive(t, s, cpSelect("zzz-b"))
 	s, _ = feed(t, s, b...)
 
-	if diff := cmp.Diff(refLines(report.Symbols, report.NoColor, b...), linesOf(s.View(200, 100))); diff != "" {
+	if diff := cmp.Diff(atEnd(refLines(report.Symbols, report.NoColor, b...)), linesOf(s.View(200, 100))); diff != "" {
 		t.Errorf("lines (-want +got):\n%s", diff)
 	}
 }
@@ -112,7 +112,7 @@ func TestChecksScreenWithoutProfilesIgnoresASelection(t *testing.T) {
 	s := cpScreen(t, 100, evs...)
 	s, _ = drive(t, s, cpSelect("zzz-b"))
 
-	if diff := cmp.Diff(refLines(report.Symbols, report.NoColor, evs...), linesOf(s.View(200, 100))); diff != "" {
+	if diff := cmp.Diff(atEnd(refLines(report.Symbols, report.NoColor, evs...)), linesOf(s.View(200, 100))); diff != "" {
 		t.Errorf("why: a stream without profile_started is not filtered\nlines (-report +screen):\n%s", diff)
 	}
 }
@@ -178,11 +178,11 @@ func TestChecksScreenNamesTheProfileAForkSharesWith(t *testing.T) {
 			}
 			s, _ = drive(t, s, cpSelect("zzz-b"))
 			lines := linesOf(s.View(200, 100))
-			at := slices.Index(lines, "Profile zzz-b")
+			at := slices.Index(lines, "  Profile zzz-b")
 			if at < 0 {
 				t.Fatalf("no heading of zzz-b in %q", lines)
 			}
-			below := at+1 < len(lines) && lines[at+1] == note
+			below := at+1 < len(lines) && strings.TrimLeft(lines[at+1], "> ") == note
 			if want := resolve == events.ResolveFork; below != want {
 				t.Errorf("why: ADR-0466: only a fork says where its checks are\nnote under the heading = %v, want %v\nlines = %q", below, want, lines)
 			}

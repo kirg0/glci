@@ -10,6 +10,8 @@ import (
 
 	"charm.land/bubbles/v2/key"
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/kirg0/glci/internal/events"
 )
 
 const (
@@ -410,7 +412,7 @@ func TestKeyTableRoles(t *testing.T) {
 	if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 		t.Errorf("global rows (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"r", "R", "c", "f", "/"}, pending); diff != "" {
+	if diff := cmp.Diff([]string{"r", "R", "/"}, pending); diff != "" {
 		t.Errorf("why: the rows without a screen behind them in this release\npending rows (-want +got):\n%s", diff)
 	}
 }
@@ -469,6 +471,14 @@ func allBindingSets(t *testing.T) []bindingSet {
 	sets = append(sets, bindingSet{"Keys of Input with a focused row", form.screens[ScreenInput].Keys()})
 	form, _ = send(t, form, keyEnter)
 	sets = append(sets, bindingSet{"Keys of Input while editing", form.screens[ScreenInput].Keys()})
+
+	rerun := newApp(Options{Recheck: func([]Answer) <-chan events.Event { return nil }})
+	sets = append(sets, bindingSet{"Keys of Checks with Recheck", rerun.screens[ScreenChecks].Keys()})
+
+	menu := newApp(Options{Start: ScreenInput})
+	menu, _ = send(t, menu, eventMsg{choiceEvent("zzz.c1", choiceFixOf(choiceField, "zzz failure"))})
+	menu, _ = send(t, menu, keyEnter)
+	sets = append(sets, bindingSet{"Keys of Input on a menu row", menu.screens[ScreenInput].Keys()})
 
 	return sets
 }
@@ -559,5 +569,10 @@ func TestKeybindingsUniqueInEveryState(t *testing.T) {
 	form, _ = send(t, form, keyEnter)
 	if dup := duplicateKeys(nil, form.screens[ScreenInput].Keys()); len(dup) != 0 {
 		t.Errorf("why: no keybinding is declared twice within a screen (SPEC §8.4)\nInput while editing declares %v twice", dup)
+	}
+	for _, set := range allBindingSets(t) {
+		if dup := duplicateKeys(nil, set.bindings); len(dup) != 0 {
+			t.Errorf("why: no keybinding is declared twice (SPEC §8.4)\n%s declares %v twice", set.where, dup)
+		}
 	}
 }

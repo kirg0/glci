@@ -8,6 +8,14 @@ which change needs a major, minor or patch release, is described in
 
 ## [Unreleased]
 
+### Added
+
+- `long` in `check_result`: the longer explanation of a check, which may have several lines. It is
+  left out when empty.
+- On the Checks screen, `Enter` shows the details of a check and `f` leaves only the problems. In
+  `glci check`, `c` runs the checks again with the answers of the form; with `--non-interactive`
+  there is no form and no such key.
+
 ### Changed
 
 - `glci tree`, `glci profiles` and `glci diff --baseline` in a terminal open full screen: the
@@ -28,6 +36,11 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- `Esc` in a menu of the input form no longer submits the choice.
+- Messages no longer show a masked value in two cases: when it has a quote, a backslash or a line
+  break and stands inside a quoted value, such as the `compare_to` of a rule in `glci show`; and when
+  it is part of an `include:project` path, which messages print in lower case. Messages therefore
+  mask the lower-case form of every masked value.
 - When `glci check` or `glci run` cannot open the `--junit` file, it stops with code 3 before the
   screen opens. Until now an empty screen opened first and stayed until you closed it.
 - The Tree, Job and Profiles screens no longer wait for data after a run that failed without it. They

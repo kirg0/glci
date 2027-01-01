@@ -26,8 +26,8 @@ How to read it:
   the process. An `error` line is not a verdict: notes and warnings come as `error` too.
 - Skip any event, field or enumerated value you do not know. Minor releases add them.
 - A field marked "absent when ..." is left out of `data`, never written as `null`.
-- "Text for people" may change in any release, as may `detail`, `message`, `hint` and the labels
-  of `fixes`. Read them, but do not parse them or match on their wording.
+- "Text for people" may change in any release, as may `detail`, `long`, `message`, `hint` and the
+  labels of `fixes`. Read them, but do not parse them or match on their wording.
 - Under `--fixtures` the events of each fixture carry its path in `fixture`. In `glci matrix`
   and `glci diff` the events of each profile carry `profile`.
 
@@ -72,6 +72,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | `status` | string | `pass`, `fail`, `warn`, `skip` or `needs_input` |
 | `reason` | string | for `skip`: `depends_failed`, `not_applicable`, `offline`, `template_mode`, `not_implemented` or `user_skipped`; empty otherwise |
 | `detail` | string | text for people |
+| `long` | string | the details under `detail`, text for people, one or several lines; absent when empty |
 | `duration_ms` | integer | how long the check ran, in milliseconds |
 | `fixes` | array of objects | what would fix the check, the way `glci check` offers it in a terminal; always an array |
 | `fixes[].kind` | string | `prompt_value` asks for a value, `prompt_secret` for a secret, `prompt_choice` offers a menu, `run_action` runs an action, `manual` is a step to take by hand |

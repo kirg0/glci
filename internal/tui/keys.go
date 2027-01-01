@@ -3,6 +3,7 @@ package tui
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/key"
 )
@@ -82,10 +83,10 @@ func keyTable() []keyRow {
 		{label: "o", help: "output of selected job", chords: []keyChord{{id: chordOutput, names: []string{"o"}, hint: "o"}}},
 		{label: "e", help: "edit variable or secret value", chords: []keyChord{{id: chordEdit, names: []string{"e"}, hint: "e"}}},
 		{label: "s", help: "save the form value to secrets.enc", chords: []keyChord{{id: chordSave, names: []string{"s"}, hint: "s"}}},
-		{label: "c", help: "rerun checks", pending: true, chords: []keyChord{{id: chordRecheck, names: []string{"c"}, hint: "c"}}},
+		{label: "c", help: "rerun checks", chords: []keyChord{{id: chordRecheck, names: []string{"c"}, hint: "c"}}},
 		{label: "i", help: "fill gaps (input form)", global: true, chords: []keyChord{{id: chordInput, names: []string{"i"}, hint: "i"}}},
 		{label: "x", help: "explain: resolve trace of selected key", chords: []keyChord{{id: chordExplain, names: []string{"x"}, hint: "x"}}},
-		{label: "f", help: "filter", pending: true, chords: []keyChord{{id: chordFilter, names: []string{"f"}, hint: "f"}}},
+		{label: "f", help: "filter", chords: []keyChord{{id: chordFilter, names: []string{"f"}, hint: "f"}}},
 		{label: "/", help: "search", pending: true, chords: []keyChord{{id: chordSearch, names: []string{"/"}, hint: "/"}}},
 		{label: "?", help: "help", global: true, chords: []keyChord{{id: chordHelp, names: []string{"?"}, hint: "?"}}},
 		{label: "Esc", help: "close: help, form field input", chords: []keyChord{{id: chordClose, names: []string{"esc"}, hint: "esc"}}},
@@ -113,6 +114,21 @@ func bind(help string, ids ...chordID) key.Binding {
 			hints = append(hints, c.hint)
 		}
 	}
+
+	return key.NewBinding(key.WithKeys(names...), key.WithHelp(strings.Join(hints, "/"), help))
+}
+
+func bindTyping(help string, id chordID) key.Binding {
+	c, _ := findChord(id)
+	var names, letters []string
+	for _, n := range c.names {
+		if utf8.RuneCountInString(n) == 1 {
+			letters = append(letters, n)
+		} else {
+			names = append(names, n)
+		}
+	}
+	hints := slices.DeleteFunc(strings.Split(c.hint, "/"), func(h string) bool { return slices.Contains(letters, h) })
 
 	return key.NewBinding(key.WithKeys(names...), key.WithHelp(strings.Join(hints, "/"), help))
 }

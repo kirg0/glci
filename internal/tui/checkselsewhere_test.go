@@ -27,9 +27,22 @@ func ceTail(others string) []string {
 	return []string{elsewhereNote, "under other profiles: " + others}
 }
 
+func unmarked(t *testing.T, lines []string) []string {
+	t.Helper()
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if !strings.HasPrefix(l, "  ") && !strings.HasPrefix(l, "> ") {
+			t.Fatalf("row %d has no cursor gutter: %q", i, l)
+		}
+		out[i] = l[2:]
+	}
+
+	return out
+}
+
 func ceTailOf(t *testing.T, s screen) []string {
 	t.Helper()
-	lines := linesOf(s.View(200, 100))
+	lines := unmarked(t, linesOf(s.View(200, 100)))
 	at := slices.Index(lines, elsewhereNote)
 	if at < 0 {
 		if slices.ContainsFunc(lines, func(l string) bool { return strings.HasPrefix(l, "under other profiles") }) {
@@ -125,7 +138,7 @@ func TestChecksScreenScrollsToTheCount(t *testing.T) {
 	s := cpScreen(t, body, stream...)
 	s, _ = drive(t, s, cpSelect("zzz-b"))
 
-	lines := linesOf(s.View(200, body))
+	lines := unmarked(t, linesOf(s.View(200, body)))
 	if diff := cmp.Diff(ceTail(`"zzz-a" 1`), lines[max(len(lines)-2, 0):]); diff != "" {
 		t.Errorf("why: the tail is part of the list, a following screen ends on it\nlast lines (-want +got):\n%s", diff)
 	}

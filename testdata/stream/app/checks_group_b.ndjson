@@ -50,7 +50,7 @@
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.limits","group":"B"}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.limits","group":"B","severity":"warn","status":"pass","reason":"","detail":"the expansion of parallel:matrix and needs stays within glci's protective ceiling","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.deprecated","group":"B"}}
-{"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.deprecated","group":"B","severity":"info","status":"fail","reason":"","detail":".gitlab-ci.yml:9:3: jobs:test:only is legacy syntax, superseded by rules:","duration_ms":0,"fixes":[]}}
+{"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.deprecated","group":"B","severity":"info","status":"fail","reason":"","detail":".gitlab-ci.yml:9:3: jobs:test:only is legacy syntax, superseded by rules:","long":".gitlab-ci.yml:9:3: jobs:test:only is legacy syntax, superseded by rules:","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.duplicatepipelines","group":"B"}}
 {"schema":"glci.v1","event":"check_result","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.duplicatepipelines","group":"B","severity":"warn","status":"pass","reason":"","detail":"the configuration has workflow:rules, or no job's last rule is a lone when other than never","duration_ms":0,"fixes":[]}}
 {"schema":"glci.v1","event":"check_started","ts":"2026-07-27T10:00:00Z","data":{"id":"cfg.unreachable","group":"B"}}

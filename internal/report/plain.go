@@ -133,6 +133,16 @@ func (p *Plain) checkLine(r events.CheckResult) {
 		p.group = r.Group
 		p.groups++
 	}
+	shown := drawnAs(r.Status, r.Severity)
+	if p.drawn == nil {
+		p.drawn = map[string]int{}
+	}
+	p.drawn[shown]++
+	line := "  " + Paint(p.mark(r.Status, r.Severity), p.depth) + " " + fmt.Sprintf("%-24s", r.ID) + "  " + CheckDetail(r)
+	p.write(p.out, strings.TrimRight(line, " "))
+}
+
+func CheckDetail(r events.CheckResult) string {
 	detail := r.Detail
 	if r.Status == "skip" && r.Reason != "" {
 		if detail == "" {
@@ -141,13 +151,8 @@ func (p *Plain) checkLine(r events.CheckResult) {
 			detail += " (" + r.Reason + ")"
 		}
 	}
-	shown := drawnAs(r.Status, r.Severity)
-	if p.drawn == nil {
-		p.drawn = map[string]int{}
-	}
-	p.drawn[shown]++
-	line := "  " + Paint(p.mark(r.Status, r.Severity), p.depth) + " " + fmt.Sprintf("%-24s", r.ID) + "  " + EscapeControl(detail)
-	p.write(p.out, strings.TrimRight(line, " "))
+
+	return EscapeControl(detail)
 }
 
 func GroupTitle(g string) string {

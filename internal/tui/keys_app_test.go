@@ -343,7 +343,7 @@ func TestPendingKeysGiveNoticeOnEveryScreen(t *testing.T) {
 		label string
 		msg   tea.KeyPressMsg
 	}{
-		{"r", letter('r')}, {"R", letter('R')}, {"c", letter('c')}, {"f", letter('f')}, {"/", letter('/')},
+		{"r", letter('r')}, {"R", letter('R')}, {"/", letter('/')},
 	}
 	for _, p := range pending {
 		if p.msg.String() != p.label {
@@ -393,9 +393,9 @@ func TestNoticeIsClearedByAnyKey(t *testing.T) {
 		t.Run(k.String(), func(t *testing.T) {
 			t.Parallel()
 			a := sizedApp(t, newApp(Options{Start: ScreenTree}), 80, 20)
-			a, _ = send(t, a, letter('f'))
+			a, _ = send(t, a, letter('/'))
 			if a.notice == "" {
-				t.Fatal("no notice after f")
+				t.Fatal("no notice after /")
 			}
 			a, _ = send(t, a, k)
 			if k.String() == "r" {
@@ -520,7 +520,7 @@ func TestFooterLines(t *testing.T) {
 		screen ScreenID
 		want   string
 	}{
-		{ScreenChecks, globals},
+		{ScreenChecks, "f problems only · " + globals},
 		{ScreenInput, "tab next screen · shift+tab previous screen · ? help · q quit"},
 		{ScreenTree, "v toggle view · ↑/k scroll up · ↓/j scroll down · " + globals},
 		{ScreenJob, "←/h previous tab · →/l next tab · o log · ↑/k up · ↓/j down · " + globals},

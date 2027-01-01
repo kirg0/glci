@@ -3,6 +3,7 @@ package vars
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -65,11 +66,25 @@ func serverMask(value string) string {
 
 // A variable shadowed in a collection keeps a secret value all the same: vs may hold several values of one name
 func MaskIn(text string, vs []Var) string {
-	for _, v := range secretsIn(vs) {
-		text = strings.ReplaceAll(text, v.Value, MaskText)
+	for _, form := range maskedForms(vs) {
+		text = strings.ReplaceAll(text, form, MaskText)
 	}
 
 	return text
+}
+
+// Messages put values through strconv.Quote, and there a quote, a backslash or a line break of a secret is escaped
+func maskedForms(vs []Var) []string {
+	var forms []string
+	for _, v := range secretsIn(vs) {
+		quoted := strconv.Quote(v.Value)
+		forms = append(forms, v.Value, quoted[1:len(quoted)-1])
+	}
+	slices.SortFunc(forms, func(a, b string) int {
+		return cmp.Or(cmp.Compare(len(b), len(a)), strings.Compare(a, b))
+	})
+
+	return slices.Compact(forms)
 }
 
 func secretsIn(vs []Var) []Var {
@@ -77,6 +92,11 @@ func secretsIn(vs []Var) []Var {
 	for _, v := range vs {
 		if (v.Masked || maskedName(v.Name)) && v.Value != "" {
 			secrets = append(secrets, v)
+			// The path of include:project is lowercased before a message names it
+			if lower := strings.ToLower(v.Value); lower != v.Value {
+				v.Value = lower
+				secrets = append(secrets, v)
+			}
 		}
 	}
 	slices.SortFunc(secrets, func(a, b Var) int {

@@ -35,17 +35,20 @@ type initScreen struct {
 	back          int
 	width, height int
 
-	up, down, send key.Binding
-	theme          theme
+	up, down, send       key.Binding
+	askingUp, askingDown key.Binding
+	theme                theme
 }
 
 func newInitScreen(steps <-chan InitStep) initScreen {
 	return initScreen{
-		steps: steps,
-		up:    bind("scroll up", chordUp),
-		down:  bind("scroll down", chordDown),
-		send:  bind("send", chordEnter),
-		theme: newTheme(),
+		steps:      steps,
+		up:         bind("scroll up", chordUp),
+		down:       bind("scroll down", chordDown),
+		send:       bind("send", chordEnter),
+		askingUp:   bindTyping("scroll up", chordUp),
+		askingDown: bindTyping("scroll down", chordDown),
+		theme:      newTheme(),
 	}
 }
 
@@ -55,7 +58,7 @@ func (s initScreen) Capturing() bool { return s.question != nil }
 
 func (s initScreen) Keys() []key.Binding {
 	if s.Capturing() {
-		return []key.Binding{s.send}
+		return []key.Binding{s.askingUp, s.askingDown, s.send}
 	}
 
 	return []key.Binding{s.up, s.down}
@@ -103,15 +106,18 @@ func (s initScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (s initScreen) key(msg tea.KeyPressMsg) initScreen {
-	name := msg.String()
+	up, down := s.up, s.down
+	if s.Capturing() {
+		up, down = s.askingUp, s.askingDown
+	}
 	switch {
 	case s.Capturing() && key.Matches(msg, s.send):
 		s.question.Reply(s.field.bytes())
 
 		return s.closeQuestion()
-	case name == "up", !s.Capturing() && key.Matches(msg, s.up):
+	case key.Matches(msg, up):
 		return s.scroll(1)
-	case name == "down", !s.Capturing() && key.Matches(msg, s.down):
+	case key.Matches(msg, down):
 		return s.scroll(-1)
 	case s.Capturing():
 		s.field = s.field.update(msg)

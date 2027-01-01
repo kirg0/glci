@@ -33,6 +33,7 @@ type CheckResult struct {
 	Status     string `json:"status"`
 	Reason     string `json:"reason"`
 	Detail     string `json:"detail"`
+	Long       string `json:"long,omitempty"`
 	DurationMS int64  `json:"duration_ms"`
 	Fixes      []Fix  `json:"fixes"`
 	Fixture    string `json:"fixture,omitempty"`
@@ -46,6 +47,10 @@ func (c CheckResult) MarshalJSON() ([]byte, error) {
 	}
 
 	return json.Marshal(plain(c))
+}
+
+func (c CheckResult) Problem() bool {
+	return c.Status != checkPass && c.Status != checkSkip
 }
 
 const (

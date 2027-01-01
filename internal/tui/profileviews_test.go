@@ -400,7 +400,7 @@ func TestImplicitColumnIsNotSelected(t *testing.T) {
 
 	a := pvApp(t, Options{Start: ScreenProfiles}, evs...)
 	alone := map[ScreenID]screen{
-		ScreenChecks: newChecksScreen(report.Symbols, report.NoColor),
+		ScreenChecks: newChecksScreen(report.Symbols, report.NoColor, false),
 		ScreenTree:   newTreeScreen(false, report.Symbols, report.NoColor),
 		ScreenJob:    newJobScreen(report.NoColor),
 	}
