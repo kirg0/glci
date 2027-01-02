@@ -9,8 +9,4 @@ q / Ctrl-C       quit
 ↑ ↓ / j k        up / down
 Enter            details
 f                problems only
-
-[1mNot implemented in this release[m
-r                run all
-R                run selected job
 [2m↑/k scroll up · ↓/j scroll down · ?/esc close help · q quit[m

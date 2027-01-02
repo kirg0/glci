@@ -388,9 +388,6 @@ func TestKeyTableMatchesSpec84(t *testing.T) {
 		if diff := cmp.Diff(names, have); diff != "" {
 			t.Errorf("why: the chords of a row name the keys its SPEC label shows\nrow %q (-label +chords):\n%s", r.label, diff)
 		}
-		if r.help == "" {
-			t.Errorf("row %q has no help text", r.label)
-		}
 	}
 	t.Logf("keys: %d rows in SPEC §8.4, %d in the registry", len(spec), len(table))
 }
@@ -398,23 +395,14 @@ func TestKeyTableMatchesSpec84(t *testing.T) {
 func TestKeyTableRoles(t *testing.T) {
 	t.Parallel()
 
-	var global, pending []string
+	var global []string
 	for _, r := range keyTable() {
 		if r.global {
 			global = append(global, r.label)
 		}
-		if r.pending {
-			pending = append(pending, r.label)
-		}
-		if r.global && r.pending {
-			t.Errorf("row %q is both global and pending", r.label)
-		}
 	}
 	if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 		t.Errorf("global rows (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff([]string{"r", "R"}, pending); diff != "" {
-		t.Errorf("why: the rows without a screen behind them in this release\npending rows (-want +got):\n%s", diff)
 	}
 }
 
@@ -476,6 +464,9 @@ func allBindingSets(t *testing.T) []bindingSet {
 	rerun := newApp(Options{Recheck: func([]Answer) <-chan events.Event { return nil }})
 	sets = append(sets, bindingSet{"Keys of Checks with Recheck", rerun.screens[ScreenChecks].Keys()})
 
+	repeating := newApp(Options{Rerun: func(string) <-chan events.Event { return nil }})
+	sets = append(sets, bindingSet{"Keys of Run with Rerun", repeating.screens[ScreenRun].Keys()})
+
 	menu := newApp(Options{Start: ScreenInput})
 	menu, _ = send(t, menu, eventMsg{choiceEvent("zzz.c1", choiceFixOf(choiceField, "zzz failure"))})
 	menu, _ = send(t, menu, keyEnter)
@@ -530,7 +521,7 @@ func TestEveryBoundKeyIsInRegistry(t *testing.T) {
 	}
 }
 
-func TestPendingRowsAreExactlyTheUnboundOnes(t *testing.T) {
+func TestEveryRegistryRowIsBound(t *testing.T) {
 	t.Parallel()
 
 	used := map[string]bool{}
@@ -544,11 +535,8 @@ func TestPendingRowsAreExactlyTheUnboundOnes(t *testing.T) {
 	for _, r := range keyTable() {
 		for _, c := range r.chords {
 			for _, n := range c.names {
-				switch {
-				case r.pending && used[n]:
-					t.Errorf("why: a bound key must stop being pending, or the app swallows it with a notice\nrow %q is pending, yet %q is bound", r.label, n)
-				case !r.pending && !used[n]:
-					t.Errorf("why: a row without a binding is pending, not silently dead\nrow %q is not pending, yet %q is bound nowhere", r.label, n)
+				if !used[n] {
+					t.Errorf("why: a row of SPEC §8.4 nobody declares is a dead key\nrow %q: %q is bound nowhere", r.label, n)
 				}
 			}
 		}

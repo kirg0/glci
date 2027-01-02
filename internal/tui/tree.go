@@ -79,6 +79,8 @@ func (t treeScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case rerunMsg:
 		t.sections, t.skipped, t.hidden, t.end = sections{}, nil, nil, runOpen
 		t.rewind()
+	case streamDoneMsg:
+		t.end = t.end.closed()
 	case profileSelectedMsg:
 		if t.sections.choose(msg) {
 			t.rewind()
@@ -235,6 +237,8 @@ func (t treeScreen) absent() string {
 		return nothingToShow
 	case runSucceeded:
 		return resolvesNothing
+	case runNotStarted, runBrokenOff:
+		return t.end.noVerdict()
 	default:
 		return "waiting for the pipeline"
 	}

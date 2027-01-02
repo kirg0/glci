@@ -10,6 +10,13 @@ which change needs a major, minor or patch release, is described in
 
 ### Added
 
+- The Run screen lists every job of the run from the start, with its stage. A job that has not
+  started is `waiting`, a manual job that this run does not start is `manual`, and a job that never
+  started is `not run` at the end. The header counts the jobs while the run goes.
+- On the Run screen, after the run ends, `r` runs the same command line again and `R` runs the
+  selected job with the jobs it depends on. `R` also starts a manual job. Rows and logs of the jobs
+  that `R` did not run stay, marked `(earlier run)`. The exit code is that of the last run.
+- The spinner of the Checks screen names the check that is running.
 - `long` in `check_result`: the longer explanation of a check, which may have several lines. It is
   left out when empty.
 - On the Checks screen, `Enter` shows the details of a check and `f` leaves only the problems. In
@@ -48,6 +55,12 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- When a run in a full-screen view does not start or breaks off, the screens say so instead of
+  waiting for data, and the error is printed on exit.
+- After an internal error in a second run from the Checks screen, the `--json` file gets the closing
+  `error` and `pipeline_finished` events of that run. Until now its stream just stopped.
+- `duration_ms` of the `pipeline_finished` event written after an internal error counts from
+  `run_started`, not from the start of the process.
 - A stage repeated in `stages:` appears once, at its first place, as in GitLab. Until now `glci tree`
   drew its column and jobs again for every repeat, and `pipeline_resolved.stages`, the `stages`
   counter and the composition baseline repeated it. A baseline written by an earlier release still

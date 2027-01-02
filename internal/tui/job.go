@@ -128,8 +128,15 @@ func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		fresh := newJobScreen(s.depth)
 		fresh.width, fresh.height, fresh.name, fresh.owner, fresh.tab = s.width, s.height, s.name, s.owner, s.tab
 		fresh.limit = s.limit
+		if msg.job != "" {
+			fresh.logs, fresh.finished, fresh.ran, fresh.stored = s.logs, s.finished, s.ran, s.stored
+			fresh.load()
+			fresh.settleLog()
+		}
 
 		return fresh, nil
+	case streamDoneMsg:
+		s.end = s.end.closed()
 	case profileSelectedMsg:
 		if s.sections.choose(msg) {
 			s.rewind()
@@ -175,6 +182,8 @@ func (s *jobScreen) event(ev events.Event) {
 			s.sections.last.group = data.Group
 			s.load()
 		}
+	case events.JobsSelected:
+		s.forget(data.Jobs)
 	case events.JobShown:
 		s.give(data)
 	case *events.JobShown:
@@ -395,12 +404,15 @@ func (s jobScreen) status(j events.JobShown) string {
 
 func (s jobScreen) absent() string {
 	p := s.sections.current()
+	missing := p == nil || s.command == "show" && s.name == ""
 	switch {
 	case s.sections.unresolved():
 		return failedToResolve(s.sections.profile())
-	case s.end == runOpen && (p == nil || s.command == "show" && s.name == ""):
+	case missing && s.end.open():
 		return "waiting for the job"
-	case p == nil && s.end == runFailed, s.command == "show" && s.end == runFailed && s.name == "":
+	case missing && s.end.noVerdict() != "":
+		return s.end.noVerdict()
+	case missing && s.end == runFailed:
 		return nothingToShow
 	case p == nil:
 		return resolvesNothing

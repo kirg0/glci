@@ -505,8 +505,8 @@ func TestJobLogSearchInputHoldsTheKeyboard(t *testing.T) {
 	for _, k := range []tea.KeyPressMsg{keyQ, keyI, keyHelp, keyL, keySlash, keyTab} {
 		var cmd tea.Cmd
 		a, cmd = send(t, a, k)
-		if hasQuit(cmd) || a.active != ScreenJob || a.helpOpen || a.notice != "" {
-			t.Fatalf("why: ADR-0473 D5: typed keys do not reach the app\nafter %s: active = %d, help = %v, notice = %q", k.String(), a.active, a.helpOpen, a.notice)
+		if hasQuit(cmd) || a.active != ScreenJob || a.helpOpen {
+			t.Fatalf("why: ADR-0473 D5: typed keys do not reach the app\nafter %s: active = %d, help = %v", k.String(), a.active, a.helpOpen)
 		}
 	}
 	if got, want := footerOf(a), "enter find · esc cancel"; got != want {
@@ -708,8 +708,8 @@ func TestJobLogKeysAreSilentWhereThereIsNothingToSearch(t *testing.T) {
 			before := a.View().Content
 			for _, k := range logKeys {
 				next, cmd := send(t, a, k)
-				if got := next.View().Content; got != before || next.notice != "" || next.capturing() || hasQuit(cmd) {
-					t.Errorf("why: ADR-0473 D4, ADR-0287 D3: not applicable here, no action and no notice\nkey %s: notice = %q\n(-before +after):\n%s", k.String(), next.notice, cmp.Diff(before, got))
+				if got := next.View().Content; got != before || next.capturing() || hasQuit(cmd) {
+					t.Errorf("why: ADR-0473 D4, ADR-0287 D3: not applicable here, no action\nkey %s\n(-before +after):\n%s", k.String(), cmp.Diff(before, got))
 				}
 			}
 		})

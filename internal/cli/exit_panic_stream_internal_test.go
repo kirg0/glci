@@ -154,6 +154,33 @@ func TestExecuteClosesTheStreamOnAPanic(t *testing.T) {
 			events: []string{"run_started", "pipeline_finished"},
 		},
 		{
+			name:    "two complete runs",
+			why:     "a repeat that ends gets no extra closing pair",
+			useFile: true,
+			run: func(em *events.Emitter, _ *streamFile) {
+				emitStarted(em)
+				emitFinished(em)
+				emitStarted(em)
+				emitFinished(em)
+			},
+			code:   0,
+			events: []string{"run_started", "pipeline_finished", "run_started", "pipeline_finished"},
+		},
+		{
+			name:    "a panic in a repeated run",
+			why:     "ADR-0294 D7: the repeat has its own stream, which the panic closes",
+			useFile: true,
+			run: func(em *events.Emitter, _ *streamFile) {
+				emitStarted(em)
+				emitFinished(em)
+				emitStarted(em)
+				panic("zzz broken invariant")
+			},
+			code:   5,
+			events: []string{"run_started", "pipeline_finished", "run_started", "error", "pipeline_finished"},
+			tail:   true,
+		},
+		{
 			name:    "a panic after run_started without --json",
 			why:     "stdout alone is closed the same way",
 			useFile: false,
@@ -263,10 +290,12 @@ func TestInternalErrorHasOneTimeInEveryStream(t *testing.T) {
 	t.Parallel()
 
 	first, second := &slowSink{}, &slowSink{}
-	open := &openStreams{start: time.Now(), watched: []*watchedStream{
-		{sink: first, started: true},
-		{sink: second, started: true},
-	}}
+	open := &openStreams{watched: []*watchedStream{{sink: first}, {sink: second}}}
+	started := events.Event{Type: events.TypeRunStarted, TS: time.Now()}
+	for _, w := range open.watched {
+		w.Emit(started)
+	}
+	first.got, second.got = nil, nil
 	open.internalError("zzz broken invariant")
 
 	if len(first.got) != 2 {
@@ -274,6 +303,23 @@ func TestInternalErrorHasOneTimeInEveryStream(t *testing.T) {
 	}
 	if diff := cmp.Diff(first.got, second.got); diff != "" {
 		t.Errorf("the streams differ (-first +second):\n%s", diff)
+	}
+}
+
+func TestInternalErrorMeasuresTheLastRun(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	sink := &slowSink{}
+	w := &watchedStream{sink: sink}
+	w.Emit(events.Event{Type: events.TypeRunStarted, TS: now.Add(-time.Hour)})
+	w.Emit(events.Event{Type: events.TypePipelineFinished, TS: now.Add(-time.Minute)})
+	w.Emit(events.Event{Type: events.TypeRunStarted, TS: now.Add(-time.Second)})
+	w.internalError("zzz broken invariant", now)
+
+	fin, ok := sink.got[len(sink.got)-1].Data.(events.PipelineFinished)
+	if !ok || fin.DurationMS != 1000 {
+		t.Errorf("the closing event is %+v, want pipeline_finished with duration_ms 1000", sink.got[len(sink.got)-1])
 	}
 }
 

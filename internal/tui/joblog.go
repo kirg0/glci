@@ -137,6 +137,23 @@ func (s jobScreen) shownLog() jobLog {
 	return s.logOf(j.Name)
 }
 
+func (s *jobScreen) forget(jobs []events.SelectedJob) {
+	s.finished, s.ran, s.logs = maps.Clone(s.finished), maps.Clone(s.ran), maps.Clone(s.logs)
+	for _, j := range jobs {
+		s.stored -= s.logs[j.Name].cost
+		delete(s.finished, j.Name)
+		delete(s.ran, j.Name)
+		delete(s.logs, j.Name)
+		if j.Name == s.search.job {
+			s.search.rows = nil
+		}
+		if j.Name == s.logName {
+			s.followLog()
+		}
+	}
+	s.load()
+}
+
 func (s *jobScreen) start(j events.JobStarted) {
 	s.finished, s.ran, s.logs = maps.Clone(s.finished), maps.Clone(s.ran), maps.Clone(s.logs)
 	delete(s.finished, j.Name)

@@ -99,7 +99,6 @@ func outputError(what, path string, err error) error {
 type openStreamsKey struct{}
 
 type openStreams struct {
-	start   time.Time
 	mu      sync.Mutex
 	watched []*watchedStream
 }
@@ -138,7 +137,7 @@ func (o *openStreams) internalError(v any) {
 	defer o.mu.Unlock()
 	now := time.Now()
 	for _, w := range o.watched {
-		w.internalError(v, now, now.Sub(o.start))
+		w.internalError(v, now)
 	}
 }
 
@@ -163,6 +162,7 @@ type watchedStream struct {
 	sink     events.Sink
 	file     *streamFile
 	started  bool
+	since    time.Time
 	finished bool
 }
 
@@ -171,7 +171,7 @@ func (w *watchedStream) Emit(ev events.Event) {
 	defer w.mu.Unlock()
 	switch ev.Type {
 	case events.TypeRunStarted:
-		w.started = true
+		w.started, w.since, w.finished = true, ev.TS, false
 	case events.TypePipelineFinished:
 		w.finished = true
 	}
@@ -186,7 +186,7 @@ func (w *watchedStream) ended() bool {
 }
 
 // Without run_started the profile and the config hash are unknown, so the stream is left as it is
-func (w *watchedStream) internalError(v any, now time.Time, took time.Duration) {
+func (w *watchedStream) internalError(v any, now time.Time) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if !w.started || w.finished {
@@ -197,7 +197,7 @@ func (w *watchedStream) internalError(v any, now time.Time, took time.Duration) 
 	em.Emit(events.TypePipelineFinished, events.PipelineFinished{
 		Status:     statusOf(OutcomeSecretStore),
 		ExitCode:   ExitCode(OutcomeSecretStore),
-		DurationMS: took.Milliseconds(),
+		DurationMS: now.Sub(w.since).Milliseconds(),
 		Counters:   map[string]int{},
 	})
 	w.finished = true

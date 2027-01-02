@@ -573,6 +573,14 @@ func loadStreamCases(t *testing.T) []streamCase {
 	return rows
 }
 
+func withoutParens(innermost *regexp.Regexp, s string) string {
+	for innermost.MatchString(s) {
+		s = innermost.ReplaceAllString(s, "")
+	}
+
+	return s
+}
+
 func specStreamTable(t *testing.T) map[string][]string {
 	t.Helper()
 
@@ -586,7 +594,7 @@ func specStreamTable(t *testing.T) map[string][]string {
 
 	heading := regexp.MustCompile(`^#{2,6}\s+([0-9]+(?:\.[0-9]+)*)`)
 	first := regexp.MustCompile("^`([a-z_]+)`$")
-	parens := regexp.MustCompile(`\([^)]*\)`)
+	parens := regexp.MustCompile(`\([^()]*\)`)
 	name := regexp.MustCompile("`([a-z_]+)(?:\\[\\])?`")
 
 	table := map[string][]string{}
@@ -612,7 +620,7 @@ func specStreamTable(t *testing.T) map[string][]string {
 			t.Fatalf("the first cell names no event: %q", line)
 		}
 		var keys []string
-		for _, k := range name.FindAllStringSubmatch(parens.ReplaceAllString(cells[2], ""), -1) {
+		for _, k := range name.FindAllStringSubmatch(withoutParens(parens, cells[2]), -1) {
 			keys = append(keys, k[1])
 		}
 		table[m[1]] = keys

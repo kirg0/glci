@@ -281,6 +281,7 @@ func TestRecheckChannelIsReadOnlyAfterTheCurrentOneCloses(t *testing.T) {
 	if a.events == p.handed[0] {
 		t.Fatal("why: ADR-0294 D4: the channel is not switched while the old one is open\nthe app reads the new channel")
 	}
+	a, _ = send(t, a, eventMsg{pipelineDoneEvent("failed", 4)})
 
 	a, cmd = send(t, a, streamDoneMsg{})
 	if n := rerunsSeen(fs); n != 1 {

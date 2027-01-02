@@ -258,6 +258,10 @@ func TestChecksScreenHidesPipelineResolved(t *testing.T) {
 	}
 }
 
+func checkStarted(group, id string) events.Event {
+	return events.Event{Schema: events.Schema, Type: events.TypeCheckStarted, TS: fixedTS, Data: events.CheckStarted{ID: id, Group: group}}
+}
+
 func TestChecksScreenSpinnerLifecycle(t *testing.T) {
 	t.Parallel()
 	var s screen = newChecksScreen(report.Symbols, report.NoColor, false)
@@ -273,10 +277,12 @@ func TestChecksScreenSpinnerLifecycle(t *testing.T) {
 		why       string
 	}{
 		{name: "nothing yet", ev: resolved(), spinning: false, why: "ADR-0282 D4: no spinner before checks_planned"},
-		{name: "checks_planned", ev: planned(), spinning: true, titleLack: []string{"Environment", "Configuration"}, tick: true, why: "ADR-0282 D4: the spinner starts on checks_planned, with no group yet"},
-		{name: "group A", ev: result("A", "zzz.a1", "pass", "block"), spinning: true, titleHas: "Environment", why: "ADR-0282 D4: the spinner names the group of the last check_result"},
-		{name: "group B", ev: result("B", "zzz.b1", "pass", "block"), spinning: true, titleHas: "Configuration", why: "ADR-0282 D4: the name follows the groups"},
-		{name: "group C", ev: result("C", "zzz.c1", "skip", "block"), spinning: true, titleHas: "Connections", why: "ADR-0282 D4: the name follows the groups"},
+		{name: "checks_planned", ev: planned(), spinning: true, titleLack: []string{"Environment", "Configuration"}, tick: true, why: "ADR-0282 D4: the spinner starts on checks_planned, with no check named yet"},
+		{name: "started A", ev: checkStarted("A", "zzz.a1"), spinning: true, titleHas: "Environment: zzz.a1", why: "the spinner names the check the run waits for"},
+		{name: "result A", ev: result("A", "zzz.a1", "pass", "block"), spinning: true, titleLack: []string{"Environment", "zzz"}, why: "between checks the finished one is not named"},
+		{name: "started B", ev: checkStarted("B", "zzz.b1"), spinning: true, titleHas: "Configuration: zzz.b1", why: "the name follows check_started"},
+		{name: "started C", ev: checkStarted("C", "zzz.c1"), spinning: true, titleHas: "Connections: zzz.c1", why: "a later check_started replaces the name"},
+		{name: "result C", ev: result("C", "zzz.c1", "skip", "block"), spinning: true, titleLack: []string{"Connections", "zzz"}, why: "a skipped check ends the wait as well"},
 		{name: "checks_finished", ev: finished(), spinning: false, why: "ADR-0282 D4: the spinner goes out on checks_finished"},
 	}
 	for _, st := range steps {

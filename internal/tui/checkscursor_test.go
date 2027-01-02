@@ -449,9 +449,9 @@ func TestChecksWithoutRecheckHasNoRerunKey(t *testing.T) {
 		if got := strings.Contains(help, "rerun checks"); got != with {
 			t.Errorf("why: ADR-0471 D7: recheck = %v\nhelp:\n%s", with, help)
 		}
-		a, cmd := send(t, a, letter('c'))
-		if got := ccRecheck(t, []tea.Cmd{cmd}) == 1; got != with || a.notice != "" {
-			t.Errorf("why: ADR-0471 D7: without Recheck the press is silent\nrecheck = %v, asked = %v, notice = %q", with, got, a.notice)
+		_, cmd := send(t, a, letter('c'))
+		if got := ccRecheck(t, []tea.Cmd{cmd}) == 1; got != with {
+			t.Errorf("why: ADR-0471 D7: without Recheck the press is silent\nrecheck = %v, asked = %v", with, got)
 		}
 	}
 }

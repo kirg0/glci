@@ -175,7 +175,7 @@ These matter only when jobs run, and `glci run` itself needs the user's request 
 |---|---|---|
 | `--stage` | `run` | run this stage only |
 | `--no-needs` | `run` | ignore `needs` when selecting jobs |
-| `--manual` | `run` | treat this manual job as started, repeatable |
+| `--manual` | `run` | treat this manual job as started, repeatable. On the Run screen, `R` also starts the selected manual job |
 | `--no-delay` | `run` | do not wait out `start_in` of `when: delayed` |
 | `--concurrency` | `run` | maximum number of jobs at once; default `runtime.concurrency`, then the number of CPUs |
 | `--workspace` | `run` | `isolated` (default): each job gets its own copy of the working tree; `shared`: jobs work in the checkout itself |

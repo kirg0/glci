@@ -38,6 +38,8 @@ type Options struct {
 	SecretsStore bool
 	// Recheck is called from Update, so it must not block; its channel is read only after the current one is closed
 	Recheck func([]Answer) <-chan events.Event
+	// As Recheck; an empty job repeats the command line
+	Rerun func(job string) <-chan events.Event
 	// Non-nil opens the Init screen alone, without the other six; closing it tells that the wizard is over
 	Init <-chan InitStep
 }
@@ -57,7 +59,14 @@ type eventMsg struct{ events.Event }
 
 type streamDoneMsg struct{}
 
-type rerunMsg struct{}
+type rerunMsg struct{ job string }
+
+type repeatMsg struct{ job string }
+
+type nextRun struct {
+	events <-chan events.Event
+	job    string
+}
 
 type app struct {
 	screens       []screen
@@ -65,15 +74,16 @@ type app struct {
 	width, height int
 	events        <-chan events.Event
 	reading       bool
-	pending       []<-chan events.Event
+	stream        runEnd
+	pending       []nextRun
 	recheck       func([]Answer) <-chan events.Event
+	rerun         func(job string) <-chan events.Event
 
 	next, prev, input, help, quit   key.Binding
 	scrollUp, scrollDown, closeHelp key.Binding
 
 	helpOpen bool
 	helpTop  int
-	notice   string
 
 	theme theme
 }
@@ -88,13 +98,15 @@ func newApp(opts Options) app {
 	if opts.Baseline != "" {
 		profiles.compareWith(opts.Baseline)
 	}
+	run := newRunScreen(opts.Style, opts.Depth)
+	run.rerun = opts.Rerun != nil
 	screens := []screen{
 		newChecksScreen(opts.Style, opts.Depth, opts.Recheck != nil),
 		input,
 		newTreeScreen(opts.TreeGraph, opts.Style, opts.Depth),
 		newJobScreen(opts.Depth),
 		profiles,
-		newRunScreen(opts.Style, opts.Depth),
+		run,
 	}
 
 	return newAppWith(opts, screens)
@@ -107,6 +119,7 @@ func newAppWith(opts Options, screens []screen) app {
 		events:     opts.Events,
 		reading:    opts.Events != nil,
 		recheck:    opts.Recheck,
+		rerun:      opts.Rerun,
 		next:       bind("next screen", chordNextScreen),
 		prev:       bind("previous screen", chordPrevScreen),
 		input:      bind("input", chordInput),
@@ -170,7 +183,6 @@ func (a app) readEvent() tea.Cmd {
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		a.notice = ""
 		if msg.String() == "ctrl+c" {
 			return a, tea.Quit
 		}
@@ -202,27 +214,40 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return a, nil
 		}
-		if r, ok := pendingRow(msg.String()); ok && !a.alone() && !a.screenDeclares(msg) {
-			a.notice = fmt.Sprintf("key %q is not implemented in this release", r.label)
-
-			return a, nil
-		}
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 	case eventMsg:
+		a.stream = a.stream.after(msg.Event)
 		cmd := a.broadcast(msg)
 
 		return a, tea.Batch(cmd, a.readEvent())
 	case streamDoneMsg:
 		a.reading = false
-
-		return a.nextStream()
+		a.stream = a.stream.closed()
+		// Only a panic breaks a begun run off, and nobody takes the queued runs after it
+		if a.stream == runBrokenOff {
+			a.pending = nil
+		}
+		if len(a.pending) > 0 {
+			return a.nextStream()
+		}
 	case recheckMsg:
 		if len(a.pending) > 0 {
 			return a, nil
 		}
 	case answersMsg:
-		return a.rerun(msg.answers)
+		if a.recheck == nil {
+			return a, nil
+		}
+		a.active = ScreenChecks
+
+		return a.enqueue(nextRun{events: a.recheck(msg.answers)})
+	case repeatMsg:
+		if a.rerun == nil {
+			return a, nil
+		}
+
+		return a.enqueue(nextRun{events: a.rerun(msg.job), job: msg.job})
 	case openJobMsg, openLogMsg:
 		if a.valid(ScreenJob) {
 			a.active = ScreenJob
@@ -256,12 +281,11 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return a, cmd
 }
 
-func (a app) rerun(answers []Answer) (tea.Model, tea.Cmd) {
-	if a.recheck == nil {
+func (a app) enqueue(run nextRun) (tea.Model, tea.Cmd) {
+	if run.events == nil {
 		return a, nil
 	}
-	a.pending = append(slices.Clone(a.pending), a.recheck(answers))
-	a.active = ScreenChecks
+	a.pending = append(slices.Clone(a.pending), run)
 	if a.reading {
 		return a, nil
 	}
@@ -270,12 +294,10 @@ func (a app) rerun(answers []Answer) (tea.Model, tea.Cmd) {
 }
 
 func (a app) nextStream() (tea.Model, tea.Cmd) {
-	if len(a.pending) == 0 {
-		return a, nil
-	}
-	a.events, a.pending = a.pending[0], slices.Clone(a.pending[1:])
-	a.reading = true
-	cmd := a.broadcast(rerunMsg{})
+	run := a.pending[0]
+	a.events, a.pending = run.events, slices.Clone(a.pending[1:])
+	a.reading, a.stream = true, runOpen
+	cmd := a.broadcast(rerunMsg{job: run.job})
 
 	return a, tea.Batch(cmd, a.readEvent())
 }
@@ -306,20 +328,6 @@ func (a app) helpKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	return a, nil
-}
-
-func (a app) screenDeclares(msg tea.KeyPressMsg) bool {
-	if !a.valid(a.active) {
-		return false
-	}
-	for _, b := range a.screens[a.active].Keys() {
-		b.SetEnabled(true)
-		if key.Matches(msg, b) {
-			return true
-		}
-	}
-
-	return false
 }
 
 func (a app) capturing() bool {
@@ -367,23 +375,19 @@ func (a app) View() tea.View {
 		keys = append(a.screens[a.active].Keys(), keys...)
 		body = a.screens[a.active].View(a.width, bodyHeight(a.height))
 	}
-	footer := a.notice
-	if footer == "" {
-		help := make([]string, 0, len(keys))
-		for _, b := range keys {
-			if !b.Enabled() {
-				continue
-			}
-			h := b.Help()
-			help = append(help, h.Key+" "+h.Desc)
+	help := make([]string, 0, len(keys))
+	for _, b := range keys {
+		if !b.Enabled() {
+			continue
 		}
-		footer = fitHints(help, a.width)
+		h := b.Help()
+		help = append(help, h.Key+" "+h.Desc)
 	}
 
 	v := tea.NewView(strings.Join([]string{
 		lipgloss.JoinHorizontal(lipgloss.Top, tabs...),
 		body,
-		a.theme.hint.Render(footer),
+		a.theme.hint.Render(fitHints(help, a.width)),
 	}, "\n"))
 	v.AltScreen = true
 

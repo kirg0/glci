@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -40,7 +39,7 @@ func Execute() (code int) {
 }
 
 func execute(root *cobra.Command) (code int) {
-	open := &openStreams{start: time.Now()}
+	open := &openStreams{}
 	root.SetContext(withOpenStreams(root.Context(), open))
 	defer func() {
 		if r := recover(); r != nil {

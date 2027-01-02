@@ -21,10 +21,6 @@ var checksHelp = []string{
 	"↑ ↓ / j k        up / down",
 	"Enter            details",
 	"f                problems only",
-	"",
-	"Not implemented in this release",
-	"r                run all",
-	"R                run selected job",
 }
 
 var jobHelp = []string{
@@ -43,10 +39,6 @@ var jobHelp = []string{
 	"/                search",
 	"n / N            next match / previous match",
 	"E                first error",
-	"",
-	"Not implemented in this release",
-	"r                run all",
-	"R                run selected job",
 }
 
 var profilesHelp = []string{
@@ -62,10 +54,6 @@ var profilesHelp = []string{
 	"p                select profile",
 	"m                matrix",
 	"d                diff",
-	"",
-	"Not implemented in this release",
-	"r                run all",
-	"R                run selected job",
 }
 
 func helpText(a app) []string {
@@ -92,7 +80,7 @@ func TestHelpLinesExact(t *testing.T) {
 			t.Parallel()
 			a := newApp(Options{Start: tc.screen})
 			if diff := cmp.Diff(tc.want, helpText(a)); diff != "" {
-				t.Errorf("why: help lists global keys, the keys of the active screen and the keys of this release's gaps (SPEC §8.4)\nhelp lines (-want +got):\n%s", diff)
+				t.Errorf("why: help lists global keys, the keys of the active screen (SPEC §8.4)\nhelp lines (-want +got):\n%s", diff)
 			}
 			if diff := cmp.Diff(a.helpLines(), newApp(Options{Start: tc.screen}).helpLines()); diff != "" {
 				t.Errorf("why: help is deterministic\ntwo builds differ (-first +second):\n%s", diff)
@@ -118,22 +106,16 @@ func TestHelpSectionsForEveryScreen(t *testing.T) {
 			for _, s := range sections {
 				titlesGot = append(titlesGot, s.title)
 			}
-			if diff := cmp.Diff([]string{"Global", title, "Not implemented in this release"}, titlesGot); diff != "" {
-				t.Errorf("why: help sections run global, active screen, gaps\nsection titles (-want +got):\n%s", diff)
+			if diff := cmp.Diff([]string{"Global", title}, titlesGot); diff != "" {
+				t.Errorf("why: help sections run global, then the active screen\nsection titles (-want +got):\n%s", diff)
 			}
 
-			var global, pending []string
+			var global []string
 			for _, e := range sections[0].entries {
 				global = append(global, e.label)
 			}
-			for _, e := range sections[2].entries {
-				pending = append(pending, e.label)
-			}
 			if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 				t.Errorf("global labels (-want +got):\n%s", diff)
-			}
-			if diff := cmp.Diff([]string{"r", "R"}, pending); diff != "" {
-				t.Errorf("gap labels (-want +got):\n%s", diff)
 			}
 
 			for _, s := range sections {

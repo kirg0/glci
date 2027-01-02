@@ -307,6 +307,20 @@ func TestRestoreArtifacts(t *testing.T) {
 		}
 	})
 
+	t.Run("the archive of an earlier pipeline is not restored", func(t *testing.T) {
+		t.Parallel()
+
+		e := newRestoreEnv(t, restoreTwoSources, "consumer", now)
+		e.put(t, "a.tar", tarBytes(t, memberFile{"x.txt", "from-a"}))
+		e.rc.pipeline = 5
+		if err := e.rc.restoreArtifacts(e.rj, e.workspace); err != nil {
+			t.Fatalf("err = %v, want nil", err)
+		}
+		if diff := cmp.Diff(map[string]string{}, e.workspaceFiles(t)); diff != "" {
+			t.Errorf("workspace (-want +got):\n%s", diff)
+		}
+	})
+
 	t.Run("a sidecar is not restored with its archive", func(t *testing.T) {
 		t.Parallel()
 

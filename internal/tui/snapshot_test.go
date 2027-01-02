@@ -50,6 +50,13 @@ func snapshotWideTree() events.PipelineResolved {
 func snapshotRunEvents() []events.Event {
 	return []events.Event{
 		checksDoneEvent(),
+		selectedEvent(
+			events.SelectedJob{Name: "zzz-compile-everything-twice", Stage: "build"},
+			events.SelectedJob{Name: "zzz-unit-tests-of-the-core", Stage: "test"},
+			events.SelectedJob{Name: "zzz-lint", Stage: "test"},
+			events.SelectedJob{Name: "zzz-notify", Stage: "deploy"},
+			events.SelectedJob{Name: "zzz-ship-to-production", Stage: "deploy", AwaitsManual: true},
+		),
 		startedEvent("zzz-compile-everything-twice"), startedEvent("zzz-unit-tests-of-the-core"), startedEvent("zzz-lint"),
 		endedEvent("zzz-unit-tests-of-the-core", "failed", 2, 4200), startedEvent("zzz-unit-tests-of-the-core"),
 		endedEvent("zzz-compile-everything-twice", "success", 0, 83500), endedEvent("zzz-lint", "canceled", 130, 900),

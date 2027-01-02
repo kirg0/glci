@@ -98,7 +98,7 @@ func TestRunScreenHeaderPhases(t *testing.T) {
 		{
 			"pipeline_finished straight from checks",
 			[]events.Event{pipelineDoneEvent("failed", 1)},
-			"pipeline failed, exit code 1 · no jobs ran", "a failed check run ends the pipeline without jobs",
+			"pipeline failed, exit code 1 · no jobs ran, the diagnostics are on the Checks screen", "a failed check run ends the pipeline without jobs",
 		},
 		{
 			"counts by status",
@@ -246,7 +246,7 @@ func TestRunScreenRows(t *testing.T) {
 func TestRunScreenTableHead(t *testing.T) {
 	t.Parallel()
 	s := runFed(t, report.Letters, report.NoColor, 10, startedEvent("zzz-a"))
-	want := []string{"JOB", "STATUS", "ATTEMPT", "DURATION", "EXIT CODE"}
+	want := []string{"JOB", "STATUS", "ATTEMPT", "DURATION", "EXIT CODE", "STAGE"}
 	if diff := cmp.Diff(want, runCells(runLines(s, 100, 10)[1])); diff != "" {
 		t.Errorf("why: ADR-0324 D1 the table columns\nhead (-want +got):\n%s", diff)
 	}
@@ -619,27 +619,13 @@ func TestRunScreenFooterInsideTheApp(t *testing.T) {
 	}
 }
 
-func TestPendingKeysStayPendingOnRun(t *testing.T) {
+func TestRunScreenEnterIsSilent(t *testing.T) {
 	t.Parallel()
-	for _, k := range []tea.KeyPressMsg{letter('r'), letter('R')} {
-		t.Run(k.String(), func(t *testing.T) {
-			t.Parallel()
-			a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
-			a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
-			a, _ = send(t, a, k)
-			if want := `key "` + k.String() + `" is not implemented in this release`; a.notice != want {
-				t.Errorf("why: ADR-0324 D2, ADR-0473 D4: r and R stay pending on Run\nnotice = %q, want %q", a.notice, want)
-			}
-		})
+	a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
+	a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
+	before := a.View().Content
+	a, cmd := send(t, a, keyEnter)
+	if got := a.View().Content; got != before || a.active != ScreenRun || cmd != nil && len(collect(cmd, time.Second)) > 0 {
+		t.Errorf("why: ADR-0324 D2 Enter is not declared on Run\nactive = %d, view changed = %v", a.active, got != before)
 	}
-	t.Run("enter", func(t *testing.T) {
-		t.Parallel()
-		a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
-		a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
-		before := a.View().Content
-		a, cmd := send(t, a, keyEnter)
-		if got := a.View().Content; got != before || a.active != ScreenRun || cmd != nil && len(collect(cmd, time.Second)) > 0 {
-			t.Errorf("why: ADR-0324 D2 Enter is not declared on Run\nactive = %d, view changed = %v", a.active, got != before)
-		}
-	})
 }

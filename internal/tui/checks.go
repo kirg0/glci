@@ -30,7 +30,7 @@ type checksScreen struct {
 	spin     spinner.Model
 	running  bool
 	section  string
-	group    string
+	current  events.CheckStarted
 	width    int
 	height   int
 	cursor   checksPlace
@@ -88,7 +88,7 @@ func (c checksScreen) Keys() []key.Binding {
 }
 
 func (c checksScreen) canRecheck() bool {
-	return c.recheck && c.end != runOpen && !c.asked
+	return c.recheck && !c.end.open() && !c.asked
 }
 
 func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
@@ -104,6 +104,8 @@ func (c checksScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		fresh.problems, fresh.opened = c.problems, c.opened
 
 		return fresh, nil
+	case streamDoneMsg:
+		c.running, c.end = false, c.end.closed()
 	case profileSelectedMsg:
 		if msg.name != c.active {
 			c.activate(msg.name)
@@ -161,10 +163,12 @@ func (c checksScreen) event(ev events.Event) (screen, tea.Cmd) {
 		if !c.running {
 			cmd = c.spin.Tick
 		}
-		c.running, c.section, c.group = true, data.Profile, ""
+		c.running, c.section, c.current = true, data.Profile, events.CheckStarted{}
+	case events.CheckStarted:
+		c.current = data
 	case events.CheckResult:
-		c.group = data.Group
-	case events.ChecksFinished:
+		c.current = events.CheckStarted{}
+	case events.ChecksFinished, events.PipelineFinished:
 		c.running = false
 	}
 	c.kept = append(c.kept, ev)
@@ -302,6 +306,9 @@ func (c checksScreen) room(height int) int {
 	if c.problems {
 		height--
 	}
+	if c.end.noVerdict() != "" {
+		height--
+	}
 
 	return max(height, 0)
 }
@@ -368,6 +375,9 @@ func (c checksScreen) View(width, height int) string {
 	if c.spinning() {
 		shown = append(shown, c.spinnerLine())
 	}
+	if text := c.end.noVerdict(); text != "" {
+		shown = append(shown, text)
+	}
 	if width > 0 {
 		fit := lipgloss.NewStyle().MaxWidth(width)
 		for i, l := range shown {
@@ -387,9 +397,9 @@ func visible(lines []string, top, room int) []string {
 
 func (c checksScreen) spinnerLine() string {
 	frame := strings.TrimSpace(c.spin.View())
-	if c.group == "" {
+	if c.current.ID == "" {
 		return frame
 	}
 
-	return frame + " " + report.GroupTitle(c.group)
+	return frame + " " + report.GroupTitle(c.current.Group) + ": " + c.current.ID
 }

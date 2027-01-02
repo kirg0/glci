@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/google/go-cmp/cmp"
@@ -91,8 +90,8 @@ func TestIOnInputScreenSwitchesNowhere(t *testing.T) {
 	if got := fs[ScreenInput].msgs(); len(got) > 1 {
 		t.Errorf("why: one key press is at most one message to the screen\nscreen received %v", got)
 	}
-	if a.helpOpen || a.notice != "" {
-		t.Errorf("why: i on Input leaves help and notice alone\nhelpOpen = %v, notice = %q", a.helpOpen, a.notice)
+	if a.helpOpen {
+		t.Error("why: i on Input leaves help alone\nhelp is open")
 	}
 }
 
@@ -222,8 +221,8 @@ func TestHelpSwallowsOtherKeys(t *testing.T) {
 			if hasQuit(cmd) {
 				t.Errorf("why: only q quits\n%s quit", k.String())
 			}
-			if !a.helpOpen || a.active != ScreenTree || a.notice != "" || a.helpTop != 0 {
-				t.Errorf("why: with help open the other keys do nothing\nafter %s: helpOpen = %v, active = %d, notice = %q, helpTop = %d", k.String(), a.helpOpen, a.active, a.notice, a.helpTop)
+			if !a.helpOpen || a.active != ScreenTree || a.helpTop != 0 {
+				t.Errorf("why: with help open the other keys do nothing\nafter %s: helpOpen = %v, active = %d, helpTop = %d", k.String(), a.helpOpen, a.active, a.helpTop)
 			}
 			for _, f := range fs {
 				for _, m := range f.msgs() {
@@ -238,7 +237,7 @@ func TestHelpSwallowsOtherKeys(t *testing.T) {
 
 func TestHelpScrollClamps(t *testing.T) {
 	t.Parallel()
-	const total, room = 14, 6
+	const total, room = 10, 6
 	a := sizedApp(t, newApp(Options{Start: ScreenChecks}), 80, room+2)
 	a, _ = send(t, a, keyHelp)
 	if got := len(a.helpLines()); got != total {
@@ -305,8 +304,8 @@ func TestHelpViewFollowsWindowSize(t *testing.T) {
 		t.Errorf("why: a window taller than the help shows all of it from the top (-want +got):\n%s", diff)
 	}
 	short := sizedApp(t, a, 80, 3)
-	if diff := cmp.Diff(checksHelp[8:9], bodyOf(short)); diff != "" {
-		t.Errorf("why: a shorter window keeps the scroll position (line 8 after scrolling to the end of a six-line body) (-want +got):\n%s", diff)
+	if diff := cmp.Diff(checksHelp[4:5], bodyOf(short)); diff != "" {
+		t.Errorf("why: a shorter window keeps the scroll position (line 4 after scrolling to the end of a six-line body) (-want +got):\n%s", diff)
 	}
 	if got := footerOf(short); got != "↑/k scroll up · ↓/j scroll down · ?/esc close help · q quit" {
 		t.Errorf("why: the footer survives the smallest body\nfooter = %q", got)
@@ -339,101 +338,6 @@ func TestHelpViewClipsToWidth(t *testing.T) {
 	}
 }
 
-func TestPendingKeysGiveNoticeOnEveryScreen(t *testing.T) {
-	t.Parallel()
-	pending := []struct {
-		label string
-		msg   tea.KeyPressMsg
-	}{
-		{"r", letter('r')}, {"R", letter('R')},
-	}
-	for _, p := range pending {
-		if p.msg.String() != p.label {
-			t.Fatalf("the test message for %q reads as %q", p.label, p.msg.String())
-		}
-	}
-	for i, title := range wantTitles {
-		for _, p := range pending {
-			t.Run(title+"/"+p.label, func(t *testing.T) {
-				t.Parallel()
-				a, fs := fakeApp(ScreenID(i))
-				a = sizedApp(t, a, 80, 20)
-				a, cmd := send(t, a, p.msg)
-				want := `key "` + p.label + `" is not implemented in this release`
-				if a.notice != want {
-					t.Errorf("why: SPEC §8.4 keys without a feature give a notice (ADR-0287)\nnotice = %q, want %q", a.notice, want)
-				}
-				if got := footerOf(a); got != want {
-					t.Errorf("why: the notice replaces the hint line\nfooter = %q, want %q", got, want)
-				}
-				if hasQuit(cmd) || a.helpOpen || a.active != ScreenID(i) {
-					t.Errorf("why: a notice changes nothing else\nhelpOpen = %v, active = %d", a.helpOpen, a.active)
-				}
-				for _, f := range fs {
-					for _, m := range f.msgs() {
-						if _, isKey := m.(tea.KeyPressMsg); isKey {
-							t.Errorf("why: a swallowed key does not reach the screen\n%s received %v", f.title, m)
-						}
-					}
-				}
-
-				a, _ = send(t, a, keyX)
-				if a.notice != "" {
-					t.Errorf("why: the next key clears the notice\nnotice = %q", a.notice)
-				}
-				if got := footerOf(a); strings.Contains(got, "not implemented") || !strings.Contains(got, "? help · q quit") {
-					t.Errorf("why: after the next key the hints return\nfooter = %q", got)
-				}
-			})
-		}
-	}
-}
-
-func TestNoticeIsClearedByAnyKey(t *testing.T) {
-	t.Parallel()
-	for _, k := range []tea.KeyPressMsg{keyTab, keyHelp, keyI, keyQ, keyEsc, letter('r'), keyDown} {
-		t.Run(k.String(), func(t *testing.T) {
-			t.Parallel()
-			a := sizedApp(t, newApp(Options{Start: ScreenTree}), 80, 20)
-			a, _ = send(t, a, letter('R'))
-			if a.notice == "" {
-				t.Fatal("no notice after R")
-			}
-			a, _ = send(t, a, k)
-			if k.String() == "r" {
-				if a.notice != `key "r" is not implemented in this release` {
-					t.Errorf("why: a second pending key replaces the notice\nnotice = %q", a.notice)
-				}
-
-				return
-			}
-			if a.notice != "" {
-				t.Errorf("why: any key clears the notice\nnotice after %s = %q", k.String(), a.notice)
-			}
-		})
-	}
-}
-
-func TestPendingKeyDeclaredByScreenGoesThrough(t *testing.T) {
-	t.Parallel()
-	ss, fs := fakes(wantTitles...)
-	fs[ScreenTree].keys = []key.Binding{key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "zzz run"))}
-	a := newAppWith(Options{Start: ScreenTree}, ss)
-	control := newAppWith(Options{Start: ScreenTree}, func() []screen { s, _ := fakes(wantTitles...); return s }())
-
-	a, _ = send(t, a, letter('r'))
-	if a.notice != "" {
-		t.Errorf("why: a screen that declares the key owns it\nnotice = %q", a.notice)
-	}
-	if diff := cmp.Diff([]string{"r"}, msgStrings(fs[ScreenTree].msgs())); diff != "" {
-		t.Errorf("why: the declaring screen gets the key (-want +got):\n%s", diff)
-	}
-	control, _ = send(t, control, letter('r'))
-	if control.notice == "" {
-		t.Error("why: control run, the same key on a screen that does not declare it gives the notice\nnotice is empty")
-	}
-}
-
 func TestForeignKeyIsSilent(t *testing.T) {
 	t.Parallel()
 	for _, k := range []tea.KeyPressMsg{letter('z'), letter('1'), keyEsc} {
@@ -441,8 +345,8 @@ func TestForeignKeyIsSilent(t *testing.T) {
 			t.Parallel()
 			a, fs := fakeApp(ScreenJob)
 			a, cmd := send(t, a, k)
-			if a.notice != "" || a.helpOpen || a.active != ScreenJob || hasQuit(cmd) {
-				t.Errorf("why: a key nothing binds does nothing and says nothing\nnotice = %q, helpOpen = %v, active = %d", a.notice, a.helpOpen, a.active)
+			if a.helpOpen || a.active != ScreenJob || hasQuit(cmd) {
+				t.Errorf("why: a key nothing binds does nothing\nhelpOpen = %v, active = %d", a.helpOpen, a.active)
 			}
 			if diff := cmp.Diff([]string{k.String()}, msgStrings(fs[ScreenJob].msgs())); diff != "" {
 				t.Errorf("why: the active screen still gets it (-want +got):\n%s", diff)
@@ -459,8 +363,8 @@ func TestEnterAndEOnTreeAreSilent(t *testing.T) {
 			a := sizedApp(t, newApp(Options{Start: ScreenTree}), 80, 20)
 			before := a.View().Content
 			a, _ = send(t, a, k)
-			if a.notice != "" || a.active != ScreenTree || a.helpOpen {
-				t.Errorf("why: enter and e are implemented keys, a screen that has no use for them stays silent\nnotice = %q, active = %d", a.notice, a.active)
+			if a.active != ScreenTree || a.helpOpen {
+				t.Errorf("why: a screen that has no use for enter and e stays silent\nhelpOpen = %v, active = %d", a.helpOpen, a.active)
 			}
 			if after := a.View().Content; after != before {
 				t.Errorf("why: nothing to open on an empty Tree\nview changed:\n%s\n---\n%s", before, after)
@@ -479,8 +383,8 @@ func TestEnterAndEOpenTheInputField(t *testing.T) {
 				t.Fatal("the form captures before any key")
 			}
 			a, _ = send(t, a, k)
-			if !a.capturing() || a.notice != "" {
-				t.Errorf("why: SPEC §8.4 enter and e open the field\ncapturing = %v, notice = %q", a.capturing(), a.notice)
+			if !a.capturing() {
+				t.Error("why: SPEC §8.4 enter and e open the field\nnot capturing")
 			}
 			if got := footerOf(a); got != "tab/enter next field · shift+tab previous field · esc done" {
 				t.Errorf("why: while editing the footer lists the field keys\nfooter = %q", got)
@@ -497,8 +401,8 @@ func TestCapturingInputKeepsAppKeysInTheField(t *testing.T) {
 	for _, r := range typed {
 		var cmd tea.Cmd
 		a, cmd = send(t, a, letter(r))
-		if hasQuit(cmd) || a.helpOpen || a.notice != "" || a.active != ScreenInput || !a.capturing() {
-			t.Fatalf("why: ADR-0278: while typing every character is text\nafter %q: quit = %v, helpOpen = %v, notice = %q, active = %d, capturing = %v", r, hasQuit(cmd), a.helpOpen, a.notice, a.active, a.capturing())
+		if hasQuit(cmd) || a.helpOpen || a.active != ScreenInput || !a.capturing() {
+			t.Fatalf("why: ADR-0278: while typing every character is text\nafter %q: quit = %v, helpOpen = %v, active = %d, capturing = %v", r, hasQuit(cmd), a.helpOpen, a.active, a.capturing())
 		}
 	}
 	if view := a.View().Content; !strings.Contains(view, typed) {

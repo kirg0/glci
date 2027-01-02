@@ -149,7 +149,7 @@ code 3.
 |---|---|---|
 | `--stage` | `run` | run this stage only |
 | `--no-needs` | `run` | ignore `needs` when selecting jobs |
-| `--manual` | `run` | treat this manual job as started, repeatable |
+| `--manual` | `run` | treat this manual job as started, repeatable. On the Run screen, `R` also starts the selected manual job |
 | `--no-delay` | `run` | do not wait out `start_in` of `when: delayed` |
 | `--concurrency` | `run` | maximum number of jobs at once; default `runtime.concurrency`, then the number of CPUs |
 | `--workspace` | `run` | `isolated` (default): each job gets its own copy of the working tree; `shared`: jobs work in the checkout itself |
@@ -698,6 +698,10 @@ Every line wraps the data of one event:
 - `--json PATH` overwrites the file. Two runs that append to one file leave two streams in it,
   and a reader may reject such a file. To collect several runs in one report, run once with
   `--fixtures`.
+- One session of a full-screen view can run the command again: `c` on the Checks screen or the
+  input form in `glci check`, `r` or `R` on the Run screen in `glci run`. `--json PATH` then holds
+  one stream per run, one after another, `--junit` holds the last run, and the exit code is that of
+  the last run.
 - A reader must skip an event, a field or a value of an enumerated field it does not know:
   minor releases add them. A change that breaks a reader of `glci.v1` comes only with a new `schema`
   value, in a major release.
@@ -1075,7 +1079,7 @@ The event never holds the value of the secret.
 | `jobs` | array of objects | the job instances of this run, in the order of `pipeline_resolved.jobs[]`; always an array |
 | `jobs[].name` | string | the name of the instance |
 | `jobs[].stage` | string | the stage |
-| `jobs[].awaits_manual` | boolean | whether the job is manual and neither `--manual` nor the profile starts it, so it will not run. `false` does not promise that the job runs |
+| `jobs[].awaits_manual` | boolean | whether the job is manual and neither `--manual`, the profile nor the `R` key of the Run screen starts it, so it will not run. `false` does not promise that the job runs |
 
 #### `job_started`
 

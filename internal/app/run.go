@@ -34,6 +34,7 @@ type RunFlags struct {
 	Stage           string
 	NoNeeds         bool
 	Manual          []string
+	PlayNamed       bool
 	KeepContainers  bool
 	Privileged      bool
 	Output          io.Writer
@@ -80,6 +81,9 @@ func Run(ctx context.Context, opts LintOptions, flags CheckFlags, rf RunFlags, n
 		}
 
 		return out, errors.Join(problems...)
+	}
+	if rf.PlayNamed {
+		playNamed(played, jobs.jobs, names)
 	}
 	sub := subgraph(g.graph, selected)
 	em.Emit(events.TypeJobsSelected, jobsSelected(sub, jobs.jobs, played))
@@ -360,6 +364,17 @@ func playedJobs(g *graph.Graph, jobs []model.ResolvedJob, names []string) (map[i
 	}
 
 	return played, problems
+}
+
+// Unlike --manual it passes over a name that is not manual: the YAML may have changed since the screen drew the job
+func playNamed(played map[int]bool, jobs []model.ResolvedJob, names []string) {
+	for _, name := range names {
+		for _, j := range instanceIndexes(jobs, name) {
+			if jobs[j].EffectiveWhen == model.WhenManual {
+				played[j] = true
+			}
+		}
+	}
 }
 
 func jobsSelected(g *graph.Graph, jobs []model.ResolvedJob, played map[int]bool) events.JobsSelected {

@@ -36,6 +36,7 @@ type screenRun struct {
 	queues  []*eventQueue
 	reruns  []rerun
 	late    bool
+	dead    bool
 	wake    chan struct{}
 	quit    chan struct{}
 	// Called once the run counts as over: the screen that learns the end from it may quit without canceling
@@ -44,6 +45,7 @@ type screenRun struct {
 
 type rerun struct {
 	answers []tui.Answer
+	job     string
 	queue   *eventQueue
 	late    bool
 }
@@ -103,27 +105,43 @@ type runResult struct {
 }
 
 func (s *screenRun) run(cmd *cobra.Command, run func() error) error {
-	return s.serve(cmd, func([]tui.Answer) error { return run() })
+	return s.serve(cmd, func(rerun) error { return run() })
 }
 
 // Each answer set of the form starts one more run after the current one; the exit code is the last run's
 func (s *screenRun) rerun(cmd *cobra.Command, run func([]tui.Answer) error) error {
 	s.opts.Recheck = s.recheck
 
-	return s.serve(cmd, run)
+	return s.serve(cmd, func(r rerun) error { return run(r.answers) })
+}
+
+func (s *screenRun) repeat(cmd *cobra.Command, run func(job string) error) error {
+	s.opts.Rerun = func(job string) <-chan events.Event { return s.enqueue(rerun{job: job}) }
+
+	return s.serve(cmd, func(r rerun) error { return run(r.job) })
 }
 
 func (s *screenRun) recheck(answers []tui.Answer) <-chan events.Event {
+	return s.enqueue(rerun{answers: answers})
+}
+
+func (s *screenRun) enqueue(r rerun) <-chan events.Event {
 	s.mu.Lock()
+	over := s.dead
 	select {
 	case <-s.quit:
-		s.mu.Unlock()
-
-		return nil
+		over = true
 	default:
 	}
+	if over {
+		s.mu.Unlock()
+		tui.WipeAnswers(r.answers)
+
+		return nil
+	}
 	q := newEventQueue()
-	s.reruns = append(s.reruns, rerun{answers: answers, queue: q, late: !s.queues[len(s.queues)-1].drained()})
+	r.queue, r.late = q, !s.queues[len(s.queues)-1].drained()
+	s.reruns = append(s.reruns, r)
 	s.queues = append(s.queues, q)
 	s.pending++
 	s.mu.Unlock()
@@ -137,7 +155,7 @@ func (s *screenRun) recheck(answers []tui.Answer) <-chan events.Event {
 }
 
 // The exit code is the run's, not the screen's, ADR-0282; a panic of the run or of the screen is raised again here once both are over, where execute recovers it
-func (s *screenRun) serve(cmd *cobra.Command, run func([]tui.Answer) error) error {
+func (s *screenRun) serve(cmd *cobra.Command, run func(rerun) error) error {
 	first := s.queue
 	s.mu.Lock()
 	s.pending++
@@ -184,21 +202,36 @@ func (s *screenRun) serve(cmd *cobra.Command, run func([]tui.Answer) error) erro
 	return res.err
 }
 
-func (s *screenRun) runAll(run func([]tui.Answer) error) (res runResult) {
-	defer func() { res.panicked = recover() }()
-	var answers []tui.Answer
+func (s *screenRun) runAll(run func(rerun) error) (res runResult) {
+	defer func() {
+		if res.panicked = recover(); res.panicked != nil {
+			s.die()
+		}
+	}()
+	var current rerun
 	for {
-		res.err = s.runOnce(run, answers)
-		tui.WipeAnswers(answers)
+		res.err = s.runOnce(run, current)
+		tui.WipeAnswers(current.answers)
 		next, ok := s.next()
 		if !ok {
 			return res
 		}
-		answers = next.answers
+		current = next
 	}
 }
 
-func (s *screenRun) runOnce(run func([]tui.Answer) error, answers []tui.Answer) error {
+// Nobody takes the queued reruns after a panic, and the screen would wait for their events forever
+func (s *screenRun) die() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.dead = true
+	s.pending -= len(s.reruns)
+	for _, r := range s.reruns {
+		r.queue.close()
+	}
+}
+
+func (s *screenRun) runOnce(run func(rerun) error, r rerun) error {
 	s.mu.Lock()
 	q := s.queue
 	s.mu.Unlock()
@@ -212,7 +245,7 @@ func (s *screenRun) runOnce(run func([]tui.Answer) error, answers []tui.Answer) 
 		}
 	}()
 
-	return run(answers)
+	return run(r)
 }
 
 func (s *screenRun) next() (rerun, bool) {

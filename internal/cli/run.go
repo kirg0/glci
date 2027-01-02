@@ -30,11 +30,12 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 	}
 	defer func() { err = stream.finish(err) }()
 	screen.takeJobs(&opts)
-	junit, err := junitReport(cmd, "run")
+	opened, err := junitReport(cmd, "run")
 	if err != nil {
 		return err
 	}
-	defer junit.discard()
+	defer opened.discard()
+	nextReport := junitReports(cmd, "run", opened)
 
 	ctx := screen.runContext(cmd)
 	term := app.StdTerminal(ctx)
@@ -43,9 +44,19 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 	if screen != nil {
 		term, rf.Output = nil, nil
 	}
-	run := func() error {
+	run := func(job string) error {
+		names, rf := args, rf
+		if job != "" {
+			names, rf.PlayNamed = []string{job}, true
+		}
+		junit, err := nextReport()
+		if err != nil {
+			return err
+		}
+		defer junit.discard()
+
 		return runCheckedWith(ctx, cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
-			res, err := app.Run(ctx, opts, flags, rf, args, term, em)
+			res, err := app.Run(ctx, opts, flags, rf, names, term, em)
 			extra := checkedExtra{testSuites: res.TestSuites}
 			if res.FailedJobs > 0 {
 				extra.outcomes = append(extra.outcomes, OutcomeJobFailed)
@@ -55,10 +66,10 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 		})
 	}
 	if screen == nil {
-		return run()
+		return run("")
 	}
 
-	return screen.run(cmd, run)
+	return screen.repeat(cmd, run)
 }
 
 func runFlags(cmd *cobra.Command) (app.RunFlags, error) {

@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/kirg0/glci/internal/events"
 )
 
 type initReplies struct{ got [][]byte }
@@ -133,8 +135,8 @@ func TestInitScreenLettersAreTheAnswerWhileAsking(t *testing.T) {
 		if hasQuit(cmd) {
 			t.Fatalf("key %v quits while a question is open", k)
 		}
-		if a.helpOpen || a.notice != "" {
-			t.Fatalf("key %v: help open = %v, notice = %q", k, a.helpOpen, a.notice)
+		if a.helpOpen {
+			t.Fatalf("key %v opens help over the question", k)
 		}
 		if !strings.Contains(viewText(a), "zzz-prompt: ") {
 			t.Fatalf("key %v lost the question:\n%s", k, viewText(a))
@@ -191,26 +193,19 @@ func TestInitScreenQuitKeysWithoutAQuestion(t *testing.T) {
 	}
 }
 
-func TestInitScreenKeysThatMeanNothingHereGiveNoNotice(t *testing.T) {
+func TestInitScreenKeysThatMeanNothingHereChangeNothing(t *testing.T) {
 	t.Parallel()
 
-	keys := []rune{'r', 'R', 'c', 'f', '/'}
-	control := sizedApp(t, newApp(Options{}), 80, 10)
-	for _, k := range []rune{'r', 'R'} {
-		got, _ := send(t, control, letter(k))
-		if !strings.Contains(footerOf(got), "is not implemented in this release") {
-			t.Fatalf("control: %q on the Checks screen gives no notice, footer %q", k, footerOf(got))
-		}
-	}
 	for _, over := range []bool{false, true} {
 		a := initApp(t, 80, 10)
 		if over {
 			a = sendAll(t, a, initOverMsg{})
 		}
-		for _, k := range keys {
+		before := viewText(a)
+		for _, k := range []rune{'r', 'R', 'c', 'f', '/'} {
 			got, cmd := send(t, a, letter(k))
-			if strings.Contains(viewText(got), "is not implemented") || hasQuit(cmd) {
-				t.Errorf("over=%v key %q on Init:\n%s", over, k, viewText(got))
+			if viewText(got) != before || cmd != nil {
+				t.Errorf("over=%v key %q does something on Init:\n%s", over, k, viewText(got))
 			}
 		}
 	}
@@ -428,16 +423,16 @@ func TestInitScreenAnswerIsTheReceiversToClear(t *testing.T) {
 	}
 }
 
-func TestInitScreenHelpListsNoPendingKeys(t *testing.T) {
+func TestInitScreenHelpListsOnlyItsOwnKeys(t *testing.T) {
 	t.Parallel()
 
-	const heading = "Not implemented in this release"
-	control := sendAll(t, sizedApp(t, newApp(Options{}), 80, 60), keyHelp)
-	if !strings.Contains(viewText(control), heading) {
-		t.Fatalf("control: the help of the Checks screen lacks the section:\n%s", viewText(control))
+	rerun := func(string) <-chan events.Event { return nil }
+	control := sendAll(t, sizedApp(t, newApp(Options{Start: ScreenRun, Rerun: rerun}), 80, 60), eventMsg{pipelineDoneEvent("success", 0)}, keyHelp)
+	if !strings.Contains(viewText(control), "run again") {
+		t.Fatalf("control: the help of the Run screen lacks r:\n%s", viewText(control))
 	}
 	frame := viewText(sendAll(t, initApp(t, 80, 60), keyHelp))
-	if strings.Contains(frame, heading) {
+	if strings.Contains(frame, "run again") || strings.Contains(frame, "run job") {
 		t.Errorf("keys that mean nothing on Init are listed:\n%s", frame)
 	}
 	if !strings.Contains(frame, "Global") || !strings.Contains(frame, "Init") {

@@ -470,6 +470,10 @@ func TestRunNamesTheSelectedJobs(t *testing.T) {
 		{name: "--no-needs", names: []string{"b"}, rf: app.RunFlags{NoNeeds: true}, want: []events.SelectedJob{b}},
 		{name: "--stage", rf: app.RunFlags{Stage: "one"}, want: []events.SelectedJob{a}},
 		{name: "--manual", rf: app.RunFlags{Manual: []string{"c"}}, want: []events.SelectedJob{a, b, played}},
+		{name: "R on a manual job plays it", rf: app.RunFlags{PlayNamed: true}, names: []string{"c"}, want: []events.SelectedJob{a, played}},
+		{name: "the same name without R waits", names: []string{"c"}, want: []events.SelectedJob{a, waiting}},
+		{name: "R on a job that is not manual", rf: app.RunFlags{PlayNamed: true}, names: []string{"b"}, want: []events.SelectedJob{a, b}},
+		{name: "R plays only the named job", rf: app.RunFlags{PlayNamed: true}, want: []events.SelectedJob{a, b, waiting}},
 		{name: "manual of the profile", config: "version: 1\nprofiles:\n  default:\n    manual: [c]\n", want: []events.SelectedJob{a, b, played}},
 		{name: "a missing job", names: []string{"zzz"}, failed: true},
 		{name: "--manual of a job that is not manual", rf: app.RunFlags{Manual: []string{"a"}}, failed: true},
@@ -543,5 +547,47 @@ func TestListTellsStageOrderFromNeeds(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("scheduling_type (-want +got):\n%s", diff)
+	}
+}
+
+func TestRunPlayNamedStartsTheManualInstanceAlone(t *testing.T) {
+	t.Parallel()
+
+	const src = "m:\n  script: [x]\n  when: manual\n  parallel:\n    matrix:\n      - V: [x, y]\n"
+	tests := []struct {
+		name   string
+		job    string
+		awaits map[string]bool
+		ran    []string
+	}{
+		{"one instance", "m: [x]", map[string]bool{"m: [x]": false}, []string{"m: [x]"}},
+		{"the whole matrix", "m", map[string]bool{"m: [x]": false, "m: [y]": false}, []string{"m: [x]", "m: [y]"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := &fakeRunner{}
+			_, rec, err := runApp(t, runInput{files: map[string]string{".gitlab-ci.yml": src}, rf: app.RunFlags{PlayNamed: true, Concurrency: 1}, names: []string{tc.job}}, f)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			awaits := map[string]bool{}
+			for _, ev := range rec.got {
+				if s, ok := ev.Data.(events.JobsSelected); ok {
+					for _, j := range s.Jobs {
+						awaits[j.Name] = j.AwaitsManual
+					}
+				}
+			}
+			if diff := cmp.Diff(tc.awaits, awaits); diff != "" {
+				t.Errorf("awaits_manual of the selected jobs (-want +got):\n%s", diff)
+			}
+			ran := f.calls()
+			slices.Sort(ran)
+			if diff := cmp.Diff(tc.ran, ran); diff != "" {
+				t.Errorf("jobs run (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

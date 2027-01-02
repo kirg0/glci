@@ -1,7 +1,9 @@
  Checks  Input  Tree  Job  Profiles [7m [m[1;7mRun[m[7m [m
-phase: running
-  JOB                           STATUS      ATTEMPT  DURATION  EXIT CODE
-> zzz-compile-everything-twice  [38;2;0;175;0m✓[0m success   1        1m23.5s
-  zzz-unit-tests-of-the-core    ⣾ running   2
-  zzz-lint                      [38;2;138;138;138m⊘[0m canceled  1        900ms
+phase: running · success 1, canceled 1, running 1, waiting 1, manual 1
+  JOB                           STATUS      ATTEMPT  DURATION  EXIT CODE  STAGE
+> zzz-compile-everything-twice  [38;2;0;175;0m✓[0m success   1        1m23.5s              build
+  zzz-unit-tests-of-the-core    ⣾ running   2                             test
+  zzz-lint                      [38;2;138;138;138m⊘[0m canceled  1        900ms                test
+  zzz-notify                    [38;2;138;138;138m○[0m waiting                                 deploy
+  zzz-ship-to-production        [38;2;0;175;215m⏸[0m manual                                  deploy
 [2m↑/k up · ↓/j down · o job log · tab next screen · shift+tab previous screen · i input · ? help · q quit[m

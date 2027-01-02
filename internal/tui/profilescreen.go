@@ -108,6 +108,8 @@ func (s profilesScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case rerunMsg:
 		s.profiles, s.active, s.cursor, s.offset = nil, 0, 0, 0
 		s.end, s.fixtures = runOpen, false
+	case streamDoneMsg:
+		s.end = s.end.closed()
 	case tea.KeyPressMsg:
 		s.key(msg)
 	}
@@ -250,7 +252,7 @@ func (s profilesScreen) selection() (profileSelectedMsg, bool) {
 
 // Not from error events, which carry warnings as well: a failed profile emits no pipeline_resolved, and the next profile_started or the end of the run settles it
 func (s profilesScreen) failed(i int) bool {
-	return s.profiles[i].resolved == nil && (s.end != runOpen || i < len(s.profiles)-1)
+	return s.profiles[i].resolved == nil && (s.end.finished() || i < len(s.profiles)-1)
 }
 
 func (s profilesScreen) settled(i int) bool {
@@ -299,8 +301,10 @@ func (s profilesScreen) header() string {
 
 func (s profilesScreen) absent() string {
 	switch {
-	case s.end == runOpen:
+	case s.end.open():
 		return "waiting for profiles…"
+	case s.end.noVerdict() != "":
+		return s.end.noVerdict()
 	case s.fixtures:
 		return "this run goes by fixtures: their sections are on the Checks screen"
 	case s.end == runFailed:
@@ -321,8 +325,10 @@ func (s profilesScreen) baselineBody() []string {
 	switch {
 	case len(s.pairs) > 0:
 		return s.pairs
-	case s.end == runOpen:
+	case s.end.open():
 		return []string{"waiting for the comparison"}
+	case s.end.noVerdict() != "":
+		return []string{s.end.noVerdict()}
 	case s.compared:
 		return []string{"no differences from baseline " + strconv.Quote(s.baseline)}
 	default:
@@ -378,15 +384,27 @@ func (s profilesScreen) matrixText() string {
 		}
 	}
 	if len(cols) == 0 {
-		return "waiting for the pipelines"
+		return s.waiting("the pipelines")
 	}
 
 	return RenderMatrixColored(cols, s.letters, s.depth)
 }
 
+func (s profilesScreen) waiting(what string) string {
+	if text := s.end.noVerdict(); text != "" {
+		return text
+	}
+
+	return "waiting for " + what
+}
+
 func (s profilesScreen) diffText() string {
 	a, b := s.profiles[s.active], s.profiles[s.cursor]
-	if len(s.profiles) == 1 && s.end != runOpen {
+	if len(s.profiles) == 1 && !s.end.open() {
+		if text := s.end.noVerdict(); text != "" {
+			return text
+		}
+
 		return "this run has one profile: glci diff A B compares two"
 	}
 	if s.active == s.cursor {
@@ -399,7 +417,7 @@ func (s profilesScreen) diffText() string {
 	}
 	for _, i := range []int{s.active, s.cursor} {
 		if !s.settled(i) {
-			return "waiting for profile " + strconv.Quote(s.profiles[i].name)
+			return s.waiting("profile " + strconv.Quote(s.profiles[i].name))
 		}
 	}
 
