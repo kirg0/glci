@@ -149,7 +149,7 @@ func runE2EFiles(t *testing.T, files map[string]string, rf app.RunFlags) e2eRun 
 		GitLabVersion: pinnedVersion,
 	}
 	// reg.auth and reg.ratelimit resolve Docker Hub names, which the package's name guard forbids
-	res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, nil, emitter(&recorder{}))
+	res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, unaskedMaster(t, opts), emitter(&recorder{}))
 
 	return e2eRun{res: res, err: err, output: out.String(), pipeline: pipeline, root: root}
 }

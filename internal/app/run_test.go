@@ -116,7 +116,7 @@ func runApp(t *testing.T, in runInput, f *fakeRunner) (app.RunResult, *recorder,
 		GitLabVersion: pinnedVersion,
 	}
 	rec := &recorder{}
-	res, err := app.Run(in.ctx, opts, in.flags, in.rf, in.names, nil, emitter(rec))
+	res, err := app.Run(in.ctx, opts, in.flags, in.rf, in.names, unaskedMaster(t, opts), emitter(rec))
 
 	return res, rec, err
 }

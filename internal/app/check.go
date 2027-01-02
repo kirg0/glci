@@ -30,7 +30,7 @@ type CheckResult struct {
 	stored      []vars.Var
 }
 
-// Code 5 of SPEC §6.4: sec.store failed on a wrong password or a damaged store, not on a missing password
+// Code 5 of SPEC §6.4: sec.store failed on a wrong password or a damaged store; a missing password is code 5 for run alone
 func (r CheckResult) SecretStoreFailed() bool {
 	return r.storeFailed
 }

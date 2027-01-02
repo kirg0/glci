@@ -67,7 +67,7 @@ func TestE2EOfflineRunWarnsOnceWhereGitLFSFilesStayPointers(t *testing.T) {
 			out := &e2eOutput{}
 			rf := app.RunFlags{PipelineID: int(time.Now().UnixNano()%900_000_000) + 1_000_000, Output: out}
 
-			res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, nil, emitter(&recorder{}))
+			res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, unaskedMaster(t, opts), emitter(&recorder{}))
 
 			if err != nil || res.FailedJobs != 0 {
 				t.Fatalf("Run = %v, failed jobs %d, want a passing run\noutput:\n%s", err, res.FailedJobs, out.String())

@@ -122,7 +122,7 @@ func runWith(t *testing.T, src string, rf app.RunFlags, runner app.JobRunner) (a
 		GitLabVersion: pinnedVersion,
 	}
 	rec := &recorder{}
-	res, err := app.Run(context.Background(), opts, app.CheckFlags{}, rf, nil, nil, emitter(rec))
+	res, err := app.Run(context.Background(), opts, app.CheckFlags{}, rf, nil, unaskedMaster(t, opts), emitter(rec))
 
 	return res, rec, err
 }

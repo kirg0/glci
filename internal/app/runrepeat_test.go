@@ -51,7 +51,7 @@ func TestRunTwiceWithTheSameArguments(t *testing.T) {
 	store := func() string {
 		t.Helper()
 		rec := &recorder{}
-		if _, err := app.Run(context.Background(), opts, flags, rf, nil, nil, emitter(rec)); err != nil {
+		if _, err := app.Run(context.Background(), opts, flags, rf, nil, unaskedMaster(t, opts), emitter(rec)); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 		for _, ev := range rec.got {

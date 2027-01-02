@@ -71,7 +71,7 @@ Notes:
 | 2 | the configuration does not resolve or does not validate |
 | 3 | usage or environment error: bad flag, missing file, unreadable `.glci/config.yml`, no container runtime, cancelled |
 | 4 | the configuration resolved, but checks failed at the `--fail-on` level |
-| 5 | internal error or a broken secret store; the result cannot be trusted |
+| 5 | internal error, or a secret store that is broken or did not open; the result cannot be trusted |
 | 6 | the pipeline composition differs from the baseline |
 
 When several apply, the first of 5, 3, 2, 1, 4, 6, 0 wins.
@@ -163,6 +163,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 - `--host-env`: never (rule 2).
 - `--skip-checks`, `--allow-unknown-keys`, `--ignore-var`, and a `--fail-on` softer than the
   project's: only with consent, named in your report (rule 5).
+- `--password-command`: never (rule 2).
 - `--privileged`, `--workspace shared`, `--keep-containers`, `--pull always`: only on request,
   even when `glci run` is allowed (rule 6).
 
@@ -183,6 +184,7 @@ These matter only when jobs run, and `glci run` itself needs the user's request 
 | `--pull` | `check`, `run` | image pull policy: `always`, `missing` (default) or `never`; `image:pull_policy` of a job wins over it, and it wins over `runtime.pull` |
 | `--privileged` | `run` | run services privileged, which docker-in-docker needs |
 | `--keep-containers` | `run` | keep the containers of a job after it ends |
+| `--password-command` | `run` | command that prints the master password of the secret store; wins over `password_command` in `.glci/local.yml`. With `GITLAB_CI=true` it is code 3 |
 
 `glci run`, `--pull` and `--privileged` need a build with container runtime support. The
 release archives and the Homebrew and Scoop packages have it. The Docker image and
@@ -196,7 +198,6 @@ These flags and values show in `--help`, but using them stops the command with c
 | Flag or value | Instead |
 |---|---|
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
-| `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output json` with `glci init` | `plain` |
 | `--output json` with `glci includes why`, `glci includes pin` and `glci includes refresh` | `--json PATH` |
 | `--junit` with a command that runs no checks | `glci check` |

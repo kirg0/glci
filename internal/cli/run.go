@@ -1,14 +1,26 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
 
 	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/events"
+	"github.com/kirg0/glci/internal/secrets"
 	"github.com/kirg0/glci/internal/tui"
 )
+
+type terminalKey struct{}
+
+func terminalOf(ctx context.Context) secrets.Terminal {
+	if term, ok := ctx.Value(terminalKey{}).(secrets.Terminal); ok {
+		return term
+	}
+
+	return app.StdTerminal(ctx)
+}
 
 func runRun(cmd *cobra.Command, args []string) (err error) {
 	flags, err := checkFlags(cmd)
@@ -23,6 +35,17 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 	if err != nil {
 		return err
 	}
+	command, err := passwordCommand(cmd)
+	if err != nil {
+		return err
+	}
+	term := terminalOf(cmd.Context())
+	flags.NonInteractive = flags.NonInteractive || !term.IsTerminal()
+	pw, err := app.NewMasterPassword(opts, command, flags.NonInteractive, term)
+	if err != nil {
+		return UsageError{Msg: err.Error()}
+	}
+	defer pw.Wipe()
 
 	sink, stream, screen, err := checkScreenSink(cmd, tui.ScreenRun)
 	if err != nil {
@@ -38,11 +61,9 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 	nextReport := junitReports(cmd, "run", opened)
 
 	ctx := screen.runContext(cmd)
-	term := app.StdTerminal(ctx)
-	flags.NonInteractive = flags.NonInteractive || !term.IsTerminal()
-	// The screen owns the terminal: no prompt, and the job console would tear its alt screen
+	// The job console would tear the alt screen
 	if screen != nil {
-		term, rf.Output = nil, nil
+		rf.Output = nil
 	}
 	run := func(job string) error {
 		names, rf := args, rf
@@ -56,7 +77,7 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 		defer junit.discard()
 
 		return runCheckedWith(ctx, cmd, sink, junit, app.BaselineSource{}, func(em *events.Emitter) (app.CheckResult, checkedExtra, error) {
-			res, err := app.Run(ctx, opts, flags, rf, names, term, em)
+			res, err := app.Run(ctx, opts, flags, rf, names, pw, em)
 			extra := checkedExtra{testSuites: res.TestSuites}
 			if res.FailedJobs > 0 {
 				extra.outcomes = append(extra.outcomes, OutcomeJobFailed)
@@ -68,8 +89,26 @@ func runRun(cmd *cobra.Command, args []string) (err error) {
 	if screen == nil {
 		return run("")
 	}
+	pw.AskAhead(ctx)
+	if ctx.Err() != nil {
+		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), cancelingRun)
+
+		return run("")
+	}
 
 	return screen.repeat(cmd, run)
+}
+
+func passwordCommand(cmd *cobra.Command) (string, error) {
+	command, err := cmd.Flags().GetString("password-command")
+	if err != nil {
+		return "", UsageError{Msg: err.Error()}
+	}
+	if command == "" && cmd.Flags().Changed("password-command") {
+		return "", UsageError{Msg: `invalid value "" for --password-command: a command that prints the master password`}
+	}
+
+	return command, nil
 }
 
 func runFlags(cmd *cobra.Command) (app.RunFlags, error) {

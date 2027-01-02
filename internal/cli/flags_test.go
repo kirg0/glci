@@ -394,6 +394,7 @@ func honouredFlags() map[string]bool {
 		"--skip-checks":        true,
 		"--ignore-var":         true,
 		"--non-interactive":    true,
+		"--password-command":   true,
 		"--concurrency":        true,
 		"--no-delay":           true,
 		"--stage":              true,

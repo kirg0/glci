@@ -508,7 +508,11 @@ func TestRunKeepsProbesAndUnderOfflineReadsNone(t *testing.T) {
 	run := func(offline bool) map[check.ID]string {
 		t.Helper()
 		rf := RunFlags{Concurrency: 1, Runner: zzzRunner}
-		res, err := Run(context.Background(), w.opts(offline), CheckFlags{}, rf, nil, nil, offlineEmitter())
+		pw, err := NewMasterPassword(w.opts(offline), "", true, nil)
+		if err != nil {
+			t.Fatalf("NewMasterPassword = %v", err)
+		}
+		res, err := Run(context.Background(), w.opts(offline), CheckFlags{}, rf, nil, pw, offlineEmitter())
 		if err != nil {
 			t.Fatalf("Run: %v", err)
 		}

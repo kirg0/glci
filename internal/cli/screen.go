@@ -13,6 +13,8 @@ import (
 	"github.com/kirg0/glci/internal/tui"
 )
 
+const cancelingRun = "glci: canceling the run"
+
 type tuiRunner func(ctx context.Context, in io.Reader, out io.Writer, opts tui.Options) error
 
 type tuiRunnerKey struct{}
@@ -176,7 +178,7 @@ func (s *screenRun) serve(cmd *cobra.Command, run func(rerun) error) error {
 	queues := s.queues
 	s.mu.Unlock()
 	if pending > 0 && drawn.panicked == nil {
-		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "glci: canceling the run")
+		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), cancelingRun)
 	}
 	for _, q := range queues {
 		q.abandon()

@@ -90,7 +90,7 @@ func runE2EFilesIn(t *testing.T, root string, pipeline int, rf app.RunFlags) e2e
 		Environ:       withProxy([]string{"DOCKER_HOST=" + e2eEndpoint()}),
 		GitLabVersion: pinnedVersion,
 	}
-	res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, nil, emitter(&recorder{}))
+	res, err := app.Run(t.Context(), opts, app.CheckFlags{Pull: pullNever, SkipChecks: []string{"reg.auth", "reg.ratelimit"}}, rf, nil, unaskedMaster(t, opts), emitter(&recorder{}))
 
 	return e2eRun{res: res, err: err, output: out.String(), pipeline: pipeline, root: root}
 }

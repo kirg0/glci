@@ -81,7 +81,7 @@ func globalFlags() []FlagSpec {
 		{Name: "skip-checks", Type: FlagStringArray, Default: []string{}, Usage: "comma-separated check IDs to skip, repeatable", Implemented: true},
 		{Name: "fail-on", Type: FlagString, Default: "block", Usage: "what counts as a failure on exit: block or warn", Implemented: true},
 		{Name: "non-interactive", Type: FlagBool, Default: false, Usage: "never ask; missing input counts at the severity of its check", Implemented: true},
-		{Name: "password-command", Type: FlagString, Default: "", Usage: "command printing the master password on stdout"},
+		{Name: "password-command", Type: FlagString, Default: "", Usage: "command printing the master password on stdout", Implemented: true},
 
 		{Name: "check-baseline", Type: FlagString, Default: "", Usage: "compare the pipeline composition against this baseline", Implemented: true},
 

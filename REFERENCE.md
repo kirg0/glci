@@ -158,6 +158,7 @@ code 3.
 | `--pull` | `check`, `run` | image pull policy: `always`, `missing` (default) or `never`; `image:pull_policy` of a job wins over it, and it wins over `runtime.pull` |
 | `--privileged` | `run` | run services privileged, which docker-in-docker needs |
 | `--keep-containers` | `run` | keep the containers of a job after it ends |
+| `--password-command` | `run` | command that prints the master password of the secret store; wins over `password_command` in `.glci/local.yml`. With `GITLAB_CI=true` it is code 3 |
 | `--no-cache` | `check`, `run` | ignore `cache:` |
 | `--no-artifacts` | `check`, `run` | neither save nor restore artifacts, `reports:` included |
 | `--pipeline-id` | `run` | fix `CI_PIPELINE_ID` and `CI_PIPELINE_IID` to this number instead of the local counter |
@@ -222,7 +223,6 @@ and `flag --NAME is not implemented in this release`:
 | Flag or value | Instead |
 |---|---|
 | `--runtime` | `--docker-host` or `DOCKER_HOST` name the runtime endpoint |
-| `--password-command` | `password_command` in `.glci/local.yml`, or `GLCI_MASTER_PASSWORD` |
 | `--output json` with `glci init` | `plain` |
 | `--output json` with `glci includes why`, `glci includes pin` and `glci includes refresh` | `--json PATH` |
 | `--junit` with a command that runs no checks | `glci check` |
@@ -559,8 +559,10 @@ allow_local_network: true
 | `allow_secret_hosts` | for each secret, the hosts it may be sent to. Exact host names, no wildcards |
 | `allow_local_network` | let `include:remote` reach loopback and private addresses |
 
-The master password comes from `password_command` (for `run`), then `GLCI_MASTER_PASSWORD`,
-then the terminal.
+The master password comes from `--password-command` or `password_command` (for `run` only), then
+`GLCI_MASTER_PASSWORD`, then the terminal. `glci run` takes it once: under the Run screen before the
+screen opens, and the repeats with `r` and `R` use the same password. When `.glci/secrets.enc` exists
+and none of these gives a password, `glci run` starts no job and exits with code 5.
 
 ## Checks
 

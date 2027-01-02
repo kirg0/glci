@@ -159,8 +159,10 @@ The diagram above is the target, not a snapshot of the tree. Of the four package
 `internal/events`: there was something to assemble (phases 1 → 2 → 3a → 3d → 4 → 8) and something
 to exchange (the event stream). `internal/ports` appears when the ports get a second consumer. The
 `cli-goes-through-app` rule no longer works ahead of time and now describes the facts:
-`internal/cli` depends on cobra with pflag, `internal/app`, `internal/events`, `internal/report`,
-`internal/errs` and the standard library, and on no resolver package.
+`internal/cli` depends on cobra with pflag, `golang.org/x/term` and `x/sys`, `internal/app`,
+`internal/events`, `internal/report`, `internal/tui`, the leaf packages `internal/errs`,
+`internal/config`, `internal/graph`, `internal/secrets` and `internal/vars`, and the standard
+library, and on no resolver package.
 
 ## 4. The core of evolution: data instead of code
 

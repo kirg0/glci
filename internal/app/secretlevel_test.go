@@ -160,7 +160,8 @@ func TestSecretNameAloneRunsTheGatedJob(t *testing.T) {
 		GitLabVersion: pinnedVersion,
 	}
 
-	_, err := app.Run(context.Background(), opts, app.CheckFlags{}, rf, nil, nil, emitter(&recorder{}))
+	closed := app.CheckFlags{SkipChecks: []string{check.SecStore.String()}}
+	_, err := app.Run(context.Background(), opts, closed, rf, nil, unaskedMaster(t, opts), emitter(&recorder{}))
 
 	if got := runner.calls(); !slices.Equal(got, []string{"gated"}) {
 		t.Errorf("jobs run = %q, want gated; err = %v", got, err)
@@ -215,7 +216,11 @@ func TestSecretRunAsksNoPasswordToResolve(t *testing.T) {
 	rec := &recorder{}
 	term := &slTerminal{rec: rec}
 
-	_, err := app.Run(context.Background(), opts, app.CheckFlags{}, app.RunFlags{Runner: runner.run}, nil, term, emitter(rec))
+	pw, err := app.NewMasterPassword(opts, "", false, term)
+	if err != nil {
+		t.Fatalf("NewMasterPassword = %v", err)
+	}
+	_, err = app.Run(context.Background(), opts, app.CheckFlags{}, app.RunFlags{Runner: runner.run}, nil, pw, emitter(rec))
 
 	if err != nil || len(term.calls) == 0 {
 		t.Fatalf("control: the run must ask for the password of the job's secrets; %d calls, err = %v", len(term.calls), err)

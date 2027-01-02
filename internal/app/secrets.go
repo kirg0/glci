@@ -230,7 +230,11 @@ func openSecretsFor(ctx context.Context, root string, declared []string, passwor
 	st.StorePresent = true
 	pw, err := password(root)
 	defer pw.Wipe()
-	if err != nil {
+	switch {
+	case IsSecretStoreError(err):
+		st.File, st.Err = f, err
+		return st, nil
+	case err != nil:
 		return st, err
 	}
 	st.File, st.FormPassword = f, pw.FormPassword

@@ -117,7 +117,7 @@ func TestRunOfManualJobsNeitherCountsAPipelineNorAsksTheRuntime(t *testing.T) {
 			Environ:       runtimeEnviron(nil),
 			GitLabVersion: pinnedVersion,
 		}
-		_, err := app.Run(t.Context(), opts, app.CheckFlags{}, app.RunFlags{Concurrency: 1}, nil, nil, emitter(&recorder{}))
+		_, err := app.Run(t.Context(), opts, app.CheckFlags{}, app.RunFlags{Concurrency: 1}, nil, unaskedMaster(t, opts), emitter(&recorder{}))
 		raw, readErr := os.ReadFile(filepath.Join(root, ".glci", "state.json"))
 		if readErr != nil && !os.IsNotExist(readErr) {
 			t.Fatalf("reading state.json: %v", readErr)

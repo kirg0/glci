@@ -61,10 +61,10 @@ func StdoutIsTerminal() bool {
 	return secrets.StdoutIsTerminal()
 }
 
-// Code 5 of SPEC §4.3: no password where the store needs one, a wrong one, or a damaged file
+// Code 5 of SPEC §4.3: no password where the store needs one, a command that gave none, a wrong one, or a damaged file
 func IsSecretStoreError(err error) bool {
 	for _, target := range []error{
-		secrets.ErrNoPassword, secrets.ErrWrongPassword, secrets.ErrFormat, secrets.ErrIntegrity, secrets.ErrRollback,
+		secrets.ErrNoPassword, secrets.ErrPasswordCommand, secrets.ErrWrongPassword, secrets.ErrFormat, secrets.ErrIntegrity, secrets.ErrRollback,
 		config.ErrSecretsSerial,
 	} {
 		if errors.Is(err, target) {

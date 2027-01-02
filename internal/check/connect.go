@@ -81,6 +81,8 @@ func runSecStore(_ context.Context, e *Env) Result {
 		}
 	case errors.Is(sec.Err, secrets.ErrRollback):
 		return failed(sec.Err.Error(), "a file restored on purpose is accepted once "+config.SecretsSerialFileName+" is deleted from "+config.DefaultDir)
+	case errors.Is(sec.Err, secrets.ErrNoPassword):
+		return failed(sec.Err.Error(), "glci run also takes it from --password-command or password_command in "+config.DefaultDir+"/"+config.LocalFileName)
 	case sec.Err != nil:
 		return failed(sec.Err.Error(), "")
 	case sec.Vault == nil:

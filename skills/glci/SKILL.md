@@ -162,8 +162,8 @@ reading, and you may run it freely.
    bare `glci` runs the whole pipeline. Never put anything first but a command from the table in
    `references/commands.md`.
 2. **Never touch secrets.** Do not run `glci secrets` or `glci init` (it asks interactively). Do
-   not set, read or print `GLCI_MASTER_PASSWORD`. Do not use `--host-env`: it lets the whole host
-   environment into the pipeline variables.
+   not set, read or print `GLCI_MASTER_PASSWORD`, and do not pass `--password-command`. Do not use
+   `--host-env`: it lets the whole host environment into the pipeline variables.
 3. **Only on request:** `glci clean` (it deletes files) and `glci includes pin` (it writes
    `.glci/config.yml`).
 4. **`glci baseline write` only to a path in your own temporary directory.** Change a

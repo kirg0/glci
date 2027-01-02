@@ -29,6 +29,11 @@ which change needs a major, minor or patch release, is described in
   and the decision of its rules, in every command that has a Tree screen. In `glci show`, which
   resolves the details of one job, the screen names the command for the others. A graph wider than
   the terminal scrolls sideways with the selection.
+- `glci run` takes the master password from `--password-command` or from `password_command` in
+  `.glci/local.yml`, before `GLCI_MASTER_PASSWORD` and the terminal. With `GITLAB_CI=true` the flag is
+  code 3 and the key is ignored with a warning.
+- `glci run` in a full-screen terminal asks for the master password, once, before the screen opens.
+  Until now only `GLCI_MASTER_PASSWORD` worked there.
 
 ### Changed
 
@@ -56,6 +61,8 @@ which change needs a major, minor or patch release, is described in
   prints `<-` instead of `←`.
 - The texts of checks and of `reason` in `glci vars` are plain ASCII: `sec.egress` prints
   `TOKEN -> host`, and the references to an internal document are gone.
+- `glci run` with a secret store and no master password exits with code 5 and starts no job. Until now
+  it was code 4, or, in a full-screen terminal, a run without the secrets.
 
 ### Fixed
 

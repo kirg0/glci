@@ -238,7 +238,7 @@ func runnerFor(spec CommandSpec) func(*cobra.Command, []string) error {
 				return NotImplementedError{Kind: NotImplementedFlag, Name: name}
 			}
 		}
-		for _, name := range []string{"concurrency", "no-delay", "workspace", "workspace-source", "pipeline-id", "stage", "no-needs", "manual", "keep-containers", "privileged"} {
+		for _, name := range []string{"concurrency", "no-delay", "workspace", "workspace-source", "pipeline-id", "stage", "no-needs", "manual", "keep-containers", "privileged", "password-command"} {
 			if spec.Name != "run" && cmd.Flags().Changed(name) {
 				return NotImplementedError{Kind: NotImplementedFlag, Name: name}
 			}
