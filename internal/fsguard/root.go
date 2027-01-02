@@ -37,3 +37,13 @@ func ProjectRoot(dir string) (string, error) {
 
 	return abs, nil
 }
+
+// RealRoot gives one directory one name: ProjectRoot keeps the symlinks and the letter case it was given
+func RealRoot(root string) string {
+	real, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return root
+	}
+
+	return real
+}

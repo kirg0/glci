@@ -164,6 +164,7 @@ func resolveOptions(cmd *cobra.Command) (app.LintOptions, error) {
 		GitLabVersion:    gitlabVersion,
 		RefreshIncludes:  refreshIncludes,
 		Offline:          offline,
+		Agent:            keyAgentOf(cmd.Context()),
 	}, nil
 }
 

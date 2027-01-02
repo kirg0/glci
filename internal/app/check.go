@@ -53,13 +53,15 @@ func CheckSelection(c config.Checks, f CheckFlags) (check.Selection, error) {
 
 // A nil term never prompts: the password then comes from the environment only
 func Check(ctx context.Context, opts LintOptions, flags CheckFlags, term secrets.Terminal, em *events.Emitter) (CheckResult, error) {
-	return checkWith(ctx, opts, flags, em, func(root string) (check.SecretsState, error) {
-		return checkPassword(root, opts.Environ, flags, term)
+	use := useAgent(opts.Environ, opts.Agent)
+
+	return checkWith(ctx, opts, flags, em, use, func(root string, f *secrets.File) (check.SecretsState, error) {
+		return checkPassword(root, opts.Environ, flags, term, use.keyFor(ctx, root, f))
 	})
 }
 
-func checkWith(ctx context.Context, opts LintOptions, flags CheckFlags, em *events.Emitter, password func(root string) (check.SecretsState, error)) (CheckResult, error) {
-	secrets := &secretSource{ctx: ctx, password: password, typed: typedSecrets(opts.Vars)}
+func checkWith(ctx context.Context, opts LintOptions, flags CheckFlags, em *events.Emitter, use *agentUse, password passwordSource) (CheckResult, error) {
+	secrets := &secretSource{ctx: ctx, agent: use, password: password, typed: typedSecrets(opts.Vars)}
 
 	return checkedRun(ctx, opts, flags, em, checkedCommand{
 		name:      "check",
@@ -80,6 +82,14 @@ func gatherSecrets(ctx context.Context, opts LintOptions, flags CheckFlags, secr
 		in.Secrets.Session = askedNames(opts.Vars)
 		in.Secrets.Moved = flags.Strategies.movedNames()
 		warnings := saveSession(ctx, lint.root, in.Secrets.Vault, flags.Session)
+		if in.Secrets.AgentErr != nil {
+			if w := agentWarning(in.Secrets.AgentErr); !opts.noted[w.Msg] {
+				warnings.Add(w)
+				if opts.noted != nil {
+					opts.noted[w.Msg] = true
+				}
+			}
+		}
 		// A pipeline means phase 3 ran, and it has already reported every --var-file error
 		in.stored = vaultVars(in.Secrets.Vault)
 		if lint.Pipeline != nil {

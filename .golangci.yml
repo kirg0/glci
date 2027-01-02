@@ -142,6 +142,19 @@ linters:
             - pkg: github.com/kirg0/glci/internal
               desc: secrets may only import yamlutil from internal (ARCHITECTURE §3)
 
+        # The password agent and its client: a socket, a protocol and the owner at
+        # the other end. What a key opens is not its business.
+        agent-allowed-internal:
+          list-mode: lax
+          files:
+            - "**/internal/agent/**"
+            - "!$test"
+          allow:
+            - "github.com/kirg0/glci/internal/config"
+          deny:
+            - pkg: github.com/kirg0/glci/internal
+              desc: agent may only import config from internal (ARCHITECTURE §3)
+
         # Comparing versions happens in internal/gitlabver and nowhere else
         # (ARCHITECTURE §4.2). A semver.Compare in a resolver phase is how
         # "support for 16.x" stops being a thing that can be measured or
@@ -219,6 +232,8 @@ linters:
               desc: cli reaches execution through internal/app (ARCHITECTURE §3)
             - pkg: github.com/kirg0/glci/internal/check
               desc: cli reaches the checks through internal/app (ARCHITECTURE §3)
+            - pkg: github.com/kirg0/glci/internal/agent
+              desc: cli reaches the password agent through internal/app (ARCHITECTURE §3)
             - pkg: github.com/kirg0/glci/internal/parser
               desc: cli does not parse configuration (ARCHITECTURE §3)
             - pkg: github.com/kirg0/glci/internal/schema

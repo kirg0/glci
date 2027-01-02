@@ -125,6 +125,7 @@ Rules checked mechanically:
 | from `internal/*`, `fixtures` sees only `config`, `errs` and `fsguard` | `depguard` `fixtures-allowed-internal`: an allow list of three packages, a ban on the rest of `internal` |
 | from `internal/*`, `transfer` (packing artifacts and cache) sees only `errs`, `fsguard` and `model` | `depguard` `transfer-allowed-internal`: an allow list of three packages, a ban on the rest of `internal` |
 | from `internal/*`, `baseline` sees only `model`: a domain package on the `graph` floor (composition snapshot, baseline format, comparison); the file and the event stream stay in `app` | `depguard` `baseline-allowed-internal`: an allow list of one package, a ban on the rest of `internal` |
+| from `internal/*`, `agent` (the password agent: socket, protocol, peer identity, lifetime) sees only `config` | `depguard` `agent-allowed-internal`: an allow list of one package, a ban on the rest of `internal` |
 | from `internal/*`, `provenance` sees only `model` | `depguard` `provenance-allowed-internal`: an allow list of one package, a ban on the rest of `internal` |
 | `resolve/*` knows nothing about Docker and takes the HTTP client as an interface | `depguard` `resolve-knows-no-runtime`: bans `internal/exec/...`, `net/http` outside the adapter |
 | `exec/*` knows nothing about YAML | `depguard` `exec-knows-no-yaml`: bans `yamlutil`, `schema` |
@@ -134,7 +135,7 @@ Rules checked mechanically:
 | **only** `internal/exec/docker` imports the Docker SDK (`github.com/moby/moby`) (§10) | `depguard` `docker-sdk-only-in-exec-docker`: bans `github.com/moby/moby`, `github.com/docker/docker` and `github.com/containerd/errdefs` (the SDK error taxonomy) outside `internal/exec/docker/**`; the rule does not check the `docker` build tag on adapter files, review does (untagged: the subpackages `pathmap`, `registryauth` and `aliases.go`) |
 | `internal/events` is a port: it carries the stream and produces nothing in it | `depguard` `events-is-a-port`: bans `internal/*` inside `internal/events` |
 | `internal/secrets` uses the stdlib, `golang.org/x/*` and `internal/yamlutil` (the `secrets.enc` format), and nothing else from `internal/*` | `depguard` `secrets-sees-yamlutil-only`: an allow list of one package, bans the rest of `github.com/kirg0/glci/internal` inside `internal/secrets` |
-| `internal/cli` does not reach resolve, execution or checks directly, only through `internal/app` | `depguard` `cli-goes-through-app`: bans `resolve`, `exec`, `check`, `parser`, `schema`, `yamlutil` inside `internal/cli`; `cli` may import the pure `internal/graph` (it imports only `model`) to render the graph with `graph.WriteDOT`/`WriteMermaid`/`WriteASCII`, and the rule does not change |
+| `internal/cli` does not reach resolve, execution or checks directly, only through `internal/app` | `depguard` `cli-goes-through-app`: bans `resolve`, `exec`, `check`, `parser`, `schema`, `yamlutil`, `agent` inside `internal/cli`; `cli` may import the pure `internal/graph` (it imports only `model`) to render the graph with `graph.WriteDOT`/`WriteMermaid`/`WriteASCII`, and the rule does not change |
 | nobody depends on `check/*` | review |
 | `cmd/glci` contains nothing but a call to `cli.Execute` | a test in `internal/cli` over the import list of package `main` |
 | no `init()` with side effects and no global state variables | `gochecknoinits`, `gochecknoglobals` in golangci-lint |
@@ -152,10 +153,11 @@ Rules checked mechanically:
 | `internal/errs` | `List`, `Error{Code,Msg,Pos,Hint}`, aggregation | every layer needs errors, `model` included; there is nowhere lower in the graph to put them |
 | `internal/app` | graph assembly: registries, ports, phase order | otherwise the wiring spreads across `cli` and `check`, and tests have to bring up cobra |
 | `internal/events` | `Sink`, event types, NDJSON writer | `report/` formats the **result**, while the event stream is needed during the run and the TUI consumes it |
+| `internal/agent` | the process that keeps store keys between commands, and its client | `secrets` may not start processes and knows no operating system; in `app` the protocol could not be tested without the object graph |
 | `internal/ports` (interfaces only) | `Clock`, `HTTP`, `Runtime`, `Git`, `Terminal` | interfaces declared by the consumer; otherwise they get duplicated in four packages |
 
-The diagram above is the target, not a snapshot of the tree. Of the four packages in the table,
-`internal/errs` exists, and since the first vertical slice (`glci lint`) so do `internal/app` and
+The diagram above is the target, not a snapshot of the tree. Of the five packages in the table,
+`internal/errs` and `internal/agent` exist, and since the first vertical slice (`glci lint`) so do `internal/app` and
 `internal/events`: there was something to assemble (phases 1 → 2 → 3a → 3d → 4 → 8) and something
 to exchange (the event stream). `internal/ports` appears when the ports get a second consumer. The
 `cli-goes-through-app` rule no longer works ahead of time and now describes the facts:
@@ -559,6 +561,7 @@ The outside world enters the code through explicit interfaces declared by the co
 | `Clock` | `Now`, `Since` | system | fixed time (cache TTL, `checked_at`) |
 | `Terminal` | size, TTY, VT mode, password input; declared now: `IsTerminal`, `ReadPassword(prompt)`, a consumer port in `internal/secrets/prompt.go` | `x/term`: `secrets.StdTerminal(ctx)`; on cancellation `ReadPassword` restores the terminal mode and returns the cancellation error | non-TTY path |
 | `SecretStore` | `Open`, `Get`, `Set` | `internal/secrets` | in-memory |
+| `KeyAgent` | `Key(ctx, id) ([]byte, error)`, `Keep(ctx, id, key) error`; a consumer port in `internal/app`; nil means no agent | `internal/agent.Client` over an AF_UNIX socket | in-memory map |
 
 Two port decisions:
 
@@ -578,6 +581,7 @@ Two port decisions:
 | `Env.Resource` | singleflight-like deduplication | one probe per `ResourceKey` per run |
 | job execution | DAG scheduler: `exec.Schedule` | `--concurrency N` |
 | TUI | one bubbletea model goroutine | external events go through the `events.Sink` channel |
+| password agent | one goroutine per connection, one request per connection | 2 s per exchange on both sides; a 10 s tick checks the lifetime and a sleep of the machine |
 
 Cancellation: `context` runs from `cmd` to the Docker socket. The root is `signal.NotifyContext`
 on `os.Interrupt` and `SIGTERM` in `cli.Execute`; after the first signal the handler is removed,
@@ -674,7 +678,7 @@ endpoint and in special cases; the special cases live in one file, `quirks.go`.
 | units | `rules:if` lexer/parser, `vars.expand`, `fsguard`, `schema` | table tests, `testdata/rules/cases.yaml` |
 | resolve golden files | `testdata/resolve/<case>/{input,expected.yml,oracle.json}` | comparison of canonicalized trees (`report/canon.go`) |
 | parity | `dump --form merged` against `merged_yaml` from `ci/lint` | **a metric as a number**: `N/M cases, K divergences` |
-| CLI | 17 commands, flags, exit codes, per-command exit code matrix | table tests over `runCLI`, the cobra command tree in process |
+| CLI | 18 commands, flags, exit codes, per-command exit code matrix | table tests over `runCLI`, the cobra command tree in process |
 | architectural invariants | imports, layers, registry completeness, ID uniqueness | ordinary `go test` over `go/packages` in the owning package |
 | TUI | `View()` snapshots at 80/120/200 columns, color pinned by `Depth` | `teatest/v2` + `x/exp/golden` in `internal/tui`, `go test ./internal/tui -update` |
 | budgets | start, P1–P8, check hot and cold, matrix ratio, peak memory on testdata/bench/big.yml; linear parse of a 200 000-key mapping against a 50 000-key one | gate tests in internal/bench, run by task metrics without the race detector |
@@ -704,11 +708,11 @@ Checked against the module proxy on 2026-07-30; Go 1.26.3.
 
 | Module | Version | Role | Isolated in | Exit cost |
 |---|---|---|---|---|
-| `github.com/spf13/cobra` (+`pflag`) | v1.10.2 | 17 commands, flags, completion and man page generation **as a build target** | `internal/cli` | medium; no alternative with the same coverage |
+| `github.com/spf13/cobra` (+`pflag`) | v1.10.2 | 18 commands, flags, completion and man page generation **as a build target** | `internal/cli` | medium; no alternative with the same coverage |
 | `github.com/goccy/go-yaml` | v1.19.2, patched copy in `third_party/go-yaml` through `replace` | phase 1: tree, custom tags, anchors, **positions with the file name**, document stream | `internal/yamlutil` | 1 day, same facade; the copy changes its parser and scanner (notes below), and `go install …@version` fails until upstream ships the fix and the `replace` goes |
 | `golang.org/x/crypto` | v0.54.0 | `argon2` (Argon2id), `chacha20poly1305.NewX` | `internal/secrets/crypto.go` | no replacement, and none needed |
 | `golang.org/x/term` | v0.45.0 | master password input without echo, terminal size, terminal check on the command's writer | `secrets/prompt.go`, `tui`, `cli` | low |
-| `golang.org/x/sys` | v0.47.0 | `windows.CreateFile`, security descriptors, `GetNamedSecurityInfo`/`SetNamedSecurityInfo`, `GetTokenUser`: owner-only permissions on `secrets.enc` on Windows; `unix.Statfs` / `windows.GetDiskFreeSpaceEx`: free space on the volume (`env.disk`); `GetConsoleMode`/`SetConsoleMode`: console VT mode | `internal/config/perms_windows.go`, `internal/config/freespace_*.go`, `internal/cli/vt_windows.go` (already transitive through `x/term`) | medium; raw advapi32 calls through `syscall`, like `kdfmem_windows.go` |
+| `golang.org/x/sys` | v0.47.0 | `windows.CreateFile`, security descriptors, `GetNamedSecurityInfo`/`SetNamedSecurityInfo`, `GetTokenUser`: owner-only permissions on `secrets.enc` on Windows; `unix.Statfs` / `windows.GetDiskFreeSpaceEx`: free space on the volume (`env.disk`); `GetConsoleMode`/`SetConsoleMode`: console VT mode; owner of the process at the other end of the agent socket (`GetsockoptUcred`, `GetsockoptXucred`, `WSAIoctl`) | `internal/config/perms_windows.go`, `internal/config/freespace_*.go`, `internal/cli/vt_windows.go`, `internal/agent/peer_*.go` (already transitive through `x/term`) | medium; raw advapi32 calls through `syscall`, like `kdfmem_windows.go` |
 | `golang.org/x/sync` | latest | `errgroup`, `semaphore` for the check scheduler | `check`, `resolve/include` | trivial (30 lines of our own) |
 | `github.com/Masterminds/semver/v3` | v3.5.0 | comparing GitLab versions and semver tags of components; **zero dependencies** | `internal/gitlabver` | low |
 | `charm.land/bubbletea/v2` | v2.0.8 | TUI | `internal/tui` | high, but the TUI is isolated anyway |
@@ -800,8 +804,9 @@ Notes on the table rows, and on one row that is no longer there:
 | `zerolog`/`zap` | output is a contract (NDJSON with a fixed schema), not logging. A logger tempts you to write to stdout around the schema |
 | `hashicorp/go-retryablehttp` | retries are needed in two places with different policies; 40 lines of our own code instead of a dependency in the budget |
 | `gobwas/glob`; `bmatcuk/doublestar/v4` **for `include:local`** (accepted for artifacts) | GitLab has no glob matcher: `include:local` is translated into a regex and matched with it, and any library is a different language (bash globstar treats `**` as a path component, GitLab does not). The translation is our own and repeats GitLab's substitutions one to one |
-| `adrg/xdg` | all temporary files live inside `.glci/`, and the cache directory is set by `GLCI_CACHE_DIR`. An XDG layout contradicts the requirement that the project directory be portable |
+| `adrg/xdg` | all temporary files of a project live inside `.glci/`, and the cache directory is set by `GLCI_CACHE_DIR`. The one per-user directory, the socket of the password agent, takes its place from the environment: 20 lines of our own |
 | `goccy/go-json`, `klauspost/compress` | the standard `encoding/json`, `archive/tar`, `archive/zip`, `compress/gzip` are enough; profiling will show if they are not |
+| `Microsoft/go-winio` as a direct dependency | a named pipe would be a second transport for the password agent; AF_UNIX works on every supported Windows and is in the standard library |
 
 ### 12.3 Dependency policy
 
@@ -894,4 +899,5 @@ Each one is guarded by a test, not by vigilance.
 | `Provenance` is written in every merging phase | `--explain` test on a case where the value comes from `!reference` inside `extends` |
 | a `local.yml` tracked by git is never read | a fixture with a committed `local.yml` |
 | `password_command` is unavailable to reading commands and banned when `GITLAB_CI=true` | test of the "reading does not execute" invariant |
+| only `glci agent start` starts the password agent; every other command at most talks to it | a gate over the callers of `SpawnAgent` and `ServeAgent`, and a test that the other commands leave no agent directory behind |
 | the binary fits its budget, the resolve fits its time | a CI job with thresholds |

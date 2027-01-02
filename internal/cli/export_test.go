@@ -34,3 +34,7 @@ func StartTestQueue() TestQueue {
 }
 
 func ExecuteRoot(root *cobra.Command) int { return execute(root) }
+
+func WithAgentDir(ctx context.Context, dir string) context.Context {
+	return context.WithValue(ctx, agentPlaceKey{}, agentPlace{dir: dir})
+}

@@ -34,6 +34,9 @@ which change needs a major, minor or patch release, is described in
   code 3 and the key is ignored with a warning.
 - `glci run` in a full-screen terminal asks for the master password, once, before the screen opens.
   Until now only `GLCI_MASTER_PASSWORD` worked there.
+- `glci agent start` keeps the key of the secret store between commands: the master password is
+  typed once for `check`, `run` and `secrets`. `glci agent status` and `glci agent stop` show and
+  end it.
 
 ### Changed
 

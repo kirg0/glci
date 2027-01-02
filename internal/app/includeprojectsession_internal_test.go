@@ -11,6 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 func TestOneIncludeSessionServesEveryProfileOfARun(t *testing.T) {
@@ -50,7 +51,7 @@ func TestOneIncludeSessionServesEveryProfileOfARun(t *testing.T) {
 	}
 
 	var opened atomic.Int32
-	session := newIncludeSession(&secretSource{password: func(string) (check.SecretsState, error) {
+	session := newIncludeSession(&secretSource{password: func(string, *secrets.File) (check.SecretsState, error) {
 		opened.Add(1)
 
 		return check.SecretsState{StorePresent: true, Password: []byte("zzz-master")}, nil

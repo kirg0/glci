@@ -102,6 +102,7 @@ func runLint(cmd *cobra.Command, _ []string) (err error) {
 		GitLabVersion:    gitlabVersion,
 		RefreshIncludes:  refreshIncludes,
 		Offline:          offline,
+		Agent:            keyAgentOf(cmd.Context()),
 	}, em)
 
 	writeErr := writeExplain(cmd, res.Explain)

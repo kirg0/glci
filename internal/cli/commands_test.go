@@ -157,6 +157,7 @@ func specExitMatrix() map[string][]int {
 		"profiles":         {0, 3, 5},
 		"profiles suggest": {0, 2, 3},
 		"includes":         {0, 2, 3, 5},
+		"agent":            {0, 3},
 		"secrets":          {0, 3, 5},
 		"clean":            {0, 3, 5},
 		"init":             {0, 3, 5},
@@ -164,7 +165,7 @@ func specExitMatrix() map[string][]int {
 }
 
 func groupsNamedByTheMatrix() []string {
-	return []string{"profiles", "includes", "secrets"}
+	return []string{"profiles", "includes", "secrets", "agent"}
 }
 
 func groupsCarryingTheirChildren() []string {
@@ -244,6 +245,10 @@ func TestCommandCodesAreWellFormed(t *testing.T) {
 }
 
 var implementedCommands = map[string]bool{
+	"agent start":  true,
+	"agent status": true,
+	"agent stop":   true,
+
 	"init":   true,
 	"clean":  true,
 	"dump":   true,

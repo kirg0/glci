@@ -28,13 +28,14 @@ func secretStore(cmd *cobra.Command) (app.SecretStore, error) {
 		Root:           root,
 		Environ:        os.Environ(),
 		NonInteractive: nonInteractive,
-		Term:           app.StdTerminal(cmd.Context()),
+		Term:           terminalOf(cmd.Context()),
 		StdoutTerminal: app.StdoutIsTerminal,
 		In:             cancelReader{ctx: cmd.Context(), r: cmd.InOrStdin()},
 		Out:            cmd.OutOrStdout(),
 		Prompt:         cmd.ErrOrStderr(),
 		Now:            time.Now,
 		Ctx:            cmd.Context(),
+		Agent:          keyAgentOf(cmd.Context()),
 	}, nil
 }
 

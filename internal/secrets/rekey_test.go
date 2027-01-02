@@ -368,7 +368,7 @@ func TestVaultRotate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Encode: %v", err)
 		}
-		if err := v.Rotate(storePW); err != nil {
+		if err := v.Rotate(); err != nil {
 			t.Fatalf("Rotate: %v", err)
 		}
 		f, u, second := encodeAndUnlock(t, v, storePW)
@@ -400,7 +400,7 @@ func TestVaultRotate(t *testing.T) {
 		v := newFixtureVault(t)
 		var seen []string
 		for range 3 {
-			if err := v.Rotate(storePW); err != nil {
+			if err := v.Rotate(); err != nil {
 				t.Fatalf("Rotate: %v", err)
 			}
 			data, err := v.Encode()
@@ -415,31 +415,6 @@ func TestVaultRotate(t *testing.T) {
 		}
 	})
 
-	t.Run("a wrong password changes nothing", func(t *testing.T) {
-		t.Parallel()
-
-		v := newFixtureVault(t)
-		before, err := v.Encode()
-		if err != nil {
-			t.Fatalf("Encode: %v", err)
-		}
-		if err := v.Rotate([]byte("zzz wrong")); !errors.Is(err, ErrWrongPassword) {
-			t.Fatalf("Rotate under a wrong password = %v, want ErrWrongPassword", err)
-		}
-		after, err := v.Encode()
-		if err != nil {
-			t.Fatalf("Encode: %v", err)
-		}
-		for _, name := range []string{"ALPHA", "BETA", "GAMMA"} {
-			n1, c1 := entryFields(t, before, name)
-			n2, c2 := entryFields(t, after, name)
-			if n1 != n2 || c1 != c2 {
-				t.Errorf("%s changed under a rejected Rotate", name)
-			}
-		}
-		encodeAndUnlock(t, v, storePW)
-	})
-
 	t.Run("an entry that does not open stops the rotation before any change", func(t *testing.T) {
 		t.Parallel()
 
@@ -450,7 +425,7 @@ func TestVaultRotate(t *testing.T) {
 		v.entries["GAMMA"] = e
 		wrapped := string(v.wrapCT)
 
-		err := v.Rotate(storePW)
+		err := v.Rotate()
 		if !errors.Is(err, ErrIntegrity) {
 			t.Fatalf("Rotate = %v, want ErrIntegrity", err)
 		}
@@ -470,7 +445,7 @@ func TestVaultRotate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := v.Rotate(storePW); err != nil {
+		if err := v.Rotate(); err != nil {
 			t.Fatalf("Rotate: %v", err)
 		}
 		_, u, _ := encodeAndUnlock(t, v, storePW)
@@ -483,7 +458,7 @@ func TestVaultRotate(t *testing.T) {
 		t.Parallel()
 
 		v := newFixtureVault(t)
-		if err := v.Rotate(storePW); err != nil {
+		if err := v.Rotate(); err != nil {
 			t.Fatalf("Rotate: %v", err)
 		}
 		if err := v.Set("DELTA", Secret{Value: []byte("delta"), Updated: storeAt}); err != nil {

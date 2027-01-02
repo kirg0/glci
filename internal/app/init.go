@@ -102,7 +102,8 @@ func (w Init) Run() error {
 		pipeline = r.pipelinePresent()
 	}
 
-	v, fresh, err := r.openStore()
+	use := r.Store.useAgent()
+	v, fresh, typed, err := r.openStore(use)
 	if err != nil {
 		return err
 	}
@@ -137,6 +138,9 @@ func (w Init) Run() error {
 		if err := writeStore(w.Ctx, root, v, fresh); err != nil {
 			return err
 		}
+	}
+	if typed {
+		use.keep(w.Ctx, root, v)
 	}
 	if fresh {
 		r.say("secrets", "created "+path.Join(config.DefaultDir, config.SecretsFileName))
@@ -235,27 +239,23 @@ func (r initRun) pipelinePresent() bool {
 	return true
 }
 
-func (r initRun) openStore() (*secrets.Vault, bool, error) {
+func (r initRun) openStore(use *agentUse) (v *secrets.Vault, fresh, typed bool, err error) {
 	f, present, known, err := readSnapshot(r.Ctx, r.root)
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 	if present {
-		v, err := r.Store.unlock(f, known)
-		if err != nil {
-			return nil, false, err
+		if v, err = r.Store.unlock(use, r.root, f, known); err != nil {
+			return nil, false, false, err
 		}
 		r.say("secrets", "unlocked "+path.Join(config.DefaultDir, config.SecretsFileName))
 
-		return v, false, nil
+		return v, false, false, nil
 	}
 	r.note("warning: the master password cannot be recovered: losing it loses every secret in secrets.enc, keep it in a password manager")
-	v, err := r.Store.create()
-	if err != nil {
-		return nil, false, err
-	}
+	v, typed, err = r.Store.create()
 
-	return v, true, nil
+	return v, true, typed, err
 }
 
 func (r initRun) askURL() (string, error) {

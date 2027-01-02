@@ -110,7 +110,7 @@ func (r CompositionRun) Compositions() []baseline.Entry {
 // The sections of check without its checks: one run of -f alone, or a section per fixture and template, ADR-0240, ADR-0241.
 // Every profile widens it to a pair per section and profile of the set of matrix, ADR-0256
 func Compositions(ctx context.Context, command string, opts LintOptions, patterns []string, everyProfile bool, em *events.Emitter) CompositionRun {
-	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
+	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 	defer opts.session.wipe()
 	opts.noted = map[string]bool{}
 	var names []string

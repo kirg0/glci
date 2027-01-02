@@ -20,6 +20,10 @@ func TestMain(m *testing.M) {
 	if os.Getenv(childEnv) == "1" {
 		os.Exit(cli.Execute())
 	}
+	// A child of glci agent start without the marker would run the whole suite again
+	if len(os.Args) > 1 && os.Args[1] == "agent" {
+		os.Exit(97)
+	}
 	finish := guardNames()
 	names := []string{"NO_COLOR", "TERM", "COLORTERM", "GLCI_MASTER_PASSWORD", "CI"}
 	for _, kv := range os.Environ() {

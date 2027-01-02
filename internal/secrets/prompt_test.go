@@ -1,6 +1,7 @@
 package secrets_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync"
@@ -188,7 +189,8 @@ func TestReadingCommandPassword(t *testing.T) {
 				term = nil
 			}
 
-			got, err := secrets.ReadingCommandPassword(env.lookup, term, tc.interactive)
+			cred, err := secrets.ReadingCommandPassword(secrets.Sources{Lookup: env.lookup, Terminal: term, Interactive: tc.interactive})
+			got := cred.Password
 
 			switch {
 			case tc.wantErr == nil && err != nil:
@@ -301,7 +303,8 @@ func TestStorePassword(t *testing.T) {
 			t.Parallel()
 
 			fake := &fakeTerminal{t: t, tty: tc.tty, typed: tc.typed}
-			got, err := secrets.StorePassword(mapLookup(tc.env), fake, tc.interactive)
+			cred, err := secrets.StorePassword(secrets.Sources{Lookup: mapLookup(tc.env), Terminal: fake, Interactive: tc.interactive})
+			got := cred.Password
 
 			switch {
 			case tc.wantErr == nil && err != nil:
@@ -321,9 +324,9 @@ func TestStorePassword(t *testing.T) {
 	t.Run("reading command keeps nil without error", func(t *testing.T) {
 		t.Parallel()
 
-		got, err := secrets.ReadingCommandPassword(mapLookup(nil), &fakeTerminal{t: t}, false)
-		if got != nil || err != nil {
-			t.Errorf("ReadingCommandPassword = %q, %v, want nil, nil: only the store commands report ErrNoPassword", got, err)
+		got, err := secrets.ReadingCommandPassword(secrets.Sources{Lookup: mapLookup(nil), Terminal: &fakeTerminal{t: t}})
+		if got.Password != nil || got.Key != nil || err != nil {
+			t.Errorf("ReadingCommandPassword = %q, %q, %v, want nil, nil, nil: only the store commands report ErrNoPassword", got.Password, got.Key, err)
 		}
 	})
 }
@@ -439,7 +442,8 @@ func TestRunPassword(t *testing.T) {
 
 			runner := &fakeRunner{out: tc.out, err: tc.portErr}
 			fake := &fakeTerminal{t: t, tty: tc.tty, typed: tc.typed}
-			got, err := secrets.RunPassword(context.Background(), tc.command, runner.run, mapLookup(tc.env), fake, tc.interactive)
+			cred, err := secrets.RunPassword(context.Background(), tc.command, runner.run, secrets.Sources{Lookup: mapLookup(tc.env), Terminal: fake, Interactive: tc.interactive})
+			got := cred.Password
 
 			switch {
 			case tc.wantErr == nil && err != nil:
@@ -457,5 +461,96 @@ func TestRunPassword(t *testing.T) {
 				t.Errorf("why: %s\nprompts = %q, want %q", tc.why, prompts, tc.wantPrompts)
 			}
 		})
+	}
+}
+
+func TestPasswordSourceOrder(t *testing.T) {
+	t.Parallel()
+
+	const master = "zzz-env"
+	agentKey := []byte("zzz-agent-key")
+	type got struct {
+		Password, Key string
+		Typed         bool
+		Asked         int
+		Prompted      int
+		Ran           int
+	}
+	tests := []struct {
+		name    string
+		why     string
+		command string
+		env     string
+		key     []byte
+		typed   string
+		want    got
+	}{
+		{name: "command", why: "SPEC §6.4 row 1", command: "zzz", env: master, key: agentKey, typed: "zzz-typed", want: got{Password: "zzz-cmd", Ran: 1}},
+		{name: "environment", why: "SPEC §6.4 row 2", env: master, key: agentKey, typed: "zzz-typed", want: got{Password: master}},
+		{name: "agent", why: "SPEC §6.4 row 2a", key: agentKey, typed: "zzz-typed", want: got{Key: "zzz-agent-key", Asked: 1}},
+		{name: "prompt", why: "SPEC §6.4 row 3", typed: "zzz-typed", want: got{Password: "zzz-typed", Typed: true, Asked: 1, Prompted: 1}},
+		{name: "nothing typed", why: "an empty answer is no password", want: got{Asked: 1, Prompted: 1}},
+	}
+	for _, tc := range tests {
+		for _, command := range []string{"reading", "run"} {
+			if command == "reading" && tc.command != "" {
+				continue
+			}
+			t.Run(command+"/"+tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				var seen got
+				env := map[string]string{}
+				if tc.env != "" {
+					env[secrets.EnvMasterPassword] = tc.env
+				}
+				fake := &fakeTerminal{t: t, tty: true, typed: []byte(tc.typed)}
+				runner := &fakeRunner{out: []byte("zzz-cmd\n")}
+				from := secrets.Sources{
+					Lookup: mapLookup(env), Terminal: fake, Interactive: true,
+					Agent: func() []byte {
+						seen.Asked++
+
+						return bytes.Clone(tc.key)
+					},
+				}
+				var cred secrets.Credential
+				var err error
+				if command == "run" {
+					cred, err = secrets.RunPassword(context.Background(), tc.command, runner.run, from)
+				} else {
+					cred, err = secrets.ReadingCommandPassword(from)
+				}
+				if command == "run" && tc.name == "nothing typed" {
+					if !errors.Is(err, secrets.ErrNoPassword) {
+						t.Errorf("why: %s\nerror = %v, want ErrNoPassword", tc.why, err)
+					}
+					err = nil
+				}
+				if err != nil {
+					t.Fatalf("why: %s\n%v", tc.why, err)
+				}
+				seen.Password, seen.Key, seen.Typed = string(cred.Password), string(cred.Key), cred.Typed
+				seen.Prompted, seen.Ran = len(fake.prompts), len(runner.commands)
+				if diff := cmp.Diff(tc.want, seen); diff != "" {
+					t.Errorf("why: %s\ncredential and sources asked (-want +got):\n%s", tc.why, diff)
+				}
+			})
+		}
+	}
+}
+
+func TestStorePasswordTakesAKeyAsEnough(t *testing.T) {
+	t.Parallel()
+
+	cred, err := secrets.StorePassword(secrets.Sources{Lookup: mapLookup(nil), Agent: func() []byte { return []byte("zzz-key") }})
+	if err != nil || string(cred.Key) != "zzz-key" || cred.Password != nil {
+		t.Errorf("why: SPEC §6.7, the agent serves under --non-interactive\nStorePassword = %q, %q, %v", cred.Password, cred.Key, err)
+	}
+	key, pw := cred.Key, []byte("zzz-pw")
+	cred.Password = pw
+	cred.Wipe()
+	if !bytes.Equal(key, make([]byte, len(key))) || !bytes.Equal(pw, make([]byte, len(pw))) || cred.Key != nil || cred.Password != nil {
+		t.Errorf("Wipe leaves %q, %q", key, pw)
 	}
 }

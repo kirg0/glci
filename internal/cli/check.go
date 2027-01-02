@@ -56,7 +56,7 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 	nextReport := junitReports(cmd, "check", opened)
 
 	ctx := screen.runContext(cmd)
-	term := app.StdTerminal(ctx)
+	term := terminalOf(ctx)
 	// The screen owns the terminal, so the run never prompts there, ADR-0282
 	if screen != nil {
 		term = nil

@@ -17,7 +17,10 @@ const (
 type SecretsState struct {
 	StorePresent bool
 	Password     []byte
+	Key          []byte
+	Typed        bool
 	FormPassword bool
+	AgentErr     error
 	Declared     []string
 	Session      []string
 	NotNeeded    []string
@@ -35,7 +38,8 @@ type SecretsState struct {
 
 func (s *SecretsState) Wipe() {
 	clear(s.Password)
-	s.Password = nil
+	clear(s.Key)
+	s.Password, s.Key = nil, nil
 	if s.Vault != nil {
 		s.Vault.Wipe()
 		s.Vault = nil

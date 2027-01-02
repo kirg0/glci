@@ -154,7 +154,7 @@ func profileInputs(flags ProfileInput, names []string) []ProfileInput {
 // After a cancellation only that profile is shown: the others would not start phase 9
 func eachResolved(ctx context.Context, command string, opts LintOptions, inputs []ProfileInput, each func(i int, kind string, pr ProfileResult, runErr error)) {
 	if opts.session == nil {
-		opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
+		opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 		defer opts.session.wipe()
 	}
 	resolved, runErr := ResolveProfiles(ctx, command, opts, inputs, nil)

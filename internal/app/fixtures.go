@@ -69,7 +69,7 @@ func HasConfiguredFixtures(ctx context.Context, opts LintOptions) bool {
 
 // Nil patterns leave the set to template.fixtures; a pattern list replaces it whole
 func CheckFixtures(ctx context.Context, opts LintOptions, flags CheckFlags, patterns []string, term secrets.Terminal, em *events.Emitter) CheckSuite {
-	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
+	opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 	defer opts.session.wipe()
 	opts.noted = map[string]bool{}
 	flags.Strategies.noteRun()
@@ -83,8 +83,9 @@ func CheckFixtures(ctx context.Context, opts LintOptions, flags CheckFlags, patt
 		emitWarnings(em, warnings)
 	}
 
-	pw := &sharedPassword{read: func(root string) (check.SecretsState, error) {
-		return checkPassword(root, opts.Environ, flags, term)
+	use := useAgent(opts.Environ, opts.Agent)
+	pw := &sharedPassword{agent: use, read: func(root string, f *secrets.File) (check.SecretsState, error) {
+		return checkPassword(root, opts.Environ, flags, term, use.keyFor(ctx, root, f))
 	}}
 	defer pw.wipe()
 
@@ -228,7 +229,7 @@ func checkSection(ctx context.Context, path string, opts LintOptions, flags Chec
 	opts.runLevelShown = true
 	profile := opts.CanonicalName()
 	em.Emit(events.TypeFixtureStarted, events.FixtureStarted{Path: path, Profile: profile})
-	res, err := checkWith(ctx, opts, flags, em.ForFixture(path), pw.get)
+	res, err := checkWith(ctx, opts, flags, em.ForFixture(path), pw.agent, pw.get)
 	res.Composition = withFixture(res.Composition, path)
 
 	return CheckSection{Fixture: path, Profile: profile, CheckResult: res, Err: err}
@@ -236,19 +237,26 @@ func checkSection(ctx context.Context, path string, opts LintOptions, flags Chec
 
 // One prompt per run, not per fixture: each section gets its own copy, which checkedRun wipes
 type sharedPassword struct {
-	read  func(root string) (check.SecretsState, error)
+	agent *agentUse
+	read  passwordSource
 	done  bool
 	state check.SecretsState
 	err   error
 }
 
-func (p *sharedPassword) get(root string) (check.SecretsState, error) {
+func (p *sharedPassword) get(root string, f *secrets.File) (check.SecretsState, error) {
 	if !p.done {
-		p.state, p.err = p.read(root)
+		p.state, p.err = p.read(root, f)
 		p.done = true
 	}
 
-	return check.SecretsState{StorePresent: p.state.StorePresent, Password: slices.Clone(p.state.Password), FormPassword: p.state.FormPassword}, p.err
+	return check.SecretsState{
+		StorePresent: p.state.StorePresent,
+		Password:     slices.Clone(p.state.Password),
+		Key:          slices.Clone(p.state.Key),
+		Typed:        p.state.Typed,
+		FormPassword: p.state.FormPassword,
+	}, p.err
 }
 
 func (p *sharedPassword) wipe() {

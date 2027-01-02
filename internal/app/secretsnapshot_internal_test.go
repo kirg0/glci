@@ -38,7 +38,7 @@ func TestOpenSecretsForOpensTheSnapshotWhenAWriterFinishesDuringThePasswordPromp
 	}
 
 	nested := false
-	password := func(string) (check.SecretsState, error) {
+	password := func(string, *secrets.File) (check.SecretsState, error) {
 		writer := SecretStore{
 			Root:           root,
 			Environ:        []string{"GLCI_MASTER_PASSWORD=" + master},
@@ -54,7 +54,7 @@ func TestOpenSecretsForOpensTheSnapshotWhenAWriterFinishesDuringThePasswordPromp
 		return check.SecretsState{Password: []byte(master)}, nil
 	}
 
-	st, err := openSecretsFor(t.Context(), root, nil, password)
+	st, err := openSecretsFor(t.Context(), root, nil, nil, password)
 	if err != nil {
 		t.Fatalf("openSecretsFor = %v, want nil", err)
 	}

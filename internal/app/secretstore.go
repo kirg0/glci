@@ -47,6 +47,7 @@ type SecretStore struct {
 	Now            func() time.Time
 	Ctx            context.Context
 	Events         *events.Emitter
+	Agent          KeyAgent
 }
 
 func (s SecretStore) ctx() context.Context {
@@ -156,11 +157,13 @@ func (s SecretStore) Set(name, fromFile string) (err error) {
 	if err != nil {
 		return err
 	}
+	use := s.useAgent()
 	var v *secrets.Vault
+	typed := false
 	if present {
-		v, err = s.unlock(f, known)
+		v, err = s.unlock(use, root, f, known)
 	} else {
-		v, err = s.create()
+		v, typed, err = s.create()
 	}
 	if err != nil {
 		return err
@@ -173,7 +176,12 @@ func (s SecretStore) Set(name, fromFile string) (err error) {
 		}
 	}
 
-	return saveSecrets(s.ctx(), root, v, !present, []namedSecret{{name: name, secret: secrets.Secret{Value: value, Type: typ, Updated: s.Now().UTC()}}})
+	err = saveSecrets(s.ctx(), root, v, !present, []namedSecret{{name: name, secret: secrets.Secret{Value: value, Type: typ, Updated: s.Now().UTC()}}})
+	if err == nil && typed {
+		use.keep(s.ctx(), root, v)
+	}
+
+	return err
 }
 
 type namedSecret struct {
@@ -192,7 +200,7 @@ func saveSecrets(ctx context.Context, root string, v *secrets.Vault, fresh bool,
 }
 
 func (s SecretStore) Unset(name string) error {
-	root, v, err := s.open()
+	root, v, err := s.open(s.useAgent())
 	if err != nil {
 		return err
 	}
@@ -227,7 +235,8 @@ func (s SecretStore) Passwd(kdfMemoryMiB *int) error {
 		return errors.New("glci secrets passwd needs a terminal: the new master password is typed twice")
 	}
 
-	root, v, err := s.open()
+	use := s.useAgent()
+	root, v, err := s.open(use)
 	if err != nil {
 		return err
 	}
@@ -244,33 +253,21 @@ func (s SecretStore) Passwd(kdfMemoryMiB *int) error {
 	if err := v.Rewrap(pw, p); err != nil {
 		return err
 	}
+	if err := writeStore(s.ctx(), root, v, false); err != nil {
+		return err
+	}
+	use.keep(s.ctx(), root, v)
 
-	return writeStore(s.ctx(), root, v, false)
+	return nil
 }
 
 func (s SecretStore) Rotate() error {
-	root, err := fsguard.ProjectRoot(s.Root)
-	if err != nil {
-		return err
-	}
-	f, present, known, err := readSnapshot(s.ctx(), root)
-	if err != nil {
-		return err
-	}
-	if !present {
-		return errNoStore
-	}
-	pw, err := secrets.StorePassword(vars.LookupIn(s.Environ), s.Term, !s.NonInteractive)
-	if err != nil {
-		return err
-	}
-	defer clear(pw)
-	v, err := openVault(f, pw, known)
+	root, v, err := s.open(s.useAgent())
 	if err != nil {
 		return err
 	}
 	defer v.Wipe()
-	if err := v.Rotate(pw); err != nil {
+	if err := v.Rotate(); err != nil {
 		return err
 	}
 
@@ -296,7 +293,7 @@ func (s SecretStore) Export(format string) error {
 		return errExportNotTerminal
 	}
 
-	_, v, err := s.open()
+	_, v, err := s.open(s.useAgent())
 	if err != nil {
 		return err
 	}
@@ -342,7 +339,22 @@ func (s SecretStore) interactive() bool {
 	return !s.NonInteractive && s.Term != nil && s.Term.IsTerminal()
 }
 
-func (s SecretStore) open() (string, *secrets.Vault, error) {
+func (s SecretStore) useAgent() *agentUse {
+	use := useAgent(s.Environ, s.Agent)
+	if use != nil {
+		use.told = func(err error) {
+			w := agentWarning(err)
+			emitWarning(s.Events, w)
+			if s.Prompt != nil {
+				_, _ = fmt.Fprintf(s.Prompt, "glci: warning: %s\n", report.EscapeControl(w.Msg))
+			}
+		}
+	}
+
+	return use
+}
+
+func (s SecretStore) open(use *agentUse) (string, *secrets.Vault, error) {
 	root, err := fsguard.ProjectRoot(s.Root)
 	if err != nil {
 		return "", nil, err
@@ -354,23 +366,33 @@ func (s SecretStore) open() (string, *secrets.Vault, error) {
 	if !present {
 		return "", nil, errNoStore
 	}
-	v, err := s.unlock(f, known)
+	v, err := s.unlock(use, root, f, known)
 
 	return root, v, err
 }
 
-func (s SecretStore) unlock(f *secrets.File, known uint64) (*secrets.Vault, error) {
-	pw, err := secrets.StorePassword(vars.LookupIn(s.Environ), s.Term, !s.NonInteractive)
+func (s SecretStore) unlock(use *agentUse, root string, f *secrets.File, known uint64) (*secrets.Vault, error) {
+	cred, err := secrets.StorePassword(secrets.Sources{
+		Lookup: vars.LookupIn(s.Environ), Agent: use.keyFor(s.ctx(), root, f), Terminal: s.Term, Interactive: !s.NonInteractive,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer clear(pw)
+	defer cred.Wipe()
+	v, err := openVault(f, cred, known)
+	if err == nil && cred.Typed {
+		use.keep(s.ctx(), root, v)
+	}
 
-	return openVault(f, pw, known)
+	return v, err
 }
 
-func openVault(f *secrets.File, pw []byte, known uint64) (*secrets.Vault, error) {
-	v, err := f.Unlock(pw)
+func openVault(f *secrets.File, cred secrets.Credential, known uint64) (*secrets.Vault, error) {
+	unlock, with := f.Unlock, cred.Password
+	if len(cred.Key) > 0 {
+		unlock, with = f.UnlockKey, cred.Key
+	}
+	v, err := unlock(with)
 	if err != nil {
 		return nil, err
 	}
@@ -382,25 +404,28 @@ func openVault(f *secrets.File, pw []byte, known uint64) (*secrets.Vault, error)
 	return v, nil
 }
 
-func (s SecretStore) create() (*secrets.Vault, error) {
-	pw, err := s.newStorePassword()
+// The caller gives the key to the agent once the store is on the disk, and only for a typed password
+func (s SecretStore) create() (v *secrets.Vault, typed bool, err error) {
+	cred, err := s.newStorePassword()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	defer clear(pw)
+	defer cred.Wipe()
+	v, err = secrets.Create(cred.Password, secrets.InitKDF())
 
-	return secrets.Create(pw, secrets.InitKDF())
+	return v, cred.Typed, err
 }
 
-func (s SecretStore) newStorePassword() ([]byte, error) {
+func (s SecretStore) newStorePassword() (secrets.Credential, error) {
 	if v, ok := vars.LookupIn(s.Environ)(secrets.EnvMasterPassword); ok && v != "" {
-		return []byte(v), nil
+		return secrets.Credential{Password: []byte(v)}, nil
 	}
 	if !s.interactive() {
-		return nil, secrets.ErrNoPassword
+		return secrets.Credential{}, secrets.ErrNoPassword
 	}
+	pw, err := s.typeNewPassword()
 
-	return s.typeNewPassword()
+	return secrets.Credential{Password: pw, Typed: true}, err
 }
 
 func (s SecretStore) typeNewPassword() ([]byte, error) {

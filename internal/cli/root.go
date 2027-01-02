@@ -34,7 +34,8 @@ func Execute() (code int) {
 		<-ctx.Done()
 		stop()
 	}()
-	root.SetContext(ctx)
+	dir, err := app.AgentDir(os.Environ())
+	root.SetContext(context.WithValue(ctx, agentPlaceKey{}, agentPlace{dir: dir, err: err}))
 
 	return execute(root)
 }
@@ -254,6 +255,9 @@ func runnerFor(spec CommandSpec) func(*cobra.Command, []string) error {
 
 func runners() map[string]func(*cobra.Command, []string) error {
 	return map[string]func(*cobra.Command, []string) error{
+		"agent start":      runAgentStart,
+		"agent status":     runAgentStatus,
+		"agent stop":       runAgentStop,
 		"baseline check":   runBaselineCheck,
 		"baseline write":   runBaselineWrite,
 		"check":            runCheck,

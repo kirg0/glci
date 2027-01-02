@@ -446,7 +446,7 @@ type countingPassword struct {
 }
 
 func (c *countingPassword) source() *secretSource {
-	return &secretSource{password: func(string) (check.SecretsState, error) {
+	return &secretSource{password: func(string, *secrets.File) (check.SecretsState, error) {
 		c.asked.Add(1)
 
 		return check.SecretsState{StorePresent: true, Password: []byte("zzz-master")}, nil

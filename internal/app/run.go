@@ -19,6 +19,7 @@ import (
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/report"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 // JobRunner returns an error wrapping exec.ErrJobFailed when the job itself failed
@@ -49,7 +50,7 @@ type RunResult struct {
 func Run(ctx context.Context, opts LintOptions, flags CheckFlags, rf RunFlags, names []string, pw *MasterPassword, em *events.Emitter) (RunResult, error) {
 	g := &graphSnapshot{}
 	jobs := &instancesSnapshot{}
-	secrets := &secretSource{ctx: ctx, password: func(root string) (check.SecretsState, error) { return pw.get(ctx, root) }}
+	secrets := &secretSource{ctx: ctx, agent: pw.agent, password: func(root string, f *secrets.File) (check.SecretsState, error) { return pw.get(ctx, root, f) }}
 	res, err := checkedRun(ctx, opts, flags, em, checkedCommand{
 		name:      "run",
 		selection: CheckSelection,

@@ -27,6 +27,25 @@ type Terminal interface {
 	ReadPassword(prompt string) ([]byte, error)
 }
 
+type Credential struct {
+	Password []byte
+	Key      []byte
+	Typed    bool
+}
+
+func (c *Credential) Wipe() {
+	clear(c.Password)
+	clear(c.Key)
+	*c = Credential{}
+}
+
+type Sources struct {
+	Lookup      func(string) (string, bool)
+	Agent       func() []byte
+	Terminal    Terminal
+	Interactive bool
+}
+
 func StdTerminal(ctx context.Context) Terminal {
 	return stdTerminal{ctx: ctx}
 }
@@ -79,61 +98,66 @@ func (t stdTerminal) ReadPassword(prompt string) ([]byte, error) {
 }
 
 // Reading commands never run password_command, SPEC §24.2, ADR-0023
-func ReadingCommandPassword(lookup func(string) (string, bool), tty Terminal, interactive bool) ([]byte, error) {
-	return envOrTerminal(lookup, tty, interactive)
+func ReadingCommandPassword(from Sources) (Credential, error) {
+	return from.credential()
 }
 
-func StorePassword(lookup func(string) (string, bool), tty Terminal, interactive bool) ([]byte, error) {
-	pw, err := envOrTerminal(lookup, tty, interactive)
-	if err == nil && pw == nil {
-		return nil, ErrNoPassword
+func StorePassword(from Sources) (Credential, error) {
+	cred, err := from.credential()
+	if err == nil && len(cred.Password) == 0 && len(cred.Key) == 0 {
+		return Credential{}, ErrNoPassword
 	}
 
-	return pw, err
+	return cred, err
 }
 
-func RunPassword(ctx context.Context, command string, run CommandRunner, lookup func(string) (string, bool), tty Terminal, interactive bool) ([]byte, error) {
+func RunPassword(ctx context.Context, command string, run CommandRunner, from Sources) (Credential, error) {
 	if command == "" {
-		return StorePassword(lookup, tty, interactive)
+		return StorePassword(from)
 	}
-	if v, ok := lookup("GITLAB_CI"); ok && v == "true" {
-		return nil, ErrPasswordCommandInCI
+	if v, ok := from.Lookup("GITLAB_CI"); ok && v == "true" {
+		return Credential{}, ErrPasswordCommandInCI
 	}
 
 	out, err := run(ctx, command)
 	if err != nil {
 		clear(out)
 
-		return nil, fmt.Errorf("%w: %w", ErrPasswordCommand, err)
+		return Credential{}, fmt.Errorf("%w: %w", ErrPasswordCommand, err)
 	}
 	pw := bytes.TrimSuffix(out, []byte("\n"))
 	pw = bytes.TrimSuffix(pw, []byte("\r"))
 	if len(pw) == 0 {
 		clear(out)
 
-		return nil, fmt.Errorf("%w: the command printed no password", ErrPasswordCommand)
+		return Credential{}, fmt.Errorf("%w: the command printed no password", ErrPasswordCommand)
 	}
 
-	return pw, nil
+	return Credential{Password: pw}, nil
 }
 
-func envOrTerminal(lookup func(string) (string, bool), tty Terminal, interactive bool) ([]byte, error) {
-	if v, ok := lookup(EnvMasterPassword); ok && v != "" {
-		return []byte(v), nil
+func (s Sources) credential() (Credential, error) {
+	if v, ok := s.Lookup(EnvMasterPassword); ok && v != "" {
+		return Credential{Password: []byte(v)}, nil
 	}
-	if !interactive || tty == nil || !tty.IsTerminal() {
-		return nil, nil
+	if s.Agent != nil {
+		if key := s.Agent(); len(key) > 0 {
+			return Credential{Key: key}, nil
+		}
+	}
+	if !s.Interactive || s.Terminal == nil || !s.Terminal.IsTerminal() {
+		return Credential{}, nil
 	}
 
-	pw, err := tty.ReadPassword(passwordPrompt)
+	pw, err := s.Terminal.ReadPassword(passwordPrompt)
 	if err != nil {
 		clear(pw)
 
-		return nil, fmt.Errorf("cannot read the master password: %w", err)
+		return Credential{}, fmt.Errorf("cannot read the master password: %w", err)
 	}
 	if len(pw) == 0 {
-		return nil, nil
+		return Credential{}, nil
 	}
 
-	return pw, nil
+	return Credential{Password: pw, Typed: true}, nil
 }

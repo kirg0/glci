@@ -40,24 +40,29 @@ type SessionSecret struct {
 	Value []byte
 }
 
-func MasterPasswordFor(root string, environ []string, nonInteractive bool, term secrets.Terminal) (check.SecretsState, error) {
+func MasterPasswordFor(root string, environ []string, nonInteractive bool, term secrets.Terminal, agentKey func() []byte) (check.SecretsState, error) {
 	present, err := config.SecretsStorePresent(root)
 	if err != nil || !present {
 		return check.SecretsState{}, err
 	}
 
-	pw, err := secrets.ReadingCommandPassword(vars.LookupIn(environ), term, !nonInteractive)
-	if err != nil {
-		return check.SecretsState{StorePresent: true}, err
-	}
+	cred, err := secrets.ReadingCommandPassword(secrets.Sources{
+		Lookup: vars.LookupIn(environ), Agent: agentKey, Terminal: term, Interactive: !nonInteractive,
+	})
 
-	return check.SecretsState{StorePresent: true, Password: pw}, nil
+	return withCredential(check.SecretsState{StorePresent: true}, cred), err
 }
 
-// The input form is the no-echo slot of SPEC §6.4: a password from the environment still comes first
-func checkPassword(root string, environ []string, flags CheckFlags, term secrets.Terminal) (check.SecretsState, error) {
-	st, err := MasterPasswordFor(root, environ, flags.NonInteractive, term)
-	if err != nil || !st.StorePresent || len(st.Password) > 0 {
+func withCredential(st check.SecretsState, cred secrets.Credential) check.SecretsState {
+	st.Password, st.Key, st.Typed = cred.Password, cred.Key, cred.Typed
+
+	return st
+}
+
+// The input form is the no-echo slot of SPEC §6.4: a password from the environment and a key of the agent still come first
+func checkPassword(root string, environ []string, flags CheckFlags, term secrets.Terminal, agentKey func() []byte) (check.SecretsState, error) {
+	st, err := MasterPasswordFor(root, environ, flags.NonInteractive, term, agentKey)
+	if err != nil || !st.StorePresent || len(st.Password) > 0 || len(st.Key) > 0 {
 		return st, err
 	}
 	if flags.Session != nil && flags.Prompt && !flags.NonInteractive && len(flags.Session.Password) > 0 {
@@ -210,9 +215,11 @@ func withoutFormSecrets(list []vars.Var) []vars.Var {
 	return out
 }
 
+type passwordSource func(root string, f *secrets.File) (check.SecretsState, error)
+
 // The format is checked before the password is asked: a file that does not parse needs none
-func openSecretsFor(ctx context.Context, root string, declared []string, password func(root string) (check.SecretsState, error)) (check.SecretsState, error) {
-	st := check.SecretsState{Declared: declared}
+func openSecretsFor(ctx context.Context, root string, declared []string, agent *agentUse, password passwordSource) (st check.SecretsState, err error) {
+	st.Declared = declared
 	f, present, known, err := readSnapshot(ctx, root)
 	var serialErr error
 	if errors.Is(err, config.ErrSecretsSerial) {
@@ -228,8 +235,9 @@ func openSecretsFor(ctx context.Context, root string, declared []string, passwor
 	}
 
 	st.StorePresent = true
-	pw, err := password(root)
+	pw, err := password(root, f)
 	defer pw.Wipe()
+	defer func() { st.AgentErr = agent.failure() }()
 	switch {
 	case IsSecretStoreError(err):
 		st.File, st.Err = f, err
@@ -238,14 +246,18 @@ func openSecretsFor(ctx context.Context, root string, declared []string, passwor
 		return st, err
 	}
 	st.File, st.FormPassword = f, pw.FormPassword
-	if len(pw.Password) == 0 {
+	// The key was taken for a file that has been rewritten since: no password, not a wrong one
+	if len(pw.Password) == 0 && !f.Fits(pw.Key) {
 		return st, nil
 	}
 	if serialErr != nil {
 		st.Err = serialErr
 		return st, nil
 	}
-	st.Vault, st.Err = openVault(f, pw.Password, known)
+	st.Vault, st.Err = openVault(f, secrets.Credential{Password: pw.Password, Key: pw.Key}, known)
+	if st.Vault != nil && (pw.Typed || pw.FormPassword) {
+		agent.keep(ctx, root, st.Vault)
+	}
 
 	return st, nil
 }

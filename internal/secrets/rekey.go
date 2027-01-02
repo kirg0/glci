@@ -1,7 +1,6 @@
 package secrets
 
 import (
-	"crypto/hmac"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,6 +35,7 @@ func KDFMemoryKiB(mib int) (uint32, bool) {
 func (v *Vault) KDF() KDFParams { return v.kdf }
 
 func (v *Vault) Wipe() {
+	clear(v.kek)
 	clear(v.dek)
 }
 
@@ -51,25 +51,19 @@ func (v *Vault) Rewrap(password []byte, p KDFParams) error {
 	if err != nil {
 		return err
 	}
-	defer clear(kek)
 	nonce, ct, err := WrapDEK(kek, v.dek)
 	if err != nil {
+		clear(kek)
 		return err
 	}
+	clear(v.kek)
+	v.kek = kek
 	v.kdf, v.salt, v.wrapNonce, v.wrapCT = p, salt, nonce, ct
 	v.verifier = mac(kek, []byte(verifyLabel))
 	return nil
 }
 
-func (v *Vault) Rotate(password []byte) error {
-	kek, err := DeriveKEK(password, v.salt, v.kdf)
-	if err != nil {
-		return err
-	}
-	defer clear(kek)
-	if !hmac.Equal(mac(kek, []byte(verifyLabel)), v.verifier) {
-		return ErrWrongPassword
-	}
+func (v *Vault) Rotate() error {
 	dek, err := NewDEK()
 	if err != nil {
 		return err
@@ -90,7 +84,7 @@ func (v *Vault) Rotate(password []byte) error {
 		}
 		entries[name] = e
 	}
-	nonce, ct, err := WrapDEK(kek, dek)
+	nonce, ct, err := WrapDEK(v.kek, dek)
 	if err != nil {
 		clear(dek)
 		return err

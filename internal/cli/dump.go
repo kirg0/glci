@@ -105,6 +105,7 @@ func runDump(cmd *cobra.Command, _ []string) (err error) {
 			GitLabVersion:    gitlabVersion,
 			RefreshIncludes:  refreshIncludes,
 			Offline:          offline,
+			Agent:            keyAgentOf(cmd.Context()),
 		},
 		Form: form,
 	}, em)

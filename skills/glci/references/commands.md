@@ -35,13 +35,16 @@ command from the table below first. `glci --version` prints the version and runs
 | `glci secrets rotate` | re-encrypt the store under a fresh data key | 0, 3, 5 |
 | `glci secrets passwd` | change the master password | 0, 3, 5 |
 | `glci secrets export` | print the secrets as dotenv or JSON | 0, 3, 5 |
+| `glci agent start` | start the password agent, which keeps the key of the secret store between commands | 0, 3 |
+| `glci agent status` | whether the agent runs, how many keys it holds and until when; 3 when it does not run | 0, 3 |
+| `glci agent stop` | wipe the keys and end the agent | 0, 3 |
 | `glci init` | set up `.glci/` interactively; in a terminal, on the Init screen | 0, 3, 5 |
 | `glci clean` | remove caches, artifacts, job workspaces, logs and `state.json` | 0, 3, 5 |
 
 What you may run on your own and what you may not:
 
 - `glci run`: only when the user asked to run jobs (hard rule 1 in `SKILL.md`).
-- `glci secrets` and `glci init`: never (rule 2).
+- `glci secrets`, `glci init` and `glci agent`: never (rule 2).
 - `glci clean` and `glci includes pin`: only on request (rule 3).
 - `glci baseline write`: to your own temporary path; a committed baseline only with consent (rule 4).
 - Every other command only reads.
@@ -88,6 +91,7 @@ release`. Some commands also refuse flags that make no sense for them, with code
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
 | `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
+| `glci agent` and its subcommands | `--non-interactive`, `--no-color`, `--output` |
 | `glci profiles`, `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 ### Project and input

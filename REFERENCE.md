@@ -54,6 +54,9 @@ is not in the pipeline stops `run` with code 3 before any job starts.
 | `glci secrets rotate` | re-encrypt the store under a fresh data key | 0, 3, 5 |
 | `glci secrets passwd` | change the master password | 0, 3, 5 |
 | `glci secrets export` | print the secrets as dotenv or JSON | 0, 3, 5 |
+| `glci agent start` | start the password agent, which keeps the key of the secret store between commands | 0, 3 |
+| `glci agent status` | whether the agent runs, how many keys it holds and until when; 3 when it does not run | 0, 3 |
+| `glci agent stop` | wipe the keys and end the agent | 0, 3 |
 | `glci init` | set up `.glci/` interactively; in a terminal, on the Init screen | 0, 3, 5 |
 | `glci clean` | remove caches, artifacts, job workspaces, logs and `state.json` | 0, 3, 5 |
 
@@ -101,6 +104,7 @@ refuse flags that make no sense for them, with code 3 and
 | `glci clean` | `-C`, `--no-color`, `--output`, `--json` |
 | `glci init` | `-C`, `-f`, `--non-interactive`, `--no-color`, `--output` |
 | `glci secrets` and its subcommands | `-C`, `--non-interactive`, `--no-color`, `--output`, `--json` |
+| `glci agent` and its subcommands | `--non-interactive`, `--no-color`, `--output` |
 | `glci profiles`, `glci profiles list`, `glci profiles suggest` | all except `-p`, `--source`, `--ref`, `--base-ref`, `--changed` |
 
 A command line error (an unknown flag, a bad value, an empty value where one is needed) is
@@ -203,6 +207,8 @@ code 3, and the checks marked (1) below are skipped.
 | `--baseline` | `glci diff` | compare against this baseline file or git revision instead of two profiles |
 | `--from-file` | `glci secrets set` | read the value from this file instead of the terminal |
 | `--kdf-memory` | `glci secrets passwd` | lower the memory cost of Argon2id, in MiB, for small machines |
+| `--ttl` | `glci agent start` | how long the agent lives, from `1m` to `24h`; default `8h` |
+| `--foreground` | `glci agent start` | stay in this process instead of the background, for a service manager |
 | `--max` | `glci profiles suggest` | maximum number of profiles, the base one included; `0` is no limit |
 
 `-h`, `--help` print the help of any command.
@@ -234,7 +240,7 @@ and `flag --NAME is not implemented in this release`:
 | `GLCI_MASTER_PASSWORD` | master password of the secret store. It is visible in the environment of the process: use it in CI and containers, not on a shared machine |
 | `GLCI_CACHE_DIR` | directory for the cache of checks and includes outside the working tree, for example under GitLab's `cache:` |
 | `NO_COLOR` | no colour, as `--no-color` |
-| `GITLAB_CI` | when `true`, glci takes the predefined `CI_*` variables of the surrounding pipeline from the environment, and ignores `password_command` |
+| `GITLAB_CI` | when `true`, glci takes the predefined `CI_*` variables of the surrounding pipeline from the environment, and ignores `password_command` and the password agent |
 | `DOCKER_HOST` | endpoint of the container runtime, as for the Docker CLI |
 
 ## Variable precedence
@@ -560,9 +566,16 @@ allow_local_network: true
 | `allow_local_network` | let `include:remote` reach loopback and private addresses |
 
 The master password comes from `--password-command` or `password_command` (for `run` only), then
-`GLCI_MASTER_PASSWORD`, then the terminal. `glci run` takes it once: under the Run screen before the
+`GLCI_MASTER_PASSWORD`, then the password agent, then the terminal. `glci run` takes it once: under the Run screen before the
 screen opens, and the repeats with `r` and `R` use the same password. When `.glci/secrets.enc` exists
-and none of these gives a password, `glci run` starts no job and exits with code 5.
+and none of these gives a password or a key, `glci run` starts no job and exits with code 5.
+
+`glci agent start` starts a background process that keeps the key after you type the password once,
+so `check`, `run` and `secrets` do not ask again. It keeps the key of the store, not the password,
+and only for the directory where you typed it. A password from `GLCI_MASTER_PASSWORD` or from a
+password command is not passed to it. It ends after 8 hours (`--ttl`) and forgets the keys when the
+machine sleeps for a minute or more. Any program that runs as you can ask it for a key. With
+`GITLAB_CI=true` it is not used. On Windows, stop it before you replace `glci.exe`.
 
 ## Checks
 

@@ -28,6 +28,7 @@ import (
 
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/gitlabver"
+	"github.com/kirg0/glci/internal/secrets"
 	"github.com/kirg0/glci/internal/testfs"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
@@ -758,7 +759,9 @@ func TestStrategyClosedStoreSkipsTheIncludeWithAWarning(t *testing.T) {
 
 	skipWithoutRealGit(t)
 	srv := serveStrat(t, false, nil)
-	closed := &secretSource{password: func(string) (check.SecretsState, error) { return check.SecretsState{StorePresent: true}, nil }}
+	closed := &secretSource{password: func(string, *secrets.File) (check.SecretsState, error) {
+		return check.SecretsState{StorePresent: true}, nil
+	}}
 	w := stratSecretWorld(t, srv, map[string]string{
 		".gitlab-ci.yml": stratRemoteCI(stratRemote),
 		".glci/config.yml": "includes:\n  - match: " + stratRemote + "\n    strategy: http\n    token_secret: ZZZ_TOKEN\n" +

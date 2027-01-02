@@ -12,7 +12,7 @@ import (
 
 const (
 	commandsSection = "4.1"
-	minSpecCommands = 17
+	minSpecCommands = 18
 )
 
 var (

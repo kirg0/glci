@@ -61,19 +61,28 @@ func OwnerOnly(path string) (ok bool, detail string, err error) {
 	if err != nil {
 		return false, "", fmt.Errorf("perms %s: %w", path, err)
 	}
-	dacl, _, err := sd.DACL()
-	if errors.Is(err, windows.ERROR_OBJECT_NOT_FOUND) || err == nil && dacl == nil {
-		return false, "null DACL grants access to everyone", nil
-	}
+	detail, err = foreignAccess(sd, owner)
 	if err != nil {
 		return false, "", fmt.Errorf("perms %s: %w", path, err)
+	}
+
+	return detail == "", detail, nil
+}
+
+func foreignAccess(sd *windows.SECURITY_DESCRIPTOR, owner *windows.SID) (detail string, err error) {
+	dacl, _, err := sd.DACL()
+	if errors.Is(err, windows.ERROR_OBJECT_NOT_FOUND) || err == nil && dacl == nil {
+		return "null DACL grants access to everyone", nil
+	}
+	if err != nil {
+		return "", err
 	}
 
 	var others []string
 	for i := range uint32(dacl.AceCount) {
 		var ace *windows.ACCESS_ALLOWED_ACE
 		if err := windows.GetAce(dacl, i, &ace); err != nil {
-			return false, "", fmt.Errorf("perms %s: %w", path, err)
+			return "", err
 		}
 		var who string
 		switch ace.Header.AceType {
@@ -93,10 +102,54 @@ func OwnerOnly(path string) (ok bool, detail string, err error) {
 		}
 	}
 	if len(others) == 0 {
-		return true, "", nil
+		return "", nil
 	}
 
-	return false, "access granted to " + strings.Join(others, ", "), nil
+	return "access granted to " + strings.Join(others, ", "), nil
+}
+
+// The entry is inheritable for the socket inside: its own DACL, not that of the directory, decides who connects.
+// The owner is named because an elevated process would leave the directory to the Administrators group
+func makeOwnerOnlyDir(path string) error {
+	sid, err := ownerSID()
+	if err != nil {
+		return err
+	}
+	sd, err := windows.SecurityDescriptorFromString("O:" + sid.String() + "D:P(A;OICI;FA;;;" + sid.String() + ")")
+	if err != nil {
+		return err
+	}
+	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
+	sa.Length = uint32(unsafe.Sizeof(sa))
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return &fs.PathError{Op: "mkdir", Path: path, Err: err}
+	}
+	if err := windows.CreateDirectory(name, &sa); err != nil {
+		return &fs.PathError{Op: "mkdir", Path: path, Err: err}
+	}
+
+	return nil
+}
+
+func dirAccess(path string, _ fs.FileInfo) (wide string, err error) {
+	me, err := ownerSID()
+	if err != nil {
+		return "", err
+	}
+	sd, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		return "", err
+	}
+	owner, _, err := sd.Owner()
+	if err != nil {
+		return "", err
+	}
+	if !owner.Equals(me) {
+		return "", errForeignOwner
+	}
+
+	return foreignAccess(sd, me)
 }
 
 func RestrictToOwner(path string) error {

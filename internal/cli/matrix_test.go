@@ -228,7 +228,7 @@ func TestImplementedCommandsRunInsideTheirRowOfSpec46(t *testing.T) {
 	groups := specCheckGroups(t)
 
 	for _, spec := range cli.Commands() {
-		if !spec.Implemented || passwordCommandNamed(spec.Name) || includesNetworkCommandNamed(spec.Name) {
+		if !spec.Implemented || passwordCommandNamed(spec.Name) || includesNetworkCommandNamed(spec.Name) || agentCommandNamed(spec.Name) {
 			continue
 		}
 		t.Run(spec.Name, func(t *testing.T) {
@@ -483,6 +483,7 @@ func TestSpecCheckGroupsReadsTheMatrix(t *testing.T) {
 		"secrets":          {},
 		"clean":            {},
 		"init":             {},
+		"agent":            {},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("groups read from the rows of SPEC §4.6 (-want +got):\n%s", diff)

@@ -106,6 +106,8 @@ func subcommandFlags() []FlagSpec {
 		{Command: "secrets set", Name: "from-file", Type: FlagString, Default: "", Usage: "read the value from this file", Implemented: true},
 		{Command: "secrets export", Name: "format", Type: FlagString, Default: "", Usage: "export format: dotenv or json", Implemented: true},
 		{Command: "secrets passwd", Name: "kdf-memory", Type: FlagInt, Default: 0, Usage: "lower the memory cost of Argon2id, in MiB", Implemented: true},
+		{Command: "agent start", Name: "ttl", Type: FlagString, Default: "8h", Usage: "how long the agent lives, from 1m to 24h", Implemented: true},
+		{Command: "agent start", Name: "foreground", Type: FlagBool, Default: false, Usage: "stay in this process instead of the background", Implemented: true},
 		{Command: "profiles suggest", Name: "max", Type: FlagInt, Default: 0, Usage: "maximum number of profiles to generate, the base included; 0 is no limit", Implemented: true},
 	}
 }

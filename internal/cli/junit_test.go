@@ -428,7 +428,7 @@ func TestCommandsWithoutChecksRefuseJUnit(t *testing.T) {
 	}
 	var refusing []string
 	for _, spec := range cli.Commands() {
-		if !spec.Implemented || slices.Contains(spec.Codes, 4) || passwordCommandNamed(spec.Name) || cleanCommandNamed(spec.Name) {
+		if !spec.Implemented || slices.Contains(spec.Codes, 4) || passwordCommandNamed(spec.Name) || cleanCommandNamed(spec.Name) || agentCommandNamed(spec.Name) {
 			continue
 		}
 		refusing = append(refusing, spec.Name)

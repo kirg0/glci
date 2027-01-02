@@ -53,6 +53,9 @@ func tuiParityRows() []tuiParityRow {
 			return append(append([]string{"includes"}, words...), "-C", filepath.Dir(path), "-f", path, "--no-git")
 		}
 	}
+	agentOf := func(words ...string) func(string) []string {
+		return func(string) []string { return append([]string{"agent"}, words...) }
+	}
 	graphAs := func(format string) func(string) []string {
 		return func(path string) []string { return graphArgs(path, "--format", format) }
 	}
@@ -87,6 +90,9 @@ func tuiParityRows() []tuiParityRow {
 		{name: "secrets unset/no store", why: "the missing store on stderr", command: "secrets unset", config: okConfig, args: secretsAt("unset", "NAME"), code: 3},
 		{name: "secrets rotate/no store", why: "the missing store on stderr", command: "secrets rotate", config: okConfig, args: secretsAt("rotate"), code: 3},
 		{name: "secrets passwd/memory", why: "the memory that is not offered on stderr", command: "secrets passwd", config: okConfig, args: secretsAt("passwd", "--kdf-memory", "17"), code: 3},
+		{name: "agent start/no such lifetime", why: "the refusal on stderr, nothing on stdout", command: "agent start", config: okConfig, args: agentOf("start", "--ttl", "zzz"), code: 3},
+		{name: "agent status/not running", why: "the refusal on stderr", command: "agent status", config: okConfig, args: agentOf("status"), code: 3},
+		{name: "agent stop/not running", why: "one line on stdout, code 0", command: "agent stop", config: okConfig, args: agentOf("stop"), code: 0},
 		{name: "secrets export/no format", why: "the missing format on stderr", command: "secrets export", config: okConfig, args: secretsAt("export"), code: 3},
 	}
 }

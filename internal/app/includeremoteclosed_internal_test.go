@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kirg0/glci/internal/check"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 func TestCheckStopsIncRemoteOnlyWhenTheRemoteNeedsAClosedStore(t *testing.T) {
@@ -34,7 +35,9 @@ func TestCheckStopsIncRemoteOnlyWhenTheRemoteNeedsAClosedStore(t *testing.T) {
 			t.Parallel()
 
 			srv := serveStrat(t, false, nil)
-			closed := &secretSource{password: func(string) (check.SecretsState, error) { return check.SecretsState{StorePresent: true}, nil }}
+			closed := &secretSource{password: func(string, *secrets.File) (check.SecretsState, error) {
+				return check.SecretsState{StorePresent: true}, nil
+			}}
 			w := refWorld(t, srv, map[string]string{
 				".gitlab-ci.yml":   stratRemoteCI(stratRemote),
 				".glci/config.yml": refRule(stratRemote, "http", "", "", tt.headers, tt.declare...),

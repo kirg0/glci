@@ -53,6 +53,11 @@ func Commands() []CommandSpec {
 		{Name: "includes refresh", Short: "Refresh the cache of fetched includes", Args: "[URL]", MaxArgs: 1, Codes: []int{0, 2, 3, 5}, Implemented: true},
 		{Name: "includes why", Short: "Explain why an include is part of the configuration", Args: "URL", ExactArgs: 1, Codes: []int{0, 2, 3, 5}, Implemented: true},
 
+		{Name: "agent", Short: "Keep the key of the secret store between commands", Codes: []int{0, 3}},
+		{Name: "agent start", Short: "Start the password agent", Codes: []int{0, 3}, Implemented: true},
+		{Name: "agent status", Short: "Show whether the agent runs, how many keys it holds and until when", Codes: []int{0, 3}, Implemented: true},
+		{Name: "agent stop", Short: "Wipe the keys and end the agent", Codes: []int{0, 3}, Implemented: true},
+
 		{Name: "clean", Short: "Remove caches, artifacts, job workspaces, logs and state.json", Codes: []int{0, 3, 5}, Implemented: true},
 	}
 }

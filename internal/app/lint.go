@@ -59,6 +59,7 @@ type LintOptions struct {
 	Project resolve.Project
 	// Nil reads the files at every use: check writes config.yml between its runs and must see what it wrote
 	Config *ConfigSnapshot
+	Agent  KeyAgent
 
 	runLevelShown  bool
 	pinnedSources  bool
@@ -273,7 +274,7 @@ func resolveRun(
 
 	session := opts.session
 	if session == nil {
-		session = newIncludeSession(envSecretSource(ctx, opts.Environ))
+		session = newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 		defer session.wipe()
 	}
 	variables.secrets = func() ([]vars.Var, error) {

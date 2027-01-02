@@ -4,7 +4,9 @@ package config
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"syscall"
 )
 
 func createOwnerOnlyTemp(dir, pattern string) (*os.File, error) {
@@ -30,4 +32,19 @@ func RestrictToOwner(path string) error {
 	}
 
 	return os.Chmod(path, 0o600)
+}
+
+func makeOwnerOnlyDir(path string) error {
+	return os.Mkdir(path, 0o700)
+}
+
+func dirAccess(_ string, fi fs.FileInfo) (wide string, err error) {
+	if st, ok := fi.Sys().(*syscall.Stat_t); !ok || int(st.Uid) != os.Geteuid() {
+		return "", errForeignOwner
+	}
+	if perm := fi.Mode().Perm(); perm&0o077 != 0 {
+		return fmt.Sprintf("mode %04o, want 0700", perm), nil
+	}
+
+	return "", nil
 }

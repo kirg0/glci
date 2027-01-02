@@ -31,7 +31,7 @@ func ResolveProfiles(ctx context.Context, command string, opts LintOptions, prof
 		profiles = []ProfileInput{opts.ProfileInput}
 	}
 	if opts.session == nil {
-		opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ))
+		opts.session = newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 		defer opts.session.wipe()
 	}
 	if opts.childShown == nil {

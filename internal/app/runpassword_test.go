@@ -77,7 +77,7 @@ func TestRunMasterPasswordRunsRealShell(t *testing.T) {
 			t.Parallel()
 
 			term := &countingTerminal{}
-			got, err := app.RunMasterPassword(context.Background(), tc.flag, tc.local, tc.environ, true, term)
+			got, err := app.RunMasterPassword(context.Background(), tc.flag, tc.local, tc.environ, true, term, nil)
 
 			switch {
 			case tc.wantErr == nil && err != nil:
@@ -86,7 +86,7 @@ func TestRunMasterPasswordRunsRealShell(t *testing.T) {
 				t.Fatalf("why: %s\nRunMasterPassword error = %v, want one wrapping %v", tc.why, err, tc.wantErr)
 			}
 			if tc.wantErr == nil {
-				if diff := cmp.Diff(tc.want, string(got)); diff != "" {
+				if diff := cmp.Diff(tc.want, string(got.Password)); diff != "" {
 					t.Errorf("why: %s\npassword (-want +got):\n%s", tc.why, diff)
 				}
 			}
@@ -102,13 +102,13 @@ func TestRunMasterPasswordNeverRunsCommandInCI(t *testing.T) {
 
 	sources := []struct {
 		name string
-		call func(command string, environ []string) ([]byte, error)
+		call func(command string, environ []string) (secrets.Credential, error)
 	}{
-		{"flag", func(c string, e []string) ([]byte, error) {
-			return app.RunMasterPassword(context.Background(), c, "", e, true, &countingTerminal{})
+		{"flag", func(c string, e []string) (secrets.Credential, error) {
+			return app.RunMasterPassword(context.Background(), c, "", e, true, &countingTerminal{}, nil)
 		}},
-		{"local", func(c string, e []string) ([]byte, error) {
-			return app.RunMasterPassword(context.Background(), "", c, e, true, &countingTerminal{})
+		{"local", func(c string, e []string) (secrets.Credential, error) {
+			return app.RunMasterPassword(context.Background(), "", c, e, true, &countingTerminal{}, nil)
 		}},
 	}
 
@@ -124,8 +124,8 @@ func TestRunMasterPasswordNeverRunsCommandInCI(t *testing.T) {
 			if !errors.Is(err, secrets.ErrPasswordCommandInCI) {
 				t.Errorf("error = %v, want one wrapping %v", err, secrets.ErrPasswordCommandInCI)
 			}
-			if got != nil {
-				t.Errorf("password = %q, want nil: no switch to the environment source", got)
+			if got.Password != nil || got.Key != nil {
+				t.Errorf("credential = %q, %q, want none: no switch to the environment source", got.Password, got.Key)
 			}
 			if _, statErr := os.Stat(marker); statErr == nil {
 				t.Errorf("%s exists: the password command ran under GITLAB_CI=true (SPEC §24)", marker)

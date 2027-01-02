@@ -86,7 +86,7 @@ func fullCheckStream(t *testing.T, root string, profile app.ProfileInput, flags 
 	if !diags.IsEmpty() {
 		t.Fatalf("VarsInputFor: %v", diags)
 	}
-	secrets, err := app.MasterPasswordFor(root, []string{}, flags.NonInteractive, nil)
+	secrets, err := app.MasterPasswordFor(root, []string{}, flags.NonInteractive, nil, nil)
 	if err != nil {
 		t.Fatalf("MasterPasswordFor = %v", err)
 	}

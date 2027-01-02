@@ -36,6 +36,7 @@ const (
 	wrapAlgo    = "xchacha20poly1305"
 	verifyLabel = "glci-verify-v1"
 	indexLabel  = "glci-index-v1"
+	keyIDLabel  = "glci-agent-key-v1"
 	fileLabel   = "secrets.enc"
 	macSize     = sha256.Size
 	wrappedSize = KeySize + chacha20poly1305.Overhead
@@ -45,6 +46,7 @@ const (
 var (
 	ErrFormat        = errors.New("secrets: malformed secrets.enc")
 	ErrWrongPassword = errors.New("secrets: wrong master password")
+	ErrWrongKey      = errors.New("secrets: the key does not belong to secrets.enc")
 	ErrIntegrity     = errors.New("secrets: secrets.enc integrity check failed")
 	ErrRollback      = errors.New("secrets: secrets.enc is older than its last known state")
 	ErrStoreTooLarge = errors.New("secrets: secrets.enc would exceed its size limit")
@@ -82,6 +84,7 @@ type Vault struct {
 	wrapCT    []byte
 	verifier  []byte
 	serial    uint64
+	kek       []byte
 	dek       []byte
 	entries   map[string]entry
 }
@@ -372,14 +375,24 @@ func (f *File) Unlock(password []byte) (*Vault, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !hmac.Equal(mac(kek, []byte(verifyLabel)), f.verifier) {
+	defer clear(kek)
+	if !f.Fits(kek) {
 		return nil, ErrWrongPassword
+	}
+
+	return f.UnlockKey(kek)
+}
+
+func (f *File) UnlockKey(kek []byte) (*Vault, error) {
+	if !f.Fits(kek) {
+		return nil, ErrWrongKey
 	}
 	dek, err := UnwrapDEK(kek, f.wrapNonce, f.wrapCT)
 	if err != nil {
 		return nil, fmt.Errorf("%w: wrapped_dek does not open under the verified password", ErrIntegrity)
 	}
 	if !hmac.Equal(indexMAC(dek, f.serial, f.entries), f.indexMAC) {
+		clear(dek)
 		return nil, fmt.Errorf("%w: index_mac does not match the entries", ErrIntegrity)
 	}
 	return &Vault{
@@ -389,9 +402,22 @@ func (f *File) Unlock(password []byte) (*Vault, error) {
 		wrapCT:    f.wrapCT,
 		verifier:  f.verifier,
 		serial:    f.serial,
+		kek:       slices.Clone(kek),
 		dek:       dek,
 		entries:   maps.Clone(f.entries),
 	}, nil
+}
+
+func (f *File) Fits(kek []byte) bool {
+	return len(kek) == KeySize && hmac.Equal(mac(kek, []byte(verifyLabel)), f.verifier)
+}
+
+func (f *File) KeyID(realRoot string) [sha256.Size]byte { return keyID(f.verifier, realRoot) }
+
+func (v *Vault) KeyID(realRoot string) [sha256.Size]byte { return keyID(v.verifier, realRoot) }
+
+func keyID(verifier []byte, realRoot string) [sha256.Size]byte {
+	return sha256.Sum256(slices.Concat([]byte(keyIDLabel), verifier, []byte(realRoot)))
 }
 
 func Create(password []byte, p KDFParams) (*Vault, error) {
@@ -402,16 +428,19 @@ func Create(password []byte, p KDFParams) (*Vault, error) {
 	if err != nil {
 		return nil, err
 	}
-	kek, err := DeriveKEK(password, salt, p)
-	if err != nil {
-		return nil, err
-	}
 	dek, err := NewDEK()
 	if err != nil {
 		return nil, err
 	}
+	kek, err := DeriveKEK(password, salt, p)
+	if err != nil {
+		clear(dek)
+		return nil, err
+	}
 	nonce, ct, err := WrapDEK(kek, dek)
 	if err != nil {
+		clear(kek)
+		clear(dek)
 		return nil, err
 	}
 	return &Vault{
@@ -420,10 +449,14 @@ func Create(password []byte, p KDFParams) (*Vault, error) {
 		wrapNonce: nonce,
 		wrapCT:    ct,
 		verifier:  mac(kek, []byte(verifyLabel)),
+		kek:       kek,
 		dek:       dek,
 		entries:   map[string]entry{},
 	}, nil
 }
+
+// Key is the vault's own buffer: Wipe clears it
+func (v *Vault) Key() []byte { return v.kek }
 
 func (v *Vault) Serial() uint64 { return v.serial }
 

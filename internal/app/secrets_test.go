@@ -206,7 +206,7 @@ func TestMasterPasswordFor(t *testing.T) {
 			root := repoWith(t, tc.layout)
 			term := &fakeTerminal{t: t, tty: tc.tty, typed: tc.typed, err: tc.readErr}
 
-			got, err := app.MasterPasswordFor(root, tc.environ, tc.nonInteractive, term)
+			got, err := app.MasterPasswordFor(root, tc.environ, tc.nonInteractive, term, nil)
 
 			switch {
 			case tc.wantErr == nil && err != nil:
@@ -433,7 +433,7 @@ func TestClosedStoreSilencesPrivateIncludes(t *testing.T) {
 			if tc.layout == storeFile {
 				ssWriteStore(t, root, "from-env", ssKDF, ssSeed{name: "ZZZ_DECLARED", value: "Abcdefg1"})
 			}
-			state, err := app.MasterPasswordFor(root, tc.environ, tc.flags.NonInteractive, nil)
+			state, err := app.MasterPasswordFor(root, tc.environ, tc.flags.NonInteractive, nil, nil)
 			if err != nil {
 				t.Fatalf("MasterPasswordFor = %v", err)
 			}

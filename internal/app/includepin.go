@@ -52,7 +52,7 @@ func Pin(ctx context.Context, command string, opts LintOptions, rawURL, name str
 		return out, nil
 	}
 
-	session := newIncludeSession(envSecretSource(ctx, opts.Environ))
+	session := newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 	defer session.wipe()
 	target, _ := targetOf(opts, loaded.Config.GitLab)
 	limit := target.Limits.WithDefaults().CIMaxTotalYAMLSizeBytes

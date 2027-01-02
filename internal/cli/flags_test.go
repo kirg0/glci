@@ -420,7 +420,8 @@ func honouredFlags() map[string]bool {
 		"baseline check --from":  true,
 		"diff --baseline":        true,
 		"profiles suggest --max": true,
-		"clean --all":            true, "secrets set --from-file": true, "secrets export --format": true, "secrets passwd --kdf-memory": true,
+		"agent start --ttl":      true, "agent start --foreground": true,
+		"clean --all": true, "secrets set --from-file": true, "secrets export --format": true, "secrets passwd --kdf-memory": true,
 	}
 	if app.RuntimeInBuild {
 		honoured["--docker-host"] = true

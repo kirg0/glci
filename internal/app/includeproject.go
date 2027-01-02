@@ -13,6 +13,7 @@ import (
 	"github.com/kirg0/glci/internal/check"
 	"github.com/kirg0/glci/internal/config"
 	"github.com/kirg0/glci/internal/resolve"
+	"github.com/kirg0/glci/internal/secrets"
 )
 
 type includeProject struct {
@@ -302,7 +303,8 @@ func vaultSecret(root string, secrets *secretSource, name string) ([]byte, secre
 // One store per run: the token of phase 3 and the checks after it share the password and the vault
 type secretSource struct {
 	ctx      context.Context
-	password func(root string) (check.SecretsState, error)
+	password passwordSource
+	agent    *agentUse
 	typed    map[string][]byte
 	opened   bool
 	taken    bool
@@ -310,9 +312,11 @@ type secretSource struct {
 	err      error
 }
 
-func envSecretSource(ctx context.Context, environ []string) *secretSource {
-	return &secretSource{ctx: ctx, password: func(root string) (check.SecretsState, error) {
-		return MasterPasswordFor(root, environ, true, nil)
+func envSecretSource(ctx context.Context, environ []string, agent KeyAgent) *secretSource {
+	use := useAgent(environ, agent)
+
+	return &secretSource{ctx: ctx, agent: use, password: func(root string, f *secrets.File) (check.SecretsState, error) {
+		return MasterPasswordFor(root, environ, true, nil, use.keyFor(ctx, root, f))
 	}}
 }
 
@@ -327,7 +331,7 @@ func (s *secretSource) context() context.Context {
 func (s *secretSource) open(root string) (check.SecretsState, error) {
 	if !s.opened {
 		s.opened = true
-		s.state, s.err = openSecretsFor(s.context(), root, nil, s.password)
+		s.state, s.err = openSecretsFor(s.context(), root, nil, s.agent, s.password)
 	}
 
 	return s.state, s.err

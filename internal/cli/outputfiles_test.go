@@ -53,7 +53,7 @@ func TestUsageErrorLeavesTheOutputFilesUntouched(t *testing.T) {
 	}
 	var wired []cli.CommandSpec
 	for _, spec := range cli.Commands() {
-		if spec.Implemented && !passwordCommandNamed(spec.Name) && !cleanCommandNamed(spec.Name) {
+		if spec.Implemented && !passwordCommandNamed(spec.Name) && !cleanCommandNamed(spec.Name) && !agentCommandNamed(spec.Name) {
 			wired = append(wired, spec)
 		}
 	}

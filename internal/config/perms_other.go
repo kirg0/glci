@@ -5,6 +5,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 )
 
@@ -18,4 +19,12 @@ func OwnerOnly(path string) (ok bool, detail string, err error) {
 
 func RestrictToOwner(path string) error {
 	return fmt.Errorf("restrict %s: %w", path, errors.ErrUnsupported)
+}
+
+func makeOwnerOnlyDir(string) error {
+	return errors.ErrUnsupported
+}
+
+func dirAccess(string, fs.FileInfo) (wide string, err error) {
+	return "", errors.ErrUnsupported
 }

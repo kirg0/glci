@@ -634,7 +634,7 @@ type lmDirect struct {
 func lmOpened(t *testing.T, root string) lmDirect {
 	t.Helper()
 
-	source := envSecretSource(context.Background(), []string{lmEnv})
+	source := envSecretSource(context.Background(), []string{lmEnv}, nil)
 	if st, err := source.open(root); err != nil || st.Vault == nil {
 		t.Fatalf("opening the store: %v, %v", err, st.Err)
 	}

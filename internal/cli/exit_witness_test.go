@@ -244,6 +244,22 @@ func exitWitnesses() []exitWitness {
 			code:   5,
 			stderr: "no master password",
 		},
+		{
+			name:    "agent stop without an agent",
+			why:     "SPEC §6.7: there is nothing to stop",
+			command: "agent stop",
+			args:    func(string) []string { return []string{"agent", "stop"} },
+			code:    0,
+			stdout:  "glci agent is not running\n",
+		},
+		{
+			name:    "agent status without an agent",
+			why:     "SPEC §6.7: code 3",
+			command: "agent status",
+			args:    func(string) []string { return []string{"agent", "status"} },
+			code:    3,
+			stderr:  "glci agent is not running",
+		},
 	}
 	return append(witnesses, runnerWitnesses()...)
 }

@@ -89,7 +89,7 @@ func Includes(ctx context.Context, command string, opts LintOptions, em *events.
 
 func IncludesTest(ctx context.Context, command string, opts LintOptions, em *events.Emitter) (IncludesResult, error) {
 	opts.RefreshIncludes = !opts.Offline
-	session := newIncludeSession(envSecretSource(ctx, opts.Environ))
+	session := newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 	defer session.wipe()
 	opts.session = session
 
@@ -105,7 +105,7 @@ func IncludesRefresh(ctx context.Context, command string, opts LintOptions, addr
 		return IncludesTest(ctx, command, opts, em)
 	}
 	opts.refreshInclude = addr
-	session := newIncludeSession(envSecretSource(ctx, opts.Environ))
+	session := newIncludeSession(envSecretSource(ctx, opts.Environ, opts.Agent))
 	defer session.wipe()
 	opts.session = session
 
