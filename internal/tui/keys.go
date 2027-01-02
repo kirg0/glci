@@ -37,6 +37,9 @@ const (
 	chordQuit
 	chordClose
 	chordSave
+	chordNextMatch
+	chordPrevMatch
+	chordFirstError
 )
 
 type keyChord struct {
@@ -87,7 +90,12 @@ func keyTable() []keyRow {
 		{label: "i", help: "fill gaps (input form)", global: true, chords: []keyChord{{id: chordInput, names: []string{"i"}, hint: "i"}}},
 		{label: "x", help: "explain: resolve trace of selected key", chords: []keyChord{{id: chordExplain, names: []string{"x"}, hint: "x"}}},
 		{label: "f", help: "filter", chords: []keyChord{{id: chordFilter, names: []string{"f"}, hint: "f"}}},
-		{label: "/", help: "search", pending: true, chords: []keyChord{{id: chordSearch, names: []string{"/"}, hint: "/"}}},
+		{label: "/", help: "search the log", chords: []keyChord{{id: chordSearch, names: []string{"/"}, hint: "/"}}},
+		{label: "n / N", help: "next / previous match", chords: []keyChord{
+			{id: chordNextMatch, names: []string{"n"}, hint: "n"},
+			{id: chordPrevMatch, names: []string{"N"}, hint: "N"},
+		}},
+		{label: "E", help: "first error of the log", chords: []keyChord{{id: chordFirstError, names: []string{"E"}, hint: "E"}}},
 		{label: "?", help: "help", global: true, chords: []keyChord{{id: chordHelp, names: []string{"?"}, hint: "?"}}},
 		{label: "Esc", help: "close: help, form field input", chords: []keyChord{{id: chordClose, names: []string{"esc"}, hint: "esc"}}},
 		{label: "q / Ctrl-C", help: "quit", global: true, chords: []keyChord{{id: chordQuit, names: []string{"q", "ctrl+c"}, hint: "q"}}},

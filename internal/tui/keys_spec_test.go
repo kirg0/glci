@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/kirg0/glci/internal/events"
@@ -412,7 +413,7 @@ func TestKeyTableRoles(t *testing.T) {
 	if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 		t.Errorf("global rows (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"r", "R", "/"}, pending); diff != "" {
+	if diff := cmp.Diff([]string{"r", "R"}, pending); diff != "" {
 		t.Errorf("why: the rows without a screen behind them in this release\npending rows (-want +got):\n%s", diff)
 	}
 }
@@ -479,6 +480,19 @@ func allBindingSets(t *testing.T) []bindingSet {
 	menu, _ = send(t, menu, eventMsg{choiceEvent("zzz.c1", choiceFixOf(choiceField, "zzz failure"))})
 	menu, _ = send(t, menu, keyEnter)
 	sets = append(sets, bindingSet{"Keys of Input on a menu row", menu.screens[ScreenInput].Keys()})
+
+	found := newApp(Options{Start: ScreenJob})
+	for _, ev := range []events.Event{jobShownEvent(jobFixture("build", 0)), jobLogEvent("build", "zzz-hit\n")} {
+		found, _ = send(t, found, eventMsg{ev})
+	}
+	for _, m := range []tea.Msg{keyO, keySlash} {
+		found, _ = send(t, found, m)
+	}
+	sets = append(sets, bindingSet{"Keys of Job while typing a search", found.screens[ScreenJob].Keys()})
+	for _, m := range append(typedText("zzz"), keyEnter) {
+		found, _ = send(t, found, m)
+	}
+	sets = append(sets, bindingSet{"Keys of Job on Log with matches", found.screens[ScreenJob].Keys()})
 
 	return sets
 }

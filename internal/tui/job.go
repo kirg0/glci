@@ -36,7 +36,9 @@ type jobScreen struct {
 	detailed bool
 	current  int
 	tab      jobTab
-	logs     map[string][]string
+	logs     map[string]jobLog
+	stored   int
+	limit    int
 	finished map[string]events.JobFinished
 	ran      map[string]bool
 	end      runEnd
@@ -48,17 +50,30 @@ type jobScreen struct {
 	width    int
 	height   int
 
+	logName string
+	follow  bool
+	mark    int
+	note    string
+	search  logSearch
+	typing  bool
+	field   field
+
 	left, right, output, prevInstance, nextInstance, up, down, trace key.Binding
+	openSearch, firstError, nextMatch, prevMatch, logEnd             key.Binding
+	submit, cancel                                                   key.Binding
 
 	theme theme
 }
 
 func newJobScreen(depth report.ColorDepth) jobScreen {
 	return jobScreen{
-		logs:         map[string][]string{},
+		logs:         map[string]jobLog{},
+		limit:        maxLogBytes,
 		finished:     map[string]events.JobFinished{},
 		ran:          map[string]bool{},
 		depth:        depth,
+		follow:       true,
+		mark:         noRow,
 		left:         bind("previous tab", chordLeft),
 		right:        bind("next tab", chordRight),
 		output:       bind("log", chordOutput),
@@ -67,19 +82,40 @@ func newJobScreen(depth report.ColorDepth) jobScreen {
 		up:           bind("up", chordUp),
 		down:         bind("down", chordDown),
 		trace:        bind("explain key", chordExplain),
+		openSearch:   bind("search", chordSearch),
+		firstError:   bind("first error", chordFirstError),
+		nextMatch:    bind("next match", chordNextMatch),
+		prevMatch:    bind("previous match", chordPrevMatch),
+		logEnd:       bind("end of log", chordOutput),
+		submit:       bind("find", chordEnter),
+		cancel:       bind("cancel", chordClose),
 		theme:        newTheme(),
 	}
 }
 
 func (jobScreen) Title() string { return "Job" }
 
+func (s jobScreen) Capturing() bool { return s.typing }
+
 func (s jobScreen) Keys() []key.Binding {
+	if s.typing {
+		return []key.Binding{s.submit, s.cancel}
+	}
+	search, failure, nextMatch, prevMatch := s.openSearch, s.firstError, s.nextMatch, s.prevMatch
+	search.SetEnabled(s.searchable())
+	failure.SetEnabled(s.searchable())
+	nextMatch.SetEnabled(s.hasMatches())
+	prevMatch.SetEnabled(s.hasMatches())
+	output := s.output
+	if s.tab == tabLog {
+		output = s.logEnd
+	}
 	prev, next, trace := s.prevInstance, s.nextInstance, s.trace
 	prev.SetEnabled(len(s.shown) > 1)
 	next.SetEnabled(len(s.shown) > 1)
 	trace.SetEnabled(s.explainable())
 
-	return []key.Binding{s.left, s.right, s.output, prev, next, s.up, s.down, trace}
+	return []key.Binding{search, failure, nextMatch, prevMatch, s.left, s.right, output, prev, next, s.up, s.down, trace}
 }
 
 func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
@@ -91,20 +127,31 @@ func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case rerunMsg:
 		fresh := newJobScreen(s.depth)
 		fresh.width, fresh.height, fresh.name, fresh.owner, fresh.tab = s.width, s.height, s.name, s.owner, s.tab
+		fresh.limit = s.limit
 
 		return fresh, nil
 	case profileSelectedMsg:
 		if s.sections.choose(msg) {
-			s.cursor, s.offset = 0, 0
+			s.rewind()
 		}
 		s.load()
 	case openJobMsg:
 		s.open(msg.name, tabConfig)
 	case openLogMsg:
 		s.open(msg.name, tabLog)
+	case tea.PasteMsg:
+		if s.typing {
+			s.field = s.field.update(msg)
+		}
 	case tea.KeyPressMsg:
-		s.key(msg)
+		s.note = ""
+		if s.typing {
+			s.typeKey(msg)
+		} else {
+			s.key(msg)
+		}
 	}
+	s.settleLog()
 
 	return s, nil
 }
@@ -120,7 +167,7 @@ func (s *jobScreen) event(ev events.Event) {
 		}
 	case events.PipelineResolved, *events.PipelineResolved:
 		if _, shown := s.sections.take(ev); shown {
-			s.cursor, s.offset = 0, 0
+			s.rewind()
 			s.load()
 		}
 	case JobDetails:
@@ -147,20 +194,11 @@ func (s *jobScreen) event(ev events.Event) {
 			s.appendLog(*data)
 		}
 	case events.JobFinished:
-		s.finished[data.Name] = data
+		s.finish(data)
 	case *events.JobFinished:
 		if data != nil {
-			s.finished[data.Name] = *data
+			s.finish(*data)
 		}
-	}
-}
-
-func (s *jobScreen) start(j events.JobStarted) {
-	delete(s.finished, j.Name)
-	s.ran[j.Name] = true
-	if s.name == "" || s.name == j.Name {
-		s.name = j.Name
-		s.load()
 	}
 }
 
@@ -179,8 +217,14 @@ func (s *jobScreen) open(name string, tab jobTab) {
 	if s.name != name {
 		s.owner = ""
 	}
-	s.name, s.tab, s.offset, s.explain = name, tab, 0, false
+	s.name, s.tab, s.offset, s.explain, s.typing = name, tab, 0, false, false
+	s.followLog()
 	s.load()
+}
+
+func (s *jobScreen) rewind() {
+	s.cursor, s.offset = 0, 0
+	s.followLog()
 }
 
 func (s *jobScreen) load() {
@@ -218,11 +262,6 @@ func (s jobScreen) explainable() bool {
 	return s.tab == tabConfig && s.detailed
 }
 
-func (s *jobScreen) appendLog(l events.JobLog) {
-	text := strings.TrimSuffix(l.Text, "\n")
-	s.logs[l.Name] = append(s.logs[l.Name], strings.Split(text, "\n")...)
-}
-
 func (s *jobScreen) key(msg tea.KeyPressMsg) {
 	switch {
 	case key.Matches(msg, s.left):
@@ -243,6 +282,34 @@ func (s *jobScreen) key(msg tea.KeyPressMsg) {
 		if s.explainable() {
 			s.explain = !s.explain
 		}
+	case key.Matches(msg, s.openSearch):
+		if s.searchable() {
+			s.typing, s.field = true, field{}
+		}
+	case key.Matches(msg, s.firstError):
+		if s.searchable() {
+			s.findError()
+		}
+	case key.Matches(msg, s.nextMatch):
+		if s.hasMatches() {
+			s.stepMatch(1)
+		}
+	case key.Matches(msg, s.prevMatch):
+		if s.hasMatches() {
+			s.stepMatch(-1)
+		}
+	}
+}
+
+func (s *jobScreen) typeKey(msg tea.KeyPressMsg) {
+	switch {
+	case key.Matches(msg, s.submit):
+		s.typing = false
+		s.find(string(s.field.value))
+	case key.Matches(msg, s.cancel):
+		s.typing = false
+	default:
+		s.field = s.field.update(msg)
 	}
 }
 
@@ -250,6 +317,7 @@ func (s *jobScreen) switchTab(t jobTab) {
 	if s.tab != t {
 		s.tab, s.offset = t, 0
 	}
+	s.followLog()
 }
 
 func (s *jobScreen) switchInstance(delta int) {
@@ -258,7 +326,8 @@ func (s *jobScreen) switchInstance(delta int) {
 		return
 	}
 	s.current = ((s.current+delta)%n + n) % n
-	s.name, s.cursor, s.offset = s.shown[s.current].Name, 0, 0
+	s.name = s.shown[s.current].Name
+	s.rewind()
 }
 
 func (s *jobScreen) move(delta int) {
@@ -269,6 +338,11 @@ func (s *jobScreen) move(delta int) {
 		if room > 0 && s.cursor >= s.offset+room {
 			s.offset = s.cursor - room + 1
 		}
+
+		return
+	}
+	if s.tab == tabLog {
+		s.scrollLog(delta)
 
 		return
 	}
@@ -417,17 +491,14 @@ func (s jobScreen) originsAt(line int) []events.ShownOrigin {
 }
 
 func (s jobScreen) content() []string {
-	if s.tab != tabLog && !s.detailed {
+	if !s.detailed {
 		return []string{s.noDetails()}
 	}
-	switch s.tab {
-	case tabConfig:
-		return s.configView()
-	case tabRules:
+	if s.tab == tabRules {
 		return s.rulesView()
-	default:
-		return s.logView()
 	}
+
+	return s.configView()
 }
 
 func (s jobScreen) configView() []string {
@@ -476,28 +547,10 @@ func (s jobScreen) rulesView() []string {
 	return out
 }
 
-func (s jobScreen) logView() []string {
-	j, ok := s.job()
-	if !ok {
-		return nil
-	}
-	lines, ran := s.logs[j.Name]
-	done, finished := s.finished[j.Name]
-	if !ran && !finished && !s.ran[j.Name] {
-		return []string{"job has not run"}
-	}
-	out := append([]string(nil), lines...)
-	if len(out) == 0 && !finished {
-		return []string{"no output yet"}
-	}
-	if finished {
-		out = append(out, "finished: "+done.Status+", exit code "+strconv.Itoa(done.ExitCode))
-	}
-
-	return out
-}
-
 func (s jobScreen) footer() string {
+	if s.tab == tabLog {
+		return s.logFooter()
+	}
 	if !s.explain || s.tab != tabConfig {
 		return ""
 	}
@@ -516,11 +569,14 @@ func (s jobScreen) footer() string {
 func (s jobScreen) View(width, height int) string {
 	lines := []string{s.header()}
 	if _, ok := s.job(); ok {
-		content := s.content()
 		room := s.room(height)
-		top := min(s.offset, max(len(content)-room, 0))
 		lines = append(lines, s.tabBar())
-		lines = append(lines, visible(content, top, room)...)
+		if s.tab == tabLog {
+			lines = append(lines, s.logView(width, room)...)
+		} else {
+			content := s.content()
+			lines = append(lines, visible(content, min(s.offset, max(len(content)-room, 0)), room)...)
+		}
 		if f := s.footer(); f != "" {
 			lines = append(lines, f)
 		}

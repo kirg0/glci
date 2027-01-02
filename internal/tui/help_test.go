@@ -25,7 +25,6 @@ var checksHelp = []string{
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"/                search",
 }
 
 var jobHelp = []string{
@@ -41,11 +40,13 @@ var jobHelp = []string{
 	"[ / ]            previous instance / next instance",
 	"o                log",
 	"x                explain key",
+	"/                search",
+	"n / N            next match / previous match",
+	"E                first error",
 	"",
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"/                search",
 }
 
 var profilesHelp = []string{
@@ -65,7 +66,6 @@ var profilesHelp = []string{
 	"Not implemented in this release",
 	"r                run all",
 	"R                run selected job",
-	"/                search",
 }
 
 func helpText(a app) []string {
@@ -132,7 +132,7 @@ func TestHelpSectionsForEveryScreen(t *testing.T) {
 			if diff := cmp.Diff([]string{"Tab / Shift-Tab", "i", "?", "q / Ctrl-C"}, global); diff != "" {
 				t.Errorf("global labels (-want +got):\n%s", diff)
 			}
-			if diff := cmp.Diff([]string{"r", "R", "/"}, pending); diff != "" {
+			if diff := cmp.Diff([]string{"r", "R"}, pending); diff != "" {
 				t.Errorf("gap labels (-want +got):\n%s", diff)
 			}
 

@@ -238,7 +238,7 @@ func TestHelpSwallowsOtherKeys(t *testing.T) {
 
 func TestHelpScrollClamps(t *testing.T) {
 	t.Parallel()
-	const total, room = 15, 6
+	const total, room = 14, 6
 	a := sizedApp(t, newApp(Options{Start: ScreenChecks}), 80, room+2)
 	a, _ = send(t, a, keyHelp)
 	if got := len(a.helpLines()); got != total {
@@ -305,8 +305,8 @@ func TestHelpViewFollowsWindowSize(t *testing.T) {
 		t.Errorf("why: a window taller than the help shows all of it from the top (-want +got):\n%s", diff)
 	}
 	short := sizedApp(t, a, 80, 3)
-	if diff := cmp.Diff(checksHelp[9:10], bodyOf(short)); diff != "" {
-		t.Errorf("why: a shorter window keeps the scroll position (line 9 after scrolling to the end of a six-line body) (-want +got):\n%s", diff)
+	if diff := cmp.Diff(checksHelp[8:9], bodyOf(short)); diff != "" {
+		t.Errorf("why: a shorter window keeps the scroll position (line 8 after scrolling to the end of a six-line body) (-want +got):\n%s", diff)
 	}
 	if got := footerOf(short); got != "↑/k scroll up · ↓/j scroll down · ?/esc close help · q quit" {
 		t.Errorf("why: the footer survives the smallest body\nfooter = %q", got)
@@ -345,7 +345,7 @@ func TestPendingKeysGiveNoticeOnEveryScreen(t *testing.T) {
 		label string
 		msg   tea.KeyPressMsg
 	}{
-		{"r", letter('r')}, {"R", letter('R')}, {"/", letter('/')},
+		{"r", letter('r')}, {"R", letter('R')},
 	}
 	for _, p := range pending {
 		if p.msg.String() != p.label {
@@ -395,9 +395,9 @@ func TestNoticeIsClearedByAnyKey(t *testing.T) {
 		t.Run(k.String(), func(t *testing.T) {
 			t.Parallel()
 			a := sizedApp(t, newApp(Options{Start: ScreenTree}), 80, 20)
-			a, _ = send(t, a, letter('/'))
+			a, _ = send(t, a, letter('R'))
 			if a.notice == "" {
-				t.Fatal("no notice after /")
+				t.Fatal("no notice after R")
 			}
 			a, _ = send(t, a, k)
 			if k.String() == "r" {

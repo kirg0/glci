@@ -246,13 +246,14 @@ func TestJobScreenResetsTheScrollOnAProfileChange(t *testing.T) {
 	group := jdGroups(t, nil, map[string][]events.JobShown{"zzz-a": {jdShown("zzz-a")}})
 	s := jdJob(t, append([]tea.Msg{eventMsg{jdPipeline("zzz-one", "zzz-a")}, eventMsg{group}, eventMsg{jdPipeline("zzz-two", "zzz-a")}, eventMsg{group},
 		profileSelectedMsg{name: "zzz-one"}, openLogMsg{name: "zzz-a"}}, log...)...)
-	s, _ = drive(t, s, repeat(keyDown, 5)...)
+	s, _ = drive(t, s, append(repeat(keyUp, 100), repeat(keyDown, 5)...)...)
 	if got := jobBody(s, 160, 20)[0]; got != "line 05" {
 		t.Fatalf("control: the log scrolled\nfirst body line = %q", got)
 	}
 	s, _ = drive(t, s, profileSelectedMsg{name: "zzz-two"})
-	if got := jobBody(s, 160, 20)[0]; got != "line 00" {
-		t.Errorf("why: ADR-0472 D9: the scroll starts again\nfirst body line = %q", got)
+	rows := jobBody(s, 160, 20)
+	if got := rows[len(rows)-1]; got != "line 39" {
+		t.Errorf("why: ADR-0472 D9, ADR-0473 D8, D9: the scroll starts again, which for Log is the end\nlast body line = %q", got)
 	}
 }
 

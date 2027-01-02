@@ -92,16 +92,16 @@ func TestJobScreenRunLog(t *testing.T) {
 			[]string{"finished: success, exit code 0"}, "a finished job is not 'no output yet'",
 		},
 		{
-			"retry drops the old finish", []events.Event{
+			"retry keeps the old finish", []events.Event{
 				startedEvent("zzz-a"), jobLogEvent("zzz-a", "first"), endedEvent("zzz-a", "failed", 3, 1), startedEvent("zzz-a"),
 			},
-			[]string{"first"}, "ADR-0324 D2: the retry removes the stale 'finished' line",
+			[]string{"first", "finished: failed, exit code 3", "--- attempt 2 ---"}, "ADR-0473 D1: the outcome of the past attempt stays, the retry is announced",
 		},
 		{
 			"retry then finish", []events.Event{
 				startedEvent("zzz-a"), endedEvent("zzz-a", "failed", 3, 1), startedEvent("zzz-a"), endedEvent("zzz-a", "success", 0, 1),
 			},
-			[]string{"finished: success, exit code 0"}, "the new finish replaces the old",
+			[]string{"finished: failed, exit code 3", "--- attempt 2 ---", "finished: success, exit code 0"}, "ADR-0473 D1: every attempt keeps its outcome",
 		},
 	}
 	for _, tt := range tests {
@@ -109,7 +109,7 @@ func TestJobScreenRunLog(t *testing.T) {
 			t.Parallel()
 			s := jobFed(t, report.NoColor, 100, 20, tt.evs...)
 			s, _ = drive(t, s, keyO)
-			if diff := cmp.Diff(tt.want, jobBody(s, 100, 20)); diff != "" {
+			if diff := cmp.Diff(tt.want, logRows(s, 100, 20)); diff != "" {
 				t.Errorf("why: %s\nLog body (-want +got):\n%s", tt.why, diff)
 			}
 		})

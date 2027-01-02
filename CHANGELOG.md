@@ -15,6 +15,9 @@ which change needs a major, minor or patch release, is described in
 - On the Checks screen, `Enter` shows the details of a check and `f` leaves only the problems. In
   `glci check`, `c` runs the checks again with the answers of the form; with `--non-interactive`
   there is no form and no such key.
+- On the Log tab of the Job screen, `/` searches the log, `n` and `N` go to the next and the
+  previous match, and `E` goes to the first error of the last attempt. Attempts of a retried job are
+  separated, and the result of each stays in the log.
 - On the Tree screen, the arrow keys select a job and `Enter` opens it on the Job screen: its config
   and the decision of its rules, in every command that has a Tree screen. In `glci show`, which
   resolves the details of one job, the screen names the command for the others. A graph wider than
@@ -39,6 +42,9 @@ which change needs a major, minor or patch release, is described in
 - The Tree screen of `glci check --as-template` lists the hidden jobs of the template.
 - The Job screen keeps its job when you select another profile, and shows it in that profile. `[` and
   `]` go through the instances of that job only. In `glci run`, the Config and Rules tabs work.
+- The Log tab opens at the end of the log and follows it while the last line is on the screen; `o`
+  goes back to the end. The screens keep up to 16 MiB of job output, the oldest lines go first, and
+  the log file stays complete.
 
 ### Fixed
 
@@ -46,6 +52,9 @@ which change needs a major, minor or patch release, is described in
   drew its column and jobs again for every repeat, and `pipeline_resolved.stages`, the `stages`
   counter and the composition baseline repeated it. A baseline written by an earlier release still
   matches.
+- On the Log tab, an unfinished escape sequence in the output of a job no longer hides the lines after
+  it, a color left on no longer spreads to other lines, and a color sequence with more than 32
+  parameters no longer crashes the screen. Of the escape sequences, the tab keeps only colors.
 - On a narrow terminal, the line of keys at the bottom of a screen always ends with `? help` and
   `q quit`. Until now they were cut off when the line was too long.
 - `Esc` in a menu of the input form no longer submits the choice.

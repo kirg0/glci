@@ -437,26 +437,27 @@ func TestJobScreenScrolling(t *testing.T) {
 	s := jobFed(t, report.NoColor, 80, 10, jobShownEvent(jobFixture("build", 0)), jobLogEvent("build", log.String()))
 	s, _ = drive(t, s, keyO)
 	first := func() string { return jobBody(s, 80, 10)[0] }
-	if got := first(); got != "line 00" {
-		t.Fatalf("setup: first Log line = %q", got)
+	atEnd := func(why string) {
+		t.Helper()
+		body := jobBody(s, 80, 10)
+		if got := body[len(body)-1]; got != "line 29" {
+			t.Errorf("why: %s\nlast line = %q, want line 29", why, got)
+		}
 	}
+	atEnd("ADR-0473 D9: the Log tab opens at the end")
+	s, _ = drive(t, s, repeat(keyUp, 100)...)
 	s, _ = drive(t, s, keyDown, keyJ)
 	if got := first(); got != "line 02" {
 		t.Errorf("why: ADR-0285 D3: down/j scroll Log\nfirst line = %q, want line 02", got)
 	}
 	s, _ = drive(t, s, repeat(keyJ, 100)...)
-	body := jobBody(s, 80, 10)
-	if got := body[len(body)-1]; got != "line 29" {
-		t.Errorf("why: scrolling stops at the last line\nlast line = %q, want line 29", got)
-	}
+	atEnd("scrolling stops at the last line")
 	s, _ = drive(t, s, repeat(keyUp, 100)...)
 	if got := first(); got != "line 00" {
 		t.Errorf("why: scrolling stops at the first line\nfirst line = %q", got)
 	}
-	s, _ = drive(t, s, keyDown, keyRight, keyLeft)
-	if got := first(); got != "line 00" {
-		t.Errorf("why: a tab switch starts the body at the top\nfirst line = %q", got)
-	}
+	s, _ = drive(t, s, keyRight, keyLeft)
+	atEnd("ADR-0473 D9: coming back to the tab shows the end")
 }
 
 func TestJobScreenCursorFollowsInConfig(t *testing.T) {
@@ -561,14 +562,14 @@ func TestJobScreenKeys(t *testing.T) {
 	for _, b := range s.Keys() {
 		got = append(got, b.Keys()...)
 	}
-	want := []string{"left", "h", "right", "l", "o", "[", "]", "up", "k", "down", "j", "x"}
+	want := []string{"left", "h", "right", "l", "o", "[", "]", "up", "k", "down", "j", "x", "/", "n", "N", "E"}
 	slices.Sort(got)
 	slices.Sort(want)
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("why: ADR-0285 D3, D4: the keys of the screen\nkeys (-want +got):\n%s", diff)
 	}
-	if _, ok := any(s).(capturer); ok {
-		t.Error("why: Job has no text field, so q and tab stay global (SPEC §8.4)\nthe screen implements capturer")
+	if s.Capturing() {
+		t.Error("why: ADR-0473 D5: the screen captures the keyboard only while the search field is open\nCapturing() = true")
 	}
 	a := newApp(Options{})
 	if dup := duplicateKeys(a.globalKeys(), s.Keys()); len(dup) != 0 {

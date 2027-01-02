@@ -621,14 +621,14 @@ func TestRunScreenFooterInsideTheApp(t *testing.T) {
 
 func TestPendingKeysStayPendingOnRun(t *testing.T) {
 	t.Parallel()
-	for _, k := range []tea.KeyPressMsg{letter('r'), letter('R'), letter('/')} {
+	for _, k := range []tea.KeyPressMsg{letter('r'), letter('R')} {
 		t.Run(k.String(), func(t *testing.T) {
 			t.Parallel()
 			a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
 			a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
 			a, _ = send(t, a, k)
 			if want := `key "` + k.String() + `" is not implemented in this release`; a.notice != want {
-				t.Errorf("why: ADR-0324 D2 r, R and / stay pending on Run\nnotice = %q, want %q", a.notice, want)
+				t.Errorf("why: ADR-0324 D2, ADR-0473 D4: r and R stay pending on Run\nnotice = %q, want %q", a.notice, want)
 			}
 		})
 	}

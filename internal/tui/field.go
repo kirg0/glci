@@ -100,3 +100,24 @@ func (f field) view(editing bool, cursor lipgloss.Style) string {
 
 	return string(shown[:at]) + cursor.Render(under) + rest
 }
+
+func (f field) scrolled(room int) field {
+	if room <= 0 {
+		return f
+	}
+	used := 1
+	if f.cursor < len(f.value) {
+		used = lipgloss.Width(string(f.value[f.cursor]))
+	}
+	from := f.cursor
+	for from > 0 {
+		used += lipgloss.Width(string(f.value[from-1]))
+		if used > room {
+			break
+		}
+		from--
+	}
+	f.value, f.cursor = f.value[from:], f.cursor-from
+
+	return f
+}
