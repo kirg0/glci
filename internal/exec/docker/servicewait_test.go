@@ -116,7 +116,7 @@ func TestServiceWaitTimeoutWarnsAndTheJobContinues(t *testing.T) {
 	out := &syncBuffer{}
 	spec := waitSpec(t, out, []string{"HEALTHCHECK_TCP_PORT=9999"})
 	cleanupServices(t, c, spec)
-	name := ServiceContainerName(spec.Pipeline, spec.Job, 0)
+	name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0)
 
 	started := time.Now()
 	s, err := c.CreateJob(context.Background(), spec)
@@ -143,7 +143,7 @@ func TestServiceWaitTimeoutWarnsAndTheJobContinues(t *testing.T) {
 	if left := waitContainers(t, c, spec); len(left) != 0 {
 		t.Errorf("health check containers after the wait = %q, want none", left)
 	}
-	if !exists(t, c, ContainerName(spec.Pipeline, spec.Job)) {
+	if !exists(t, c, ContainerName(spec.Project, spec.Pipeline, spec.Job)) {
 		t.Errorf("the job container does not exist: the warning must not stop the job")
 	}
 }
@@ -156,7 +156,7 @@ func TestServiceWaitWarnsOnlyForTheServiceThatDoesNotListen(t *testing.T) {
 		[]string{"HEALTHCHECK_TCP_PORT=" + listenerPort},
 	)
 	cleanupServices(t, c, spec)
-	silent, noisy := ServiceContainerName(spec.Pipeline, spec.Job, 1), ServiceContainerName(spec.Pipeline, spec.Job, 0)
+	silent, noisy := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 1), ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0)
 
 	s, err := c.CreateJob(context.Background(), spec)
 	if err != nil {
@@ -181,7 +181,7 @@ func TestServiceWaitWithoutExposedPortsWarns(t *testing.T) {
 	out := &syncBuffer{}
 	spec := waitSpec(t, out, []string{"ZZZ_SVC=1"})
 	cleanupServices(t, c, spec)
-	name := ServiceContainerName(spec.Pipeline, spec.Job, 0)
+	name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0)
 
 	s, err := c.CreateJob(context.Background(), spec)
 	if err != nil {
@@ -222,9 +222,9 @@ func TestServiceWaitInvalidPortFailsTheJobAndLeavesNothing(t *testing.T) {
 	if !strings.Contains(err.Error(), want) {
 		t.Errorf("error = %q, want it to contain %q", err, want)
 	}
-	netName := ContainerName(spec.Pipeline, spec.Job)
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	for i := range spec.Services {
-		if name := ServiceContainerName(spec.Pipeline, spec.Job, i); exists(t, c, name) {
+		if name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, i); exists(t, c, name) {
 			t.Errorf("service container %s survived the failure", name)
 		}
 	}
@@ -278,8 +278,8 @@ func TestServiceWaitCancelStopsWithoutWarning(t *testing.T) {
 	if strings.Contains(got, "WARNING") {
 		t.Errorf("job log = %q, want no warning on cancel", got)
 	}
-	netName := ContainerName(spec.Pipeline, spec.Job)
-	if name := ServiceContainerName(spec.Pipeline, spec.Job, 0); exists(t, c, name) {
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
+	if name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0); exists(t, c, name) {
 		t.Errorf("service container %s survived the cancel", name)
 	}
 	if networkExists(t, c, netName) {

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -249,6 +251,26 @@ func zzzJob(mutate func(*model.ResolvedJob)) *model.ResolvedJob {
 	}
 
 	return rj
+}
+
+func TestContainerProjectTellsProjectsApart(t *testing.T) {
+	t.Parallel()
+
+	one, two := testfs.TempDir(t), testfs.TempDir(t)
+	if containerProject(one) == containerProject(two) {
+		t.Errorf("%s and %s have the same key %s", one, two, containerProject(one))
+	}
+	if got := runFake(t, jobSetup{rc: func(rc *jobRunContext) { rc.repo = one }}).jobs.created[0].Project; got != containerProject(one) {
+		t.Errorf("the container of a run in %s has project %q, want %q", one, got, containerProject(one))
+	}
+
+	link := filepath.Join(two, "link")
+	if err := os.Symlink(one, link); err != nil {
+		t.Skipf("symlinks are not available: %v", err)
+	}
+	if got, want := containerProject(link), containerProject(one); got != want {
+		t.Errorf("containerProject(link) = %s, want %s: a leftover is removed under any name of the directory", got, want)
+	}
 }
 
 func zzzContext(t *testing.T, out io.Writer, warn func(string)) jobRunContext {

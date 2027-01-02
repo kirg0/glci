@@ -45,7 +45,7 @@ func daemonPlatform(t *testing.T, c *Client) (own, other string) {
 func assertNoContainer(t *testing.T, c *Client, spec JobContainer) {
 	t.Helper()
 
-	name := ContainerName(spec.Pipeline, spec.Job)
+	name := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	if _, err := c.api.ContainerInspect(context.Background(), name, client.ContainerInspectOptions{}); err == nil {
 		removeContainer(t, c, name)
 		t.Errorf("container %s exists after a failed CreateJob", name)

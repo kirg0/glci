@@ -103,10 +103,10 @@ func cleanupServices(t *testing.T, c *Client, spec JobContainer) {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		for i := range spec.Services {
-			_, _ = c.api.ContainerRemove(ctx, ServiceContainerName(spec.Pipeline, spec.Job, i), client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
+			_, _ = c.api.ContainerRemove(ctx, ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, i), client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
 		}
-		_, _ = c.api.ContainerRemove(ctx, ContainerName(spec.Pipeline, spec.Job), client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
-		_, _ = c.api.NetworkRemove(ctx, ContainerName(spec.Pipeline, spec.Job), client.NetworkRemoveOptions{})
+		_, _ = c.api.ContainerRemove(ctx, ContainerName(spec.Project, spec.Pipeline, spec.Job), client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
+		_, _ = c.api.NetworkRemove(ctx, ContainerName(spec.Project, spec.Pipeline, spec.Job), client.NetworkRemoveOptions{})
 	})
 }
 
@@ -144,7 +144,7 @@ func TestServicesAreReachableByContainerName(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
-	netName := ContainerName(spec.Pipeline, spec.Job)
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	wantNames := []string{netName + "-svc-0", netName + "-svc-1"}
 	if diff := cmp.Diff(wantNames, s.ServiceNames()); diff != "" {
 		t.Errorf("ServiceNames (-want +got):\n%s", diff)
@@ -179,8 +179,8 @@ func TestServicesNetworkAndContainersShape(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close(ctx) })
 
-	netName := ContainerName(spec.Pipeline, spec.Job)
-	wantLabels := map[string]string{"io.glci.managed": "true", "io.glci.pipeline": spec.Pipeline, "io.glci.job": spec.Job}
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
+	wantLabels := map[string]string{"io.glci.managed": "true", "io.glci.project": spec.Project, "io.glci.pipeline": spec.Pipeline, "io.glci.job": spec.Job}
 
 	net, err := c.api.NetworkInspect(ctx, netName, client.NetworkInspectOptions{})
 	if err != nil {
@@ -246,7 +246,7 @@ func TestServicesFreeJobTouchesNoNetwork(t *testing.T) {
 	if s.NetworkName() != "" || len(s.ServiceNames()) != 0 {
 		t.Errorf("NetworkName = %q, ServiceNames = %q, want none", s.NetworkName(), s.ServiceNames())
 	}
-	name := ContainerName(spec.Pipeline, spec.Job)
+	name := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	if networkExists(t, c, name) {
 		t.Errorf("network %s exists for a job without services", name)
 	}
@@ -270,7 +270,7 @@ func TestServicesCloseRemovesEverythingAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateJob: %v", err)
 	}
-	names := append([]string{ContainerName(spec.Pipeline, spec.Job)}, s.ServiceNames()...)
+	names := append([]string{ContainerName(spec.Project, spec.Pipeline, spec.Job)}, s.ServiceNames()...)
 	for _, name := range names {
 		if !exists(t, c, name) {
 			t.Fatalf("container %s is missing before Close: the check below proves nothing", name)
@@ -290,7 +290,7 @@ func TestServicesCloseRemovesEverythingAndIsIdempotent(t *testing.T) {
 			t.Errorf("container %s survived Close", name)
 		}
 	}
-	if networkExists(t, c, ContainerName(spec.Pipeline, spec.Job)) {
+	if networkExists(t, c, ContainerName(spec.Project, spec.Pipeline, spec.Job)) {
 		t.Errorf("network survived Close")
 	}
 }
@@ -307,7 +307,7 @@ func TestServicesCloseKeepStopsAndLeavesTheNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateJob: %v", err)
 	}
-	names := append([]string{ContainerName(spec.Pipeline, spec.Job)}, s.ServiceNames()...)
+	names := append([]string{ContainerName(spec.Project, spec.Pipeline, spec.Job)}, s.ServiceNames()...)
 	for _, name := range names[1:] {
 		in, err := c.api.ContainerInspect(ctx, name, client.ContainerInspectOptions{})
 		if err != nil || !in.Container.State.Running {
@@ -382,9 +382,9 @@ func TestServicesFailuresAreTheEnvironmentsAndLeaveNothing(t *testing.T) {
 			if errors.Is(err, glexec.ErrJobFailed) {
 				t.Errorf("error = %v is the job's failure, want the environment's: code 3", err)
 			}
-			netName := ContainerName(spec.Pipeline, spec.Job)
+			netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 			for i := range spec.Services {
-				if name := ServiceContainerName(spec.Pipeline, spec.Job, i); exists(t, c, name) {
+				if name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, i); exists(t, c, name) {
 					t.Errorf("service container %s survived the failure (%s)", name, tc.why)
 				}
 			}
@@ -409,11 +409,43 @@ func TestServicesFailureTearsDownEvenWithKeep(t *testing.T) {
 		_ = s.Close(context.Background())
 		t.Fatal("CreateJob accepted a failing service")
 	}
-	if name := ServiceContainerName(spec.Pipeline, spec.Job, 0); exists(t, c, name) {
+	if name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0); exists(t, c, name) {
 		t.Errorf("service container %s was kept after a failed start: nothing was handed to the user", name)
 	}
-	if networkExists(t, c, ContainerName(spec.Pipeline, spec.Job)) {
+	if networkExists(t, c, ContainerName(spec.Project, spec.Pipeline, spec.Job)) {
 		t.Errorf("network was kept after a failed start")
+	}
+}
+
+func TestTheSameJobAndPipelineNumberInTwoProjects(t *testing.T) {
+	c := testClient(t)
+	serviceImages(t)
+	spec := serviceSpec(t, listenerImage)
+	other := spec
+	other.Project += "2"
+	other.Workspace = testfs.TempDir(t)
+	cleanupServices(t, c, spec)
+	cleanupServices(t, c, other)
+
+	running := make([]*Session, 0, 2)
+	for _, sp := range []JobContainer{spec, other} {
+		s, err := c.CreateJob(t.Context(), sp)
+		if err != nil {
+			t.Fatalf("CreateJob in project %s: %v", sp.Project, err)
+		}
+		t.Cleanup(func() { _ = s.Close(context.Background()) })
+		running = append(running, s)
+	}
+
+	const why = "every project counts its pipelines from 1: a run in one project must not remove the containers of another as its leftovers"
+	if !exists(t, c, running[0].ID()) {
+		t.Errorf("the job container of the first project is gone\nwhy: %s", why)
+	}
+	if name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, 0); !exists(t, c, name) {
+		t.Errorf("the service container %s of the first project is gone\nwhy: %s", name, why)
+	}
+	if name := ContainerName(spec.Project, spec.Pipeline, spec.Job); !networkExists(t, c, name) {
+		t.Errorf("the network %s of the first project is gone\nwhy: %s", name, why)
 	}
 }
 
@@ -424,9 +456,9 @@ func TestServicesLeftoversAreRemovedByLabelAndName(t *testing.T) {
 	cleanupServices(t, c, spec)
 	ctx := context.Background()
 
-	main := ContainerName(spec.Pipeline, spec.Job)
+	main := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	labels := func(pipeline, service string) []string {
-		out := []string{"--label", "io.glci.managed=true", "--label", "io.glci.pipeline=" + pipeline, "--label", "io.glci.job=" + spec.Job}
+		out := []string{"--label", "io.glci.managed=true", "--label", "io.glci.project=" + spec.Project, "--label", "io.glci.pipeline=" + pipeline, "--label", "io.glci.job=" + spec.Job}
 		if service != "" {
 			out = append(out, "--label", "io.glci.service="+service)
 		}
@@ -486,7 +518,7 @@ func TestServiceFreeJobRemovesLeftoversOfAKeptServiceRun(t *testing.T) {
 	if err := kept.Close(ctx); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	netName := ContainerName(spec.Pipeline, spec.Job)
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	leftovers := kept.ServiceNames()
 	for _, name := range leftovers {
 		if !exists(t, c, name) {
@@ -540,7 +572,7 @@ func TestServicesAreReachableByAutomaticAndExplicitAlias(t *testing.T) {
 		t.Fatalf("script: code = %d, err = %v, output:\n%s", code, err, out.String())
 	}
 
-	netName := ContainerName(spec.Pipeline, spec.Job)
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	in, err := c.api.ContainerInspect(context.Background(), netName+"-svc-0", client.ContainerInspectOptions{})
 	if err != nil {
 		t.Fatalf("inspect svc-0: %v", err)
@@ -570,7 +602,7 @@ func TestServiceWithOnlyTakenAliasesIsNotCreated(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
-	netName := ContainerName(spec.Pipeline, spec.Job)
+	netName := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	if diff := cmp.Diff([]string{netName + "-svc-0"}, s.ServiceNames()); diff != "" {
 		t.Errorf("ServiceNames (-want +got):\n%s", diff)
 	}
@@ -596,7 +628,7 @@ func TestServiceWithOnlyTakenAliasesIsNotCreated(t *testing.T) {
 func inspectService(t *testing.T, c *Client, spec JobContainer, i int) container.InspectResponse {
 	t.Helper()
 
-	in, err := c.api.ContainerInspect(context.Background(), ServiceContainerName(spec.Pipeline, spec.Job, i), client.ContainerInspectOptions{})
+	in, err := c.api.ContainerInspect(context.Background(), ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, i), client.ContainerInspectOptions{})
 	if err != nil {
 		t.Fatalf("inspect service %d: %v", i, err)
 	}

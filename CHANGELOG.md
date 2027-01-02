@@ -69,6 +69,9 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- `glci run` in two projects at the same time no longer removes the containers of the other project. It
+  happened when the pipeline number and the name of a job were the same in both. The hash at the end of
+  a container name is different now.
 - On a heavily loaded machine an answer of git that glci read late no longer counts as a failure of git.
   It could make `rules:exists` true for a file that is not in the commit.
 - Columns stay aligned when a job, a stage, a profile, a path or a value has wide characters, such as

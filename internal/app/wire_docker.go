@@ -32,6 +32,7 @@ type dockerJobs struct {
 
 func (d dockerJobs) CreateJob(ctx context.Context, run jobContainerRun) (jobSession, error) {
 	s, err := d.c.CreateJob(ctx, docker.JobContainer{
+		Project:            run.Project,
 		Pipeline:           run.Pipeline,
 		Job:                run.Job,
 		Image:              run.Spec.Image,

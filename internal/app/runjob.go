@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +19,7 @@ import (
 	"github.com/kirg0/glci/internal/errs"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/exec"
+	"github.com/kirg0/glci/internal/fsguard"
 	"github.com/kirg0/glci/internal/gitctx"
 	"github.com/kirg0/glci/internal/graph"
 	"github.com/kirg0/glci/internal/model"
@@ -827,7 +830,14 @@ type jobSession interface {
 	ReclaimWorkspace(ctx context.Context) error
 }
 
+func containerProject(root string) string {
+	sum := sha256.Sum256([]byte(fsguard.RealRoot(root)))
+
+	return hex.EncodeToString(sum[:4])
+}
+
 type jobContainerRun struct {
+	Project            string
 	Pipeline           string
 	Job                string
 	Spec               jobContainerSpec
@@ -922,6 +932,7 @@ func runJob(ctx context.Context, rc jobRunContext, rj *model.ResolvedJob, open o
 	}
 	createCtx, cancelCreate := context.WithTimeout(ctx, imagePullTimeout)
 	s, err := rt.CreateJob(createCtx, jobContainerRun{
+		Project:            containerProject(rc.repo),
 		Pipeline:           strconv.Itoa(rc.pipeline),
 		Job:                rj.Name,
 		Spec:               p.container,

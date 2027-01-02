@@ -39,6 +39,7 @@ func TestJobContainerCheckProjectDir(t *testing.T) {
 			t.Parallel()
 
 			spec := JobContainer{
+				Project:    "zzz-project",
 				Pipeline:   "zzz-pipeline",
 				Job:        "zzz-job",
 				Image:      "zzz-image",
@@ -113,6 +114,7 @@ func TestJobContainerCheckFileVars(t *testing.T) {
 				files = append(files, exec.FileVar{Name: n, Value: "v"})
 			}
 			spec := JobContainer{
+				Project:    "zzz-project",
 				Pipeline:   "zzz-pipeline",
 				Job:        "zzz-job",
 				Image:      "zzz-image",
@@ -168,6 +170,7 @@ func TestJobContainerCheckImageOptions(t *testing.T) {
 			t.Parallel()
 
 			spec := JobContainer{
+				Project:    "zzz-project",
 				Pipeline:   "zzz-pipeline",
 				Job:        "zzz-job",
 				Image:      "zzz-image",
@@ -213,6 +216,7 @@ func TestJobContainerCheckServiceImageOptions(t *testing.T) {
 			t.Parallel()
 
 			spec := JobContainer{
+				Project:    "zzz-project",
 				Pipeline:   "zzz-pipeline",
 				Job:        "zzz-job",
 				Image:      "zzz-image",

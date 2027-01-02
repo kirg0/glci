@@ -32,8 +32,8 @@ type ServiceContainer struct {
 	Aliases    []string
 }
 
-func ServiceContainerName(pipeline, job string, index int) string {
-	return ContainerName(pipeline, job) + "-svc-" + strconv.Itoa(index)
+func ServiceContainerName(project, pipeline, job string, index int) string {
+	return ContainerName(project, pipeline, job) + "-svc-" + strconv.Itoa(index)
 }
 
 type serviceNet struct {
@@ -70,7 +70,7 @@ func (c *Client) startServices(ctx context.Context, spec JobContainer, netName s
 		if len(aliases) == 0 {
 			continue
 		}
-		name := ServiceContainerName(spec.Pipeline, spec.Job, i)
+		name := ServiceContainerName(spec.Project, spec.Pipeline, spec.Job, i)
 		id, err := n.start(ctx, svc, name, i, spec.labels(), aliases)
 		if err == nil {
 			err = n.addProbe(ctx, id, name, i)
@@ -87,6 +87,7 @@ func (c *Client) startServices(ctx context.Context, spec JobContainer, netName s
 func (c *Client) removeLeftoverServices(ctx context.Context, spec JobContainer) error {
 	filters := make(client.Filters).Add("label",
 		LabelManaged+"=true",
+		LabelProject+"="+spec.Project,
 		LabelPipeline+"="+spec.Pipeline,
 		LabelJob+"="+spec.Job,
 		LabelService,

@@ -23,9 +23,10 @@ import (
 )
 
 const (
-	testImage  = "alpine:3"
-	testProj   = "/builds/proj"
-	testJobRaw = "test: unit/1"
+	testImage   = "alpine:3"
+	testProj    = "/builds/proj"
+	testJobRaw  = "test: unit/1"
+	testProject = "zzzproj"
 )
 
 var pipelineSeq atomic.Int64
@@ -79,6 +80,7 @@ func newSpec(t *testing.T, workspace string) JobContainer {
 	t.Helper()
 
 	return JobContainer{
+		Project:    testProject,
 		Pipeline:   uniquePipeline(),
 		Job:        testJobRaw,
 		Image:      testImage,
@@ -119,22 +121,25 @@ func TestContainerName(t *testing.T) {
 		job      string
 		want     string
 	}{
-		{name: "plain job", pipeline: "p1", job: "build", want: "glci-p1-" + exec.JobDirName("build")},
-		{name: "job with punctuation", pipeline: "p1", job: "test: unit/1", want: "glci-p1-" + exec.JobDirName("test: unit/1")},
+		{name: "plain job", pipeline: "p1", job: "build", want: "glci-p1-" + exec.JobContainerName("a1", "build")},
+		{name: "job with punctuation", pipeline: "p1", job: "test: unit/1", want: "glci-p1-" + exec.JobContainerName("a1", "test: unit/1")},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := ContainerName(tt.pipeline, tt.job); got != tt.want {
-				t.Errorf("ContainerName(%q, %q) = %q, want %q", tt.pipeline, tt.job, got, tt.want)
+			if got := ContainerName("a1", tt.pipeline, tt.job); got != tt.want {
+				t.Errorf("ContainerName(a1, %q, %q) = %q, want %q", tt.pipeline, tt.job, got, tt.want)
 			}
 		})
 	}
 
-	if a, b := ContainerName("p", "a b"), ContainerName("p", "a:b"); a == b {
+	if a, b := ContainerName("a1", "p", "a b"), ContainerName("a1", "p", "a:b"); a == b {
 		t.Errorf("distinct jobs share the container name %q", a)
+	}
+	if a, b := ContainerName("a1", "p", "build"), ContainerName("a2", "p", "build"); a == b {
+		t.Errorf("one job of two projects has the container name %q in both", a)
 	}
 }
 
@@ -145,7 +150,7 @@ func TestCreateJobNameAndLabels(t *testing.T) {
 	spec := newSpec(t, testfs.TempDir(t))
 	s := createJob(t, c, spec)
 
-	wantName := "glci-" + spec.Pipeline + "-" + exec.JobDirName(spec.Job)
+	wantName := "glci-" + spec.Pipeline + "-" + exec.JobContainerName(spec.Project, spec.Job)
 	if got := s.Name(); got != wantName {
 		t.Errorf("Session.Name() = %q, want %q", got, wantName)
 	}
@@ -161,6 +166,9 @@ func TestCreateJobNameAndLabels(t *testing.T) {
 	labels := res.Container.Config.Labels
 	if _, ok := labels["io.glci.managed"]; !ok {
 		t.Errorf("label io.glci.managed is missing: %v", labels)
+	}
+	if got := labels["io.glci.project"]; got != spec.Project {
+		t.Errorf("label io.glci.project = %q, want %q", got, spec.Project)
 	}
 	if got := labels["io.glci.pipeline"]; got != spec.Pipeline {
 		t.Errorf("label io.glci.pipeline = %q, want %q", got, spec.Pipeline)

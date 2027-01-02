@@ -39,7 +39,7 @@ func TestServicesPrivilegedAppliesToServicesOnly(t *testing.T) {
 					t.Errorf("service %d HostConfig.Privileged = %v, want %v (%s)", i, got, tc.privileged, tc.why)
 				}
 			}
-			main, err := c.api.ContainerInspect(ctx, ContainerName(spec.Pipeline, spec.Job), client.ContainerInspectOptions{})
+			main, err := c.api.ContainerInspect(ctx, ContainerName(spec.Project, spec.Pipeline, spec.Job), client.ContainerInspectOptions{})
 			if err != nil {
 				t.Fatalf("inspect main: %v", err)
 			}

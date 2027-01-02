@@ -26,6 +26,7 @@ import (
 
 const (
 	LabelManaged  = "io.glci.managed"
+	LabelProject  = "io.glci.project"
 	LabelPipeline = "io.glci.pipeline"
 	LabelJob      = "io.glci.job"
 	LabelService  = "io.glci.service"
@@ -39,11 +40,15 @@ const (
 	waitRetryPause = time.Second
 )
 
-func ContainerName(pipeline, job string) string {
-	return "glci-" + pipeline + "-" + exec.JobDirName(job)
+// ContainerName hashes the project in: every project counts its pipelines from 1, and a container with
+// the name of a new job is removed as its leftover, running or not. A service is reachable by its
+// container name, so a longer one would pass the 63 characters of a DNS label sooner.
+func ContainerName(project, pipeline, job string) string {
+	return "glci-" + pipeline + "-" + exec.JobContainerName(project, job)
 }
 
 type JobContainer struct {
+	Project            string
 	Pipeline           string
 	Job                string
 	Image              string
@@ -64,11 +69,14 @@ type JobContainer struct {
 }
 
 func (spec JobContainer) labels() map[string]string {
-	return map[string]string{LabelManaged: "true", LabelPipeline: spec.Pipeline, LabelJob: spec.Job}
+	return map[string]string{LabelManaged: "true", LabelProject: spec.Project, LabelPipeline: spec.Pipeline, LabelJob: spec.Job}
 }
 
 func (spec JobContainer) check(shell exec.Shell) error {
 	var errs []error
+	if spec.Project == "" {
+		errs = append(errs, errors.New("project is empty"))
+	}
 	if spec.Pipeline == "" {
 		errs = append(errs, errors.New("pipeline is empty"))
 	}
@@ -235,7 +243,7 @@ func (c *Client) createJob(ctx context.Context, spec JobContainer, warn *warning
 	}
 	waiter := c.prepareServiceWait(ctx, spec, info.OSType, info.Architecture, warn)
 
-	name := ContainerName(spec.Pipeline, spec.Job)
+	name := ContainerName(spec.Project, spec.Pipeline, spec.Job)
 	if err := c.removeLeftovers(ctx, spec, name); err != nil {
 		return nil, err
 	}

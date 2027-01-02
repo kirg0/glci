@@ -88,7 +88,15 @@ const (
 const cloneDoneMarker = "glci-clone-done"
 
 func JobDirName(job string) string {
-	sum := sha256.Sum256([]byte(job))
+	return slugAndHash(job, job)
+}
+
+func JobContainerName(project, job string) string {
+	return slugAndHash(job, project+"\x00"+job)
+}
+
+func slugAndHash(job, hashed string) string {
+	sum := sha256.Sum256([]byte(hashed))
 	return jobSlug(job) + "-" + hex.EncodeToString(sum[:jobHashSize])
 }
 
