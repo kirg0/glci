@@ -29,6 +29,13 @@ func (e *StatusError) Error() string {
 	return msg
 }
 
+// A grandchild holding the pipes would keep Wait forever. After a normal exit the limit is long: on a loaded machine glci itself
+// reads the pipes late, and a short one turns an answer of git into an error. After a cancellation the budget of SPEC §25.1 is 2 s
+const (
+	exitWait   = 10 * time.Second
+	cancelWait = time.Second
+)
+
 type CLI struct {
 	Binary string
 }
@@ -39,8 +46,7 @@ func (c CLI) Run(ctx context.Context, dir string, args ...string) (string, error
 		binary = "git"
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
-	// A grandchild holding the pipes would keep Wait past the kill: the budget of SPEC §25.1 is 2 s
-	cmd.WaitDelay = time.Second
+	cmd.WaitDelay = exitWait
 	cmd.Dir = dir
 	cmd.Env = gitEnv(os.Environ())
 	cmd.Stdin = nil
@@ -48,7 +54,19 @@ func (c CLI) Run(ctx context.Context, dir string, args ...string) (string, error
 	cmd.Stdout = &out
 	cmd.Stderr = &fail
 
-	err := cmd.Run()
+	done := make(chan error, 1)
+	go func() { done <- cmd.Run() }()
+	var err error
+	select {
+	case err = <-done:
+	case <-ctx.Done():
+		// The buffers still belong to the command if it is not done by then
+		select {
+		case err = <-done:
+		case <-time.After(cancelWait):
+			return "", fmt.Errorf("%s %s: %w", binary, strings.Join(args, " "), ctx.Err())
+		}
+	}
 	if err == nil {
 		return out.String(), nil
 	}

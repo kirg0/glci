@@ -80,15 +80,14 @@ func TestJobAndWorkflowExistsReadTheCommit(t *testing.T) {
 						have = in.Created
 					}
 				}
-				if have != s.want {
-					t.Errorf("job included / pipeline created = %v, want %v", have, s.want)
-				}
-
 				var reasons []string
 				for _, ev := range decision.Evaluations {
 					for _, c := range ev.Clauses {
 						reasons = append(reasons, c.Reason)
 					}
+				}
+				if have != s.want {
+					t.Errorf("job included / pipeline created = %v, want %v; reasons %q", have, s.want, reasons)
 				}
 				if s.reasonHas != "" && !f.workflow && !strings.Contains(strings.Join(reasons, "\n"), s.reasonHas) {
 					t.Errorf("reasons = %q, want one holding %q", reasons, s.reasonHas)

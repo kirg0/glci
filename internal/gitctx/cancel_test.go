@@ -74,3 +74,35 @@ func TestCLIRunUnderACancelledContextReturnsAtOnce(t *testing.T) {
 		t.Errorf("why: a cancelled context starts no process to wait for\nRun returned after %v", elapsed)
 	}
 }
+
+// git answers and exits at once, and its background sleep keeps the pipes open
+func holdingGit(seconds string) []string {
+	return []string{"-c", "alias.zzz-hold=!sleep " + seconds + " & echo answer", "zzz-hold"}
+}
+
+func TestCLIRunWaitsForTheOutputOfAGitThatHasExited(t *testing.T) {
+	t.Parallel()
+	skipWithoutGit(t)
+
+	out, err := gitctx.CLI{}.Run(context.Background(), os.TempDir(), holdingGit("2")...)
+	if err != nil || out != "answer\n" {
+		t.Errorf("why: ADR-0343, a stalled machine reads the pipes late, and an error here turns rules:exists true\nRun = %q, %v; want %q, nil", out, err, "answer\n")
+	}
+}
+
+func TestCLIRunCanceledWhileThePipesAreHeld(t *testing.T) {
+	t.Parallel()
+	skipWithoutGit(t)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	time.AfterFunc(time.Second, cancel)
+	started := time.Now()
+	_, err := gitctx.CLI{}.Run(ctx, os.TempDir(), holdingGit("8")...)
+	if elapsed := time.Since(started); elapsed > 5*time.Second {
+		t.Errorf("why: SPEC §25.1 reaction to Ctrl-C is within 2 s\nRun returned after %v", elapsed)
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want one wrapping context.Canceled", err)
+	}
+}

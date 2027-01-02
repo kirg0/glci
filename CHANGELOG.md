@@ -59,6 +59,8 @@ which change needs a major, minor or patch release, is described in
 
 ### Fixed
 
+- On a heavily loaded machine an answer of git that glci read late no longer counts as a failure of git.
+  It could make `rules:exists` true for a file that is not in the commit.
 - Columns stay aligned when a job, a stage, a profile, a path or a value has wide characters, such as
   Chinese or emoji: in `glci list`, `vars`, `matrix`, `diff`, `profiles list` and `includes list`, in
   `--explain` and on the screens.
