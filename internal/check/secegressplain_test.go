@@ -37,8 +37,8 @@ func TestSecEgressRefusesPlainHTTPToAHostThatIsNotLoopback(t *testing.T) {
 		{
 			name: "http to a listed host", why: "docs/adr/0372 D4: a listed host does not make plain http carry a secret",
 			egress: []config.SecretEgress{plainFake}, allow: allow, status: check.StatusFail,
-			detail:    "1 secret destination over plain http: ZZZ_A → gitlab.zzz.invalid (plain http)",
-			longHas:   []string{"gitlab.token_secret: ZZZ_A → gitlab.zzz.invalid (plain http)", switchHint},
+			detail:    "1 secret destination over plain http: ZZZ_A -> gitlab.zzz.invalid (plain http)",
+			longHas:   []string{"gitlab.token_secret: ZZZ_A -> gitlab.zzz.invalid (plain http)", switchHint},
 			longLacks: []string{listHint},
 		},
 		{
@@ -76,19 +76,19 @@ func TestSecEgressRefusesPlainHTTPToAHostThatIsNotLoopback(t *testing.T) {
 			name: "http to a private literal", why: "docs/adr/0372 D4: only loopback is the exception, a private address is not",
 			egress: []config.SecretEgress{destination("ZZZ_A", "http://10.0.0.5", "10.0.0.5", "gitlab.token_secret")},
 			allow:  map[string][]string{"ZZZ_A": {"10.0.0.5"}}, status: check.StatusFail,
-			detail: "1 secret destination over plain http: ZZZ_A → 10.0.0.5 (plain http)",
+			detail: "1 secret destination over plain http: ZZZ_A -> 10.0.0.5 (plain http)",
 		},
 		{
 			name: "http to a host that is not listed", why: "an unlisted host is named as unlisted, whatever the scheme",
 			egress: []config.SecretEgress{plainUnlisted}, allow: allow, status: check.StatusFail,
-			detail:    "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_C → other.zzz.invalid",
+			detail:    "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_C -> other.zzz.invalid",
 			longHas:   []string{listHint},
 			longLacks: []string{switchHint, "(plain http)"},
 		},
 		{
 			name: "the plain one leads, an unlisted and a secure one follow", why: "the breaking element goes first; the secure listed one stays out",
 			egress: []config.SecretEgress{plainFake, plainUnlisted, secureFake}, allow: allow, status: check.StatusFail,
-			detail:    "2 secret destinations outside allow_secret_hosts of local.yml or over plain http: ZZZ_A → gitlab.zzz.invalid (plain http), ZZZ_C → other.zzz.invalid",
+			detail:    "2 secret destinations outside allow_secret_hosts of local.yml or over plain http: ZZZ_A -> gitlab.zzz.invalid (plain http), ZZZ_C -> other.zzz.invalid",
 			longHas:   []string{switchHint, listHint},
 			longLacks: []string{"ZZZ_B"},
 		},

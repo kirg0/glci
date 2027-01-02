@@ -7,7 +7,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -838,7 +837,7 @@ func (s inputScreen) row(r inputRow, focused bool) string {
 func (s inputScreen) choiceLines(r inputRow, focused bool) []string {
 	width := 0
 	for _, c := range r.choices {
-		width = max(width, utf8.RuneCountInString(c.label))
+		width = max(width, lipgloss.Width(c.label))
 	}
 	lines := make([]string, 0, len(r.choices)+2)
 	for j, c := range r.choices {
@@ -846,7 +845,7 @@ func (s inputScreen) choiceLines(r inputRow, focused bool) []string {
 		if j == r.picked {
 			mark = "(x) "
 		}
-		lines = append(lines, "      "+mark+c.label+strings.Repeat(" ", width-utf8.RuneCountInString(c.label))+"  "+s.theme.faint.Render(c.hint))
+		lines = append(lines, "      "+mark+c.label+strings.Repeat(" ", width-lipgloss.Width(c.label))+"  "+s.theme.faint.Render(c.hint))
 		if j != r.picked {
 			continue
 		}

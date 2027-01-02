@@ -245,7 +245,7 @@ func resolveColumn(ctx context.Context, command, kind string, pr ProfileResult, 
 		return ListResult{LintResult: lint}, runErr
 	}
 	resolved, err := profileRun(ctx, command, pr.State, &lint, hook, em)
-	if traceErr := lint.traced(pr.State, lint.variables.opts.Explain); err == nil {
+	if traceErr := lint.traced(pr.State, lint.variables.opts); err == nil {
 		err = traceErr
 	}
 	if err == nil && resolved != nil {

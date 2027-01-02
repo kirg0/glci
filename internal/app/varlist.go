@@ -61,7 +61,7 @@ func presenceNote(predef vars.Result) (errs.Error, bool) {
 	source, _ := predef.Lookup("CI_PIPELINE_SOURCE")
 
 	return errs.New("", errs.Position{}, fmt.Sprintf(
-		"the presence of predefined variables is not measured for source %q: the %s column of SPEC §11.4 stands in, so which of them are defined is approximate",
+		"the presence of predefined variables is not measured for source %q: the list for %s pipelines stands in, so which of them are defined is approximate",
 		source.Value, predef.Column)), true
 }
 

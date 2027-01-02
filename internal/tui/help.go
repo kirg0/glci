@@ -3,7 +3,6 @@ package tui
 import (
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/lipgloss/v2"
@@ -54,7 +53,7 @@ func (a app) helpLines() []string {
 	width := 0
 	for _, s := range sections {
 		for _, e := range s.entries {
-			width = max(width, utf8.RuneCountInString(e.label))
+			width = max(width, lipgloss.Width(e.label))
 		}
 	}
 	var lines []string
@@ -64,7 +63,7 @@ func (a app) helpLines() []string {
 		}
 		lines = append(lines, a.theme.heading.Render(s.title))
 		for _, e := range s.entries {
-			pad := strings.Repeat(" ", width-utf8.RuneCountInString(e.label))
+			pad := strings.Repeat(" ", width-lipgloss.Width(e.label))
 			lines = append(lines, e.label+pad+"  "+e.help)
 		}
 	}

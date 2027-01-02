@@ -57,9 +57,9 @@ func runDump(cmd *cobra.Command, _ []string) (err error) {
 	if err != nil {
 		return err
 	}
-	explain, err := cmd.Flags().GetBool("explain")
+	explain, explainStyle, err := explainFlag(cmd)
 	if err != nil {
-		return UsageError{Msg: err.Error()}
+		return err
 	}
 	gitlabVersion, err := cmd.Flags().GetString("gitlab-version")
 	if err != nil {
@@ -95,6 +95,7 @@ func runDump(cmd *cobra.Command, _ []string) (err error) {
 			AllowUnknownKeys: allowUnknown,
 			AsTemplate:       asTemplate,
 			Explain:          explain,
+			ExplainStyle:     explainStyle,
 			Vars:             variables.Vars,
 			VarFiles:         variables.VarFiles,
 			NoGit:            variables.NoGit,

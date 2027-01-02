@@ -316,12 +316,12 @@ func runSecEgress(_ context.Context, e *Env) Result {
 		default:
 			unlisted = true
 		}
-		short = append(short, eg.Secret+" → "+dest)
-		long = append(long, eg.Key+": "+eg.Secret+" → "+dest)
+		short = append(short, eg.Secret+" -> "+dest)
+		long = append(long, eg.Key+": "+eg.Secret+" -> "+dest)
 		if eg.Host == "" {
 			dest = "unknown host"
 		}
-		refused = append(refused, refusedEgress{SecretEgress: eg, label: eg.Secret + " → " + dest})
+		refused = append(refused, refusedEgress{SecretEgress: eg, label: eg.Secret + " -> " + dest})
 	}
 	if len(short) == 0 {
 		pass := "every one of " + count(len(sec.Egress), "secret destination") + " is in allow_secret_hosts of local.yml"
@@ -429,7 +429,7 @@ func egressChoice(field string, pair refusedEgress, refused []refusedEgress) Fix
 	return Fix{
 		Kind:  FixPromptChoice,
 		Field: field,
-		Label: pair.Secret + " → " + pair.Host,
+		Label: pair.Secret + " -> " + pair.Host,
 		Hint:  shortList(keys) + " of " + config.ConfigFileName + " sends it to " + strings.Join(origins, ", "),
 		Store: StoreSession,
 		Choices: []Choice{

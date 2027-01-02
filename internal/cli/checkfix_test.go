@@ -367,7 +367,7 @@ func TestCheckFixesOfAnUnknownHostCarryNothingOfTheAddress(t *testing.T) {
 			}
 		}
 	}
-	if diff := cmp.Diff([]string{"CORP_TOKEN → unknown host"}, labels); diff != "" {
+	if diff := cmp.Diff([]string{"CORP_TOKEN -> unknown host"}, labels); diff != "" {
 		t.Errorf("labels of the fixes (-want +got):\n%s", diff)
 	}
 }

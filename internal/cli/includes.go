@@ -6,7 +6,6 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -166,16 +165,18 @@ func runIncludes(cmd *cobra.Command, view includesView, run includesCommand, wri
 }
 
 func writeIncludeTable(w io.Writer, entries []app.IncludeEntry) {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(tw, "INCLUDE\tSTRATEGY\tSTATUS\tCACHED")
+	rows := [][]string{{"INCLUDE", "STRATEGY", "STATUS", "CACHED"}}
 	for _, e := range entries {
 		status := e.Status
 		if e.Failed() {
 			status += ": " + e.Detail
 		}
-		_, _ = fmt.Fprintf(tw, "%s%s %s\t%s\t%s\t%s\n", strings.Repeat("  ", e.Depth-1), e.Form, report.EscapeControl(e.Addr), orDash(e.Strategy), report.EscapeControl(status), orDash(e.Cached))
+		include := strings.Repeat("  ", e.Depth-1) + e.Form + " " + report.EscapeControl(e.Addr)
+		rows = append(rows, []string{include, orDash(e.Strategy), report.EscapeControl(status), orDash(e.Cached)})
 	}
-	_ = tw.Flush()
+	for _, line := range report.Columns(rows) {
+		_, _ = fmt.Fprintln(w, line)
+	}
 }
 
 func orDash(s string) string {

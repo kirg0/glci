@@ -935,7 +935,7 @@
       - {ref: "zzz.example/a:1", state: helper, helper: zzz-helper}
   want:
     status: pass
-    detail: "1 registry reachable: zzz.example (credentials held by credential helper zzz-helper, not run by read-only commands (SPEC §24.2))"
+    detail: "1 registry reachable: zzz.example (credentials held by credential helper zzz-helper, not run by read-only commands)"
     resources: ["registry:zzz.example"]
     calls:
       logins: ["zzz.example/a:1"]

@@ -125,9 +125,9 @@ func resolveOptions(cmd *cobra.Command) (app.LintOptions, error) {
 	if err != nil {
 		return app.LintOptions{}, err
 	}
-	explain, err := cmd.Flags().GetBool("explain")
+	explain, explainStyle, err := explainFlag(cmd)
 	if err != nil {
-		return app.LintOptions{}, UsageError{Msg: err.Error()}
+		return app.LintOptions{}, err
 	}
 	gitlabVersion, err := cmd.Flags().GetString("gitlab-version")
 	if err != nil {
@@ -154,6 +154,7 @@ func resolveOptions(cmd *cobra.Command) (app.LintOptions, error) {
 		AllowUnknownKeys: allowUnknown,
 		AsTemplate:       asTemplate,
 		Explain:          explain,
+		ExplainStyle:     explainStyle,
 		Vars:             variables.Vars,
 		VarFiles:         variables.VarFiles,
 		NoGit:            variables.NoGit,

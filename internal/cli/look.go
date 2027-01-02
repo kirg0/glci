@@ -55,6 +55,17 @@ func lookOf(cmd *cobra.Command, form string, out io.Writer) (look, error) {
 	return look{style: report.Symbols, depth: report.DetectColor(getenv, isTerminal(out))}, nil
 }
 
+// The trace goes to stderr under every --output, so stderr decides its style
+func explainFlag(cmd *cobra.Command) (bool, report.Style, error) {
+	explain, err := cmd.Flags().GetBool("explain")
+	if err != nil {
+		return false, report.Symbols, UsageError{Msg: err.Error()}
+	}
+	l, err := lookOf(cmd, "plain", cmd.ErrOrStderr())
+
+	return explain, l.style, err
+}
+
 func withoutNoColor(getenv func(string) string) func(string) string {
 	return func(key string) string {
 		if key == "NO_COLOR" {

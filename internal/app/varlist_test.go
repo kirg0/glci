@@ -325,13 +325,13 @@ func TestListVariablesSaysWhenThePresenceOfItsSourceIsNotMeasured(t *testing.T) 
 		{
 			name:   "container_registry_push",
 			source: "container_registry_push",
-			note:   `the presence of predefined variables is not measured for source "container_registry_push": the push column of SPEC §11.4 stands in, so which of them are defined is approximate`,
+			note:   `the presence of predefined variables is not measured for source "container_registry_push": the list for push pipelines stands in, so which of them are defined is approximate`,
 		},
 		{
 			name:   "pipeline on a tag",
 			source: "pipeline",
 			tag:    true,
-			note:   `the presence of predefined variables is not measured for source "pipeline": the tag column of SPEC §11.4 stands in, so which of them are defined is approximate`,
+			note:   `the presence of predefined variables is not measured for source "pipeline": the list for tag pipelines stands in, so which of them are defined is approximate`,
 		},
 	}
 
@@ -443,7 +443,7 @@ func TestListVariablesStatesWhyAPredefinedIsNotDefined(t *testing.T) {
 	checkRows(t, listedRows(t, rec), map[string]listedRow{
 		"CI_COMMIT_TAG": {
 			Level: "predefined", Source: "profile", Origin: "profile default",
-			Reason: "not defined in a push pipeline while rules are evaluated (SPEC §11.4)",
+			Reason: "not defined in a push pipeline while rules are evaluated",
 		},
 		"CI_COMMIT_SHA": {
 			Defined: true, Level: "predefined", Source: "unknown", Origin: "unknown",

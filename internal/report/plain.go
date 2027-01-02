@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"text/tabwriter"
 
 	"github.com/kirg0/glci/internal/events"
 )
@@ -245,7 +244,7 @@ func (p *Plain) listing(r events.PipelineResolved) {
 
 		return
 	}
-	tw := tabwriter.NewWriter(p.out, 0, 8, 2, ' ', 0)
+	rows := make([][]string, 0, len(r.Jobs))
 	for _, j := range r.Jobs {
 		if !j.Included {
 			continue
@@ -254,9 +253,11 @@ func (p *Plain) listing(r events.PipelineResolved) {
 		if len(j.Needs) > 0 {
 			needs = strings.Join(j.Needs, ",")
 		}
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", EscapeControl(j.Stage), EscapeControl(j.Name), EscapeControl(j.When), EscapeControl(needs))
+		rows = append(rows, []string{EscapeControl(j.Stage), EscapeControl(j.Name), EscapeControl(j.When), EscapeControl(needs)})
 	}
-	_ = tw.Flush()
+	for _, line := range Columns(rows) {
+		p.write(p.out, line)
+	}
 }
 
 // No error: the stream that would carry it is the one that failed

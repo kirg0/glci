@@ -1175,10 +1175,10 @@ The public API is what other tools build on:
 - the release archives and checksum file names, the image name and its tags, the platforms.
 
 Not part of the API: output meant for people (`plain`, `pretty`, the terminal view, `--explain`,
-`--help`), the free-text fields of events (`detail`, `long`, `message`, `hint`, the labels of
-`fixes`), error texts, the content of what `glci graph` draws, anything under `.glci/` beyond the
-files named above (caches and work directories may be reset by a new version), timings, memory
-use, binary size and the Go packages of the module.
+`--help`), the free-text fields of events (`detail`, `long`, `message`, `hint`, the `reason` of
+`variable_listed`, the labels of `fixes`), error texts, the content of what `glci graph` draws,
+anything under `.glci/` beyond the files named above (caches and work directories may be reset
+by a new version), timings, memory use, binary size and the Go packages of the module.
 
 The agent skill in `skills/glci` and the Claude Code plugin that ships it are documentation,
 like the README: any release may change their text. The skill name `glci`, its path

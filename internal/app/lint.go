@@ -39,6 +39,7 @@ type LintOptions struct {
 	// Nil leaves the mode to template.as_template of the configuration
 	AsTemplate      *bool
 	Explain         bool
+	ExplainStyle    report.Style
 	Vars            []vars.Var
 	VarFiles        []string
 	NoGit           bool
@@ -359,7 +360,7 @@ func resolveRun(
 		return res, canceled(ctx, em, nil)
 	}
 
-	if err := res.traced(st, opts.Explain); err != nil {
+	if err := res.traced(st, opts); err != nil {
 		return res, err
 	}
 
@@ -369,12 +370,12 @@ func resolveRun(
 	return res, nil
 }
 
-func (r *LintResult) traced(st *resolve.State, explain bool) error {
+func (r *LintResult) traced(st *resolve.State, opts LintOptions) error {
 	if st.Tree == nil {
 		return nil
 	}
-	r.trace = &report.Trace{File: st.File, Doc: st.Body(), Prov: st.Prov, Workflow: st.Workflow}
-	if !explain {
+	r.trace = &report.Trace{File: st.File, Doc: st.Body(), Prov: st.Prov, Workflow: st.Workflow, Style: opts.ExplainStyle}
+	if !opts.Explain {
 		return nil
 	}
 	text, err := r.trace.Explain()

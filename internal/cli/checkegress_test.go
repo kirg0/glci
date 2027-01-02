@@ -48,7 +48,7 @@ func TestCheckSecEgressFollowsTheAllowlistOfLocalYml(t *testing.T) {
 			why:    "SPEC §24.4: without an allowlist every destination is outside it",
 			code:   4,
 			want:   "fail",
-			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN → gitlab.corp",
+			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN -> gitlab.corp",
 		},
 		{
 			name:   "host not allowed under --non-interactive",
@@ -57,7 +57,7 @@ func TestCheckSecEgressFollowsTheAllowlistOfLocalYml(t *testing.T) {
 			extra:  []string{"--non-interactive"},
 			code:   4,
 			want:   "fail",
-			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN → gitlab.corp",
+			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN -> gitlab.corp",
 		},
 		{
 			name:   "host not allowed, interactive",
@@ -65,7 +65,7 @@ func TestCheckSecEgressFollowsTheAllowlistOfLocalYml(t *testing.T) {
 			local:  "allow_secret_hosts:\n  CORP_TOKEN: [other.corp]\n",
 			code:   4,
 			want:   "fail",
-			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN → gitlab.corp",
+			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN -> gitlab.corp",
 		},
 		{
 			name:   "allowed host, git not asked",
@@ -74,7 +74,7 @@ func TestCheckSecEgressFollowsTheAllowlistOfLocalYml(t *testing.T) {
 			noGit:  true,
 			code:   4,
 			want:   "fail",
-			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN → gitlab.corp",
+			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN -> gitlab.corp",
 		},
 		{
 			name:   "--skip-checks sec.egress",

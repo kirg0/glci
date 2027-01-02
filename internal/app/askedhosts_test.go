@@ -30,7 +30,7 @@ func TestAskedHostCoversItsPortsAndNoOtherHost(t *testing.T) {
 		{
 			name: "control: nothing allowed", why: "both addresses of the host are outside the list",
 			config: gitlab + port + names, status: check.StatusFail,
-			detail: "2 secret destinations outside allow_secret_hosts of local.yml: CORP_TOKEN → gitlab.corp, CORP_TOKEN → gitlab.corp",
+			detail: "2 secret destinations outside allow_secret_hosts of local.yml: CORP_TOKEN -> gitlab.corp, CORP_TOKEN -> gitlab.corp",
 		},
 		{
 			name: "another port of the allowed host", why: "ADR-0459: a consent is as wide as an entry of local.yml, a host without a port",
@@ -46,7 +46,7 @@ func TestAskedHostCoversItsPortsAndNoOtherHost(t *testing.T) {
 		{
 			name: "another host", why: "ADR-0459: the consent is for one host",
 			config: gitlab + port + other + names, asked: allowed, status: check.StatusFail,
-			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN → other.corp",
+			detail: "1 secret destination outside allow_secret_hosts of local.yml: CORP_TOKEN -> other.corp",
 		},
 	}
 	for _, tc := range tests {

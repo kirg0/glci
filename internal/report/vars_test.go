@@ -69,14 +69,14 @@ func TestPlainRendersTheVariables(t *testing.T) {
 				defined("NONE", "v", "global", ""),
 				defined("FILE", "v", "--var-file", "ci.env"),
 				{Name: "PREDEF", Value: "", Defined: true, Level: "predefined", Source: "unknown", Origin: "unknown", Reason: "--no-git was given, so git was not asked"},
-				{Name: "GONE", Level: "predefined", Source: "profile", Origin: "profile default", Reason: "not defined in a push pipeline while rules are evaluated (SPEC §11.4)"},
+				{Name: "GONE", Level: "predefined", Source: "profile", Origin: "profile default", Reason: "not defined in a push pipeline while rules are evaluated"},
 				{Name: "BARE", Level: "predefined", Source: "job", Origin: "job"},
 			},
 			want: "SAME    v              --var\n" +
 				"NONE    v              global\n" +
 				"FILE    v              --var-file (ci.env)\n" +
 				"PREDEF  \"\"             predefined (unknown): --no-git was given, so git was not asked\n" +
-				"GONE    <not defined>  profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)\n" +
+				"GONE    <not defined>  profile default: not defined in a push pipeline while rules are evaluated\n" +
 				"BARE    <not defined>  job\n" +
 				"glci: success, variables 6\n",
 		},

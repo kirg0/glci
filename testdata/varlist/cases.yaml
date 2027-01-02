@@ -61,7 +61,7 @@
   lines:
     - 'CI  true  predefined (constant)'
     - 'CI_COMMIT_SHA  ""  predefined (unknown): --no-git was given, so git was not asked'
-    - 'CI_COMMIT_TAG  <not defined>  profile default: not defined in a push pipeline while rules are evaluated (SPEC §11.4)'
+    - 'CI_COMMIT_TAG  <not defined>  profile default: not defined in a push pipeline while rules are evaluated'
     - 'EMPTY  ""  global (.gitlab-ci.yml)'
     - 'FROM_FILE  file-value  --var-file (ci.env)'
     - 'FROM_FLAG  flag-value  --var'
@@ -83,7 +83,7 @@
       level: predefined
       source: profile
       origin: profile default
-      reason: not defined in a push pipeline while rules are evaluated (SPEC §11.4)
+      reason: not defined in a push pipeline while rules are evaluated
   why: >
     every value form of ADR-0228 D4 - quoted empty, quoted for edge spaces and a
     line break, a value past the 40-character column that overflows instead of
@@ -101,7 +101,7 @@
   stderr: |
     glci: CI_DEFAULT_BRANCH could not be determined, assuming main
     hint: set default_branch in .glci/local.yml
-    glci: the presence of predefined variables is not measured for source "container_registry_push": the push column of SPEC §11.4 stands in, so which of them are defined is approximate
+    glci: the presence of predefined variables is not measured for source "container_registry_push": the list for push pipelines stands in, so which of them are defined is approximate
   warnings: 2
   errors:
     - {code: "", at: ""}

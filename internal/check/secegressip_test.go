@@ -18,7 +18,7 @@ func TestSecEgressOffersAnIPLiteralAndNoOtherOddHost(t *testing.T) {
 		return egressChoice("CORP_TOKEN", host, "gitlab.token_secret of config.yml sends it to "+origin)
 	}
 	manual := func(host string) check.Fix {
-		return egressManual("gitlab.token_secret", "CORP_TOKEN → "+host, odd, check.StoreLocal)
+		return egressManual("gitlab.token_secret", "CORP_TOKEN -> "+host, odd, check.StoreLocal)
 	}
 
 	tests := []struct {

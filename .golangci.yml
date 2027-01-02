@@ -174,8 +174,18 @@ linters:
               desc: the TUI stack is isolated in internal/tui (ARCHITECTURE §12.1)
             - pkg: github.com/charmbracelet/colorprofile
               desc: the TUI stack is isolated in internal/tui (ARCHITECTURE §12.1)
+
+        cell-width-in-tui-and-report:
+          list-mode: lax
+          files:
+            - "!**/internal/tui/**"
+            - "!**/internal/report/**"
+            - "!**/tools/**"
+          deny:
             - pkg: github.com/charmbracelet/x/ansi
-              desc: the TUI stack is isolated in internal/tui (ARCHITECTURE §12.1)
+              desc: text width is measured in internal/tui and internal/report; print a table with report.Columns (ARCHITECTURE §3)
+            - pkg: text/tabwriter
+              desc: it counts runes, not terminal cells; print a table with report.Columns (ARCHITECTURE §3)
 
         # The SDK sits behind the `docker` build tag (ADR-0057): one importer
         # is what keeps a build without the tag free of it and a change of SDK

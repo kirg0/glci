@@ -26,8 +26,8 @@ How to read it:
   the process. An `error` line is not a verdict: notes and warnings come as `error` too.
 - Skip any event, field or enumerated value you do not know. Minor releases add them.
 - A field marked "absent when ..." is left out of `data`, never written as `null`.
-- "Text for people" may change in any release, as may `detail`, `long`, `message`, `hint` and the
-  labels of `fixes`. Read them, but do not parse them or match on their wording.
+- "Text for people" may change in any release, as may `detail`, `long`, `message`, `hint`, the
+  `reason` of `variable_listed` and the labels of `fixes`. Read them, but do not parse them or match on their wording.
 - Under `--fixtures` the events of each fixture carry its path in `fixture`. In `glci matrix`
   and `glci diff` the events of each profile carry `profile`.
 

@@ -428,9 +428,9 @@ func absentReason(f Filter, moment Moment) string {
 		article = "an "
 	}
 	if moment == MomentRules {
-		return "not defined in " + article + kind + " pipeline while rules are evaluated (SPEC §11.4)"
+		return "not defined in " + article + kind + " pipeline while rules are evaluated"
 	}
-	return "not defined in " + article + kind + " pipeline (SPEC §11.4)"
+	return "not defined in " + article + kind + " pipeline"
 }
 
 type synth struct {
@@ -723,7 +723,7 @@ func (s *synth) beforeSHA() Predef {
 	switch src := s.source(); src {
 	case sourceMR, sourceSchedule, sourceWeb, sourceAPI, sourceTrigger:
 		return Predef{Value: zeroSHA, Defined: true, Source: SourceProfile,
-			Reason: "a " + src + " pipeline carries forty zeros whatever git says (SPEC §11.4)"}
+			Reason: "a " + src + " pipeline carries forty zeros whatever git says"}
 	}
 	before := s.f.Git.BeforeSHA
 	if before.OK() {

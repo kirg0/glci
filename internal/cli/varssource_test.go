@@ -24,7 +24,7 @@ func TestVarsSaysWhenTheSourceIsNotMeasured(t *testing.T) {
 			name:   "a source of the enum with no matrix",
 			source: "container_registry_push",
 			note: `the presence of predefined variables is not measured for source "container_registry_push": ` +
-				`the push column of SPEC §11.4 stands in, so which of them are defined is approximate`,
+				`the list for push pipelines stands in, so which of them are defined is approximate`,
 			why: "SPEC §11.4: a source with no matrix in testdata/presence is marked as imprecise; ADR-0182 D2 accepts every value of the enum",
 		},
 		{

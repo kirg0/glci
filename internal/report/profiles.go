@@ -2,7 +2,6 @@ package report
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/yamlutil"
@@ -30,22 +29,7 @@ func ProfileTable(list []events.ProfileListed) (heading string, rows []string) {
 	for _, pr := range list {
 		cells = append(cells, []string{EscapeControl(pr.Name), EscapeControl(orDash(pr.Source)), EscapeControl(orDash(pr.Ref)), strconv.Itoa(pr.Unset)})
 	}
-	widths := make([]int, len(cells[0]))
-	for _, row := range cells {
-		for i, cell := range row {
-			widths[i] = max(widths[i], width(cell))
-		}
-	}
-	last := len(widths) - 1
-	lines := make([]string, 0, len(cells))
-	for _, row := range cells {
-		var b strings.Builder
-		for i, cell := range row[:last] {
-			b.WriteString(pad(cell, widths[i]) + "  ")
-		}
-		b.WriteString(row[last])
-		lines = append(lines, b.String())
-	}
+	lines := Columns(cells)
 
 	return lines[0], lines[1:]
 }

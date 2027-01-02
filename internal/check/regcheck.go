@@ -161,7 +161,7 @@ func loginProbe(res LoginResult) Probe {
 	case LoginDenied:
 		parts = append(parts, loginDeniedDetail)
 	case LoginHelper:
-		parts = append(parts, "credentials held by credential helper "+res.Helper+", not run by read-only commands (SPEC §24.2)")
+		parts = append(parts, "credentials held by credential helper "+res.Helper+", not run by read-only commands")
 	default:
 		parts = append(parts, loginAnonymousDetail)
 	}

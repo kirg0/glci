@@ -71,52 +71,52 @@ func TestSecEgressRows(t *testing.T) {
 			why:        "SPEC §24.4: an unlisted host is a Block failure",
 			state:      check.SecretsState{Egress: []config.SecretEgress{api}},
 			status:     check.StatusFail,
-			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A → gitlab.zzz.invalid",
+			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A -> gitlab.zzz.invalid",
 		},
 		{
 			name:       "listed under another secret",
 			why:        "SPEC §24.4: the list is per secret",
 			state:      check.SecretsState{Egress: []config.SecretEgress{api}, AllowHosts: map[string][]string{"ZZZ_B": {"gitlab.zzz.invalid"}}},
 			status:     check.StatusFail,
-			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A → gitlab.zzz.invalid",
+			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A -> gitlab.zzz.invalid",
 		},
 		{
 			name:       "only the unlisted ones are named",
 			why:        "SPEC §5.5: the allowed destination stays out of the finding",
 			state:      check.SecretsState{Egress: []config.SecretEgress{api, hdr}, AllowHosts: map[string][]string{"ZZZ_A": {"gitlab.zzz.invalid"}}},
 			status:     check.StatusFail,
-			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_B → api.zzz.invalid",
+			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_B -> api.zzz.invalid",
 		},
 		{
 			name:       "unknown host comes first among several",
 			why:        "SPEC §24.4: a host not readable before expansion never passes; the breaking element leads",
 			state:      check.SecretsState{Egress: []config.SecretEgress{unknown, api, hdr}, AllowHosts: map[string][]string{"ZZZ_C": {"anything.zzz.invalid"}}},
 			status:     check.StatusFail,
-			wantDetail: "3 secret destinations outside allow_secret_hosts of local.yml: ZZZ_C → https://$CI_SERVER_FQDN/x (host unknown before expansion), ZZZ_A → gitlab.zzz.invalid, ZZZ_B → api.zzz.invalid",
+			wantDetail: "3 secret destinations outside allow_secret_hosts of local.yml: ZZZ_C -> https://$CI_SERVER_FQDN/x (host unknown before expansion), ZZZ_A -> gitlab.zzz.invalid, ZZZ_B -> api.zzz.invalid",
 		},
 		{
 			name:       "allowlist ignored",
 			why:        "SPEC §24.4: an ignored local.yml allows nothing and says so first",
 			state:      check.SecretsState{Egress: []config.SecretEgress{api}, AllowHosts: nil, AllowlistIgnored: true},
 			status:     check.StatusFail,
-			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A → gitlab.zzz.invalid",
+			wantDetail: "1 secret destination outside allow_secret_hosts of local.yml: ZZZ_A -> gitlab.zzz.invalid",
 			longFirst:  "allow_secret_hosts of local.yml is ignored: whether git tracks the file is unknown",
 		},
 	}
 	tests[3].longHas = []string{
-		"gitlab.token_secret: ZZZ_A → gitlab.zzz.invalid",
+		"gitlab.token_secret: ZZZ_A -> gitlab.zzz.invalid",
 		"allow each host under allow_secret_hosts.NAME in .glci/local.yml",
 	}
 	tests[3].longLacks = []string{"write the address without variables", "is ignored"}
 	tests[6].longHas = []string{
-		"includes[1].token_secret: ZZZ_C → https://$CI_SERVER_FQDN/x",
-		"gitlab.token_secret: ZZZ_A → gitlab.zzz.invalid",
-		"includes[0].headers.PRIVATE-TOKEN: ZZZ_B → api.zzz.invalid",
+		"includes[1].token_secret: ZZZ_C -> https://$CI_SERVER_FQDN/x",
+		"gitlab.token_secret: ZZZ_A -> gitlab.zzz.invalid",
+		"includes[0].headers.PRIVATE-TOKEN: ZZZ_B -> api.zzz.invalid",
 		"allow each host under allow_secret_hosts.NAME in .glci/local.yml",
 		"write the address without variables or wildcards in its host so the allowlist can match it",
 	}
 	tests[5].longLacks = []string{"gitlab.token_secret", "write the address without variables"}
-	tests[7].longHas = []string{"gitlab.token_secret: ZZZ_A → gitlab.zzz.invalid", "allow_secret_hosts takes effect once git can confirm it does not track local.yml: run without --no-git where git answers"}
+	tests[7].longHas = []string{"gitlab.token_secret: ZZZ_A -> gitlab.zzz.invalid", "allow_secret_hosts takes effect once git can confirm it does not track local.yml: run without --no-git where git answers"}
 	tests[7].longLacks = []string{"allow each host under allow_secret_hosts.NAME"}
 
 	for _, tc := range tests {
@@ -189,7 +189,7 @@ func TestSecEgressRedactsUserinfoOfAnUnknownHost(t *testing.T) {
 	if got.Status != check.StatusFail {
 		t.Fatalf("status = %v, want fail", got.Status)
 	}
-	const dest = "ZZZ_C → https://***@$CI_SERVER_FQDN/x (host unknown before expansion)"
+	const dest = "ZZZ_C -> https://***@$CI_SERVER_FQDN/x (host unknown before expansion)"
 	if !strings.Contains(got.Detail, dest) || !strings.Contains(got.Long, "includes[0].token_secret: "+dest) {
 		t.Errorf("destination %q missing\nDetail=%q\nLong=%q", dest, got.Detail, got.Long)
 	}

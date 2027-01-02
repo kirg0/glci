@@ -52,9 +52,16 @@ which change needs a major, minor or patch release, is described in
 - The Log tab opens at the end of the log and follows it while the last line is on the screen; `o`
   goes back to the end. The screens keep up to 16 MiB of job output, the oldest lines go first, and
   the log file stays complete.
+- With `NO_COLOR`, with `--no-color` and on a Windows console without escape sequences, `--explain`
+  prints `<-` instead of `←`.
+- The texts of checks and of `reason` in `glci vars` are plain ASCII: `sec.egress` prints
+  `TOKEN -> host`, and the references to an internal document are gone.
 
 ### Fixed
 
+- Columns stay aligned when a job, a stage, a profile, a path or a value has wide characters, such as
+  Chinese or emoji: in `glci list`, `vars`, `matrix`, `diff`, `profiles list` and `includes list`, in
+  `--explain` and on the screens.
 - When a run in a full-screen view does not start or breaks off, the screens say so instead of
   waiting for data, and the error is printed on exit.
 - After an internal error in a second run from the Checks screen, the `--json` file gets the closing

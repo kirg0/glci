@@ -26,6 +26,7 @@ func Execute() (code int) {
 	root.SetErr(os.Stderr)
 	root.SetIn(os.Stdin)
 	defer enableVT(os.Stdout)()
+	defer enableVT(os.Stderr)()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// The second signal meets the default handler again and ends the process at once

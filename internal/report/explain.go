@@ -5,14 +5,16 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/provenance"
 	"github.com/kirg0/glci/internal/yamlutil"
 )
 
-const arrow = "←"
+const (
+	arrow       = "←"
+	letterArrow = "<-"
+)
 
 const (
 	indent = "  "
@@ -43,6 +45,7 @@ type Trace struct {
 	Doc      yamlutil.Node
 	Prov     *provenance.Builder
 	Workflow *model.WorkflowResult
+	Style    Style
 }
 
 func (t Trace) Explain() ([]byte, error) {
@@ -75,12 +78,16 @@ func (t Trace) explain(keep func(string) bool) ([]byte, error) {
 		return []byte(emptyTrace + "\n"), nil
 	}
 
+	origin := arrow
+	if t.Style == Letters {
+		origin = letterArrow
+	}
 	var b strings.Builder
 	for _, group := range groups {
 		name := EscapeControl(group.Name)
 		b.WriteString(name)
 		b.WriteByte('\n')
-		writeRows(&b, name, group.Rows)
+		writeRows(&b, name, origin, group.Rows)
 	}
 
 	return []byte(b.String()), nil
@@ -185,7 +192,7 @@ func (t Trace) rows(group, rel string, n yamlutil.Node, placed, out []TraceRow) 
 	})
 }
 
-func writeRows(b *strings.Builder, group string, rows []TraceRow) {
+func writeRows(b *strings.Builder, group, origin string, rows []TraceRow) {
 	shown := make([]TraceRow, 0, len(rows))
 	for _, row := range rows {
 		shown = append(shown, TraceRow{Path: EscapeControl(row.Path), Value: EscapeControl(row.Value), Kind: row.Kind, Where: EscapeControl(row.Where)})
@@ -205,7 +212,7 @@ func writeRows(b *strings.Builder, group string, rows []TraceRow) {
 		line.WriteString(gap)
 		line.WriteString(pad(row.Value, valueWidth))
 		line.WriteString(gap)
-		line.WriteString(arrow)
+		line.WriteString(origin)
 		line.WriteByte(' ')
 		line.WriteString(pad(row.Kind, kindWidth))
 		line.WriteString(gap)
@@ -278,16 +285,4 @@ func whereText(p model.Position) string {
 	default:
 		return p.File + ":" + strconv.Itoa(p.Line)
 	}
-}
-
-func pad(s string, w int) string {
-	if n := w - width(s); n > 0 {
-		return s + strings.Repeat(" ", n)
-	}
-
-	return s
-}
-
-func width(s string) int {
-	return utf8.RuneCountInString(s)
 }

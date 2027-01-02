@@ -2,7 +2,8 @@ package tui
 
 import (
 	"strings"
-	"unicode/utf8"
+
+	"charm.land/lipgloss/v2"
 
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/model"
@@ -200,7 +201,7 @@ func writeTable(b *strings.Builder, table, painted [][]string) {
 	widths := make([]int, len(table[0]))
 	for _, line := range table {
 		for i, cell := range line {
-			widths[i] = max(widths[i], utf8.RuneCountInString(cell))
+			widths[i] = max(widths[i], lipgloss.Width(cell))
 		}
 	}
 	for n, line := range table {
@@ -209,7 +210,7 @@ func writeTable(b *strings.Builder, table, painted [][]string) {
 			if i > 0 {
 				row.WriteString(matrixGap)
 			}
-			row.WriteString(painted[n][i] + strings.Repeat(" ", widths[i]-utf8.RuneCountInString(cell)))
+			row.WriteString(painted[n][i] + strings.Repeat(" ", widths[i]-lipgloss.Width(cell)))
 		}
 		b.WriteString(strings.TrimRight(row.String(), " ") + "\n")
 	}

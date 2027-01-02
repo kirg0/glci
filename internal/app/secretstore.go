@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 	"time"
 	"unicode/utf8"
 
@@ -105,7 +104,7 @@ func (s SecretStore) List() error {
 		return err
 	}
 
-	w := tabwriter.NewWriter(s.Out, 0, 0, 2, ' ', 0)
+	var rows [][]string
 	for _, m := range f.Metadata() {
 		typ := m.Type
 		if typ == "" {
@@ -113,12 +112,15 @@ func (s SecretStore) List() error {
 		}
 		updated := m.Updated.UTC().Format(time.RFC3339)
 		s.Events.Emit(events.TypeSecretListed, events.SecretListed{Name: m.Name, Type: typ, UpdatedAt: updated})
-		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\n", report.EscapeControl(m.Name), report.EscapeControl(typ), updated); err != nil {
+		rows = append(rows, []string{report.EscapeControl(m.Name), report.EscapeControl(typ), updated})
+	}
+	for _, line := range report.Columns(rows) {
+		if _, err := fmt.Fprintln(s.Out, line); err != nil {
 			return err
 		}
 	}
 
-	return w.Flush()
+	return nil
 }
 
 func CheckSecretName(name string) error {
