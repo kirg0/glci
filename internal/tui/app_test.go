@@ -477,7 +477,7 @@ func TestViewShowsActiveTitleAndKeyHints(t *testing.T) {
 	t.Parallel()
 	for i, title := range wantTitles {
 		a := newApp(Options{Start: ScreenID(i)})
-		a, _ = send(t, a, tea.WindowSizeMsg{Width: 80, Height: 24})
+		a, _ = send(t, a, tea.WindowSizeMsg{Width: 300, Height: 24})
 		got := a.View().Content
 		if strings.Contains(got, "not implemented") {
 			t.Errorf("why: every screen is implemented (ADR-0282, ADR-0278, ADR-0324)\nView = %q, want no placeholder text", got)

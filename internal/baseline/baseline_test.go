@@ -627,3 +627,23 @@ func TestParallelText(t *testing.T) {
 		})
 	}
 }
+
+// A baseline written before a repeated stage was folded keeps the repeat on disk
+func TestARepeatedStageOfAStoredBaselineIsNoDrift(t *testing.T) {
+	t.Parallel()
+
+	doc := `{"schema":"glci.v1","kind":"baseline","entries":[{"fixture":null,"profile":"default","stages":["zzz-a","zzz-b","zzz-a"],"jobs":[]}]}`
+	stored, err := baseline.Decode([]byte(doc))
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	entry := func(stages ...string) []baseline.Entry {
+		return []baseline.Entry{{Key: baseline.Key{Profile: "default"}, Stages: stages, Jobs: []baseline.Job{}}}
+	}
+	if rep := baseline.Diff(stored.Entries, entry("zzz-a", "zzz-b")); len(rep.Pairs) != 0 || rep.Drift() || rep.Compared != 1 {
+		t.Errorf("why: a repeated stage stands once, at its first place\npairs %+v, compared %d, drift %t; want none, 1, false", rep.Pairs, rep.Compared, rep.Drift())
+	}
+	if rep := baseline.Diff(stored.Entries, entry("zzz-b", "zzz-a")); !rep.Drift() {
+		t.Error("control: the other order of the stages is a drift")
+	}
+}

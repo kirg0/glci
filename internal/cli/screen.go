@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kirg0/glci/internal/app"
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/tui"
 )
@@ -84,6 +85,16 @@ func (s *screenRun) Emit(ev events.Event) {
 	q := s.queue
 	s.mu.Unlock()
 	q.Emit(ev)
+}
+
+// Straight to the screen: the sink of the run also feeds --json FILE, whose stream must not depend on the screen
+func (s *screenRun) takeJobs(opts *app.LintOptions) {
+	if s == nil {
+		return
+	}
+	opts.OnJobs = func(group func(name string) []events.JobShown) {
+		s.Emit(events.Event{Data: tui.JobDetails{Group: group}})
+	}
 }
 
 type runResult struct {

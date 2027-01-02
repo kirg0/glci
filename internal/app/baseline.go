@@ -214,7 +214,8 @@ func composeCrossed(ctx context.Context, command string, sec plannedSection, fla
 func compose(ctx context.Context, command string, opts LintOptions, em *events.Emitter) CompositionSection {
 	snap := &resolvedSnapshot{}
 	comp := &compositionSnapshot{}
-	lint, err := resolveRun(ctx, command, opts, em, hookChain{snap, comp}, resolve.PhaseGraph)
+	instances := &instancesSnapshot{}
+	lint, err := resolveRun(ctx, command, opts, em, hookChain{snap, comp, instances}, resolve.PhaseGraph)
 	profile := ranProfile(opts, lint)
 	sec := CompositionSection{Profile: profile, ListResult: ListResult{LintResult: lint}, Err: err}
 	if err != nil || lint.Failed() {
@@ -228,6 +229,7 @@ func compose(ctx context.Context, command string, opts LintOptions, em *events.E
 	sec.Resolved = &snap.payload
 	sec.Composition = comp.of(profile)
 	em.Emit(events.TypePipelineResolved, snap.payload)
+	announceJobs(opts, lint, instances.jobs)
 
 	return sec
 }

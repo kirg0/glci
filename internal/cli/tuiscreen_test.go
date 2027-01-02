@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -216,9 +217,15 @@ func TestCheckTUIOnTerminalFeedsTheScreen(t *testing.T) {
 			if len(want) < 4 {
 				t.Fatalf("setup: the json stream has %d events, too few to compare: %v", len(want), want)
 			}
+			if i := slices.Index(want, "pipeline_resolved"); i >= 0 {
+				want = slices.Insert(want, i+1, "")
+			}
 			names := make([]string, len(rec.got))
 			for i, ev := range rec.got {
 				names[i] = string(ev.Type)
+				if _, details := ev.Data.(tui.JobDetails); details != (ev.Type == "") {
+					t.Errorf("why: ADR-0472 D2: the only event without a type is tui.JobDetails\nevent %d: type %q, data %T", i, ev.Type, ev.Data)
+				}
 			}
 			if diff := cmp.Diff(want, names); diff != "" {
 				t.Errorf("why: ADR-0282 D3/D6: the channel carries every event of the stream, in its order; the screen drops pipeline_resolved itself\nevent types (-json +channel):\n%s", diff)

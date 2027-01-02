@@ -103,6 +103,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	snap := &resolvedSnapshot{}
 	jobs := &jobsSnapshot{}
 	comp := &compositionSnapshot{}
+	instances := &instancesSnapshot{}
 	if cmd.secrets != nil {
 		defer cmd.secrets.wipe()
 		if opts.session == nil {
@@ -119,7 +120,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 	}
 	opts.pinnedSources = !cmd.offline
 	opts.storeReported = cmd.secrets != nil
-	lint, err := resolveRun(ctx, cmd.name, opts, em, append(hookChain{snap, jobs, comp}, cmd.hooks...), resolve.PhaseGraph)
+	lint, err := resolveRun(ctx, cmd.name, opts, em, append(hookChain{snap, jobs, comp, instances}, cmd.hooks...), resolve.PhaseGraph)
 	flags.Strategies.noteRead(lint.loaded)
 	res := CheckResult{ListResult: ListResult{LintResult: lint}, FailOn: FailOnFor(lint.checks, flags), Mask: lint.mask, Asked: flags.Prompt}
 	res.Warnings.Append(written)
@@ -136,6 +137,7 @@ func checkedRun(ctx context.Context, opts LintOptions, flags CheckFlags, em *eve
 		announceSkipped(opts, lint)
 		res.Composition = comp.of(ranProfile(opts, lint))
 		em.Emit(events.TypePipelineResolved, snap.payload)
+		announceJobs(opts, lint, instances.jobs)
 		emitHidden(em, res.Hidden)
 	}
 

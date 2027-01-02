@@ -34,6 +34,7 @@ func runTree(cmd *cobra.Command, _ []string) (err error) {
 		opts.OnSkipped = stages.setSkipped
 	}
 	defer func() { err = stream.finish(err) }()
+	screen.takeJobs(&opts)
 	junit, err := junitReport(cmd, "tree")
 	if err != nil {
 		return err

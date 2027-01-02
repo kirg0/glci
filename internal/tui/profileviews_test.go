@@ -204,9 +204,8 @@ func TestOtherScreensOfTheProfilesList(t *testing.T) {
 	if got := pvTab(a, ScreenTree); got[0] != reNoPipeline {
 		t.Errorf("why: the command resolves no pipeline\nTree = %q", got)
 	}
-	want := "no job details in this run: glci show <job> has them"
-	if got := pvTab(a, ScreenJob); got[0] != want {
-		t.Errorf("why: no profile is active, the hint names none\nJob = %q, want %q", got[0], want)
+	if got := pvTab(a, ScreenJob); got[0] != reNoPipeline {
+		t.Errorf("why: ADR-0472 D9: the command resolves no pipeline\nJob = %q, want %q", got[0], reNoPipeline)
 	}
 	checks := strings.Join(pvTab(a, ScreenChecks), "\n")
 	for _, line := range pvPlain(pvList()) {

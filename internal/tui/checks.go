@@ -148,7 +148,7 @@ func (c checksScreen) event(ev events.Event) (screen, tea.Cmd) {
 	var cmd tea.Cmd
 	c.end = c.end.after(ev)
 	switch data := ev.Data.(type) {
-	case events.PipelineResolved, events.JobShown, events.JobStarted, events.JobLog, events.JobFinished:
+	case events.PipelineResolved, JobDetails, events.JobShown, events.JobStarted, events.JobLog, events.JobFinished:
 		return c, nil
 	case events.ProfileStarted:
 		c.started = append(c.started, data.Profile)

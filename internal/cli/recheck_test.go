@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -180,7 +181,12 @@ func TestCheckTUIRecheckFeedsTheFilesPerADR0294D7(t *testing.T) {
 	}
 	var want []string
 	for _, r := range rec.runs {
-		want = append(want, runTypes(r)...)
+		types := runTypes(r)
+		details := slices.Index(types, "")
+		if details < 1 || types[details-1] != "pipeline_resolved" {
+			t.Fatalf("why: ADR-0472 D2: every run hands the screen the job details right after pipeline_resolved\nchannel types = %q", types)
+		}
+		want = append(want, slices.Delete(types, details, details+1)...)
 	}
 	got := streamEventNames(t, stream)
 	if diff := cmp.Diff(want, got); diff != "" {

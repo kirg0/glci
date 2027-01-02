@@ -103,7 +103,7 @@ The stream has more events and fields than the ones below. Skip those as well.
 | Field | Type | Meaning |
 |---|---|---|
 | `created` | boolean | whether `workflow:rules` creates the pipeline. With `false`, `stages` and `jobs` are empty and the exit code is 0 |
-| `stages` | array of strings | the stages in effect, `.pre` and `.post` included |
+| `stages` | array of strings | the stages in effect, each once, `.pre` and `.post` included |
 | `jobs` | array of objects | every job instance in the order of the configuration, with `parallel` expanded and excluded instances included |
 | `jobs[].name` | string | the name of the instance, such as `build 1/2` |
 | `jobs[].stage` | string | the stage |

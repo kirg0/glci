@@ -569,7 +569,7 @@ func TestInputFooterHintsFollowMode(t *testing.T) {
 	t.Parallel()
 	a := newApp(Options{Start: ScreenInput})
 	a, _ = send(t, a, eventMsg{valueField("A", "zzz.a1", "block", "zzz-label")})
-	a, _ = send(t, a, tea.WindowSizeMsg{Width: 100, Height: 40})
+	a, _ = send(t, a, tea.WindowSizeMsg{Width: 300, Height: 40})
 
 	lastLine := func(a app) string {
 		lines := strings.Split(a.View().Content, "\n")

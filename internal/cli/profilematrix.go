@@ -44,6 +44,7 @@ func runMatrix(cmd *cobra.Command, args []string) (err error) {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	screen.takeJobs(&opts)
 
 	junit, err := junitReport(cmd, "matrix")
 	if err != nil {

@@ -46,6 +46,7 @@ func runDiff(cmd *cobra.Command, args []string) (err error) {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	screen.takeJobs(&opts)
 
 	run := func() error {
 		return diffRun(screen.runContext(cmd), cmd, opts, args[0], args[1], events.NewEmitter(sink, nil))

@@ -63,15 +63,15 @@ func keyTable() []keyRow {
 			{id: chordUp, names: []string{"up", "k"}, hint: "↑/k"},
 			{id: chordDown, names: []string{"down", "j"}, hint: "↓/j"},
 		}},
-		{label: "→ ← / h l", help: "expand / collapse; next / previous item on screens without a tree", chords: []keyChord{
+		{label: "→ ← / h l", help: "next / previous item: tree column, Job tab, profile", chords: []keyChord{
 			{id: chordRight, names: []string{"right", "l"}, hint: "→/l"},
 			{id: chordLeft, names: []string{"left", "h"}, hint: "←/h"},
 		}},
-		{label: "[ / ]", help: "previous / next matrix instance", chords: []keyChord{
+		{label: "[ / ]", help: "previous / next instance of the same job", chords: []keyChord{
 			{id: chordPrevInstance, names: []string{"["}, hint: "["},
 			{id: chordNextInstance, names: []string{"]"}, hint: "]"},
 		}},
-		{label: "Enter", help: "open details", chords: []keyChord{
+		{label: "Enter", help: "open details; on Tree the Job screen", chords: []keyChord{
 			{id: chordEnter, names: []string{"enter"}, hint: "enter"},
 		}},
 		{label: "v", help: "toggle tree view", chords: []keyChord{{id: chordView, names: []string{"v"}, hint: "v"}}},

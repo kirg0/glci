@@ -25,11 +25,12 @@ func ComposeStages(declared []string) []string {
 
 	out := make([]string, 0, len(declared)+2)
 	out = append(out, stagePre)
+	seen := map[string]bool{stagePre: true, stagePost: true}
 	for _, s := range declared {
-		if s == stagePre || s == stagePost {
-			continue
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
 		}
-		out = append(out, s)
 	}
 
 	return append(out, stagePost)

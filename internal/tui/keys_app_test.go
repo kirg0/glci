@@ -1,12 +1,14 @@
 package tui
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -522,7 +524,7 @@ func TestFooterLines(t *testing.T) {
 	}{
 		{ScreenChecks, "f problems only · " + globals},
 		{ScreenInput, "tab next screen · shift+tab previous screen · ? help · q quit"},
-		{ScreenTree, "v toggle view · ↑/k scroll up · ↓/j scroll down · " + globals},
+		{ScreenTree, "↑/k up · ↓/j down · v toggle view · " + globals},
 		{ScreenJob, "←/h previous tab · →/l next tab · o log · ↑/k up · ↓/j down · " + globals},
 		{ScreenProfiles, "←/h previous profile · →/l next profile · p select profile · m matrix · d diff · ↑/k scroll up · ↓/j scroll down · " + globals},
 		{ScreenRun, globals},
@@ -530,7 +532,7 @@ func TestFooterLines(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(wantTitles[tc.screen], func(t *testing.T) {
 			t.Parallel()
-			a := sizedApp(t, newApp(Options{Start: tc.screen}), 80, 24)
+			a := sizedApp(t, newApp(Options{Start: tc.screen}), 300, 24)
 			if got := footerOf(a); got != tc.want {
 				t.Errorf("why: SPEC §8.4 the footer shows the keys of the active screen and the global ones\nfooter = %q\nwant     %q", got, tc.want)
 			}
@@ -538,5 +540,28 @@ func TestFooterLines(t *testing.T) {
 				t.Errorf("why: View is deterministic\ntwo renders differ")
 			}
 		})
+	}
+}
+
+func TestFooterKeepsHelpAndQuitOnANarrowTerminal(t *testing.T) {
+	t.Parallel()
+	const pinned = "? help · q quit"
+	for i, title := range wantTitles {
+		for _, width := range []int{1, 15, 40, 80, 100, 120, 160, 300} {
+			t.Run(fmt.Sprintf("%s %d", title, width), func(t *testing.T) {
+				t.Parallel()
+				full := footerOf(sizedApp(t, newApp(Options{Start: ScreenID(i)}), 1000, 24))
+				got := footerOf(sizedApp(t, newApp(Options{Start: ScreenID(i)}), width, 24))
+				if !strings.HasSuffix(got, pinned) {
+					t.Errorf("why: ADR-0472 D12 help and quit stay at any width\nfooter = %q", got)
+				}
+				if w := lipgloss.Width(got); w > max(width, lipgloss.Width(pinned)) {
+					t.Errorf("why: ADR-0472 D12 a hint that does not fit is dropped whole\nfooter is %d wide on a terminal of %d: %q", w, width, got)
+				}
+				if kept := strings.TrimSuffix(got, pinned); !strings.HasPrefix(full, kept) {
+					t.Errorf("why: ADR-0472 D12 the hints before them are dropped from the end\nfooter = %q\nfull     %q", got, full)
+				}
+			})
+		}
 	}
 }

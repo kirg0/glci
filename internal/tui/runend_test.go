@@ -57,8 +57,8 @@ func TestScreensSayWhyNothingCame(t *testing.T) {
 		{name: "job, running", screen: "job", events: []events.Event{reRun("show")}, want: waiting["job"], why: "no end yet"},
 		{name: "job, show failed", screen: "job", events: []events.Event{reRun("show"), reEnd("failed")}, want: reNothing, why: "ADR-0466"},
 		{name: "job, show failed, pointer payload", screen: "job", events: []events.Event{cpEvent(events.TypeRunStarted, &events.RunStarted{Command: "show"}), reEnd("failed")}, want: reNothing, why: "both forms of the payload"},
-		{name: "job, check failed", screen: "job", events: []events.Event{reRun("check"), reEnd("failed")}, want: "no job details in this run: glci show <job> has them", why: "only show is about one job"},
-		{name: "job, show success", screen: "job", events: []events.Event{reRun("show"), reEnd("success")}, want: "no job details in this run: glci show <job> has them", why: "ADR-0466"},
+		{name: "job, check failed", screen: "job", events: []events.Event{reRun("check"), reEnd("failed")}, want: reNothing, why: "ADR-0472 D9: no pipeline and a failed end"},
+		{name: "job, show success", screen: "job", events: []events.Event{reRun("show"), reEnd("success")}, want: reNoPipeline, why: "ADR-0472 D9"},
 		{name: "job, the next run", screen: "job", events: []events.Event{reRun("show"), reEnd("failed"), reRun("show")}, want: waiting["job"], why: "run_started brings the waiting back"},
 	}
 	for _, tt := range tests {
@@ -80,15 +80,18 @@ func TestScreensSayWhyNothingCame(t *testing.T) {
 func TestJobScreenNamesTheActiveProfileAtTheEnd(t *testing.T) {
 	t.Parallel()
 
+	r := treePipeline()
+	r.Profile = `zzz "q"`
 	a := newApp(Options{Start: ScreenJob, Style: report.Symbols})
-	a, _ = send(t, a, tea.WindowSizeMsg{Width: 120, Height: 22})
-	for _, ev := range []events.Event{reRun("matrix"), cpStarted(`zzz "q"`, events.ResolveRun), reEnd("success")} {
+	a, _ = send(t, a, tea.WindowSizeMsg{Width: 160, Height: 22})
+	for _, ev := range []events.Event{reRun("matrix"), cpStarted(`zzz "q"`, events.ResolveRun), treeEvent(r), reEnd("success")} {
 		a = psDeliver(t, a, eventMsg{ev})
 	}
+	a = psDeliver(t, a, openJobMsg{name: "zzz-unit"})
 
-	want := `no job details in this run: glci show <job> --profile "zzz \"q\"" has them`
-	if got := linesOf(a.screens[ScreenJob].View(120, 20))[0]; got != want {
-		t.Errorf("why: ADR-0466\nfirst line = %q, want %q", got, want)
+	want := `no details of "zzz-unit" in this run: glci show "zzz-unit" --profile <profile> with the same flags has them`
+	if got := linesOf(a.screens[ScreenJob].View(160, 20))[0]; got != want {
+		t.Errorf("why: ADR-0472 D9\nfirst line = %q, want %q", got, want)
 	}
 }
 
@@ -101,9 +104,10 @@ func TestTreeScreenDrawsTheHiddenJobs(t *testing.T) {
 
 	r := treePipeline()
 	hidden := []string{".zzz-base", ".zzz-other"}
-	stages := psLines(tree.RenderStagesColored(r, hidden, 200, false, report.NoColor))
-	graph := psLines(tree.RenderGraphColored(r, false, report.NoColor) + "\n" + tree.RenderHidden(hidden, false, report.NoColor))
-	narrow := psLines(tree.RenderStagesColored(r, hidden, 60, false, report.NoColor))
+	first := r.Jobs[0].Name
+	stages := treeSelected(psLines(tree.RenderStagesColored(r, hidden, 200, false, report.NoColor)), first, report.NoColor)
+	graph := treeSelected(psLines(tree.RenderGraphColored(r, false, report.NoColor)+"\n"+tree.RenderHidden(hidden, false, report.NoColor)), first, report.NoColor)
+	narrow := treeSelected(psLines(tree.RenderStagesColored(r, hidden, 60, false, report.NoColor)), first, report.NoColor)
 	none := events.PipelineResolved{Created: true, Stages: []string{"build"}, Jobs: []events.ResolvedJob{}}
 	only := psLines(tree.RenderHidden(hidden, false, report.NoColor))
 

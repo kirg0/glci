@@ -47,6 +47,7 @@ func runCheck(cmd *cobra.Command, _ []string) (err error) {
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	screen.takeJobs(&opts)
 	opened, err := junitReport(cmd, "check")
 	if err != nil {
 		return err

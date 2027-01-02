@@ -37,8 +37,8 @@ func TestJobScreenTakesTheJobFromJobStarted(t *testing.T) {
 		t.Errorf("why: job_finished sets the status in the header\nheader = %q, want %q", got, want)
 	}
 	s, _ = feed(t, s, startedEvent("zzz-b"))
-	if got, want := jobHeader(s), "zzz-a  status: failed  instance 1/2"; got != want {
-		t.Errorf("why: a new job joins the list, the shown one stays\nheader = %q, want %q", got, want)
+	if got, want := jobHeader(s), "zzz-a  status: failed  instance 1/1"; got != want {
+		t.Errorf("why: ADR-0472 D9: another job is no instance of the shown one, which stays\nheader = %q, want %q", got, want)
 	}
 }
 
@@ -50,16 +50,16 @@ func TestJobScreenRunTabs(t *testing.T) {
 		want []string
 		why  string
 	}{
-		{"Config", nil, []string{"the Config tab is not available for a run"}, "ADR-0324 D2: no config of a started job"},
-		{"Rules", []tea.Msg{keyRight}, []string{"the Rules tab is not available for a run"}, "ADR-0324 D2: no rules of a started job"},
+		{"Config", nil, []string{`no details of "zzz-a" in this run: glci show "zzz-a" with the same flags has them`}, "ADR-0472 D10: a started job the run brought no details of"},
+		{"Rules", []tea.Msg{keyRight}, []string{`no details of "zzz-a" in this run: glci show "zzz-a" with the same flags has them`}, "ADR-0472 D10: a started job the run brought no details of"},
 		{"Log", []tea.Msg{keyO}, []string{"no output yet"}, "ADR-0324 D2: a started job without output"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			s := jobFed(t, report.NoColor, 100, 20, startedEvent("zzz-a"))
+			s := jobFed(t, report.NoColor, 120, 20, startedEvent("zzz-a"))
 			s, _ = drive(t, s, tt.keys...)
-			if diff := cmp.Diff(tt.want, jobBody(s, 100, 20)); diff != "" {
+			if diff := cmp.Diff(tt.want, jobBody(s, 120, 20)); diff != "" {
 				t.Errorf("why: %s\nbody (-want +got):\n%s", tt.why, diff)
 			}
 		})
@@ -169,8 +169,11 @@ func TestJobScreenOpensTheLogOnOpenLogMsg(t *testing.T) {
 		t.Parallel()
 		s, _ := drive(t, feedTwo(t), openLogMsg{name: "zzz-b"})
 		cur, tab := jobCurrent(t, s)
-		if cur != 1 || tab != tabLog {
-			t.Errorf("why: ADR-0324 D2 openLogMsg selects the job and the Log tab\ncurrent = %d, tab = %d, want 1, %d", cur, tab, tabLog)
+		if cur != 0 || tab != tabLog {
+			t.Errorf("why: ADR-0324 D2 openLogMsg selects the job and the Log tab\ncurrent = %d, tab = %d, want 0, %d", cur, tab, tabLog)
+		}
+		if got, want := jobHeader(s), "zzz-b  status: running  instance 1/1"; got != want {
+			t.Errorf("why: the named job is shown\nheader = %q, want %q", got, want)
 		}
 		if diff := cmp.Diff([]string{"beta"}, jobBody(s, 100, 20)); diff != "" {
 			t.Errorf("why: the log of the named job is drawn\nbody (-want +got):\n%s", diff)
@@ -185,11 +188,10 @@ func TestJobScreenOpensTheLogOnOpenLogMsg(t *testing.T) {
 	})
 	t.Run("unknown name", func(t *testing.T) {
 		t.Parallel()
-		s := feedTwo(t)
-		before := s.View(100, 20)
-		s, _ = drive(t, s, openLogMsg{name: "zzz-ghost"})
-		if got := s.View(100, 20); got != before {
-			t.Errorf("why: a job the screen never saw changes nothing\nView (-before +after):\n%s", cmp.Diff(before, got))
+		s, _ := drive(t, feedTwo(t), openLogMsg{name: "zzz-ghost"})
+		view := s.View(100, 20)
+		if strings.Contains(view, "alpha") || strings.Contains(view, "beta") {
+			t.Errorf("why: ADR-0472 D9: a job the screen never saw shows no other job's log\nView:\n%s", view)
 		}
 	})
 	t.Run("no entries", func(t *testing.T) {
@@ -221,7 +223,7 @@ func TestAppOpensTheLogOfTheMarkedRow(t *testing.T) {
 	if !strings.Contains(text, "beta-line") || strings.Contains(text, "alpha-line") {
 		t.Errorf("why: ADR-0324 D2 the Log tab of the marked job is shown\nbody:\n%s", text)
 	}
-	if !strings.Contains(text, "zzz-b  status: running  instance 2/2") {
+	if !strings.Contains(text, "zzz-b  status: running  instance 1/1") {
 		t.Errorf("why: the header names the marked job\nbody:\n%s", text)
 	}
 

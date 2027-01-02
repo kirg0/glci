@@ -96,6 +96,12 @@ func TestRunOnATerminalOpensTheRunScreenAndFeedsItTheStream(t *testing.T) {
 		}
 	}
 
+	if i := slices.Index(want, "pipeline_resolved"); i >= 0 {
+		want = slices.Insert(want, i+1, "")
+	} else {
+		t.Fatalf("control stream holds no pipeline_resolved: %v", want)
+	}
+
 	rec := &screenRecorder{drain: true}
 	got := runCLIWithScreen(t, runArgs(dir, "--output", "tui"), true, rec.run)
 

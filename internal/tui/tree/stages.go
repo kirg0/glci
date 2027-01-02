@@ -57,6 +57,7 @@ type column struct {
 type row struct {
 	mark string
 	name string
+	job  string
 }
 
 func (r row) text() string {
@@ -67,12 +68,22 @@ func (r row) text() string {
 	return r.mark + " " + r.name
 }
 
-func (r row) painted(depth report.ColorDepth) string {
-	if r.mark == "" {
-		return r.name
-	}
+type brush struct {
+	depth    report.ColorDepth
+	selected string
+	style    lipgloss.Style
+}
 
-	return report.Paint(r.mark, depth) + " " + r.name
+// The mark of the selected job is left uncoloured: the reset after a colour would end the reverse video too
+func (b brush) paint(r row) string {
+	switch {
+	case r.mark == "":
+		return r.name
+	case b.selected != "" && r.job == b.selected:
+		return b.style.Render(r.text())
+	default:
+		return report.Paint(r.mark, b.depth) + " " + r.name
+	}
 }
 
 func RenderStages(r events.PipelineResolved, width int, letters bool) string {
@@ -87,19 +98,48 @@ func RenderStagesWithHidden(r events.PipelineResolved, hidden []string, width in
 }
 
 func RenderStagesColored(r events.PipelineResolved, hidden []string, width int, letters bool, depth report.ColorDepth) string {
+	return drawStages(r, hidden, width, letters, depth, nil).Text
+}
+
+func drawStages(r events.PipelineResolved, hidden []string, width int, letters bool, depth report.ColorDepth, cursor *Cursor) Diagram {
 	if !r.Created {
-		return ""
+		return Diagram{At: -1}
 	}
 	f := frameFor(letters)
 	var rows [][]column
-	if cols := columns(r, f); len(cols) > 0 {
+	cols := columns(r, f)
+	if len(cols) > 0 {
 		rows = append(rows, cols)
 	}
 	if len(hidden) > 0 {
 		rows = append(rows, hiddenRow(hidden))
 	}
+	inner, perBand := measureRows(rows, width)
+	d := Diagram{At: -1}
+	b := brush{depth: depth}
+	if cursor != nil {
+		d.Jobs = stageJobs(cols, perBand)
+		d.At, b = cursor.find(d.Jobs, b)
+	}
+	d.Text = renderRows(rows, inner, perBand, f, b)
 
-	return renderRows(rows, width, f, depth)
+	return d
+}
+
+func stageJobs(cols []column, perBand int) []Job {
+	var jobs []Job
+	top := 0
+	for start := 0; start < len(cols); start += perBand {
+		band := cols[start:min(start+perBand, len(cols))]
+		for i, c := range band {
+			for n, r := range c.rows {
+				jobs = append(jobs, Job{Name: r.job, Column: start + i, Line: top + 1 + n})
+			}
+		}
+		top += bandRows(band) + 3
+	}
+
+	return jobs
 }
 
 func RenderHidden(hidden []string, letters bool, depth report.ColorDepth) string {
@@ -107,19 +147,27 @@ func RenderHidden(hidden []string, letters bool, depth report.ColorDepth) string
 		return ""
 	}
 
-	return renderRows([][]column{hiddenRow(hidden)}, DefaultWidth, frameFor(letters), depth)
+	rows := [][]column{hiddenRow(hidden)}
+	inner, perBand := measureRows(rows, DefaultWidth)
+
+	return renderRows(rows, inner, perBand, frameFor(letters), brush{depth: depth})
 }
 
 func RenderWithHidden(r events.PipelineResolved, hidden []string, graph bool, width int, letters bool, depth report.ColorDepth) string {
-	if !graph {
-		return RenderStagesColored(r, hidden, width, letters, depth)
-	}
-	text, row := RenderGraphColored(r, letters, depth), RenderHidden(hidden, letters, depth)
-	if text == "" || row == "" {
-		return text + row
-	}
+	return drawWithHidden(r, hidden, graph, width, letters, depth, nil).Text
+}
 
-	return text + "\n" + row
+func drawWithHidden(r events.PipelineResolved, hidden []string, graph bool, width int, letters bool, depth report.ColorDepth, cursor *Cursor) Diagram {
+	if !graph {
+		return drawStages(r, hidden, width, letters, depth, cursor)
+	}
+	d, row := drawGraph(r, width, letters, depth, cursor), RenderHidden(hidden, letters, depth)
+	if d.Text != "" && row != "" {
+		d.Text += "\n"
+	}
+	d.Text += row
+
+	return d
 }
 
 func hiddenRow(hidden []string) []column {
@@ -131,12 +179,7 @@ func hiddenRow(hidden []string) []column {
 	return []column{{stage: hiddenTitle, rows: names}}
 }
 
-func renderRows(rows [][]column, width int, f frame, depth report.ColorDepth) string {
-	if len(rows) == 0 {
-		return ""
-	}
-
-	inner := 0
+func measureRows(rows [][]column, width int) (inner, perBand int) {
 	for _, cols := range rows {
 		for _, c := range cols {
 			inner = max(inner, textWidth(c.stage)+4)
@@ -145,18 +188,21 @@ func renderRows(rows [][]column, width int, f frame, depth report.ColorDepth) st
 			}
 		}
 	}
-	perBand := 1
-	if width >= NarrowWidth {
-		perBand = max(1, (width+columnGap)/(inner+2+columnGap))
+	if width < NarrowWidth {
+		return inner, 1
 	}
 
+	return inner, max(1, (width+columnGap)/(inner+2+columnGap))
+}
+
+func renderRows(rows [][]column, inner, perBand int, f frame, paint brush) string {
 	var b strings.Builder
 	for _, cols := range rows {
 		for start := 0; start < len(cols); start += perBand {
 			if b.Len() > 0 {
 				b.WriteString("\n")
 			}
-			writeBand(&b, cols[start:min(start+perBand, len(cols))], inner, f, depth)
+			writeBand(&b, cols[start:min(start+perBand, len(cols))], inner, f, paint)
 		}
 	}
 
@@ -169,7 +215,7 @@ func columns(r events.PipelineResolved, f frame) []column {
 		var rows []row
 		for _, j := range r.Jobs {
 			if j.Stage == stage {
-				rows = append(rows, row{mark: mark(j, f), name: report.EscapeControl(j.Name)})
+				rows = append(rows, row{mark: mark(j, f), name: report.EscapeControl(j.Name), job: j.Name})
 			}
 		}
 		if len(rows) > 0 {
@@ -193,12 +239,17 @@ func mark(j events.ResolvedJob, f frame) string {
 	}
 }
 
-func writeBand(b *strings.Builder, band []column, inner int, f frame, depth report.ColorDepth) {
+func bandRows(band []column) int {
 	height := 0
 	for _, c := range band {
 		height = max(height, len(c.rows))
 	}
-	last := height + 1
+
+	return height
+}
+
+func writeBand(b *strings.Builder, band []column, inner int, f frame, paint brush) {
+	last := bandRows(band) + 1
 
 	for line := 0; line <= last; line++ {
 		for i, c := range band {
@@ -220,7 +271,7 @@ func writeBand(b *strings.Builder, band []column, inner int, f frame, depth repo
 				if line-1 < len(c.rows) {
 					r = c.rows[line-1]
 				}
-				b.WriteString(f.vertical + " " + r.painted(depth) + strings.Repeat(" ", inner-1-textWidth(r.text())) + f.vertical)
+				b.WriteString(f.vertical + " " + paint.paint(r) + strings.Repeat(" ", inner-1-textWidth(r.text())) + f.vertical)
 			}
 		}
 		b.WriteString("\n")

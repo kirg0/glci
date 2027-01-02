@@ -51,9 +51,11 @@ type LintOptions struct {
 	// Called before pipeline_resolved, which does not carry them: its renderer needs them by then
 	OnHidden  func([]HiddenJob)
 	OnSkipped func([]string)
-	Dialer    check.Dialer
-	Lookup    HostLookup
-	Project   resolve.Project
+	// Called right after pipeline_resolved; group gives the job_shown of every instance and may be called from another goroutine
+	OnJobs  func(group func(name string) []events.JobShown)
+	Dialer  check.Dialer
+	Lookup  HostLookup
+	Project resolve.Project
 	// Nil reads the files at every use: check writes config.yml between its runs and must see what it wrote
 	Config *ConfigSnapshot
 

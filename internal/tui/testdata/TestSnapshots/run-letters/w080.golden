@@ -4,4 +4,4 @@ phase: running
 > zzz-compile-everything-twice  SUCCESS   1        1m23.5s
   zzz-unit-tests-of-the-core    RUNNING   2
   zzz-lint                      CANCELED  1        900ms
-[2m↑/k up · ↓/j down · o job log · tab next screen · shift+tab previous screen · i input · ? help · q quit[m
+[2m↑/k up · ↓/j down · o job log · tab next screen · ? help · q quit[m

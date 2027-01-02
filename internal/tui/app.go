@@ -223,7 +223,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case answersMsg:
 		return a.rerun(msg.answers)
-	case openLogMsg:
+	case openJobMsg, openLogMsg:
 		if a.valid(ScreenJob) {
 			a.active = ScreenJob
 		}
@@ -377,7 +377,7 @@ func (a app) View() tea.View {
 			h := b.Help()
 			help = append(help, h.Key+" "+h.Desc)
 		}
-		footer = strings.Join(help, " · ")
+		footer = fitHints(help, a.width)
 	}
 
 	v := tea.NewView(strings.Join([]string{
@@ -388,6 +388,21 @@ func (a app) View() tea.View {
 	v.AltScreen = true
 
 	return v
+}
+
+const pinnedHints = 2
+
+// Help and quit close the list, and they are the hints a narrow terminal must not cut off
+func fitHints(hints []string, width int) string {
+	const separator = " · "
+	first := max(len(hints)-pinnedHints, 0)
+	line := strings.Join(hints, separator)
+	for first > 0 && width > 0 && lipgloss.Width(line) > width {
+		first--
+		line = strings.Join(slices.Concat(hints[:first], hints[len(hints)-pinnedHints:]), separator)
+	}
+
+	return line
 }
 
 func bodyHeight(height int) int {

@@ -2,8 +2,10 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -24,7 +26,14 @@ const (
 func jobTabTitles() []string { return []string{"Config", "Rules", "Log"} }
 
 type jobScreen struct {
+	name string
+	// The job of the instance in name: another profile may have the job without that instance
+	owner    string
+	sections sections
+	given    []events.JobShown
+	// Every instance of the held job; a started job the run brought no details of stands here alone
 	shown    []events.JobShown
+	detailed bool
 	current  int
 	tab      jobTab
 	logs     map[string][]string
@@ -32,7 +41,6 @@ type jobScreen struct {
 	ran      map[string]bool
 	end      runEnd
 	command  string
-	profile  string
 	cursor   int
 	offset   int
 	explain  bool
@@ -80,10 +88,20 @@ func (s jobScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		s.width, s.height = msg.Width, bodyHeight(msg.Height)
 	case eventMsg:
 		s.event(msg.Event)
+	case rerunMsg:
+		fresh := newJobScreen(s.depth)
+		fresh.width, fresh.height, fresh.name, fresh.owner, fresh.tab = s.width, s.height, s.name, s.owner, s.tab
+
+		return fresh, nil
 	case profileSelectedMsg:
-		s.profile = msg.name
+		if s.sections.choose(msg) {
+			s.cursor, s.offset = 0, 0
+		}
+		s.load()
+	case openJobMsg:
+		s.open(msg.name, tabConfig)
 	case openLogMsg:
-		s.open(msg.name)
+		s.open(msg.name, tabLog)
 	case tea.KeyPressMsg:
 		s.key(msg)
 	}
@@ -100,11 +118,21 @@ func (s *jobScreen) event(ev events.Event) {
 		if data != nil {
 			s.command = data.Command
 		}
+	case events.PipelineResolved, *events.PipelineResolved:
+		if _, shown := s.sections.take(ev); shown {
+			s.cursor, s.offset = 0, 0
+			s.load()
+		}
+	case JobDetails:
+		if s.sections.last != nil {
+			s.sections.last.group = data.Group
+			s.load()
+		}
 	case events.JobShown:
-		s.shown = append(s.shown, data)
+		s.give(data)
 	case *events.JobShown:
 		if data != nil {
-			s.shown = append(s.shown, *data)
+			s.give(*data)
 		}
 	case events.JobStarted:
 		s.start(data)
@@ -129,42 +157,65 @@ func (s *jobScreen) event(ev events.Event) {
 
 func (s *jobScreen) start(j events.JobStarted) {
 	delete(s.finished, j.Name)
-	if s.index(j.Name) >= 0 {
-		return
-	}
 	s.ran[j.Name] = true
-	s.shown = append(s.shown, events.JobShown{Name: j.Name})
+	if s.name == "" || s.name == j.Name {
+		s.name = j.Name
+		s.load()
+	}
 }
 
-func (s *jobScreen) open(name string) {
-	i := s.index(name)
+func (s *jobScreen) give(j events.JobShown) {
+	s.given = append(s.given, j)
+	if s.name == "" {
+		s.name = j.Name
+	}
+	s.load()
+}
+
+func (s *jobScreen) open(name string, tab jobTab) {
+	if s.name != name || tab == tabConfig {
+		s.cursor = 0
+	}
+	if s.name != name {
+		s.owner = ""
+	}
+	s.name, s.tab, s.offset, s.explain = name, tab, 0, false
+	s.load()
+}
+
+func (s *jobScreen) load() {
+	s.shown = s.instances(s.name)
+	if len(s.shown) == 0 {
+		s.shown = s.instances(s.owner)
+	}
+	s.detailed = len(s.shown) > 0
+	if !s.detailed && s.ran[s.name] {
+		s.shown = []events.JobShown{{Name: s.name}}
+	}
+	s.current = max(slices.IndexFunc(s.shown, func(j events.JobShown) bool { return j.Name == s.name }), 0)
+	if s.detailed {
+		s.owner = s.shown[s.current].Job
+	}
+}
+
+func (s jobScreen) instances(name string) []events.JobShown {
+	if name == "" {
+		return nil
+	}
+	if p := s.sections.current(); p != nil && p.group != nil {
+		return p.group(name)
+	}
+	i := slices.IndexFunc(s.given, func(j events.JobShown) bool { return j.Name == name })
 	if i < 0 {
-		return
+		return nil
 	}
-	if s.current != i {
-		s.current, s.cursor = i, 0
-	}
-	s.tab, s.offset, s.explain = tabLog, 0, false
-}
+	job := s.given[i].Job
 
-func (s jobScreen) index(name string) int {
-	for i, j := range s.shown {
-		if j.Name == name {
-			return i
-		}
-	}
-
-	return -1
-}
-
-func (s jobScreen) started() bool {
-	j, ok := s.job()
-
-	return ok && s.ran[j.Name]
+	return slices.DeleteFunc(slices.Clone(s.given), func(j events.JobShown) bool { return j.Job != job })
 }
 
 func (s jobScreen) explainable() bool {
-	return s.tab == tabConfig && len(s.shown) > 0 && !s.started()
+	return s.tab == tabConfig && s.detailed
 }
 
 func (s *jobScreen) appendLog(l events.JobLog) {
@@ -207,7 +258,7 @@ func (s *jobScreen) switchInstance(delta int) {
 		return
 	}
 	s.current = ((s.current+delta)%n + n) % n
-	s.cursor, s.offset = 0, 0
+	s.name, s.cursor, s.offset = s.shown[s.current].Name, 0, 0
 }
 
 func (s *jobScreen) move(delta int) {
@@ -246,33 +297,78 @@ func (s jobScreen) header() string {
 	if !ok {
 		return s.absent()
 	}
-	if s.ran[j.Name] {
-		status := jobRunning
-		if done, ok := s.finished[j.Name]; ok {
-			status = done.Status
-		}
-
-		return fmt.Sprintf("%s  status: %s  instance %d/%d", report.EscapeControl(j.Name), status, s.current+1, len(s.shown))
-	}
-	status := "created"
-	if !j.Included {
-		status = "not created"
+	stage := ""
+	if s.detailed {
+		stage = "  stage: " + report.EscapeControl(j.Stage)
 	}
 
-	return fmt.Sprintf("%s  stage: %s  status: %s  instance %d/%d", report.EscapeControl(j.Name), report.EscapeControl(j.Stage), status, s.current+1, len(s.shown))
+	return fmt.Sprintf("%s%s  status: %s  instance %d/%d", report.EscapeControl(j.Name), stage, s.status(j), s.current+1, len(s.shown))
+}
+
+func (s jobScreen) status(j events.JobShown) string {
+	done, finished := s.finished[j.Name]
+	switch {
+	case finished:
+		return done.Status
+	case s.ran[j.Name]:
+		return jobRunning
+	case j.Included:
+		return "created"
+	default:
+		return "not created"
+	}
 }
 
 func (s jobScreen) absent() string {
+	p := s.sections.current()
 	switch {
-	case s.end == runOpen:
+	case s.sections.unresolved():
+		return failedToResolve(s.sections.profile())
+	case s.end == runOpen && (p == nil || s.command == "show" && s.name == ""):
 		return "waiting for the job"
-	case s.end == runFailed && s.command == "show":
+	case p == nil && s.end == runFailed, s.command == "show" && s.end == runFailed && s.name == "":
 		return nothingToShow
-	case s.profile != "":
-		return "no job details in this run: glci show <job> --profile " + strconv.Quote(s.profile) + " has them"
+	case p == nil:
+		return resolvesNothing
+	case !p.pipeline.Created:
+		return notCreated
+	case s.name == "":
+		return "no job selected: press Enter on a job of the Tree screen"
+	case !slices.ContainsFunc(p.pipeline.Jobs, func(j events.ResolvedJob) bool { return j.Name == s.name }):
+		return s.notInPipeline()
 	default:
-		return "no job details in this run: glci show <job> has them"
+		return s.noDetails()
 	}
+}
+
+func (s jobScreen) notInPipeline() string {
+	text := "job " + strconv.Quote(s.name) + " is not in the pipeline"
+	if p := s.sections.profile(); p != "" {
+		text += " of profile " + strconv.Quote(p)
+	}
+
+	return text
+}
+
+func (s jobScreen) noDetails() string {
+	flag := ""
+	if p := s.sections.profile(); p != "" {
+		flag = " --profile " + shellArg(p, "<profile>")
+	}
+
+	return "no details of " + strconv.Quote(s.name) + " in this run: glci show " + shellArg(s.name, "<job>") + flag + " with the same flags has them"
+}
+
+// The names come from the YAML and the command gets pasted into a shell, where "$(...)" runs even inside double quotes
+func shellArg(name, placeholder string) string {
+	unsafe := func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(" _-.,:/@+=[]()", r)
+	}
+	if strings.HasPrefix(name, "-") || strings.ContainsFunc(name, unsafe) {
+		return placeholder
+	}
+
+	return strconv.Quote(name)
 }
 
 func (s jobScreen) tabBar() string {
@@ -300,7 +396,12 @@ func (s jobScreen) configLines() []string {
 		return nil
 	}
 
-	return strings.Split(text, "\n")
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		lines[i] = report.EscapeControl(l)
+	}
+
+	return lines
 }
 
 func (s jobScreen) originsAt(line int) []events.ShownOrigin {
@@ -316,8 +417,8 @@ func (s jobScreen) originsAt(line int) []events.ShownOrigin {
 }
 
 func (s jobScreen) content() []string {
-	if s.tab != tabLog && s.started() {
-		return []string{"the " + jobTabTitles()[s.tab] + " tab is not available for a run"}
+	if s.tab != tabLog && !s.detailed {
+		return []string{s.noDetails()}
 	}
 	switch s.tab {
 	case tabConfig:

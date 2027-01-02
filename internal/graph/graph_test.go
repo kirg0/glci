@@ -36,6 +36,8 @@ func TestComposeStages(t *testing.T) {
 		},
 		{name: "already_wrapped_stays_as_is", declared: []string{".pre", "lint", ".post"}, want: []string{".pre", "lint", ".post"}},
 		{name: "only_the_edges", declared: []string{".post", ".pre"}, want: []string{".pre", ".post"}},
+		{name: "a_repeat_stands_once_at_its_first_place", declared: []string{"a", "a", "b", "a"}, want: []string{".pre", "a", "b", ".post"}},
+		{name: "a_repeated_edge_stands_once", declared: []string{".pre", "a", ".pre", ".post", ".post"}, want: []string{".pre", "a", ".post"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

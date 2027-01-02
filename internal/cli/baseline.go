@@ -91,6 +91,7 @@ func runComposition(cmd *cobra.Command, command string, source compositionSource
 		return err
 	}
 	defer func() { err = stream.finish(err) }()
+	screen.takeJobs(&opts)
 
 	run := func() error {
 		return compositionRun(screen.runContext(cmd), cmd, command, opts, patterns, src, step, events.NewEmitter(sink, nil))

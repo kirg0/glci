@@ -289,6 +289,13 @@ func entryProblems(at string, e *Entry) []error {
 	if e.Stages == nil {
 		e.Stages = []string{}
 	}
+	stages := map[string]bool{}
+	e.Stages = slices.DeleteFunc(e.Stages, func(s string) bool {
+		repeated := stages[s]
+		stages[s] = true
+
+		return repeated
+	})
 	if e.Jobs == nil {
 		e.Jobs = []Job{}
 	}

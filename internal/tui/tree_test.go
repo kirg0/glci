@@ -61,7 +61,36 @@ func treeRef(r events.PipelineResolved, graph bool, width int, style report.Styl
 		out = tree.RenderStagesColored(r, nil, width, letters, depth)
 	}
 
-	return strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(r.Jobs) == 0 {
+		return lines
+	}
+
+	return treeSelected(lines, r.Jobs[0].Name, depth)
+}
+
+// treeSelected turns the static drawing into the screen's: the mark and the name of one job bold and reverse, no colour of the mark
+func treeSelected(lines []string, name string, depth report.ColorDepth) []string {
+	job := regexp.MustCompile(`(?:\x1b\[[0-9;]*m)*([^ |│\x1b]+)(?:\x1b\[[0-9;]*m)* +` + regexp.QuoteMeta(name) + `( |\||│|─|$)`)
+	out := slices.Clone(lines)
+	for i, l := range out {
+		m := job.FindStringSubmatchIndex(l)
+		if m == nil {
+			continue
+		}
+		mark := l[m[2]:m[3]]
+		from := m[2]
+		if depth != report.NoColor {
+			from = strings.Index(l, report.Paint(mark, depth)+" "+name)
+		}
+		// The letter marks are padded to one width, the padding is part of the row
+		shown := sgrSequence.ReplaceAllString(l[from:m[4]], "")
+		out[i] = l[:from] + lipgloss.NewStyle().Bold(true).Reverse(true).Render(shown) + l[m[4]:]
+
+		break
+	}
+
+	return out
 }
 
 func treeWidest(lines []string) int {
@@ -212,20 +241,18 @@ func TestTreeScreenResizeRelaysTheView(t *testing.T) {
 
 func TestTreeScreenResizeScroll(t *testing.T) {
 	t.Parallel()
-	const body, down = 4, 6
+	const body, down, up = 4, 6, 2
 	r := treeTall(20)
-	graph := treeRef(r, true, 120, report.Symbols, report.NoColor)
-	stack := treeRef(r, false, 80, report.Symbols, report.NoColor)
-	if len(graph) < down+body || len(stack) < down+body {
-		t.Fatalf("setup: the graph has %d lines, the stack %d, the window %d below row %d", len(graph), len(stack), body, down)
-	}
+	graph := treeSelected(treeRef(r, true, 120, report.Symbols, report.NoColor), "zzz-job-04", report.NoColor)
+	stack := treeSelected(treeRef(treeTall(20), false, 80, report.Symbols, report.NoColor), "zzz-job-04", report.NoColor)
+	graph[0], stack[1] = strings.NewReplacer("\x1b[1;7m", "", "\x1b[m", "").Replace(graph[0]), strings.NewReplacer("\x1b[1;7m", "", "\x1b[m", "").Replace(stack[1])
 	for _, c := range []struct {
 		name     string
 		from, to int
 		want     []string
 	}{
-		{"graph to stack resets", 120, 80, stack[:body]},
-		{"within the graph keeps", 120, 110, graph[down : down+body]},
+		{"graph to stack scrolls to the selected job", 120, 80, stack[2 : 2+body]},
+		{"within the graph keeps the place", 120, 110, graph[3 : 3+body]},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -233,9 +260,10 @@ func TestTreeScreenResizeScroll(t *testing.T) {
 			s = sized(t, s, c.from, body)
 			s, _ = feed(t, s, treeEvent(r))
 			s, _ = drive(t, s, repeat(keyDown, down)...)
+			s, _ = drive(t, s, repeat(keyUp, up)...)
 			s = sized(t, s, c.to, body)
 			if diff := cmp.Diff(c.want, linesOf(s.View(c.to, body))); diff != "" {
-				t.Errorf("why: a resize that swaps the view returns to the top, like v; one that keeps it keeps the place\n(-want +got):\n%s", diff)
+				t.Errorf("why: ADR-0472 D5/D6: a resize that swaps the view follows the selected job, one that keeps it keeps the place\n(-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -334,41 +362,42 @@ func TestTreeScreenScrollKeys(t *testing.T) {
 	t.Parallel()
 	const body = 5
 	r := treeTall(20)
-	all := treeRef(r, false, 120, report.Symbols, report.NoColor)
-	last := len(all) - body
-	if last < 6 {
-		t.Fatalf("setup: %d lines leave no room to scroll in a %d-line window", len(all), body)
+	plain := strings.Split(strings.TrimSuffix(tree.RenderStagesColored(r, nil, 120, false, report.NoColor), "\n"), "\n")
+	if len(plain) != 22 {
+		t.Fatalf("setup: %d lines, want the title, 20 jobs and the bottom edge", len(plain))
 	}
 	steps := []struct {
-		name string
-		msgs []tea.Msg
-		top  int
-		why  string
+		name     string
+		msgs     []tea.Msg
+		job, top int
+		why      string
 	}{
-		{"start", nil, 0, "a fresh pipeline starts at the top"},
-		{"up at top", []tea.Msg{keyUp}, 0, "offset is clamped at 0"},
-		{"k at top", []tea.Msg{keyK}, 0, "offset is clamped at 0"},
-		{"down", []tea.Msg{keyDown}, 1, "down moves one line"},
-		{"j", []tea.Msg{keyJ}, 2, "j moves one line"},
-		{"k", []tea.Msg{keyK}, 1, "k moves one line back"},
-		{"up", []tea.Msg{keyUp}, 0, "up moves one line back"},
-		{"past the end", repeat(keyDown, len(all)+10), last, "offset is clamped at lines minus height"},
-		{"down at end", []tea.Msg{keyJ}, last, "offset is clamped at the bottom"},
-		{"up from end", []tea.Msg{keyUp}, last - 1, "no overshoot is left to pay back"},
+		{"start", nil, 0, 0, "the first job is selected"},
+		{"up on the first", []tea.Msg{keyUp}, 0, 0, "nothing above the first line"},
+		{"down", []tea.Msg{keyDown}, 1, 0, "the next job is on screen already"},
+		{"j", []tea.Msg{keyJ}, 2, 0, "j is down"},
+		{"k", []tea.Msg{keyK}, 1, 0, "k is up"},
+		{"follow down", repeat(keyDown, 4), 5, 2, "the window follows the selected job"},
+		{"to the last", repeat(keyDown, 14), 19, 16, "the selected job sits on the last row"},
+		{"past the last", []tea.Msg{keyJ}, 19, 17, "past the last job the key scrolls by a line"},
+		{"at the end", repeat(keyDown, 5), 19, 17, "the scroll is clamped at lines minus height"},
+		{"up from the end", []tea.Msg{keyUp}, 18, 17, "the selected job is on screen, the window stays"},
+		{"to the first", repeat(keyUp, 18), 0, 1, "the window follows the selected job up"},
+		{"past the first", []tea.Msg{keyK}, 0, 0, "past the first job the key scrolls to the start"},
 	}
 	var s screen = newTreeScreen(false, report.Symbols, report.NoColor)
 	s = sized(t, s, 120, body)
 	s, _ = feed(t, s, treeEvent(r))
 	for _, st := range steps {
 		s, _ = drive(t, s, st.msgs...)
-		want := strings.Join(all[st.top:st.top+body], "\n")
-		if got := s.View(120, body); got != want {
-			t.Errorf("why: SPEC §8.4: %s\n%s: view (-want +got):\n%s", st.why, st.name, cmp.Diff(want, got))
+		want := treeSelected(plain, fmt.Sprintf("zzz-job-%02d", st.job), report.NoColor)[st.top : st.top+body]
+		if diff := cmp.Diff(want, linesOf(s.View(120, body))); diff != "" {
+			t.Errorf("why: ADR-0472 D5: %s\n%s: view (-want +got):\n%s", st.why, st.name, diff)
 		}
 	}
 }
 
-func TestTreeScreenToggleResetsScroll(t *testing.T) {
+func TestTreeScreenToggleScrollsToTheSelectedJob(t *testing.T) {
 	t.Parallel()
 	const body = 4
 	r := treeTall(20)
@@ -378,13 +407,10 @@ func TestTreeScreenToggleResetsScroll(t *testing.T) {
 	s, _ = drive(t, s, repeat(keyDown, 6)...)
 	s, _ = drive(t, s, keyV)
 
-	graph := treeRef(r, true, 120, report.Symbols, report.NoColor)
-	if len(graph) <= body {
-		t.Fatalf("setup: the graph has %d lines, the window %d", len(graph), body)
-	}
-	want := strings.Join(graph[:body], "\n")
-	if got := s.View(120, body); got != want {
-		t.Errorf("why: ADR-0281: switching the view returns to the top\nview (-want +got):\n%s", cmp.Diff(want, got))
+	plain := strings.Split(strings.TrimSuffix(tree.RenderGraphColored(r, false, report.NoColor), "\n"), "\n")
+	want := treeSelected(plain, "zzz-job-06", report.NoColor)[3 : 3+body]
+	if diff := cmp.Diff(want, linesOf(s.View(120, body))); diff != "" {
+		t.Errorf("why: ADR-0472 D6: v keeps the selected job and scrolls to it\nview (-want +got):\n%s", diff)
 	}
 }
 
@@ -471,8 +497,8 @@ func TestTreeScreenKeys(t *testing.T) {
 		got = append(got, b.Keys()...)
 	}
 	slices.Sort(got)
-	if diff := cmp.Diff([]string{"down", "j", "k", "up", "v"}, got); diff != "" {
-		t.Errorf("why: SPEC §8.4: v toggles the view, up/k and down/j scroll\nkeys (-want +got):\n%s", diff)
+	if diff := cmp.Diff([]string{"down", "enter", "h", "j", "k", "l", "left", "right", "up", "v"}, got); diff != "" {
+		t.Errorf("why: SPEC §8.4: arrows and hjkl move between jobs, enter opens one, v toggles the view\nkeys (-want +got):\n%s", diff)
 	}
 	if _, ok := any(s).(capturer); ok {
 		t.Error("why: Tree has no text field, so q and tab stay global (SPEC §8.4)\nthe screen implements capturer")

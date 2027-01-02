@@ -15,6 +15,10 @@ which change needs a major, minor or patch release, is described in
 - On the Checks screen, `Enter` shows the details of a check and `f` leaves only the problems. In
   `glci check`, `c` runs the checks again with the answers of the form; with `--non-interactive`
   there is no form and no such key.
+- On the Tree screen, the arrow keys select a job and `Enter` opens it on the Job screen: its config
+  and the decision of its rules, in every command that has a Tree screen. In `glci show`, which
+  resolves the details of one job, the screen names the command for the others. A graph wider than
+  the terminal scrolls sideways with the selection.
 
 ### Changed
 
@@ -33,9 +37,17 @@ which change needs a major, minor or patch release, is described in
   screen. Until now the output of all profiles was mixed together. When only other profiles have
   some of the diagnostics, the screen says which profiles and how many.
 - The Tree screen of `glci check --as-template` lists the hidden jobs of the template.
+- The Job screen keeps its job when you select another profile, and shows it in that profile. `[` and
+  `]` go through the instances of that job only. In `glci run`, the Config and Rules tabs work.
 
 ### Fixed
 
+- A stage repeated in `stages:` appears once, at its first place, as in GitLab. Until now `glci tree`
+  drew its column and jobs again for every repeat, and `pipeline_resolved.stages`, the `stages`
+  counter and the composition baseline repeated it. A baseline written by an earlier release still
+  matches.
+- On a narrow terminal, the line of keys at the bottom of a screen always ends with `? help` and
+  `q quit`. Until now they were cut off when the line was too long.
 - `Esc` in a menu of the input form no longer submits the choice.
 - Messages no longer show a masked value in two cases: when it has a quote, a backslash or a line
   break and stands inside a quoted value, such as the `compare_to` of a rule in `glci show`; and when

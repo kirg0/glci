@@ -248,6 +248,9 @@ func resolveColumn(ctx context.Context, command, kind string, pr ProfileResult, 
 	if traceErr := lint.traced(pr.State, lint.variables.opts.Explain); err == nil {
 		err = traceErr
 	}
+	if err == nil && resolved != nil {
+		announceJobs(lint.variables.opts, lint, pr.State.Jobs)
+	}
 
 	return ListResult{LintResult: lint, Resolved: resolved}, err
 }

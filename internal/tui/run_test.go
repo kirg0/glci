@@ -577,7 +577,7 @@ func TestRunScreenInsideTheApp(t *testing.T) {
 		t.Fatalf("why: ADR-0324 D2 o on Run opens the Job screen\nactive = %d, want %d", a.active, ScreenJob)
 	}
 	text := strings.Join(bodyOf(a), "\n")
-	for _, w := range []string{"zzz-b  status: running  instance 2/2", "hello", "world"} {
+	for _, w := range []string{"zzz-b  status: running  instance 1/1", "hello", "world"} {
 		if !strings.Contains(text, w) {
 			t.Errorf("why: o opens the log of the selected job, filled while Job was not active\nbody lacks %q:\n%s", w, text)
 		}
@@ -608,7 +608,7 @@ func drain(t *testing.T, cmd tea.Cmd) tea.Msg {
 func TestRunScreenFooterInsideTheApp(t *testing.T) {
 	t.Parallel()
 	const globals = "tab next screen · shift+tab previous screen · i input · ? help · q quit"
-	a := sizedApp(t, newApp(Options{Start: ScreenRun}), 100, 24)
+	a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
 	if got := footerOf(a); got != globals {
 		t.Errorf("why: ADR-0324 D2 with no rows the Run screen declares no key\nfooter = %q\nwant     %q", got, globals)
 	}
@@ -624,7 +624,7 @@ func TestPendingKeysStayPendingOnRun(t *testing.T) {
 	for _, k := range []tea.KeyPressMsg{letter('r'), letter('R'), letter('/')} {
 		t.Run(k.String(), func(t *testing.T) {
 			t.Parallel()
-			a := sizedApp(t, newApp(Options{Start: ScreenRun}), 100, 24)
+			a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
 			a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
 			a, _ = send(t, a, k)
 			if want := `key "` + k.String() + `" is not implemented in this release`; a.notice != want {
@@ -634,7 +634,7 @@ func TestPendingKeysStayPendingOnRun(t *testing.T) {
 	}
 	t.Run("enter", func(t *testing.T) {
 		t.Parallel()
-		a := sizedApp(t, newApp(Options{Start: ScreenRun}), 100, 24)
+		a := sizedApp(t, newApp(Options{Start: ScreenRun}), 300, 24)
 		a, _ = send(t, a, eventMsg{startedEvent("zzz-a")})
 		before := a.View().Content
 		a, cmd := send(t, a, keyEnter)

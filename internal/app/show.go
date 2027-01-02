@@ -10,7 +10,6 @@ import (
 	"github.com/kirg0/glci/internal/model"
 	"github.com/kirg0/glci/internal/report"
 	"github.com/kirg0/glci/internal/resolve"
-	"github.com/kirg0/glci/internal/vars"
 )
 
 type ShowResult struct {
@@ -46,33 +45,17 @@ func Show(ctx context.Context, opts LintOptions, name string, em *events.Emitter
 	if err := narrowExplain(&res, found); err != nil {
 		return res, err
 	}
+	maskOf := showMasks(lint)
 	for _, rj := range found {
-		shown, err := jobShown(rj, showMask(lint, rj))
+		shown, err := shownInstance(rj, lint.trace, maskOf(rj))
 		if err != nil {
 			return res, err
-		}
-		if lint.trace != nil {
-			shown.Origins = shownOrigins(lint.trace.Group(rj.Job.Name), shown.Config)
 		}
 		res.Shown = append(res.Shown, shown)
 		em.Emit(events.TypeJobShown, shown)
 	}
 
 	return res, nil
-}
-
-func showMask(lint LintResult, rj *model.ResolvedJob) func(string) string {
-	if lint.variables == nil {
-		return lint.mask
-	}
-	var extra []vars.Var
-	if lint.Pipeline != nil {
-		extra = globalVariables(lint.Pipeline.Variables, lint.variables.opts.File)
-	}
-	job := vars.NewStore()
-	job.SetDeclared(vars.LevelJob, rj.Env, rj.Name)
-
-	return lint.variables.maskWith(append(extra, job.Raw().Vars()...))
 }
 
 type instancesSnapshot struct {

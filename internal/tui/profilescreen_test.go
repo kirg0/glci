@@ -14,6 +14,7 @@ import (
 
 	"github.com/kirg0/glci/internal/events"
 	"github.com/kirg0/glci/internal/report"
+	"github.com/kirg0/glci/internal/tui/tree"
 )
 
 var (
@@ -816,15 +817,21 @@ func TestTreeScreenSelectionResetsTheScroll(t *testing.T) {
 	tall.Profile = "zzz-a"
 	other := treeTall(40)
 	other.Profile = "zzz-b"
-	want := treeRef(other, false, 100, report.Symbols, report.NoColor)
+	plain := strings.Split(strings.TrimSuffix(tree.RenderStagesColored(other, nil, 100, false, report.NoColor), "\n"), "\n")
+	want := treeSelected(plain, "zzz-job-03", report.NoColor)[:10]
 
 	var s screen = newTreeScreen(false, report.Symbols, report.NoColor)
 	s = sized(t, s, 100, 10)
-	s, _ = drive(t, s, eventMsg{treeEvent(tall)}, eventMsg{treeEvent(other)}, profileSelectedMsg{name: "zzz-a"}, keyDown, keyDown, keyDown)
+	s, _ = drive(t, s, eventMsg{treeEvent(tall)}, eventMsg{treeEvent(other)}, profileSelectedMsg{name: "zzz-a"})
+	s, _ = drive(t, s, repeat(keyDown, 12)...)
+	s, _ = drive(t, s, repeat(keyUp, 9)...)
+	if got := linesOf(s.View(100, 10))[0]; got == want[0] {
+		t.Fatal("control: the window did not scroll before the profile changed")
+	}
 	s, _ = drive(t, s, profileSelectedMsg{name: "zzz-b"})
 
-	if diff := cmp.Diff(want[:10], treeLines(s, 100, 10)); diff != "" {
-		t.Errorf("why: a new profile starts at the top\nView (-want +got):\n%s", diff)
+	if diff := cmp.Diff(want, treeLines(s, 100, 10)); diff != "" {
+		t.Errorf("why: ADR-0472 D6: a new profile keeps the job by name and starts at the top where it fits\nView (-want +got):\n%s", diff)
 	}
 }
 

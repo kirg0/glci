@@ -7,4 +7,4 @@ zzz-build  stage: build  status: created  instance 1/1
   script:
   - make               ← extends
   - test
-[2m←/h previous tab · →/l next tab · o log · ↑/k up · ↓/j down · x explain key · tab next screen · shift+tab previous screen · i input · ? help · q quit[m
+[2m←/h previous tab · →/l next tab · o log · ↑/k up · ↓/j down · ? help · q quit[m

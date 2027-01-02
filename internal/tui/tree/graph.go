@@ -66,8 +66,13 @@ func RenderGraph(r events.PipelineResolved, letters bool) string {
 }
 
 func RenderGraphColored(r events.PipelineResolved, letters bool, depth report.ColorDepth) string {
+	return drawGraph(r, 0, letters, depth, nil).Text
+}
+
+func drawGraph(r events.PipelineResolved, width int, letters bool, depth report.ColorDepth, cursor *Cursor) Diagram {
+	d := Diagram{At: -1}
 	if !r.Created || len(r.Jobs) == 0 {
-		return ""
+		return d
 	}
 	f := frameFor(letters)
 	g := newGraph(r, f)
@@ -75,7 +80,37 @@ func RenderGraphColored(r events.PipelineResolved, letters bool, depth report.Co
 	g.route()
 	g.measure()
 
-	return g.draw(f, depth)
+	b := brush{depth: depth}
+	if cursor != nil {
+		d.Jobs = g.jobs()
+		if d.At, b = cursor.find(d.Jobs, b); d.At >= 0 {
+			d.Left = g.shift(cursor.Left, width, d.Jobs[d.At].Name)
+		}
+	}
+	d.Text = g.draw(f, b, d.Left)
+
+	return d
+}
+
+func (g *graph) jobs() []Job {
+	jobs := make([]Job, 0, len(g.nodes))
+	for i, n := range g.nodes {
+		jobs = append(jobs, Job{Name: n.job, Column: g.col[i], Line: g.line[i]})
+	}
+	slices.SortFunc(jobs, func(a, b Job) int {
+		return cmp.Or(cmp.Compare(a.Column, b.Column), cmp.Compare(a.Line, b.Line))
+	})
+
+	return jobs
+}
+
+func (g *graph) shift(left, width int, job string) int {
+	i := slices.IndexFunc(g.nodes, func(n row) bool { return n.job == job })
+	from := g.colStart[g.col[i]]
+	left = min(left, max(g.width-width, 0))
+	left = max(left, from+textWidth(g.nodes[i].text())-width)
+
+	return min(left, from)
 }
 
 func newGraph(r events.PipelineResolved, f frame) *graph {
@@ -86,7 +121,7 @@ func newGraph(r events.PipelineResolved, f frame) *graph {
 		consumers: make([][]int, n),
 	}
 	for i, j := range r.Jobs {
-		g.nodes[i] = row{mark: mark(j, f), name: report.EscapeControl(j.Name)}
+		g.nodes[i] = row{mark: mark(j, f), name: report.EscapeControl(j.Name), job: j.Name}
 	}
 	needs := jobNeeds(r.Jobs)
 	g.col = needColumns(stageColumns(r), needs)
@@ -279,7 +314,7 @@ func (g *graph) measure() {
 	g.width = x
 }
 
-func (g *graph) draw(f frame, depth report.ColorDepth) string {
+func (g *graph) draw(f frame, paint brush, left int) string {
 	cells := make([][]string, g.lines)
 	covered := make([][]bool, g.lines)
 	for y := range cells {
@@ -294,9 +329,15 @@ func (g *graph) draw(f frame, depth report.ColorDepth) string {
 
 	for i, n := range g.nodes {
 		y, x, w := g.line[i], g.colStart[g.col[i]], textWidth(n.text())
-		cells[y][x] = n.painted(depth)
-		for k := 1; k < w; k++ {
-			cells[y][x+k] = ""
+		if x < left && left < x+w {
+			for k := range w {
+				cells[y][x+k] = " "
+			}
+		} else {
+			cells[y][x] = paint.paint(n)
+			for k := 1; k < w; k++ {
+				cells[y][x+k] = ""
+			}
 		}
 		end := -1
 		for _, tr := range g.tracks[g.col[i]] {
@@ -312,15 +353,15 @@ func (g *graph) draw(f frame, depth report.ColorDepth) string {
 			fill(y, x+w+1, end)
 		}
 		if !g.chained(i) && len(g.sources[i]) > 0 {
-			left := g.width
+			start := g.width
 			for _, gap := range g.tracks {
 				for _, tr := range gap {
 					if tr.target == i {
-						left = min(left, tr.x)
+						start = min(start, tr.x)
 					}
 				}
 			}
-			fill(y, left, x-3)
+			fill(y, start, x-3)
 			cells[y][x-2] = f.head
 		}
 	}
@@ -342,7 +383,7 @@ func (g *graph) draw(f frame, depth report.ColorDepth) string {
 
 	var b strings.Builder
 	for _, line := range cells {
-		b.WriteString(strings.TrimRight(strings.Join(line, ""), " "))
+		b.WriteString(strings.TrimRight(strings.Join(line[left:], ""), " "))
 		b.WriteString("\n")
 	}
 
